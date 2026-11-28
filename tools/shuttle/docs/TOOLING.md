@@ -511,8 +511,8 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   - **Builds**: Mac dev (out/Sccache, last green at .18) ~13.4k steps, ~3 h 50 min on sccache-dist at 8 jobs (remote CPUs
     8/10 busy; Blink/V8 heavy: `web_feature.mojom` 5.1k objects, `paint_op_buffer.h` 3.4k); VM mac-lto 10 min,
     linux-lto 18 min, ~$1.70; release rebuild at the merge commit (same tree) ~$0.60.
-- **159 merge (158.0.8127.45 → 159.0.8154.34, 2026-11-25, in progress; merged on the early-stable tag, respin onto
-  the 12-08 full-stable tag before release)**: 48,240 upstream files (13,485 added); 17,968 modify/delete + 1,380
+- **159 merge (158.0.8127.45 → 159.0.8154.34, 2026-11-25; merged on the early-stable tag, respun onto .53 on 11-28,
+  see below)**: 48,240 upstream files (13,485 added); 17,968 modify/delete + 1,380
   rename/delete + 694 content conflicts (125 by script, 568 by 7 agents, ~25 min wall); `gn gen` green ~1.5 h after
   the merge commit. Gotchas:
   - **Upstream migrated settings pages from Polymer to Lit**: the fork-edited `.html` templates were deleted
@@ -570,8 +570,34 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     blocks testing before then: patching that one line in `compositor_animations.cc` rebuilds one object, not everything
     (numbered fork commit).
 
+- **Respin 159.0.8154.34 → .53 (2026-11-28, PR #46)**: 1,741 upstream files; 1,014 modify/delete, 105 conflict
+  hunks in 59 files (16 by script, the rest by 2 Opus agents, ~8 min); `gn gen` green ~30 min after the merge commit.
+  "What's new": `+log/<old>..<new>?format=JSON&n=1000` paginated (1,191 commits, ~290 outside rolls, XTBs, test
+  disables and mobile). Gotchas new with it:
+  - **Don't check out a stale local `main` to fast-forward it**: the session's `main` was still pre-159, so
+    `git checkout main` + `merge --ff-only` rewrote ~30k files and the next Mac dev build was ~61k steps (10 remote
+    CPUs on MAGWIN: still at 27k after 2 h). Use `git checkout -B main github/main` (same as step 7 of "After an
+    upstream merge"), always.
+  - **`FETCH_HEAD` in the V8 snapshot recipe**: any later `git fetch` in `v8/` overwrites it. Snapshot from the
+    explicit upstream SHA (`git commit-tree <sha>^{tree} ...`); a snapshot from the wrong FETCH_HEAD showed up as a
+    4,421-file V8 diff instead of 180.
+  - **Clean merges keep upstream test-API members of removed features**: the site data dialog's test API gained
+    `OnRelatedApplicationLinkToAppSettings(webapps::AppId)` (related web apps, removed) in a cleanly merged header;
+    only the compile showed it. The VM release builds are the fastest full compile after a respin: `xbuild-run.sh
+    linux-lto --committed -- -k 0` (with `SHUTTLE_ALLOW_FULL=1` when the VM dir is on an older major).
+  - **Builds**: VM linux-lto ~10 min, mac-lto ~12 min (c4d-192, both full after 158), ~$2.20 VM total incl. the
+    failed first runs. The 192 type can be out of Spot capacity: the -96 fallback then timed out on ssh once.
+
 ## Gotchas
 
+- **Unsigned release builds wait on the Keychain**: a release (official) Shuttle copy that isn't the signed app asks
+  for the "Shuttle Safe Storage" item, which belongs to the signed app. macOS queues a prompt per launch, and until it
+  is answered the cookie store never loads, so every http(s) navigation hangs with an empty title while `data:` URLs
+  work (2026-11-28, mac-lto RC: looked like a network regression). Probes and hand checks on unsigned release apps
+  need `--use-mock-keychain`; dev builds aren't affected. After a burst of such launches the prompts loop until
+  SecurityAgent is restarted.
+- **smoke-all never loads a real web page**: its probes use `data:`/WebUI pages, so a build that can't load http(s)
+  pages passes. `check-popup-cookies.mjs` (local http server) catches it; a network-page step in smoke-all is still TODO.
 - **New `generated_resources.grd` strings go outside the title-case blocks.** Messages between
   `<if expr="not use_titlecase">` and its `use_titlecase` twin exist only on one side (Mac uses title case): a string
   added next to `IDS_NEW_TAB_IN_ANOTHER_AGENT` compiled on Linux and failed on Mac with an undeclared `IDS_`. Any grd
