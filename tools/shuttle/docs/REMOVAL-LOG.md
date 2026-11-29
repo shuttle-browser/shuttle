@@ -1366,3 +1366,17 @@ The Linux/X11 `check-popup-agent-label.mjs` probe checks native chrome on neutra
 Nothing removed. Toby (2026-11-28): on smaller windows "New agent" touched the sort select (the centered search and
 sort fill the toolbar up to the buttons). `#create` gets 12 px and the compact `#createCompact` 8 px leading margin;
 measured headless at 540-1100 px widths: the gap is 12 px (8 px with the compact icon) at every width.
+
+## Respin 159.0.8154.53 (2026-11-28, PR #46)
+
+Base moves from 159.0.8154.34 (beta tag) to **159.0.8154.53** (newest 159 tag, 2026-11-27), ahead of the 12-08
+full-stable tag, for the 159.0.0 release. Snapshot `64d86e63b5` on `chromium` (parent `chromium-159-34`). Merge
+`167d17a094`: 1,014 modify/delete → deletion, 49 upstream additions in fork-deleted dirs dropped, 105 conflict hunks
+in 59 files (16 by script, the rest by 2 agents); flags/strings/stubs for removed features (AIM, glic,
+omnibox_everywhere, contextual tasks, actor, per-app notification dispatchers) dropped, upstream fixes in kept code
+kept (omnibox popup drag/drop hardening, infobar tab-switch fix, speech service). gn-fix-loop: 1 glic dep;
+prune-tests: 5 files. Merge fix `40f563d3ba`: site data dialog test API drops `OnRelatedApplicationLinkToAppSettings`
+(`webapps::AppId`). V8 15.9.128.11 → 15.9.128.46 (shuttle-browser/v8 `bb2e8e9010`, fork patches unchanged).
+CVE-2026-134401 (Variations, fixed in 158.0.8127.88): both fixes were already in `main` since the 159 merge.
+Review: `_docs/reviews/REVIEW-respin-159-53.md` (SH-Review, clean, incl. a byte-compare of 175 kept upstream-touched
+files).
