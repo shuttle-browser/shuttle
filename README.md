@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/shuttle-browser/shuttle/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/shuttle-browser/shuttle?include_prereleases&label=release&color=FA9D0E"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20WSL2-4514D6">
-  <img alt="Chromium" src="https://img.shields.io/badge/Chromium-158-0192A6">
+  <img alt="Chromium" src="https://img.shields.io/badge/Chromium-159-0192A6">
   <a href="LICENSE-SHUTTLE"><img alt="License" src="https://img.shields.io/badge/license-BSD--3--Clause-12E7DD"></a>
 </p>
 
@@ -172,7 +172,7 @@ claude mcp add --transport http shuttle http://shuttle-box:9222/mcp --header "Au
 
 ## Status and limits
 
-The latest release is Shuttle 158.0.3, on Chromium 158.0.8127.45. The major version is the Chromium major a release is
+The latest release is Shuttle 159.0.0, on Chromium 159.0.8154.53. The major version is the Chromium major a release is
 built on; each release's notes give the full Chromium version.
 
 - No auto-update yet: watch Releases. Security fixes follow Chromium stable releases with a delay.
