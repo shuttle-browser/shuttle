@@ -287,7 +287,11 @@ step below runs with `SHUTTLE_GN_EXTRA=config/args-lto.gn`, packaging included (
 4. `release/v<X.Y.Z>/`: `NOTES.md` (Chromium base, changes, downloads table, known limits), `SHA256SUMS`, then
    `gh release create v<X.Y.Z> -R shuttle-browser/shuttle --target <full SHA> --title "Shuttle <X.Y.Z>" --notes-file
    NOTES.md --latest <files>` (a short SHA fails with HTTP 422), `scripts/publish-packages.sh` for the apt/dnf repo,
-   then the website's version and download links.
+   then the website's version and download links. Pass `publish-packages.sh` the packages in `release/v<X.Y.Z>/linux/`
+   (it wants each file's `.sha256` next to it; the hard links in `release/v<X.Y.Z>/` have none and fail with "no
+   <file>.sha256" before anything is signed). Order: `--suite testing`, upgrade test from the previous version on
+   SH-MagWin (apt + dnf, fresh WSL distros), then `--suite stable` (each run re-signs both suites' metadata; pinentry
+   asks for the key passphrase each time).
 5. After a Chromium bump or a tool change, update the root `README.md`: the Chromium badge, the "Status and limits"
    version line and the tool counts (14 native in `kTools`, 25 page tools in `config/agent-browser-tools.json`;
    `docs/MCP.md` lists both). A third-party review on 2026-10-16 quoted the stale numbers back at us.
@@ -590,6 +594,19 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **WorkerDeck shells can't reach the LAN build host**: a process started from a WorkerDeck shell (`shell_run`) has no
+  macOS Local Network access, so an sccache server it starts reports `NotConnected` to MAGWIN's scheduler and
+  `build-sccache.sh` refuses ("no build servers reachable"). Start the sccache server from the agent's own shell
+  first (`SCCACHE_IDLE_TIMEOUT=0 SCCACHE_CONF=~/.shuttle/sccache.toml SCCACHE_DIR=$SHUTTLE_ROOT/sccache-cache
+  SCCACHE_ERROR_LOG=$SHUTTLE_ROOT/logs/sccache.log sccache --start-server`, check `sccache --dist-status`), then run
+  the build in the WorkerDeck shell: it only talks to the server over localhost. Without `SCCACHE_IDLE_TIMEOUT=0` the
+  server exits after 10 idle minutes and the next build starts a LAN-less one again (2026-11-29).
+- **A killed build leaves a stale lock**: `out/.<dir>.build-lock` (pid file) stays when a build is killed;
+  `build.sh` refuses and names it. Check that the pid is gone and no siso/autoninja runs, then remove it.
+- **Many failed distributed compiles = a slow night**: sccache falls back to compiling locally when MAGWIN drops out
+  (3,218 of ~7,500 compiles on 2026-11-29/30; the remaining 22k-step Mac build took 6.5 h). `sccache --show-stats`
+  after a build shows the count. That night MAGWIN was unreachable (no ping/ssh) by morning: check it's awake before
+  a long build.
 - **Unsigned release builds wait on the Keychain**: a release (official) Shuttle copy that isn't the signed app asks
   for the "Shuttle Safe Storage" item, which belongs to the signed app. macOS queues a prompt per launch, and until it
   is answered the cookie store never loads, so every http(s) navigation hangs with an empty title while `data:` URLs
