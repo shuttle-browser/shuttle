@@ -175,7 +175,10 @@ claude mcp add --transport http shuttle http://shuttle-box:9222/mcp --header "Au
 The latest release is Shuttle 159.0.0, on Chromium 159.0.8154.53. The major version is the Chromium major a release is
 built on; each release's notes give the full Chromium version.
 
-- No auto-update yet: watch Releases. Security fixes follow Chromium stable releases with a delay.
+- No auto-update: once a day Shuttle asks shuttlebrowser.com for the latest version number (nothing else is sent) and
+  shows a notice on `chrome://agents` and the About page; you download and install the new version yourself. Turn it
+  off on the About page or with `--shuttle-disable-update-check`. Security fixes follow Chromium stable releases with
+  a delay.
 - By default the MCP and CDP port listens on localhost only, without authentication: any local process can drive the
   browser, the same as with `--remote-debugging-port`. Network mode (above) requires a token for remote clients.
 - Open codecs only (VP8/VP9/AV1/Opus): H.264-only video won't play, and there is no Widevine DRM.

@@ -6,7 +6,9 @@
 
 #include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/shuttle/profile_registry.h"
+#include "chrome/browser/shuttle/update_checker.h"
 #include "chrome/browser/profiles/profile.h"
+#include "components/pref_registry/pref_registry_syncable.h"
 
 namespace shuttle {
 
@@ -43,6 +45,7 @@ ShuttleServiceFactory::BuildServiceInstanceForBrowserContext(
 void ShuttleServiceFactory::RegisterProfilePrefs(
     user_prefs::PrefRegistrySyncable* registry) {
   ProfileRegistry::RegisterProfilePrefs(registry);
+  UpdateChecker::RegisterProfilePrefs(registry);
 }
 
 // Created with the profile, so pending profile deletions are finished before

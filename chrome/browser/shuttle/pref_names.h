@@ -21,6 +21,16 @@ inline constexpr char kPersistSessionCookies[] = "persist_session_cookies";
 // disk (the partition was loaded when the profile was deleted).
 inline constexpr char kPendingDeletes[] = "shuttle.pending_deletes";
 
+// Update check (UpdateChecker): the user setting (default on), the newest
+// release version the last successful check found, its time, and the version
+// whose chrome://agents banner the user dismissed.
+inline constexpr char kUpdateCheckEnabled[] = "shuttle.update_check.enabled";
+inline constexpr char kUpdateLatestVersion[] =
+    "shuttle.update_check.latest_version";
+inline constexpr char kUpdateLastCheck[] = "shuttle.update_check.last_check";
+inline constexpr char kUpdateDismissedVersion[] =
+    "shuttle.update_check.dismissed_version";
+
 }  // namespace shuttle::prefs
 
 #endif  // CHROME_BROWSER_SHUTTLE_PREF_NAMES_H_

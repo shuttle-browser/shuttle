@@ -63,6 +63,43 @@ export function getHtml(this: SettingsAboutPageElement) {
     </span>
 </if>
   </div>
+  ${this.showShuttleUpdate_() ? html`
+    <div id="shuttleUpdate" class="cr-row two-line">
+      <div class="flex cr-padded-text">
+        <div id="shuttleUpdateTitle">${this.shuttleUpdateTitle_()}</div>
+        <div id="shuttleUpdateDetail" class="secondary">
+          ${this.shuttleUpdateDetail_()}
+        </div>
+      </div>
+      ${this.shuttleUpdate_!.updateAvailable ? html`
+        <cr-button id="shuttleDownload" class="action-button"
+            @click="${this.onShuttleDownloadClick_}">
+          Download
+        </cr-button>` : html`
+        <cr-button id="shuttleCheckNow"
+            ?disabled="${!this.shuttleUpdate_!.supported ||
+                         !this.shuttleUpdate_!.enabled ||
+                         this.shuttleUpdate_!.checking}"
+            @click="${this.onShuttleCheckNowClick_}">
+          Check now
+        </cr-button>`}
+    </div>
+    <div id="shuttleUpdateSetting" class="cr-row">
+      <div class="flex cr-padded-text">
+        <div>Check for updates</div>
+        <div class="secondary">Once a day, Shuttle asks shuttlebrowser.com
+            for the latest version number and tells you here and on the
+            Agents page. Nothing else is sent. Shuttle doesn't update
+            itself.</div>
+      </div>
+      <cr-toggle id="shuttleUpdateToggle"
+          aria-label="Check for updates"
+          ?checked="${this.shuttleUpdate_!.enabled}"
+          ?disabled="${!this.shuttleUpdate_!.supported}"
+          @change="${this.onShuttleUpdateToggleChange_}">
+      </cr-toggle>
+    </div>
+  ` : ''}
 <if expr="_google_chrome and is_macosx">
   ${!this.promoteUpdaterStatus_.hidden ? html`
     <div id="promoteUpdater" class="cr-row ${this.getPromoteUpdaterClass_()}"

@@ -169,6 +169,27 @@ cr-toolbar[narrow][showing-search_] #sort {
   padding: 12px var(--cr-section-padding);
 }
 
+.update-card {
+  align-items: center;
+  background-color: var(--cr-card-background-color);
+  border-radius: var(--cr-card-border-radius);
+  box-shadow: var(--cr-card-shadow);
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 8px 8px var(--cr-section-padding);
+}
+
+.update-card .update-text {
+  flex: 1;
+}
+
+.update-card a {
+  color: var(--cr-link-color);
+  font-weight: 500;
+  text-decoration: none;
+}
+
 /* Keeps New agent clear of the sort select when the centered search and sort
    fill the toolbar up to the buttons (mid-width windows). */
 #create {

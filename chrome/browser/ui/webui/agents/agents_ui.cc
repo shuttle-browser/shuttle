@@ -25,6 +25,7 @@
 #include "chrome/browser/shuttle/mcp_tools.h"
 #include "chrome/browser/shuttle/session_manager.h"
 #include "chrome/browser/shuttle/shuttle_service.h"
+#include "chrome/browser/shuttle/update_checker.h"
 #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/webui/theme_source.h"
@@ -106,6 +107,13 @@ class AgentsHandler : public content::WebUIMessageHandler {
     web_ui()->RegisterMessageCallback(
         "showTab", base::BindRepeating(&AgentsHandler::HandleShowTab,
                                        base::Unretained(this)));
+    web_ui()->RegisterMessageCallback(
+        "getUpdateStatus",
+        base::BindRepeating(&AgentsHandler::HandleGetUpdateStatus,
+                            base::Unretained(this)));
+    web_ui()->RegisterMessageCallback(
+        "dismissUpdate", base::BindRepeating(&AgentsHandler::HandleDismissUpdate,
+                                             base::Unretained(this)));
   }
 
  private:
@@ -166,6 +174,29 @@ class AgentsHandler : public content::WebUIMessageHandler {
         callback_id, result.structured_content
                          ? base::Value(std::move(*result.structured_content))
                          : base::Value());
+  }
+
+  // [callbackId]: resolves with UpdateChecker::GetStatus().
+  void HandleGetUpdateStatus(const base::ListValue& args) {
+    if (args.size() != 1 || !args[0].is_string()) {
+      return;
+    }
+    AllowJavascript();
+    ShuttleService* agents = service();
+    if (!agents) {
+      Reject(args[0], "Agents are not available");
+      return;
+    }
+    ResolveJavascriptCallback(args[0], agents->updates().GetStatus());
+  }
+
+  // [version]: hides the banner for that version.
+  void HandleDismissUpdate(const base::ListValue& args) {
+    ShuttleService* agents = service();
+    const std::string* version = args.size() ? args[0].GetIfString() : nullptr;
+    if (agents && version) {
+      agents->updates().Dismiss(*version);
+    }
   }
 
   // [callbackId, agentId, url]: opens a foreground tab as the agent.

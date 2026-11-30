@@ -14,6 +14,7 @@ source_set("shuttle") {
     "shuttle_service.h",
     "shuttle_service_factory.h",
     "tab_placement.h",
+    "update_checker.h",
   ]
 
   public_deps = [
@@ -22,6 +23,7 @@ source_set("shuttle") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/task_manager",
     "//components/keyed_service/core",
+    "//components/prefs",
     "//content/public/browser",
     "//ui/gfx",
   ]
@@ -84,6 +86,7 @@ source_set("impl") {
     "session_manager.h",
     "shuttle_service.cc",
     "shuttle_service_factory.cc",
+    "update_checker.cc",
   ]
 
   deps = [

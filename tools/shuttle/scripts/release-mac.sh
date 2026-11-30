@@ -60,6 +60,11 @@ sidecar=$("$TOOLS/scripts/fetch-agent-browser.sh" "$OUT/Shuttle.app/Contents/Hel
 [[ -n "$sidecar" ]] || { echo "FATAL: no sidecar hash" >&2; exit 2; }
 # fetch-agent-browser ad-hoc signs it; the pipeline's codesign has no --force, so strip that signature.
 codesign --remove-signature "$OUT/Shuttle.app/Contents/Helpers/agent-browser"
+# Shuttle version for the update check (chrome/browser/shuttle/update_checker.h), in the framework's Resources
+# (base::DIR_ASSETS); sealed by the signature below.
+fw_res="$OUT/Shuttle.app/Contents/Frameworks/Shuttle Framework.framework/Versions/$chromium/Resources"
+[[ -d "$fw_res" ]] || { echo "FATAL: $fw_res missing" >&2; exit 2; }
+print -r -- "$ver" > "$fw_res/shuttle-version"
 
 # 3. Sign (+ notarize + staple) the app and the DMG.
 notary_args=()

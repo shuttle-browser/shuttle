@@ -19,7 +19,7 @@ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
 import {getCss} from './app.css.js';
 import {getHtml} from './app.html.js';
-import type {Agent, AgentIdentity, BrowserProxy, IdleAgent, Session, UsageSnapshot} from './browser_proxy.js';
+import type {Agent, AgentIdentity, BrowserProxy, IdleAgent, Session, UpdateStatus, UsageSnapshot} from './browser_proxy.js';
 import {AGENT_COLORS, BrowserProxyImpl} from './browser_proxy.js';
 
 // Avatar images from files: edge length in px, and the browser's size limit.
@@ -104,6 +104,7 @@ export class AgentsAppElement extends CrLitElement {
       menuAgent_: {type: Object},
       favicons_: {type: Object},
       copied_: {type: String},
+      update_: {type: Object},
     };
   }
 
@@ -144,6 +145,8 @@ export class AgentsAppElement extends CrLitElement {
   protected accessor menuAgent_: Agent|null = null;
   // Favicons of the tabs in expanded rows, by target id.
   protected accessor favicons_: Record<string, string> = {};
+  // The new-release check; null until loaded (or if it failed).
+  protected accessor update_: UpdateStatus|null = null;
   private onVisibilityChange_ = () => this.schedule_();
 
   override connectedCallback() {
@@ -191,6 +194,12 @@ export class AgentsAppElement extends CrLitElement {
       this.error_ = String(e);
     }
     this.loaded_ = true;
+    // Like usage, a nicety: a failure only hides the banner.
+    try {
+      this.update_ = await this.browserProxy_.getUpdateStatus();
+    } catch {
+      this.update_ = null;
+    }
     await this.refreshFavicons_();
     // Usage is a nicety: a failure doesn't show as an error. Asking keeps the
     // browser sampling; it stops ~10 s after the page stops asking (hidden).
@@ -200,6 +209,24 @@ export class AgentsAppElement extends CrLitElement {
       this.usage_ = null;
     }
     this.schedule_();
+  }
+
+  // The update banner: a newer release is out and the user didn't dismiss it.
+  protected showUpdate_(): boolean {
+    const update = this.update_;
+    return !!update && update.updateAvailable &&
+        update.latestVersion !== update.dismissedVersion;
+  }
+
+  protected onUpdateDismissClick_() {
+    if (!this.update_) {
+      return;
+    }
+    this.browserProxy_.dismissUpdate(this.update_.latestVersion);
+    this.update_ = {
+      ...this.update_,
+      dismissedVersion: this.update_.latestVersion,
+    };
   }
 
   // Runs a user action; shows its error and refreshes.

@@ -38,6 +38,7 @@ source_set("settings") {
     "protocol_handlers_handler.h",
     "recent_site_settings_helper.h",
     "reset_settings_handler.h",
+    "shuttle_update_handler.h",
     "search_engines_handler.h",
     "security_settings_provider.h",
     "settings_clear_browsing_data_handler.h",
@@ -137,6 +138,7 @@ source_set("impl") {
     "protocol_handlers_handler.cc",
     "recent_site_settings_helper.cc",
     "reset_settings_handler.cc",
+    "shuttle_update_handler.cc",
     "search_engines_handler.cc",
     "security_settings_provider.cc",
     "settings_clear_browsing_data_handler.cc",
@@ -156,6 +158,8 @@ source_set("impl") {
   ]
 
   deps = [
+    "//chrome/browser/shuttle",
+    "//chrome/browser/shuttle:impl",
     ":settings",
     "//chrome/app:command_ids",
     "//chrome/app:generated_resources",
