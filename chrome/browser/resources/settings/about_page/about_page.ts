@@ -15,15 +15,15 @@ import 'chrome://resources/cr_elements/cr_button/cr_button.js';
 import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
 import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
 import 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
+import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
 import 'chrome://resources/cr_elements/icons.html.js';
 
 import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
 import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
 import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
 import {assert} from 'chrome://resources/js/assert.js';
-// <if expr="_google_chrome">
+// Shuttle: also for the update row's Download button.
 import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
-// </if>
 import {sanitizeInnerHtml} from 'chrome://resources/js/parse_html_subset.js';
 import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
@@ -34,7 +34,7 @@ import type {SettingsPlugin} from '../settings_main/settings_plugin.js';
 
 import {getCss} from './about_page.css.js';
 import {getHtml} from './about_page.html.js';
-import type {AboutPageBrowserProxy, UpdateStatusChangedEvent} from './about_page_browser_proxy.js';
+import type {AboutPageBrowserProxy, ShuttleUpdateStatus, UpdateStatusChangedEvent} from './about_page_browser_proxy.js';
 import {AboutPageBrowserProxyImpl, UpdateStatus} from './about_page_browser_proxy.js';
 // clang-format off
 // <if expr="_google_chrome and is_macosx">
@@ -78,6 +78,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
   static override get properties() {
     return {
       currentUpdateStatusEvent_: {type: Object},
+      shuttleUpdate_: {type: Object},
       isManaged_: {type: Boolean},
       managedByIcon_: {type: String},
 
@@ -103,6 +104,9 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
     progress: 0,
     status: UpdateStatus.DISABLED,
   };
+  // Shuttle: the new-release check; null until loaded and in profiles
+  // without agents.
+  protected accessor shuttleUpdate_: ShuttleUpdateStatus|null = null;
   protected accessor isManaged_: boolean = loadTimeData.getBoolean('isManaged');
   protected accessor managedByIcon_: string =
       loadTimeData.getString('managedByIcon');
@@ -140,6 +144,13 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
 
     this.aboutBrowserProxy_.pageReady();
 
+    // Shuttle: the update check row.
+    this.addWebUiListener(
+        'shuttle-update-status-changed',
+        (status: ShuttleUpdateStatus|null) => this.shuttleUpdate_ = status);
+    this.aboutBrowserProxy_.getShuttleUpdateStatus().then(
+        status => this.shuttleUpdate_ = status);
+
     // <if expr="not is_chromeos">
     this.startListening_();
     // </if>
@@ -172,6 +183,64 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
     }
   }
   // </if>
+
+  // Shuttle: the update row shows in release builds (they know their Shuttle
+  // version).
+  protected showShuttleUpdate_(): boolean {
+    return !!this.shuttleUpdate_?.currentVersion;
+  }
+
+  protected shuttleUpdateTitle_(): string {
+    const status = this.shuttleUpdate_!;
+    if (status.updateAvailable) {
+      return `Shuttle ${status.latestVersion} is available`;
+    }
+    if (status.supported && status.enabled && status.lastCheck &&
+        !status.failed) {
+      return 'Shuttle is up to date';
+    }
+    return `Shuttle ${status.currentVersion}`;
+  }
+
+  protected shuttleUpdateDetail_(): string {
+    const status = this.shuttleUpdate_!;
+    if (!status.supported) {
+      return 'Update check is off (--shuttle-disable-update-check or ' +
+          'headless mode)';
+    }
+    if (!status.enabled) {
+      return 'Update check is off';
+    }
+    if (status.checking) {
+      return 'Checking for updates…';
+    }
+    if (status.failed) {
+      return 'Couldn\'t check for updates. Shuttle tries again later.';
+    }
+    if (status.updateAvailable) {
+      return `You have ${status.currentVersion}. Download the new version ` +
+          'and install it over this one; your agents and logins stay.';
+    }
+    if (status.lastCheck) {
+      return `Version ${status.currentVersion}. Last checked ` +
+          new Date(status.lastCheck).toLocaleString();
+    }
+    return `Version ${status.currentVersion}. Not checked yet`;
+  }
+
+  protected onShuttleDownloadClick_() {
+    OpenWindowProxyImpl.getInstance().openUrl(
+        this.shuttleUpdate_!.downloadUrl);
+  }
+
+  protected onShuttleCheckNowClick_() {
+    this.aboutBrowserProxy_.checkShuttleUpdateNow().then(
+        status => this.shuttleUpdate_ = status);
+  }
+
+  protected onShuttleUpdateToggleChange_(e: CustomEvent<boolean>) {
+    this.aboutBrowserProxy_.setShuttleUpdateCheckEnabled(e.detail);
+  }
 
   protected getPromoteUpdaterClass_(): string {
     // <if expr="_google_chrome and is_macosx">

@@ -39,6 +39,7 @@ class AvatarCache;
 class PageToolManager;
 class ProfileRegistry;
 class SessionManager;
+class UpdateChecker;
 
 // The in-browser MCP server: agent profiles, sessions and tabs. Reached
 // through POST /mcp on the remote debugging port (see
@@ -118,6 +119,8 @@ class ShuttleService : public KeyedService {
   SessionManager& sessions() { return *sessions_; }
   // Per-agent memory, CPU and network (Task Manager, chrome://agents, MCP).
   AgentUsageService& usage() { return *usage_; }
+  // New-release check (chrome://agents banner, About page).
+  UpdateChecker& updates() { return *updates_; }
   base::WeakPtr<ShuttleService> GetWeakPtr() {
     return weak_factory_.GetWeakPtr();
   }
@@ -142,6 +145,7 @@ class ShuttleService : public KeyedService {
   // After sessions_: sidecars die before the sessions they serve.
   std::unique_ptr<PageToolManager> page_tools_;
   std::unique_ptr<AgentUsageService> usage_;
+  std::unique_ptr<UpdateChecker> updates_;
   base::RepeatingTimer throwaway_timer_;
   base::WeakPtrFactory<ShuttleService> weak_factory_{this};
 };

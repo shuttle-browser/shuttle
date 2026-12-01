@@ -1380,3 +1380,38 @@ prune-tests: 5 files. Merge fix `40f563d3ba`: site data dialog test API drops `O
 CVE-2026-134401 (Variations, fixed in 158.0.8127.88): both fixes were already in `main` since the 159 merge.
 Review: `_docs/reviews/REVIEW-respin-159-53.md` (SH-Review, clean, incl. a byte-compare of 175 kept upstream-touched
 files).
+
+## Fork commit 70 (2026-11-30): update check (notify only)
+
+Nothing removed. Toby (2026-11-29): tell the user when a newer Shuttle is out; no self-update, no Sparkle, no Windows;
+an indicator on `chrome://agents` and the About page, a clear on/off toggle (on by default), a link to
+`https://www.shuttlebrowser.com/download`.
+
+`shuttle::UpdateChecker` (owned by `ShuttleService`, profile prefs `shuttle.update_check.{enabled,latest_version,
+last_check,dismissed_version}`) fetches `https://www.shuttlebrowser.com/latest.json` (`{"version":"X.Y.Z"}`) about a
+minute after startup, then once a day; a failed check retries after an hour. The request omits credentials and the
+cache, times out after 30 s, reads at most 16 KiB and is parsed with `base::JSONReader`; only a three-part version
+is stored. The running version comes from a `shuttle-version` file in `base::DIR_ASSETS`, written only by the release
+scripts (Mac: the framework's `Resources`, before signing, in `release-mac.sh`; Linux: next to the binary, in
+`package-linux.sh`). No file (dev and test builds), headless mode, `--shuttle-disable-update-check` or the pref off:
+no request. `--shuttle-update-check-url=<https, or http on localhost>` points it elsewhere for probes. Traffic
+annotation `shuttle_update_check`.
+
+UI: `chrome://agents` shows a banner ("Shuttle X is available", Download, dismiss; dismissing hides it until a newer
+version). The About page shows a status row (not checked yet / available / up to date / couldn't check / off) with
+Check now or Download, and a "Check for updates" toggle (`ShuttleUpdateHandler`).
+
+Upstream touch: `about_page.{ts,html.ts}`, `about_page_browser_proxy.ts` (row, toggle, proxy calls; `OpenWindowProxy`
+import no longer behind `_google_chrome`), `settings_ui.cc` + settings `BUILD.gn` (handler).
+
+Verified (Mac dev build, 2026-11-30): smoke-all green. Browser pass against a local `latest.json`: the banner, Download
+opening `/download`, dismiss surviving a reload and returning for a newer version, every About state, the toggle off
+stopping requests across a restart. No request in headless mode, with the switch or without the version file (server
+log, with a parallel control profile). A server that accepts the connection and never answers fails the check after
+30 s. Malformed WebUI messages are ignored.
+- SH-Review (2026-11-30), fixed here: F1 (P2) the three new promise handlers indexed `args[0]` unchecked (browser
+  CHECK on a malformed message); they now require exactly one string callback id. F2 (P2) no request timeout (a
+  stalled server kept the check running forever); `SetTimeoutDuration(30 s)`. Re-review clean.
+- Noted, not changed: older `chrome://agents` handlers (`openTab` etc.) index `args[0]` the same way (separate
+  cleanup). While an update is shown, the About row offers Download instead of Check now; the daily check picks up
+  a newer one.

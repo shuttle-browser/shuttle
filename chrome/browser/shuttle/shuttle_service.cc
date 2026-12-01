@@ -31,6 +31,7 @@
 #include "chrome/browser/shuttle/session_manager.h"
 #include "chrome/browser/shuttle/shuttle_service_factory.h"
 #include "chrome/browser/shuttle/switches.h"
+#include "chrome/browser/shuttle/update_checker.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
@@ -187,7 +188,8 @@ ShuttleService::ShuttleService(Profile* profile)
       page_tools_(std::make_unique<PageToolManager>(sessions_.get(),
                                                     profiles_.get(),
                                                     profile->GetPath())),
-      usage_(std::make_unique<AgentUsageService>(profile)) {
+      usage_(std::make_unique<AgentUsageService>(profile)),
+      updates_(std::make_unique<UpdateChecker>(profile)) {
   sessions_->SetSessionClosedCallback(base::BindRepeating(
       &PageToolManager::OnSessionClosed, base::Unretained(page_tools_.get())));
 }

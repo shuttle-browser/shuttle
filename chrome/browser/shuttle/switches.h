@@ -26,6 +26,14 @@ inline constexpr char kThrowawayIdleTimeoutSwitch[] =
 inline constexpr char kMaxThrowawayAgentsSwitch[] =
     "shuttle-max-throwaway-agents";
 
+// No update check (UpdateChecker): Shuttle never asks the website for the
+// latest version. Headless mode never checks either.
+inline constexpr char kDisableUpdateCheckSwitch[] =
+    "shuttle-disable-update-check";
+// For probes: fetch the latest version from this URL (https, or http on
+// localhost) instead of the website.
+inline constexpr char kUpdateCheckUrlSwitch[] = "shuttle-update-check-url";
+
 }  // namespace shuttle
 
 #endif  // CHROME_BROWSER_SHUTTLE_SWITCHES_H_

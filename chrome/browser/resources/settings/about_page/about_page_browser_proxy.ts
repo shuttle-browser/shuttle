@@ -7,6 +7,8 @@
  * the browser.
  */
 
+import {sendWithPromise} from 'chrome://resources/js/cr.js';
+
 /**
  * Enumeration of all possible update statuses. The string literals must match
  * the ones defined at |AboutHandler::UpdateStatusToString|.
@@ -44,6 +46,20 @@ export interface UpdateStatusChangedEvent {
 }
 
 
+// Shuttle: the new-release check (shuttle::UpdateChecker::GetStatus).
+export interface ShuttleUpdateStatus {
+  currentVersion: string;
+  supported: boolean;
+  enabled: boolean;
+  checking: boolean;
+  latestVersion: string;
+  updateAvailable: boolean;
+  lastCheck: string;
+  failed: boolean;
+  dismissedVersion: string;
+  downloadUrl: string;
+}
+
 export interface AboutPageBrowserProxy {
   /**
    * Indicates to the browser that the page is ready.
@@ -73,9 +89,27 @@ export interface AboutPageBrowserProxy {
    */
   promoteUpdater(): void;
   // </if>
+
+  // Shuttle: the update check. Null in profiles without agents.
+  getShuttleUpdateStatus(): Promise<ShuttleUpdateStatus|null>;
+  setShuttleUpdateCheckEnabled(enabled: boolean): void;
+  // Resolves with the status once the check finished.
+  checkShuttleUpdateNow(): Promise<ShuttleUpdateStatus|null>;
 }
 
 export class AboutPageBrowserProxyImpl implements AboutPageBrowserProxy {
+  getShuttleUpdateStatus(): Promise<ShuttleUpdateStatus|null> {
+    return sendWithPromise('getShuttleUpdateStatus');
+  }
+
+  setShuttleUpdateCheckEnabled(enabled: boolean) {
+    chrome.send('setShuttleUpdateCheckEnabled', [enabled]);
+  }
+
+  checkShuttleUpdateNow(): Promise<ShuttleUpdateStatus|null> {
+    return sendWithPromise('checkShuttleUpdateNow');
+  }
+
   pageReady() {
     chrome.send('aboutPageReady');
   }

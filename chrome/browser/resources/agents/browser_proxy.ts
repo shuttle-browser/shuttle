@@ -56,6 +56,20 @@ export interface Session {
   tabs: AgentTab[];
 }
 
+// The new-release check (UpdateChecker::GetStatus).
+export interface UpdateStatus {
+  currentVersion: string;
+  supported: boolean;
+  enabled: boolean;
+  checking: boolean;
+  latestVersion: string;
+  updateAvailable: boolean;
+  lastCheck: string;
+  failed: boolean;
+  dismissedVersion: string;
+  downloadUrl: string;
+}
+
 export interface AgentIdentity {
   name?: string;
   color?: string;
@@ -88,6 +102,9 @@ export interface BrowserProxy {
   // missing.
   getFavicons(targetIds: string[]): Promise<Record<string, string>>;
   closeTab(targetId: string): Promise<void>;
+  getUpdateStatus(): Promise<UpdateStatus>;
+  // Hides the update banner until a release newer than `version` is out.
+  dismissUpdate(version: string): void;
 }
 
 export class BrowserProxyImpl implements BrowserProxy {
@@ -153,6 +170,14 @@ export class BrowserProxyImpl implements BrowserProxy {
 
   closeTab(targetId: string) {
     return this.callTool_<void>('release-tab', {targetId});
+  }
+
+  getUpdateStatus(): Promise<UpdateStatus> {
+    return sendWithPromise('getUpdateStatus');
+  }
+
+  dismissUpdate(version: string) {
+    chrome.send('dismissUpdate', [version]);
   }
 
 

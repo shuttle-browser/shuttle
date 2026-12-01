@@ -280,8 +280,10 @@ step below runs with `SHUTTLE_GN_EXTRA=config/args-lto.gn`, packaging included (
    `SHUTTLE_RELEASE_PREBUILT=<dir>` signs an out dir built on another host instead (`Shuttle.app`, `Shuttle Packaging/`,
    `args.gn`, receipt; nothing is built): its receipt must match this checkout's clean HEAD except `depot_tools`, and
    the caller verifies its `args.gn`.
+   It also writes `<X.Y.Z>` to `shuttle-version` in the framework's `Resources` before signing: the update check
+   (fork 70) reads it, and builds without it never check.
 3. Linux: `scripts/build-linux.sh release` (same `SHUTTLE_GN_EXTRA`), `SHUTTLE_VERSION=<X.Y.Z> package-linux.sh` (tarball + receipt +
-   `release/v<X.Y.Z>/linux/MANIFEST.txt`), `SHUTTLE_PKG_REPO_SOURCE=1 package-deb.sh` (.deb + .rpm, hashes appended
+   `release/v<X.Y.Z>/linux/MANIFEST.txt`; writes `shuttle-version` next to the binary for the update check), `SHUTTLE_PKG_REPO_SOURCE=1 package-deb.sh` (.deb + .rpm, hashes appended
    to the manifest), Linux
    smokes and an upgrade test from the previous version (`docs/LINUX.md`).
 4. `release/v<X.Y.Z>/`: `NOTES.md` (Chromium base, changes, downloads table, known limits), `SHA256SUMS`, then

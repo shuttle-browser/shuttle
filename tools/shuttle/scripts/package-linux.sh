@@ -78,6 +78,9 @@ if [ "${SHUTTLE_NO_SIDECAR:-}" != 1 ]; then
   [ -n "$sidecar" ] || { echo "FATAL: no sidecar hash" >&2; exit 2; }
 fi
 printf '%s\n' "$receipt" > "$PKG/BUILD-RECEIPT.txt"
+# Shuttle version for the update check (chrome/browser/shuttle/update_checker.h): read from next to the binary.
+# Only release packages have one; local test packages don't check for updates.
+if [ -n "$ver" ]; then printf '%s\n' "$ver" > "$PKG/shuttle-version"; fi
 
 for f in shuttle chrome_crashpad_handler chrome-sandbox libEGL.so libGLESv2.so libvk_swiftshader.so \
          libvulkan.so.1 libqt5_shim.so libqt6_shim.so; do

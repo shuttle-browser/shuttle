@@ -48,6 +48,19 @@ export function getHtml(this: AgentsAppElement) {
         <span>${this.error_}</span>
       </div>` : nothing}
 
+    ${this.showUpdate_() ? html`
+      <div id="updateBanner" class="update-card" role="status">
+        <cr-icon icon="cr:info"></cr-icon>
+        <span class="update-text">Shuttle ${this.update_!.latestVersion} is
+            available (you have ${this.update_!.currentVersion}).</span>
+        <a id="updateDownload" href="${this.update_!.downloadUrl}"
+            target="_blank">Download</a>
+        <cr-icon-button id="updateDismiss" class="icon-clear"
+            title="Dismiss" aria-label="Dismiss update notice"
+            @click="${this.onUpdateDismissClick_}">
+        </cr-icon-button>
+      </div>` : nothing}
+
     ${this.loaded_ && !this.agents_.length ? html`
       <div id="empty">
         <div class="empty-title">No agents yet</div>
