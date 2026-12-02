@@ -292,8 +292,13 @@ step below runs with `SHUTTLE_GN_EXTRA=config/args-lto.gn`, packaging included (
    then the website's version and download links. Pass `publish-packages.sh` the packages in `release/v<X.Y.Z>/linux/`
    (it wants each file's `.sha256` next to it; the hard links in `release/v<X.Y.Z>/` have none and fail with "no
    <file>.sha256" before anything is signed). Order: `--suite testing`, upgrade test from the previous version on
-   SH-MagWin (apt + dnf, fresh WSL distros), then `--suite stable` (each run re-signs both suites' metadata; pinentry
-   asks for the key passphrase each time).
+   SH-MagWin (apt + dnf, fresh WSL distros), then `--suite stable` (each run re-signs both suites' metadata; with the
+   key cached in gpg-agent there is no passphrase dialog, as for 159.1.0). The repo's `.rpm` gets an OpenPGP header
+   signature, so its sha256 differs from the GitHub asset (+608 bytes; payload and header digest identical): compare
+   upgrade-test downloads with `rpm2cpio`/`SHA256HEADER`, not the file hash.
+   Fast path (159.1.0, 2026-12-02, no Chromium change): VM mac-lto 6 min + linux-lto 13 min, signing parallel to Linux
+   packaging, upgrade test ~1 h; go to stable + website in ~2 h. Before publishing, run the signed app against a local
+   `latest.json` with a newer version (`--shuttle-update-check-url`): the banner proves the shipped `shuttle-version`.
 5. After a Chromium bump or a tool change, update the root `README.md`: the Chromium badge, the "Status and limits"
    version line and the tool counts (14 native in `kTools`, 25 page tools in `config/agent-browser-tools.json`;
    `docs/MCP.md` lists both). A third-party review on 2026-10-16 quoted the stale numbers back at us.
