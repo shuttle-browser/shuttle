@@ -714,6 +714,11 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   later build can't clobber it). (2) A non-login ssh shell has no `node` (probes exit 127): put
   `third_party/node/linux/node-linux-x64/bin` on `PATH`. (3) `tab-guards`' wait-for needs the sidecar next to the
   binary: `scripts/fetch-agent-browser.sh out/LinuxRelease linux-x64`. Then 15/15.
+- **Headful probes on the cloud VM** (2026-12-01): the VM has `Xvfb`, so a headful Linux run needs no MAGWIN:
+  `Xvfb :99 -screen 0 1280x800x24 &` and `DISPLAY=:99` for the browser. A probe that expects "no request" (headless,
+  a switch, a missing file) proves nothing on its own: start a headful control next to it on the same local server
+  (`?run=<tag>` per instance) and check that the control's request shows up. Files the browser reads at startup (e.g.
+  `shuttle-version`) need their own extracted copy per case, not an edit between launches.
 - **In-memory storage partitions still write GPU shader caches to disk** (2026-11-07, fork 59): an in-memory
   `StoragePartition` (throwaway agents) gets `Storage/ext/<domain>/def/{GPUCache,DawnGraphiteCache,DawnWebGPUCache}`
   (~1.5 MB); no cookies or site data. Delete them with the partition; `smoke-throwaway` allowlists exactly these.

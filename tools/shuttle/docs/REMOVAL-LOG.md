@@ -1409,6 +1409,10 @@ opening `/download`, dismiss surviving a reload and returning for a newer versio
 stopping requests across a restart. No request in headless mode, with the switch or without the version file (server
 log, with a parallel control profile). A server that accepts the connection and never answers fails the check after
 30 s. Malformed WebUI messages are ignored.
+Verified (Linux, 2026-12-01): cloud VM `linux-lto` test tarball, headless smoke 19/19. On the VM (one local server,
+`?run=<tag>` per instance): a headful control under Xvfb made one request 60 s after startup; headless, the switch and
+a copy without the version file made none. WSLg X11 (MAGWIN, same tarball): one request at +60 s, the banner and the
+About row, dismiss surviving a reload, no extra requests.
 - SH-Review (2026-11-30), fixed here: F1 (P2) the three new promise handlers indexed `args[0]` unchecked (browser
   CHECK on a malformed message); they now require exactly one string callback id. F2 (P2) no request timeout (a
   stalled server kept the check running forever); `SetTimeoutDuration(30 s)`. Re-review clean.
