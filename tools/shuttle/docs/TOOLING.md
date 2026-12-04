@@ -602,6 +602,15 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **Sandbox parameters of a removed feature: read the `.sb` branch before picking a value**: "the feature is gone,
+  pass false" can widen a sandbox. Fork 75 set the Mac GPU param `WEBNN_COMPILER_PROCESS` to false; in `gpu.sb` false
+  selects the legacy branch with read/create/unlink on the whole user temp dir, true the narrow `webnn_gpu_protected`
+  one (SH-Review P2, 2026-12-04; fixed to true). Keep the narrowest branch, or remove the allowance in `sandbox/`
+  deliberately.
+- **Refuse a renderer request at its first browser IPC**: refusing `window.print()` in `ScriptedPrint` was too late
+  (the renderer had already run `GetDefaultPrintSettings`: error dialog, queued printer query, UI-client registration
+  left behind). `IsPrintingEnabled`, which only the renderer's script-print check asks, refuses before any of that
+  (2026-12-04).
 - **WorkerDeck shells can't reach the LAN build host**: a process started from a WorkerDeck shell (`shell_run`) has no
   macOS Local Network access, so an sccache server it starts reports `NotConnected` to MAGWIN's scheduler and
   `build-sccache.sh` refuses ("no build servers reachable"). Start the sccache server from the agent's own shell
