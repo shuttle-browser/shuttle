@@ -39,7 +39,6 @@ static_library("utility") {
     "//chrome/services/speech/buildflags",
     "//components/heap_profiling/in_process",
     "//components/metrics:child_call_stack_profile_builder",
-    "//components/mirroring/service:mirroring_service",
     "//components/on_device_translation/buildflags",
     "//components/paint_preview/buildflags",
     "//components/safe_browsing:buildflags",

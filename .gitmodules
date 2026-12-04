@@ -429,9 +429,6 @@
 [submodule "third_party/openh264rs/src"]
 	path = third_party/openh264rs/src
 	url = https://chromium.googlesource.com/chromium/third_party/openh264rs
-[submodule "third_party/openscreen/src"]
-	path = third_party/openscreen/src
-	url = https://chromium.googlesource.com/openscreen
 [submodule "third_party/openxr/src"]
 	path = third_party/openxr/src
 	url = https://chromium.googlesource.com/external/github.com/KhronosGroup/OpenXR-SDK

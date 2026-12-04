@@ -69,10 +69,8 @@ source_set("media") {
   if (!is_android) {
     public += [
       "audio_ducker.h",
-      "mirroring_service_host.h",
     ]
     public_deps += [
-      "//components/mirroring/mojom:service",
       "//media/capture/mojom:video_capture",
       "//media/mojo/mojom",
       "//mojo/public/cpp/bindings",
@@ -213,13 +211,11 @@ source_set("impl") {
   if (!is_android) {
     sources += [
       "audio_ducker.cc",
-      "mirroring_service_host.cc",
     ]
     deps += [
       "//chrome/browser/net",
       "//chrome/browser/ui/tab_sharing",
       "//chrome/browser/ui/tabs:tab_strip",
-      "//components/mirroring/browser",
       "//media/mojo/services",
     ]
   }

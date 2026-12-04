@@ -46,7 +46,6 @@
 #endif  // BUILDFLAG(IS_MAC)
 
 #if !BUILDFLAG(IS_ANDROID)
-#include "components/mirroring/service/mirroring_service.h"
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 #endif  // !BUILDFLAG(IS_ANDROID)
@@ -190,12 +189,6 @@ auto RunProxyResolver(
         receiver) {
   return std::make_unique<proxy_resolver::ProxyResolverFactoryImpl>(
       std::move(receiver));
-}
-
-auto RunMirroringService(
-    mojo::PendingReceiver<mirroring::mojom::MirroringService> receiver) {
-  return std::make_unique<mirroring::MirroringService>(
-      std::move(receiver), content::UtilityThread::Get()->GetIOTaskRunner());
 }
 
 #endif  // !BUILDFLAG(IS_ANDROID)
@@ -376,10 +369,6 @@ void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
 void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunFilePatcher);
   services.Add(RunUnzipper);
-
-#if !BUILDFLAG(IS_ANDROID)
-  services.Add(RunMirroringService);
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 #if BUILDFLAG(ENABLE_MEDIA_REMOTING_REDIRECTION)
   services.Add(RunRedirectionService);

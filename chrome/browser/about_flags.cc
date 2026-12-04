@@ -84,7 +84,6 @@
 #include "components/language/core/common/language_experiments.h"
 #include "components/lens/buildflags.h"
 #include "components/manta/features.h"
-#include "components/mirroring/service/mirroring_features.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/offline_pages/core/offline_page_feature.h"
 #include "components/omnibox/browser/omnibox_field_trial.h"
@@ -4196,10 +4195,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kCastStreamingPerformanceOverlayDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(media::kCastStreamingPerformanceOverlay)},
 
-    {"enable-cast-streaming-60fps", flag_descriptions::kCastStreaming60fpsName,
-     flag_descriptions::kCastStreaming60fpsDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(mirroring::features::kCastStreaming60fps)},
-
     {"enable-cast-streaming-av1", flag_descriptions::kCastStreamingAv1Name,
      flag_descriptions::kCastStreamingAv1Description, kOsDesktop,
      FEATURE_VALUE_TYPE(media::kCastStreamingAv1)},
@@ -4218,11 +4213,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(media::kCastStreamingWinHardwareH264)},
 #endif
 
-    {"enable-cast-streaming-offer-hardware-first",
-     flag_descriptions::kCastStreamingOfferHardwareFirstName,
-     flag_descriptions::kCastStreamingOfferHardwareFirstDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(mirroring::features::kCastStreamingOfferHardwareFirst)},
-
     {"enable-cast-streaming-vp8", flag_descriptions::kCastStreamingVp8Name,
      flag_descriptions::kCastStreamingVp8Description, kOsDesktop,
      FEATURE_VALUE_TYPE(media::kCastStreamingVp8)},
@@ -4237,11 +4227,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_WITH_PARAMS_VALUE_TYPE(media::kCastStreamingMaxVideoBitrate,
                                     kCastStreamingMaxVideoBitrateVariations,
                                     "CastStreamingMaxVideoBitrate")},
-
-    {"enable-cast-streaming-with-hidpi",
-     flag_descriptions::kCastEnableStreamingWithHiDPIName,
-     flag_descriptions::kCastEnableStreamingWithHiDPIDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(mirroring::features::kCastEnableStreamingWithHiDPI)},
 #endif  // !BUILDFLAG(IS_ANDROID)
 
 #if BUILDFLAG(IS_MAC)
@@ -7110,13 +7095,6 @@ const FeatureEntry kFeatureEntries[] = {
          kCrOSLateBootMissiveStorageDefaultVariations,
          "CrOSLateBootMissiveStorage")},
 #endif  // BUILDFLAG(IS_CHROMEOS)
-
-#if !BUILDFLAG(IS_ANDROID)
-    {"cast-mirroring-native-nv12",
-     flag_descriptions::kCastMirroringNativeNV12Name,
-     flag_descriptions::kCastMirroringNativeNV12Description, kOsDesktop,
-     FEATURE_VALUE_TYPE(mirroring::features::kCastMirroringNativeNV12)},
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 #if BUILDFLAG(IS_CHROMEOS)
     {"separate-web-app-shortcut-badge-icon",
