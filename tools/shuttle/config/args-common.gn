@@ -41,6 +41,8 @@ enable_paint_preview = false
 # CDP Page.printToPDF (print compositor + Skia PDF) and the native print dialog (basic printing).
 enable_pdf = false
 enable_print_preview = false
+# Print preview's CUPS media-size names (Mac/ChromeOS only); its strings are inside <if expr="enable_print_preview">.
+enable_print_media_l10n = false
 # enable_captive_portal_detection = false  # blocked: upstream asserts/unconditional deps on Mac; needs source surgery
 choice_screen_in_chrome = false
 enable_bound_session_credentials = false
