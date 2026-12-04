@@ -1,0 +1,26 @@
+# PDF viewer + PDFium + print preview (enable_pdf = false, enable_print_preview = false; Toby, 2026-12-04).
+# Printing core stays: CDP Page.printToPDF (print compositor + Skia PDF), window.print() / Cmd+P (native dialog).
+# A PDF navigation downloads the file; a PDF in an iframe shows the plugin placeholder ("Open").
+remove pdf
+keep pdf/BUILD.gn                       # rewritten: buildflags + accessibility constants + empty groups
+keep pdf/features.gni                   # imported by ~30 BUILD files and printing/buildflags
+keep pdf/pdf_accessibility_constants.h  # printing/common/metafile_utils.cc (tagged PDFs from the print compositor)
+keep pdf/OWNERS
+keep pdf/DIR_METADATA
+keep pdf/COMMON_METADATA                # mixed into components/pdf/DIR_METADATA
+remove components/pdf/browser
+remove components/pdf/renderer
+remove chrome/browser/pdf
+remove chrome/browser/ui/pdf
+remove chrome/browser/resources/pdf
+remove chrome/browser/resources/print_preview
+remove chrome/browser/ui/webui/print_preview
+remove chrome/browser/extensions/api/pdf_viewer_private
+remove chrome/common/extensions/api/pdf_viewer_private.idl
+remove chrome/test/data/pdf
+remove chrome/test/data/webui/print_preview
+remove chrome/services/pdf
+remove build_overrides/pdfium.gni
+remove third_party/pdfium
+remove third_party/ink
+remove tools/typescript/definitions/pdf_viewer_private.d.ts

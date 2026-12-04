@@ -50,7 +50,6 @@
 
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
-#include "chrome/browser/ui/pdf/infobar/pdf_infobar_controller.h"
 #include "chrome/browser/ui/startup/default_browser_prompt/pin_infobar/pin_infobar_controller.h"
 #endif
 
@@ -298,15 +297,9 @@ void AddInfoBarsIfNecessary(BrowserWindowInterface* browser,
   // The pin prompt should only be shown after the first run.
   if (is_first_run == chrome::startup::IsFirstRun::kNo) {
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-    // Pin prompt first, then PDF if enabled.
-    base::OnceCallback<void(bool)> callback = base::DoNothing();
-    if (base::FeatureList::IsEnabled(features::kPdfInfoBar)) {
-      callback = base::BindOnce(
-          &pdf::infobar::PdfInfoBarController::MaybeShowInfoBarAtStartup,
-          browser->GetWeakPtr());
-    }
+    // Shuttle: no PDF infobar (PDF viewer removed).
     default_browser::PinInfoBarController::MaybeShowInfoBarForBrowser(
-        browser->GetWeakPtr(), std::move(callback),
+        browser->GetWeakPtr(), base::DoNothing(),
         /*another_infobar_shown=*/false);
 #endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   }

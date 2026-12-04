@@ -122,6 +122,7 @@ if (enable_printing) {
       "//chrome/app:command_ids",
       "//chrome/app:generated_resources",
       "//chrome/browser:after_startup_task_utils",
+      "//chrome/browser/shuttle:agent_partition",
       "//chrome/browser:bad_message",
       "//chrome/browser:browser_process",
       "//chrome/browser/enterprise",

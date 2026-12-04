@@ -2308,9 +2308,6 @@ deps = {
   'src/third_party/harfbuzz/src':
     Var('chromium_git') + '/external/github.com/harfbuzz/harfbuzz.git' + '@' + Var('harfbuzz_revision'),
 
-  'src/third_party/ink/src':
-    Var('chromium_git') + '/external/github.com/google/ink.git' + '@' + Var('ink_revision'),
-
   'src/third_party/instrumented_libs': {
     'url': Var('chromium_git') + '/chromium/third_party/instrumented_libraries.git' + '@' + '490c778c3a20405a7bfbe42bc426e5d18e5b3bab',
     'condition': 'checkout_instrumented_libraries',
@@ -2817,9 +2814,6 @@ deps = {
           },
       ],
   },
-
-  'src/third_party/pdfium':
-    Var('pdfium_git') + '/pdfium.git' + '@' +  Var('pdfium_revision'),
 
   'src/third_party/perfetto':
     Var('chromium_git') + '/external/github.com/google/perfetto.git' + '@' + 'b6533c5df1422eae58d2d3212510d47483d2631c',
@@ -3695,12 +3689,6 @@ deps = {
   'src/chrome/test/data/perf/private': {
       'url': Var('chrome_git') + '/chrome/data/perf_tests.git' + '@' +
         '6f3e320b1fa10910eb1dcbad36afdd1ad00b2c5a',
-      'condition': 'checkout_src_internal',
-  },
-
-  'src/chrome/test/data/pdf_private': {
-      'url': Var('chrome_git') + '/chrome/data/pdf_private.git' + '@' +
-        '23b64c03647779d193ee8ccb3f2a1a5560da9c94',
       'condition': 'checkout_src_internal',
   },
 

@@ -89,7 +89,6 @@ source_set("impl") {
 
   if (is_win || is_mac) {
     deps += [
-      "//chrome/browser/ui/pdf/infobar",
       "//chrome/browser/ui/startup/default_browser_prompt/pin_infobar",
     ]
   }
