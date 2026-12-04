@@ -43,6 +43,8 @@ const char kBadMessageInvalidNotificationActionButtons[] =
     "match the number of actions.";
 const char kBadMessageNonPersistentNotificationFromServiceWorker[] =
     "Received a non-persistent notification from a service worker.";
+const char kBadMessageNonPersistentNotificationWithActions[] =
+    "Received a non-persistent notification with actions.";
 const char kBadMessageEmptyNotificationToken[] =
     "Received an empty notification token.";
 const char kBadMessageEmptyNotificationId[] =
@@ -168,6 +170,12 @@ void BlinkNotificationServiceImpl::DisplayNonPersistentNotification(
   if (!ValidateNotificationDataAndResources(platform_notification_data,
                                             notification_resources))
     return;
+
+  if (!platform_notification_data.actions.empty()) {
+    receiver_.ReportBadMessage(kBadMessageNonPersistentNotificationWithActions);
+    OnConnectionError();
+    return;
+  }
 
   if (!browser_context_ ||
       !GetPlatformNotificationServiceFor(browser_context_)) {
@@ -328,6 +336,16 @@ void BlinkNotificationServiceImpl::DisplayPersistentNotification(
 
   if (CheckPermissionStatus() != blink::mojom::PermissionStatus::GRANTED) {
     std::move(callback).Run(PersistentNotificationError::PERMISSION_DENIED);
+    return;
+  }
+
+  // `service_worker_registration_id` comes from the renderer, and click and
+  // close events are later dispatched to the registration stored with the
+  // notification. A normal renderer only sends the ID of a live registration
+  // with its own storage key, so reject any other ID before anything is
+  // written or replaced.
+  if (!registration || registration->key() != storage_key_) {
+    std::move(callback).Run(PersistentNotificationError::DATABASE_ERROR);
     return;
   }
 

@@ -363,6 +363,11 @@ export class OmniboxPopupSearchboxElement extends
   private accessor aimHintText_: string = '';
   // The current focus session's request for `aimHintText_`, if any.
   private aimHintRequest_: Promise<{hint: string}>|null = null;
+  // The Views omnibox's accessible name and placeholder.
+  protected readonly inputAccessibleName_: string =
+      loadTimeData.getString('omniboxAccessibleName');
+  protected readonly inputAccessiblePlaceholder_: string =
+      loadTimeData.getString('omniboxAccessiblePlaceholder');
   protected accessor searchboxVoiceSearchEnabled_: boolean =
       loadTimeData.getBoolean('searchboxVoiceSearch');
   protected accessor searchboxLensSearchEnabled_: boolean =
@@ -2747,7 +2752,7 @@ export class OmniboxPopupSearchboxElement extends
         this.selectedMatchIndex !== -1;
   }
 
-  override handleKeyNavigation(e: KeyboardEvent) {
+  override async handleKeyNavigation(e: KeyboardEvent) {
     // Ignore key navigation (including ESC) during active IME text composition
     // (e.g. Japanese/Chinese/Korean) so the OS IME engine handles the key
     // first.
@@ -2814,7 +2819,7 @@ export class OmniboxPopupSearchboxElement extends
             return;
           }
         }
-        super.handleKeyNavigation(e);
+        await super.handleKeyNavigation(e);
         return;
       }
 
@@ -2857,7 +2862,7 @@ export class OmniboxPopupSearchboxElement extends
       }
     }
 
-    super.handleKeyNavigation(e);
+    await super.handleKeyNavigation(e);
   }
 
   private handleEscapeKey_() {

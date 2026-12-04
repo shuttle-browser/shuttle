@@ -58,6 +58,7 @@ source_set("omnibox") {
     "//chrome/browser/ui:view_ids",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/color:color_headers",
+    "//chrome/browser/ui/immersive:immersive_mode_controller",
     "//chrome/browser/ui/location_bar",
     "//chrome/browser/ui/omnibox",
     "//chrome/browser/ui/tabs:tab_strip",
@@ -284,6 +285,7 @@ source_set("unit_tests") {
     sources += [ "omnibox_popup_native_widget_mac_unittest.mm" ]
     deps += [
       ":native_widget_mac",
+      ":native_widget_mac_test_util",
       "//base",
       "//ui/gfx/geometry",
       "//ui/views",

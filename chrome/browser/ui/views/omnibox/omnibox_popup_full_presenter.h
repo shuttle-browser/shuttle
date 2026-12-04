@@ -29,6 +29,10 @@
 #include "ui/views/widget/widget.h"
 #include "ui/views/widget/widget_observer.h"
 
+#if BUILDFLAG(IS_MAC)
+#include "chrome/browser/ui/immersive/immersive_mode_controller.h"
+#endif
+
 class AppMenuControl;
 class LocationBar;
 class OmniboxPopupPresenterDelegate;
@@ -47,6 +51,9 @@ class OmniboxPopupFullPresenter : public OmniboxPopupPresenterBase,
                                   public views::WidgetObserver,
                                   public views::FocusChangeListener,
                                   public ui::EventObserver,
+#if BUILDFLAG(IS_MAC)
+                                  public ImmersiveModeController::Observer,
+#endif
                                   public AppMenuButtonObserver,
                                   public views::ViewObserver {
  public:
@@ -114,6 +121,13 @@ class OmniboxPopupFullPresenter : public OmniboxPopupPresenterBase,
       override;
   void OnTabChanged() override;
 
+  // On macOS, defers while the browser window isn't on screen, e.g. while it's
+  // on another Space, and starts observing it so that
+  // `OnWidgetVisibilityOnScreenChanged()` can call `ReshowPopup()` once it's
+  // back. A popup shown before then may not be attached to the browser window,
+  // and then appears on the active Space, over another window.
+  bool DeferReshowPopup() override;
+
  protected:
   // OmniboxPopupPresenterBase:
   // Returns true so that explicit focus requests (`focus_requested_`) are
@@ -164,8 +178,18 @@ class OmniboxPopupFullPresenter : public OmniboxPopupPresenterBase,
   // focused. On macOS, a popup opened in a window that isn't on the active
   // Space only appears once that Space becomes active, which is too late for
   // the focus request made when the popup opened.
+  // Also, on macOS, reopens a draft's popup that `DeferReshowPopup()` deferred
+  // once the browser window is back on screen.
   void OnWidgetVisibilityOnScreenChanged(views::Widget* widget,
                                          bool visible) override;
+
+#if BUILDFLAG(IS_MAC)
+  // Calls `ReshowPopup()` once the browser window is back on screen, unless a
+  // modal dialog closed the popup, as `RestoreFocusAfterModalDialog()` reopens
+  // it then. Stops observing the browser window if the popup stays closed,
+  // e.g. because the draft is gone.
+  void ReshowDeferredPopup();
+#endif  // BUILDFLAG(IS_MAC)
 
   void StopForwardingEvents();
 
@@ -185,6 +209,17 @@ class OmniboxPopupFullPresenter : public OmniboxPopupPresenterBase,
 
   // AppMenuButtonObserver:
   void AppMenuClosed() override;
+
+#if BUILDFLAG(IS_MAC)
+  // ImmersiveModeController::Observer:
+  // Closes an unfocused kFull popup, keeping its draft, when the immersive
+  // toolbar hides. Refocusing the omnibox reopens it.
+  void OnImmersiveRevealEnded() override;
+  void OnImmersiveModeControllerDestroyed() override;
+
+  // Returns whether immersive fullscreen has hidden the toolbar.
+  bool IsImmersiveToolbarHidden() const;
+#endif  // BUILDFLAG(IS_MAC)
 
   // views::ViewObserver:
   void OnViewVisibilityChanged(views::View* observed_view,
@@ -300,6 +335,13 @@ class OmniboxPopupFullPresenter : public OmniboxPopupPresenterBase,
   // shown. See `UpdatePopupOcclusion()`.
   base::ScopedMultiSourceObservation<views::View, views::ViewObserver>
       occluding_view_observations_{this};
+#if BUILDFLAG(IS_MAC)
+  // Observed from the first `Show()`. See `OnImmersiveRevealEnded()`.
+  base::ScopedObservation<ImmersiveModeController,
+                          ImmersiveModeController::Observer>
+      immersive_mode_observation_{this};
+#endif  // BUILDFLAG(IS_MAC)
+
 #if BUILDFLAG(IS_CHROMEOS)
   // Observed while shown: the immersive reveal moves the top container
   // without resizing the location bar, and immersive fullscreen reparents it.

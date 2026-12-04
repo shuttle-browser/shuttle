@@ -634,3 +634,10 @@ crbug.com/589704479 [ Simulator ] OtpInputDialogEgtest [ Pass Failure ]
 
 # Gardening suppression 2026-11-27
 crbug.com/591086829 [ Simulator ] TipsNotificationsTestCase/testEnhancedSafeBrowsingNotification [ Pass Failure ]
+
+# CQ flakiness quarantine 2026-11-22
+crbug.com/587893044 [ Simulator ] ContextMenuTestCase/testSaveInvalidImageShowsErrorAlert [ Pass Failure ]
+
+# Gardening suppression 2026-12-02
+crbug.com/592652013 PageInfoSecurityTestCase/testSecurity [ Pass Failure ]
+crbug.com/592650421 PasswordManagerDetailsTestCase/testTappingInfoButtonForHiddenPasskey [ Pass Failure ]

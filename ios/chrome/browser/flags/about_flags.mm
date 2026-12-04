@@ -3141,6 +3141,33 @@ constexpr auto kFeatureEntries = std::to_array<flags_ui::FeatureEntry>({
      flag_descriptions::kEnableGeminiLiveInBottomSheetName,
      flag_descriptions::kEnableGeminiLiveInBottomSheetDescription,
      flags_ui::kOsIos, FEATURE_VALUE_TYPE(kEnableGeminiLiveInBottomSheet)},
+    {"remote-actor-credential-sharing-no-passwords-ui",
+     flag_descriptions::kRemoteActorCredentialSharingNoPasswordsUIName,
+     flag_descriptions::kRemoteActorCredentialSharingNoPasswordsUIDescription,
+     flags_ui::kOsIos,
+     FEATURE_VALUE_TYPE(password_manager::features::
+                            kRemoteActorCredentialSharingNoPasswordsUI)},
+    {"remote-actor-credential-sharing-already-consented",
+     flag_descriptions::kRemoteActorCredentialSharingAlreadyConsentedName,
+     flag_descriptions::
+         kRemoteActorCredentialSharingAlreadyConsentedDescription,
+     flags_ui::kOsIos,
+     FEATURE_VALUE_TYPE(password_manager::features::
+                            kRemoteActorCredentialSharingAlreadyConsented)},
+    {"remote-actor-credential-sharing-save-new-credential",
+     flag_descriptions::kRemoteActorCredentialSharingSaveNewCredentialName,
+     flag_descriptions::
+         kRemoteActorCredentialSharingSaveNewCredentialDescription,
+     flags_ui::kOsIos,
+     FEATURE_VALUE_TYPE(password_manager::features::
+                            kRemoteActorCredentialSharingSaveNewCredential)},
+    {"remote-actor-credential-sharing-upload-new-credential",
+     flag_descriptions::kRemoteActorCredentialSharingUploadNewCredentialName,
+     flag_descriptions::
+         kRemoteActorCredentialSharingUploadNewCredentialDescription,
+     flags_ui::kOsIos,
+     FEATURE_VALUE_TYPE(password_manager::features::
+                            kRemoteActorCredentialSharingUploadNewCredential)},
 });
 
 bool SkipConditionalFeatureEntry(const flags_ui::FeatureEntry& entry) {

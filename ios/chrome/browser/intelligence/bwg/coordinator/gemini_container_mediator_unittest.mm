@@ -18,6 +18,7 @@
 #import "components/actor/core/task_source_info.h"
 #import "components/autofill/core/common/autofill_debug_features.h"
 #import "components/autofill/core/common/autofill_features.h"
+#import "components/feature_engagement/public/event_constants.h"
 #import "components/feature_engagement/public/feature_constants.h"
 #import "components/feature_engagement/test/mock_tracker.h"
 #import "components/prefs/pref_service.h"
@@ -1749,6 +1750,52 @@ TEST_F(GeminiContainerMediatorTest,
   EXPECT_EQ(std::nullopt, fake_container_handler.mediumDetentHeight);
 }
 
+// Tests that `keyboardDidHide` updates `mediumDetentHeight` from the
+// consumer's `contentHeight` while in zero state, and is a no-op outside zero
+// state.
+TEST_F(GeminiContainerMediatorTest,
+       TestKeyboardDidHideUpdatesZeroStateMediumDetentHeight) {
+  base::test::ScopedFeatureList scoped_feature_list;
+  scoped_feature_list.InitWithFeatures(
+      {kAssistantContainer, kIOSGeminiBottomSheetMigration}, {});
+
+  FakeAssistantContainerCommandsHandler* fake_container_handler =
+      [[FakeAssistantContainerCommandsHandler alloc] init];
+  mediator_.containerHandler = fake_container_handler;
+
+  FakeGeminiContainerConsumer* consumer =
+      [[FakeGeminiContainerConsumer alloc] init];
+  consumer.contentHeight = 382.4;
+  mediator_.consumer = consumer;
+
+  AppendActiveWebState();
+  [mediator_ didPresentContainer];
+  ASSERT_EQ(1, fake_container_handler.setMediumDetentHeightCallCount);
+  ASSERT_EQ(std::optional<NSInteger>(383),
+            fake_container_handler.mediumDetentHeight);
+
+  // Dismissing the keyboard in zero state recalculates `mediumDetentHeight`.
+  consumer.contentHeight = 410.2;
+  [mediator_ keyboardDidHide];
+  EXPECT_EQ(2, fake_container_handler.setMediumDetentHeightCallCount);
+  EXPECT_EQ(std::optional<NSInteger>(411),
+            fake_container_handler.mediumDetentHeight);
+
+  // Transitioning out of zero state resets `mediumDetentHeight` to
+  // `std::nullopt`, and subsequent keyboard dismissals are ignored.
+  [mediator_
+      didUpdateProcessingStatus:ios::provider::GeminiClientMode::kResponding
+                      sessionID:nil
+                 conversationID:nil];
+  ASSERT_EQ(3, fake_container_handler.setMediumDetentHeightCallCount);
+  ASSERT_EQ(std::nullopt, fake_container_handler.mediumDetentHeight);
+
+  consumer.contentHeight = 460.0;
+  [mediator_ keyboardDidHide];
+  EXPECT_EQ(3, fake_container_handler.setMediumDetentHeightCallCount);
+  EXPECT_EQ(std::nullopt, fake_container_handler.mediumDetentHeight);
+}
+
 // Tests that fetching zero-state suggestions updates the consumer and adapts
 // the medium detent height of the assistant container when in zero state.
 TEST_F(GeminiContainerMediatorTest,
@@ -1795,10 +1842,108 @@ TEST_F(GeminiContainerMediatorTest,
         return value != nil;
       }]]);
 
-  [mediator_ fetchZeroStateSuggestions:startup_state_];
+  [mediator_ fetchZeroStateSuggestions];
   EXPECT_OCMOCK_VERIFY(mock_zero_state_consumer);
   EXPECT_EQ(std::optional<NSInteger>(kReducedHeight),
             fake_container_handler.mediumDetentHeight);
+}
+
+// Tests that the "What can Gemini do" trigger event is recorded exactly once
+// per Gemini session in which the suggestion was shown, regardless of how many
+// times suggestions are fetched during that session.
+TEST_F(GeminiContainerMediatorTest,
+       TestWhatCanGeminiDoTriggerRecordedOncePerSession) {
+  base::test::ScopedFeatureList scoped_feature_list;
+  scoped_feature_list.InitWithFeatures(
+      {kAssistantContainer, kIOSGeminiBottomSheetMigration,
+       kZeroStateSuggestions, kZeroStateSuggestionsCentralization,
+       kZeroStateSuggestionsWCGD},
+      {});
+
+  auto* mock_tracker = static_cast<feature_engagement::test::MockTracker*>(
+      feature_engagement::TrackerFactory::GetForProfile(profile_.get()));
+  ON_CALL(*mock_tracker, WouldTriggerHelpUI(testing::Ref(
+                             feature_engagement::kIPHiOSGeminiWhatCanGeminiDo)))
+      .WillByDefault(testing::Return(true));
+
+  FakeGeminiZeroStateConsumer* zero_state_consumer =
+      [[FakeGeminiZeroStateConsumer alloc] init];
+  mediator_.zeroStateConsumer = zero_state_consumer;
+
+  web::FakeWebState* web_state = AppendActiveWebState();
+  web_state->SetCurrentURL(GURL("https://example.com"));
+  web_state->SetVisibleURL(GURL("https://example.com"));
+  web_state->SetContentsMimeType("text/html");
+  web_state->WasShown();
+  web_state->SetLoading(true);
+
+  // Nothing is recorded while the session is ongoing, so the suggestion stays
+  // visible across fetches within the session.
+  EXPECT_CALL(
+      *mock_tracker,
+      NotifyEvent(
+          feature_engagement::events::kIOSGeminiWhatCanGeminiDoTriggered))
+      .Times(0);
+  [mediator_ didPresentContainer];
+  [mediator_ fetchZeroStateSuggestions];
+  [mediator_ fetchZeroStateSuggestions];
+  testing::Mock::VerifyAndClearExpectations(mock_tracker);
+
+  EXPECT_CALL(
+      *mock_tracker,
+      NotifyEvent(
+          feature_engagement::events::kIOSGeminiWhatCanGeminiDoTriggered))
+      .Times(1);
+  [mediator_ onFloatyDismiss];
+  testing::Mock::VerifyAndClearExpectations(mock_tracker);
+
+  // A later dismissal without the suggestion being shown again records
+  // nothing.
+  EXPECT_CALL(
+      *mock_tracker,
+      NotifyEvent(
+          feature_engagement::events::kIOSGeminiWhatCanGeminiDoTriggered))
+      .Times(0);
+  [mediator_ onFloatyDismiss];
+}
+
+// Tests that the "What can Gemini do" trigger event is not recorded when the
+// suggestion was not shown during the Gemini session.
+TEST_F(GeminiContainerMediatorTest,
+       TestWhatCanGeminiDoTriggerNotRecordedWhenNotShown) {
+  base::test::ScopedFeatureList scoped_feature_list;
+  scoped_feature_list.InitWithFeatures(
+      {kAssistantContainer, kIOSGeminiBottomSheetMigration,
+       kZeroStateSuggestions, kZeroStateSuggestionsCentralization,
+       kZeroStateSuggestionsWCGD},
+      {});
+
+  auto* mock_tracker = static_cast<feature_engagement::test::MockTracker*>(
+      feature_engagement::TrackerFactory::GetForProfile(profile_.get()));
+  // The user already tapped the suggestion or saw it in 5 sessions.
+  ON_CALL(*mock_tracker, WouldTriggerHelpUI(testing::Ref(
+                             feature_engagement::kIPHiOSGeminiWhatCanGeminiDo)))
+      .WillByDefault(testing::Return(false));
+
+  FakeGeminiZeroStateConsumer* zero_state_consumer =
+      [[FakeGeminiZeroStateConsumer alloc] init];
+  mediator_.zeroStateConsumer = zero_state_consumer;
+
+  web::FakeWebState* web_state = AppendActiveWebState();
+  web_state->SetCurrentURL(GURL("https://example.com"));
+  web_state->SetVisibleURL(GURL("https://example.com"));
+  web_state->SetContentsMimeType("text/html");
+  web_state->WasShown();
+  web_state->SetLoading(true);
+
+  EXPECT_CALL(
+      *mock_tracker,
+      NotifyEvent(
+          feature_engagement::events::kIOSGeminiWhatCanGeminiDoTriggered))
+      .Times(0);
+  [mediator_ didPresentContainer];
+  [mediator_ fetchZeroStateSuggestions];
+  [mediator_ onFloatyDismiss];
 }
 
 // Test that entering the Tab Grid minimizes the assistant container and stops
@@ -2514,6 +2659,106 @@ TEST_F(GeminiContainerMediatorZeroStateTest,
 
   profile_->GetPrefs()->SetBoolean(prefs::kIOSBWGPageContentSetting, false);
   EXPECT_TRUE(zero_state_consumer_.hidden);
+}
+
+// Tests that `AppSwitcherAISummarization` suppresses zero-state suggestion
+// chips across page-context updates and personalization banner dismissal until
+// `didTapNewChatButton`, while still respecting tab-level suppression (Google
+// Search URLs) and re-applying suppression on `updateWithStartupState:`.
+TEST_F(GeminiContainerMediatorTest,
+       TestDidTapNewChatButtonRestoresZeroStateSuggestionsAfterAppSwitcher) {
+  base::test::ScopedFeatureList scoped_feature_list;
+  scoped_feature_list.InitWithFeatures(
+      {kAssistantContainer, kIOSGeminiBottomSheetMigration,
+       kZeroStateSuggestions, kZeroStateSuggestionsCentralization,
+       kAppSwitcherAISummarization, kPageActionMenu},
+      {});
+
+  FakeGeminiZeroStateConsumer* zero_state_consumer =
+      [[FakeGeminiZeroStateConsumer alloc] init];
+  mediator_.zeroStateConsumer = zero_state_consumer;
+  FakeGeminiContainerConsumer* container_consumer =
+      [[FakeGeminiContainerConsumer alloc] init];
+  mediator_.consumer = container_consumer;
+
+  GeminiStartupState* app_switcher_state = [[GeminiStartupState alloc]
+      initWithEntryPoint:gemini::EntryPoint::AppSwitcherAISummarization];
+  mediator_.startupState = app_switcher_state;
+
+  web::FakeWebState* web_state = AppendActiveWebState();
+  web_state->SetCurrentURL(GURL("https://example.com"));
+  web_state->SetVisibleURL(GURL("https://example.com"));
+  web_state->WasShown();
+  web_state->SetLoading(true);
+
+  // Present while the page hasn't committed HTML yet (ineligible page context).
+  [mediator_ didPresentContainer];
+  ASSERT_TRUE(zero_state_consumer.hidden);
+
+  // Committing HTML and propagating an eligible page context keeps chips hidden
+  // for `AppSwitcherAISummarization`.
+  web_state->SetContentsMimeType("text/html");
+  GeminiPageContext* eligible_context = [[GeminiPageContext alloc] init];
+  eligible_context.geminiPageContextComputationState =
+      ios::provider::GeminiPageContextComputationState::kSuccess;
+  [mediator_ propagatePageContext:eligible_context];
+  EXPECT_TRUE(zero_state_consumer.hidden);
+
+  // Dismissing the personalization notice does not clear entry-point
+  // suppression.
+  [mediator_ didPresentDiscoveryBannerWithType:
+                 ios::provider::GeminiDiscoveryBannerType::kPersonalization
+                                conversationID:kTestConversationID];
+  [mediator_ didDismissDiscoveryBannerWithType:
+                 ios::provider::GeminiDiscoveryBannerType::kPersonalization
+                                conversationID:kTestConversationID];
+  EXPECT_TRUE(zero_state_consumer.hidden);
+
+  // Tapping New Chat restores zero-state suggestions.
+  [mediator_ didTapNewChatButton];
+  EXPECT_FALSE(zero_state_consumer.hidden);
+
+  // Subsequent zero-state refetches keep suggestions visible after New Chat.
+  NSString* active_tab_id = base::SysUTF8ToNSString(
+      GeminiTabHelper::FromWebState(web_state)->GetClientId());
+  [mediator_ didDetachTabWithID:active_tab_id];
+  ASSERT_TRUE(zero_state_consumer.hidden);
+  [mediator_ didAttachTabWithID:active_tab_id];
+  EXPECT_FALSE(zero_state_consumer.hidden);
+
+  // Tab-level suppression (e.g. Google Search URLs) still applies.
+  web_state->SetCurrentURL(GURL("https://www.google.com/search?q=test"));
+  web_state->SetVisibleURL(GURL("https://www.google.com/search?q=test"));
+  [mediator_ didTapNewChatButton];
+  EXPECT_TRUE(zero_state_consumer.hidden);
+
+  // Re-invoking `AppSwitcherAISummarization` in zero state suppresses chips
+  // again, and re-invoking a non-suppressing entry point restores them.
+  web_state->SetCurrentURL(GURL("https://example.com"));
+  web_state->SetVisibleURL(GURL("https://example.com"));
+  [mediator_ didTapNewChatButton];
+  ASSERT_FALSE(zero_state_consumer.hidden);
+
+  [mediator_ updateWithStartupState:app_switcher_state];
+  EXPECT_TRUE(zero_state_consumer.hidden);
+
+  [mediator_ updateWithStartupState:startup_state_];
+  EXPECT_FALSE(zero_state_consumer.hidden);
+
+  // Starting a new chat while both entry-point suppression and the
+  // personalization notice are active keeps chips hidden until the notice is
+  // dismissed.
+  [mediator_ updateWithStartupState:app_switcher_state];
+  ASSERT_TRUE(zero_state_consumer.hidden);
+  [mediator_ didPresentDiscoveryBannerWithType:
+                 ios::provider::GeminiDiscoveryBannerType::kPersonalization
+                                conversationID:kTestConversationID];
+  [mediator_ didTapNewChatButton];
+  EXPECT_TRUE(zero_state_consumer.hidden);
+  [mediator_ didDismissDiscoveryBannerWithType:
+                 ios::provider::GeminiDiscoveryBannerType::kPersonalization
+                                conversationID:kTestConversationID];
+  EXPECT_FALSE(zero_state_consumer.hidden);
 }
 
 // Tests that transitioning from thinking (minimized) to responding (auto-expand

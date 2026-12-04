@@ -21,6 +21,22 @@ BASE_FEATURE(kRemoteActorCredentialSharing, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kRemoteActorCredentialSharingSearch,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
+// Kill switch for pre-consented remote actor credential sharing. Enabled by
+// default; when disabled, `user_has_already_consented` is ignored and normal
+// confirmation and device reauthentication behavior is preserved.
+BASE_FEATURE(kRemoteActorCredentialSharingAlreadyConsented,
+             base::FEATURE_ENABLED_BY_DEFAULT);
+
+// Kill switch gating the remote actor add-password flow. Enabled by default;
+// when disabled, incoming add-password requests are rejected.
+BASE_FEATURE(kRemoteActorCredentialSharingSaveNewCredential,
+             base::FEATURE_ENABLED_BY_DEFAULT);
+
+// Kill switch gating the Passbox upload step of the remote actor add-password
+// flow. Enabled by default.
+BASE_FEATURE(kRemoteActorCredentialSharingUploadNewCredential,
+             base::FEATURE_ENABLED_BY_DEFAULT);
+
 // Optional JSON dictionary overriding Gemini (`RemoteActorType::kGemini`)
 // configuration and origin allowlists. Supported keys:
 // - "allowed_hosts": JSON array of additional HTTPS origin or host strings
@@ -64,6 +80,33 @@ bool RemoteActorCredentialSharingGeminiEnabled() {
 bool RemoteActorCredentialSharingSearchEnabled() {
 #if !BUILDFLAG(IS_ANDROID)
   return base::FeatureList::IsEnabled(kRemoteActorCredentialSharingSearch);
+#else
+  return false;
+#endif
+}
+
+bool RemoteActorCredentialSharingAlreadyConsentedEnabled() {
+#if !BUILDFLAG(IS_ANDROID)
+  return base::FeatureList::IsEnabled(
+      kRemoteActorCredentialSharingAlreadyConsented);
+#else
+  return false;
+#endif
+}
+
+bool RemoteActorCredentialSharingSaveNewCredentialEnabled() {
+#if !BUILDFLAG(IS_ANDROID)
+  return base::FeatureList::IsEnabled(
+      kRemoteActorCredentialSharingSaveNewCredential);
+#else
+  return false;
+#endif
+}
+
+bool RemoteActorCredentialSharingUploadNewCredentialEnabled() {
+#if !BUILDFLAG(IS_ANDROID)
+  return base::FeatureList::IsEnabled(
+      kRemoteActorCredentialSharingUploadNewCredential);
 #else
   return false;
 #endif

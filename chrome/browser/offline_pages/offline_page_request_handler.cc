@@ -28,6 +28,7 @@
 #include "chrome/browser/profiles/profile_key.h"
 #include "components/offline_pages/core/client_namespace_constants.h"
 #include "components/offline_pages/core/offline_clock.h"
+#include "components/offline_pages/core/offline_page_item_utils.h"
 #include "components/offline_pages/core/offline_page_model.h"
 #include "components/offline_pages/core/request_header/offline_page_header.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -204,24 +205,27 @@ void GetPagesToServeURL(
       Profile::FromBrowserContext(web_contents->GetBrowserContext());
   SimpleFactoryKey* key = profile->GetProfileKey();
 
-  // If an int64 offline ID is present in the offline header, try to load that
-  // particular version.
+  // If an offline ID is present in the offline header, bind lookup strictly to
+  // that particular page rather than falling back to URL matching.
   if (!offline_header.id.empty()) {
     int64_t offline_id;
-    if (base::StringToInt64(offline_header.id, &offline_id)) {
-      OfflinePageModel* offline_page_model =
-          OfflinePageModelFactory::GetForKey(key);
-      if (!offline_page_model) {
-        FailedToFindOfflinePage(RequestResult::OFFLINE_PAGE_NOT_FOUND,
-                                network_state, job);
-        return;
-      }
-      offline_page_model->GetPageByOfflineId(
-          offline_id,
-          base::BindOnce(&GetPageByOfflineIdDone, url, offline_header,
-                         network_state, web_contents_getter, job));
+    if (!base::StringToInt64(offline_header.id, &offline_id) ||
+        offline_id == OfflinePageModel::kInvalidOfflineId) {
+      FailedToFindOfflinePage(RequestResult::OFFLINE_PAGE_NOT_FOUND,
+                              network_state, job);
       return;
     }
+    OfflinePageModel* offline_page_model =
+        OfflinePageModelFactory::GetForKey(key);
+    if (!offline_page_model) {
+      FailedToFindOfflinePage(RequestResult::OFFLINE_PAGE_NOT_FOUND,
+                              network_state, job);
+      return;
+    }
+    offline_page_model->GetPageByOfflineId(
+        offline_id, base::BindOnce(&GetPageByOfflineIdDone, url, offline_header,
+                                   network_state, web_contents_getter, job));
+    return;
   }
 
   OfflinePageUtils::SelectPagesForURL(
@@ -392,15 +396,26 @@ void OfflinePageRequestHandler::OnOfflinePagesAvailable(
 }
 
 void OfflinePageRequestHandler::OnTrustedOfflinePageFound() {
-  // If the match is for original URL, trigger the redirect.
-  // Note: If the offline page has same orginal URL and final URL, don't trigger
-  // the redirect. Some websites might route the redirect finally back to itself
-  // after intermediate redirects for authentication. Previously this case was
-  // not handled and some pages might be saved with same URLs. Though we fixed
-  // the problem, we still need to support those pages already saved with this
-  if (url_ == GetCurrentOfflinePage().original_url_if_different &&
-      url_ != GetCurrentOfflinePage().url) {
-    Redirect(GetCurrentOfflinePage().url);
+  const OfflinePageItem& offline_page = GetCurrentOfflinePage();
+
+  // Match `url_` using the same HTTP/HTTPS scheme and fragment-ignoring rules
+  // as PageCriteria::MeetsCriteria(). File/content URL intents never redirect;
+  // regular http/https navigations matching only a pre-redirect URL redirect to
+  // `offline_page.url` (releasing any validation stream first, since this
+  // handler will not proceed to OpenFile()).
+  const OfflinePageUrlMatch url_match =
+      ClassifyOfflinePageUrlMatch(url_, offline_page);
+  if (url_match == OfflinePageUrlMatch::kMatchesOriginalUrl) {
+    if (IsProcessingFileOrContentUrlIntent()) {
+      OnFileValidationDone(FileValidationResult::FILE_VALIDATION_FAILED);
+      return;
+    }
+    stream_.reset();
+    Redirect(offline_page.url);
+    return;
+  }
+  if (url_match != OfflinePageUrlMatch::kMatchesFinalUrl) {
+    OnFileValidationDone(FileValidationResult::FILE_VALIDATION_FAILED);
     return;
   }
 

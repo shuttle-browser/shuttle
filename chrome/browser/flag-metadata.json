@@ -8784,6 +8784,43 @@
     "expiry_milestone": 160
   },
   {
+    "name": "remote-actor-credential-sharing-already-consented",
+    "owners": [
+      "tmartino@chromium.org",
+      "sugoi@chromium.org",
+      "bling-transactions@google.com"
+    ],
+    "expiry_milestone": 170
+  },
+  {
+    "name": "remote-actor-credential-sharing-no-passwords-ui",
+    "owners": [
+      "novakovica@google.com",
+      "sugoi@chromium.org",
+      "tmartino@chromium.org",
+      "bling-transactions@google.com"
+    ],
+    "expiry_milestone": 170
+  },
+  {
+    "name": "remote-actor-credential-sharing-save-new-credential",
+    "owners": [
+      "tmartino@chromium.org",
+      "sugoi@chromium.org",
+      "bling-transactions@google.com"
+    ],
+    "expiry_milestone": 170
+  },
+  {
+    "name": "remote-actor-credential-sharing-upload-new-credential",
+    "owners": [
+      "tmartino@chromium.org",
+      "sugoi@chromium.org",
+      "bling-transactions@google.com"
+    ],
+    "expiry_milestone": 170
+  },
+  {
     "name": "render-document",
     "owners": [ "rakina@chromium.org" ],
     "expiry_milestone": 150
