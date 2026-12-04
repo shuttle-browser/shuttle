@@ -7,8 +7,9 @@
 # libdmg-hfsplus, cpython3 (.gn script_executable: runs every python action), closure_compiler (.gni imports),
 # compiler-rt/libc++abi/libunwind (toolchain runtimes), mig (Mac cross-build host tool), ds_store/mac_alias (DMG
 # helpers), dpkg-shlibdeps (deb packaging), WebUI/grit resource dirs (resource pipelines read undeclared inputs, e.g.
-# grit's chrome_scaled_image from components/resources/default_*_percent), Linux-only directories (ozone, X11,
-# Wayland, dbus, vaapi, ...), content/browser/attribution_reporting (its COMMON_METADATA is a DIR_METADATA mixin of
+# grit's chrome_scaled_image from components/resources/default_*_percent, html_inline's <include src> of
+# third_party/readability/modded_src), Linux-only directories (ozone, X11, Wayland, dbus, vaapi, ...),
+# content/browser/attribution_reporting (its COMMON_METADATA is a DIR_METADATA mixin of
 # components/attribution_reporting; a missing mixin fails the location-tags hook).
 # After an upstream merge, rerun unread-dirs.py: upstream adds tests, docs and crates every milestone.
 
@@ -692,7 +693,8 @@ remove third_party/openxr
 remove third_party/opus/tests
 remove third_party/pywebsocket3
 remove third_party/r8
-remove third_party/readability
+remove third_party/readability/src
+remove third_party/readability/test_extension
 remove third_party/requests
 remove third_party/robolectric
 remove third_party/screen-ai

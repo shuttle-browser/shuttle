@@ -207,6 +207,24 @@ def grd_refs(used):
                 text = open(os.path.join(root, fn), errors="replace").read()
                 for ref in re.findall(r'(?:path|file)="\$\{root_src_dir\}/([^"]+)"', text):
                     extra.add(os.path.normpath(ref))
+    # grit's html_inline flattens `<include src="...">` (in JS/HTML/CSS it inlines) without declaring the target
+    # (e.g. web_distiller.js inlines third_party/readability/modded_src/Readability.js): follow them, transitively.
+    inc_re = re.compile(r'<include\s+src="([^"$]+)"')
+    pending = [f for f in used | extra if f.endswith((".js", ".html", ".css", ".ts"))]
+    seen = set()
+    while pending:
+        src_file = pending.pop()
+        if src_file in seen:
+            continue
+        seen.add(src_file)
+        try:
+            text = open(os.path.join(SRC, src_file), errors="replace").read()
+        except OSError:
+            continue
+        for ref in inc_re.findall(text):
+            f = os.path.normpath(os.path.join(os.path.dirname(src_file), ref))
+            extra.add(f)
+            pending.append(f)
     deps_text = open(os.path.join(SRC, "DEPS")).read()
     extra |= {m for m in re.findall(r"'src/([^']+\.py)'", deps_text)}  # gclient hooks
     # CIPD `version_file`s: gclient reads them while parsing DEPS, even when the dep's condition is false (155+).
