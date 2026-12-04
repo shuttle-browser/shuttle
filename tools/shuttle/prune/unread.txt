@@ -2,7 +2,7 @@
 # Source: scripts/unread-dirs.py on the Mac (out/Sccache deps log + release config), 2026-12-04, minus the
 # Linux build's reads (unread-dirs.py --check on MAGWIN out/Dev + Linux release config: 64 entries, e.g. zygote, aura,
 # X11/Wayland, x86 asm dirs, pipewire, openh264rs, Linux tsc). Maintainer's call 2026-12-04: prune further.
-# Kept although unread: tools/shuttle, docs/shuttle, build/, buildtools/, tools/clang (DEPS hooks, plugins, dsymutil),
+# Kept although unread: tools/shuttle, docs/shuttle, .claude (gatekeeper scope), .vscode, build/, buildtools/, tools/clang (DEPS hooks, plugins, dsymutil),
 # tools/mb, chrome/installer (signing, DMG, deb), chrome/app/theme, libdmg-hfsplus, closure_compiler (.gni imports),
 # compiler-rt/libc++abi/libunwind (toolchain runtimes), mig (Mac cross-build host tool), ds_store/mac_alias (DMG helpers),
 # dpkg-shlibdeps (deb packaging), WebUI/grit resource dirs (resource pipelines read undeclared inputs), Linux-only
@@ -1451,10 +1451,8 @@ remove ui/gfx/win
 
 # Other unread code and data: language bindings, unused library parts, removed features' leftovers
 remove .agents
-remove .claude
 remove .gemini
 remove .github
-remove .vscode
 remove base/allocator/partition_allocator/build_overrides
 remove base/allocator/partition_allocator/gn
 remove base/allocator/partition_allocator/src/partition_alloc/dot
