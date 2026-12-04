@@ -9,9 +9,10 @@ Usage:
 gn files, files referenced by used .grd/.grdp, DEPS hook scripts, and (unless --no-official) a temporary gn gen of
 the release config. A directory is listed when no tracked file under it is read and its parent has a read file.
 
---check prints every `remove` entry of the manifests that contains a read file or a path set in .gn / args.gn
-(e.g. script_executable, the hermetic python: a tool, not a build input) (exit 1 if any): run it on each
-platform before applying a manifest built from another platform's list (the Mac read set lacks Linux-only files).
+Paths set as string values in .gn / args.gn count as read too (script_executable = the hermetic python: a tool every
+step runs, not a build input). --check prints every `remove` entry of the manifests that contains a read file
+(exit 1 if any): run it on each platform before applying a manifest built from another platform's list (the Mac read
+set lacks Linux-only files).
 The used set is per machine and config: Linux runs it on its own out/Dev with --no-official.
 """
 
@@ -21,21 +22,43 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import prune as P  # noqa: E402
 
 
+def gn_paths(out_dir):
+    """Source paths set as string values in .gn and <out_dir>/args.gn ("//x" or out-dir-relative "../../x"):
+    tools every build step runs (script_executable = the hermetic python), which siso inputs and the deps log miss."""
+    paths = set()
+    for f in (os.path.join(P.SRC, ".gn"), os.path.join(P.SRC, out_dir, "args.gn")):
+        if not os.path.exists(f):
+            continue
+        for value in re.findall(r'^\s*\w+\s*=\s*"([^"$]+)"', open(f).read(), re.M):
+            if value.startswith("//"):
+                paths.add(os.path.normpath(value[2:]))
+            elif value.startswith("."):  # relative to the out dir (args.gn) or the source root (.gn)
+                base = out_dir if f.endswith("args.gn") else ""
+                path = os.path.normpath(os.path.join(base, value))
+                if not path.startswith(".."):
+                    paths.add(path)
+    return paths
+
+
 def used_set(out_dir, official):
-    used = P.used_files(out_dir)
+    used = P.used_files(out_dir) | gn_paths(out_dir)
     if official:
-        tmp = "out/PruneCheck"
+        out_root = os.path.join(P.SRC, "out")
+        os.makedirs(out_root, exist_ok=True)
+        tmp_abs = tempfile.mkdtemp(prefix="PruneCheck-", dir=out_root)  # owned by this run only
+        tmp = os.path.relpath(tmp_abs, P.SRC)
         try:
             P.run("gn", "gen", tmp, "--args=" + P.official_args())
             used |= P.used_files(tmp, deps_log=False)
         finally:
-            shutil.rmtree(os.path.join(P.SRC, tmp), ignore_errors=True)
+            shutil.rmtree(tmp_abs, ignore_errors=True)
     return used | P.grd_refs(used)
 
 
@@ -65,11 +88,6 @@ def main():
     used = used_set(a.out_dir, not a.no_official)
 
     if a.check:
-        # Tools every build step runs are set as paths in .gn (script_executable = the hermetic python
-        # //third_party/cpython3/host/bin/python3) or args.gn, not listed as inputs: siso inputs and the deps log miss
-        # them. (Ninja command lines are no help: they hold every target GN knows, test targets included.)
-        commands = "".join(line for f in (os.path.join(P.SRC, ".gn"), os.path.join(P.SRC, a.out_dir, "args.gn"))
-                           if os.path.exists(f) for line in open(f) if re.match(r'\s*\w+\s*=\s*"//', line))
         bad = 0
         for manifest in a.check:
             for rule in P.load_rules(manifest)["remove"]:
@@ -77,9 +95,6 @@ def main():
                 if hits:
                     bad += 1
                     print(f"{manifest}: remove {rule}: {len(hits)} read, e.g. {', '.join(hits[:3])}")
-                elif f"//{rule}/" in commands or f"../../{rule}/" in commands:
-                    bad += 1
-                    print(f"{manifest}: remove {rule}: set as a path in .gn or args.gn")
         print(f"{bad} remove entries contain files this build reads", file=sys.stderr)
         sys.exit(1 if bad else 0)
 

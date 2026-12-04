@@ -22,7 +22,7 @@ any build config we use. "Used" is the union of:
 Run it after a successful Dev build so the deps log is current. Then rebuild:
 the rebuild should be a no-op.
 """
-import argparse, os, re, shutil, subprocess, sys
+import argparse, os, re, shutil, subprocess, sys, tempfile
 from shuttle_paths import SRC as _SHUTTLE_SRC, LOGS as _SHUTTLE_LOGS, BUILD_DIR  # noqa: E402
 
 SRC = _SHUTTLE_SRC
@@ -255,12 +255,14 @@ def main():
     print(f"collecting used files: {BUILD_DIR} ...", flush=True)
     used = used_files(BUILD_DIR)
     print("collecting used files: temporary official config ...", flush=True)
-    tmp = "out/PruneCheck"
+    os.makedirs(os.path.join(SRC, "out"), exist_ok=True)
+    tmp_abs = tempfile.mkdtemp(prefix="PruneCheck-", dir=os.path.join(SRC, "out"))  # owned by this run only
+    tmp = os.path.relpath(tmp_abs, SRC)
     try:
         run("gn", "gen", tmp, "--args=" + official_args())
         used |= used_files(tmp, deps_log=False)
     finally:
-        shutil.rmtree(os.path.join(SRC, tmp), ignore_errors=True)
+        shutil.rmtree(tmp_abs, ignore_errors=True)
     used |= grd_refs(used)
     tracked = [t for t in run("git", "ls-files").splitlines() if not t.startswith("tools/shuttle/")]  # not the tooling
     prune(a, all_rules, tracked, used)
