@@ -574,7 +574,13 @@ void PrintViewManagerBase::GetDefaultPrintSettings(
 void PrintViewManagerBase::IsPrintingEnabled(
     IsPrintingEnabledCallback callback) {
   CHECK_CURRENTLY_ON(content::BrowserThread::UI, base::NotFatalUntil::M162);
-  std::move(callback).Run(GetPrintingEnabledBooleanPref());
+  // Shuttle: window.print() is a no-op in every tab. The renderer only asks
+  // this before a script-initiated print (IsScriptInitiatedPrintAllowed), so
+  // answering false refuses it before any settings query, error dialog or
+  // printer query. Without print preview it would open the modal system print
+  // dialog and block the page and a CDP client driving it. Menu / Cmd+P
+  // printing doesn't ask this.
+  std::move(callback).Run(false);
 }
 
 void PrintViewManagerBase::ScriptedPrint(mojom::ScriptedPrintParamsPtr params,
@@ -588,13 +594,11 @@ void PrintViewManagerBase::ScriptedPrint(mojom::ScriptedPrintParamsPtr params,
     return;
   }
 
-  // Shuttle: window.print() is a no-op in every tab (like headless mode).
-  // Without print preview it would open the modal system print dialog and
-  // block the page (and a CDP client driving it). Agent tabs also skip the
-  // menu / AppleScript print. In other tabs those still open the dialog
-  // (is_scripted is false for them). CDP Page.printToPDF doesn't come through
-  // here.
-  if (params->is_scripted || shuttle::IsAgentWebContents(web_contents())) {
+  // Shuttle: agent tabs skip menu / AppleScript print too
+  // (GetDefaultPrintSettings already refuses them; this is the backstop).
+  // window.print() in any tab is refused earlier, in IsPrintingEnabled. CDP
+  // Page.printToPDF doesn't come through here.
+  if (shuttle::IsAgentWebContents(web_contents())) {
     std::move(callback).Run(nullptr);
     return;
   }
