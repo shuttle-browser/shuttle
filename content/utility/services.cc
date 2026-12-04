@@ -96,11 +96,6 @@ extern sandbox::TargetServices* g_utility_target_services;
 #include "media/mojo/services/media_foundation_service_broker.h"  // nogncheck
 #endif  // BUILDFLAG(IS_WIN)
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
-#include "services/webnn/public/mojom/webnn_compiler_service.mojom.h"  // nogncheck
-#include "services/webnn/webnn_compiler_service_impl.h"
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
-
 #if BUILDFLAG(IS_ANDROID)
 #include "media/mojo/mojom/mediadrm_support.mojom.h"       // nogncheck
 #include "media/mojo/services/mediadrm_support_service.h"  // nogncheck
@@ -297,13 +292,6 @@ auto RunMediaFoundationServiceBroker(
 }
 #endif  // BUILDFLAG(IS_WIN)
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
-auto RunWebNNCompilerService(
-    mojo::PendingReceiver<webnn::mojom::WebNNCompilerService> receiver) {
-  return std::make_unique<webnn::WebNNCompilerServiceImpl>(std::move(receiver));
-}
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
-
 #if BUILDFLAG(IS_ANDROID)
 auto RunMediaDrmSupportService(
     mojo::PendingReceiver<media::mojom::MediaDrmSupport> receiver) {
@@ -444,10 +432,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
 #endif
 
   services.Add(RunOnDeviceModel);
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
-  services.Add(RunWebNNCompilerService);
-#endif
 
 #if BUILDFLAG(IS_WIN) || (BUILDFLAG(GOOGLE_CHROME_BRANDING) && \
                           (BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)))

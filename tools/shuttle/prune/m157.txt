@@ -82,10 +82,6 @@ keep components/optimization_guide/core/BUILD.gn
 keep components/optimization_guide/proto
 keep components/optimization_guide/BUILD.gn
 keep components/optimization_guide/features.gni
-# TFLite op resolver: WebRTC voice isolation and on_device_model safety use it.
-keep components/optimization_guide/core/tflite_op_resolver.cc
-keep components/optimization_guide/core/tflite_op_resolver.h
-keep components/optimization_guide/core/inference/BUILD.gn
 remove components/optimization_guide
 remove chrome/browser/optimization_guide
 remove components/page_content_annotations

@@ -1284,7 +1284,6 @@ source_set("core") {
       "//components/translate/content/android",
       "//components/user_prefs",
       "//components/webauthn:features",
-      "//services/webnn/public/mojom:features",
       "//ui/compositor",
     ]
 
@@ -1339,8 +1338,6 @@ source_set("core") {
       "//chrome/browser/ui/webui/image",
       "//chrome/browser/ui/webui/top_chrome",
       "//chrome/browser/ui/webui/util",
-      "//chrome/browser/ui/webui/webnn_internals",
-      "//chrome/browser/ui/webui/webnn_internals:mojo_bindings",
       "//components/keep_alive_registry",
       "//components/soda",
       "//components/soda:constants",
@@ -2303,7 +2300,6 @@ source_set("browser") {
       "//chrome/browser/ui/webui/infobar_internals:mojo_bindings",
       "//chrome/browser/ui/webui/omnibox_popup/mojom",
       "//chrome/browser/ui/webui/page_action_internals:mojo_bindings",
-      "//chrome/browser/ui/webui/webnn_internals:mojo_bindings",
       "//components/browser_apis/tab_drag:mojom",
       "//components/browser_apis/tab_strip:mojom",
     ]
@@ -2450,7 +2446,6 @@ source_set("browser") {
       "//chrome/browser/ui/webui/top_chrome:impl",
       "//chrome/browser/ui/webui/util",
       "//chrome/browser/ui/webui/util:impl",
-      "//chrome/browser/ui/webui/webnn_internals",
       "//chrome/browser/ui/webui/webui_gallery",
       "//chrome/browser/ui/window_feature_controller",
       "//chrome/browser/ui/window_sizer",
@@ -2636,7 +2631,6 @@ source_set("browser") {
       "//chrome/browser/ui/views/frame:windows_taskbar_icon_updater_impl",
       "//chrome/browser/ui/webui/default_browser:visual_guided_setter",
       "//components/app_launch_prefetch",
-      "//services/webnn/public/cpp:buildflags",
       "//third_party/wtl",
     ]
   }

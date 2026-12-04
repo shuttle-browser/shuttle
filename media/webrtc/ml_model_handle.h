@@ -1,4 +1,4 @@
-// Copyright 2026 The Chromium Authors
+// Copyright 2025 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -8,24 +8,13 @@
 #include "base/component_export.h"
 #include "base/memory/ref_counted.h"
 
-// third_party/flatbuffers/ used by third_party/tflite has 64-bit truncation
-// issues on 32-bit platforms.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wshorten-64-to-32"
-#include "third_party/tflite/src/tensorflow/lite/model_builder.h"
-#pragma clang diagnostic pop
-
 namespace media {
 
-// Interface for a refcounted, read-only TF Lite model that can be accessed and
-// destroyed on any thread.
+// Shuttle: TFLite is removed, so there is no model to hand out. The type stays
+// so the audio processing APIs keep their shape; callers always pass nullptr
+// and the neural residual echo estimator is never created (plain AEC3).
 class COMPONENT_EXPORT(MEDIA_WEBRTC) MlModelHandle
     : public base::RefCountedThreadSafe<MlModelHandle> {
- public:
-  // Returns a reference to a TFLite model, valid for the lifetime of the
-  // ModelHandle.
-  virtual const tflite::FlatBufferModel& Get() = 0;
-
  protected:
   friend class base::RefCountedThreadSafe<MlModelHandle>;
   virtual ~MlModelHandle() = default;

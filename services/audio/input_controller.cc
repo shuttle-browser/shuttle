@@ -43,7 +43,6 @@
 #include "services/audio/voice_isolation_handler.h"
 
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-#include "media/webrtc/voice_isolation/voice_isolation.h"
 #include "services/audio/audio_processor_handler.h"
 #include "services/audio/ml_model_manager.h"
 #endif

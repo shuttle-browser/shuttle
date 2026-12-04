@@ -539,8 +539,6 @@ source_set("browser_sources") {
     "webid/identity_request_dialog_controller.h",
     "webid/native_idp_fetcher.cc",
     "webid/native_idp_fetcher.h",
-    "webnn_introspection_manager.cc",
-    "webnn_introspection_manager.h",
     "webrtc_diagnostics.h",
     "webrtc_event_logger.cc",
     "webrtc_event_logger.h",
@@ -611,8 +609,6 @@ source_set("browser_sources") {
     "//services/tracing/public/mojom",
     "//services/video_capture/public/mojom",
     "//services/viz/public/mojom",
-    "//services/webnn/public/cpp",
-    "//services/webnn/public/mojom:webnn_service_introspection",
     "//url",
 
     # We expose skia headers in the public API.

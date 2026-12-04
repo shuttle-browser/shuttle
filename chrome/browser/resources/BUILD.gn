@@ -48,7 +48,6 @@ group("resources") {
       "settings:resources",
       "settings_shared:resources",
       "tab_group_home:resources",
-      "webnn_internals:resources",
       "webui_gallery:resources",
     ]
     if (is_chrome_branded) {
@@ -333,7 +332,6 @@ group("dev_ui_resources") {
       "color_pipeline_internals:resources",
       "infobar_internals:resources",
       "page_action_internals:resources",
-      "webnn_internals:resources",
       "webui_js_error:resources",
     ]
   }

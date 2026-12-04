@@ -169,7 +169,6 @@ source_set("permissions") {
   if (!is_android) {
     deps += [
       "//chrome/browser/ui/permission_bubble",
-      "//third_party/tflite_support",
     ]
   }
 

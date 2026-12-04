@@ -36,7 +36,6 @@
 #include "net/base/features.h"
 #include "services/device/public/cpp/device_features.h"
 #include "services/network/public/cpp/features.h"
-#include "services/webnn/public/mojom/features.mojom-features.h"
 #include "third_party/blink/public/common/buildflags.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
@@ -287,9 +286,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {"HstsTopLevelNavigationsOnly",
            net::features::kHstsTopLevelNavigationsOnly},
           {"KeyboardAccessibleTooltip", features::kKeyboardAccessibleTooltip},
-          {"MachineLearningNeuralNetwork",
-           webnn::mojom::features::kWebMachineLearningNeuralNetwork,
-           kSetOnlyIfOverridden},
           {"OriginIsolationHeader", features::kOriginIsolationHeader},
           {"RelatedWebsitePartitionAPI",
            net::features::kRelatedWebsitePartitionAPI},
@@ -300,9 +296,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {"TouchTextEditingRedesign", features::kTouchTextEditingRedesign},
           {"TrustedTypesFromLiteral", features::kTrustedTypesFromLiteral},
           {"MediaStreamTrackTransfer", features::kMediaStreamTrackTransfer},
-          {"ExperimentalMachineLearningNeuralNetwork",
-           webnn::mojom::features::kExperimentalWebMachineLearningNeuralNetwork,
-           kSetOnlyIfOverridden},
           {"LocalNetworkAccessPermissionPolicy",
            network::features::kLocalNetworkAccessChecks}};
   for (const auto& mapping : runtime_feature_name_to_chromium_feature_mapping) {

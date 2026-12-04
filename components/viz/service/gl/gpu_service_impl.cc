@@ -70,7 +70,6 @@
 #include "media/mojo/services/gpu_mojo_media_client.h"
 #include "media/mojo/services/mojo_video_encode_accelerator_provider.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
-#include "services/webnn/webnn_context_provider_impl.h"
 #include "skia/buildflags.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
@@ -298,7 +297,6 @@ GpuServiceImpl::GpuServiceImpl(
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-  bind_webnn_browser_host_ = std::move(init_params.bind_webnn_browser_host);
 
   weak_ptr_ = weak_ptr_factory_.GetWeakPtr();
 
@@ -361,9 +359,6 @@ GpuServiceImpl::~GpuServiceImpl() {
   compositor_gpu_thread_.reset();
   media_gpu_channel_manager_.reset();
   gpu_channel_manager_.reset();
-
-  // WebNN must be destroyed before the scheduler is destroyed.
-  webnn_context_provider_.reset();
 
   // Scheduler must be destroyed before sync point manager is destroyed.
   owned_scheduler_.reset();
@@ -680,60 +675,6 @@ void GpuServiceImpl::CreateVideoEncodeAcceleratorProvider(
       gpu_preferences_, gpu_channel_manager_->gpu_driver_bug_workarounds(),
       gpu_info_.active_gpu(), std::move(runner),
       media_gpu_channel_manager_->AsWeakPtr(), main_runner_);
-}
-
-void GpuServiceImpl::BindWebNNContextProvider(
-    mojo::PendingReceiver<webnn::mojom::WebNNContextProvider> pending_receiver,
-    int client_id,
-    uint64_t client_tracing_id,
-    bool is_incognito) {
-  if (!main_runner_->BelongsToCurrentThread()) {
-    main_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&GpuServiceImpl::BindWebNNContextProvider,
-                                  weak_ptr_, std::move(pending_receiver),
-                                  client_id, client_tracing_id, is_incognito));
-    return;
-  }
-
-  CreateWebNNContextProviderIfNeeded();
-
-  webnn_context_provider_->BindWebNNContextProvider(
-      std::move(pending_receiver),
-      {is_incognito, client_id, client_tracing_id});
-}
-
-void GpuServiceImpl::CreateWebNNContextProviderIfNeeded() {
-  if (webnn_context_provider_) {
-    return;
-  }
-
-  // Bind the WebNNBrowserHost pipe now, on first WebNN use.
-  mojo::PendingRemote<webnn::mojom::WebNNBrowserHost> webnn_browser_host;
-  std::move(bind_webnn_browser_host_)
-      .Run(webnn_browser_host.InitWithNewPipeAndPassReceiver());
-
-  webnn_context_provider_ = webnn::WebNNContextProviderImpl::Create(
-      gpu_feature_info_, gpu_info_, shared_image_manager(),
-      gpu_channel_manager_->peak_memory_monitor(),
-      base::BindOnce(&GpuServiceImpl::LoseAllContexts, weak_ptr_),
-      main_runner(), GetGpuScheduler(), std::move(webnn_browser_host));
-}
-
-void GpuServiceImpl::BindWebNNServiceIntrospection(
-    mojo::PendingReceiver<webnn::mojom::WebNNServiceIntrospection>
-        pending_receiver) {
-  if (!main_runner_->BelongsToCurrentThread()) {
-    main_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&GpuServiceImpl::BindWebNNServiceIntrospection,
-                       weak_ptr_, std::move(pending_receiver)));
-    return;
-  }
-
-  CreateWebNNContextProviderIfNeeded();
-
-  webnn_context_provider_->BindWebNNServiceIntrospection(
-      std::move(pending_receiver));
 }
 
 void GpuServiceImpl::GetVideoMemoryUsageStats(

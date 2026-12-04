@@ -156,9 +156,6 @@ proto_library("partner_location_descriptor_proto") {
 }
 
 static_library("browser") {
-  _configs = configs
-  configs = []
-  configs = [ "//third_party/tflite:tflite_shim_config" ] + _configs
   sources = [
     "actions/cross_device_tab_action.cc",
     "actions/cross_device_tab_action.h",
@@ -369,10 +366,6 @@ static_library("browser") {
     "//components/security_state/core",
     "//third_party/metrics_proto",
     "//third_party/omnibox_proto",
-    "//third_party/tflite",
-    "//third_party/tflite:tflite_public_headers",
-    "//third_party/tflite_support",
-    "//third_party/tflite_support:tflite_support_proto",
     "//url",
   ]
 

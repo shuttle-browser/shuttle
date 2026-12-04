@@ -36,7 +36,6 @@ if (use_blink || (is_ios && build_with_internal_optimization_guide)) {
       ":ml_internal_buildflags",
       "//build:chromecast_buildflags",
       "//components/optimization_guide/core:features",
-      "//services/on_device_model/decision",
       "//services/on_device_model/fake",
       "//services/on_device_model/ml:ml_no_internal",
 
@@ -47,7 +46,6 @@ if (use_blink || (is_ios && build_with_internal_optimization_guide)) {
       "//third_party/utf",
     ]
     if (!is_fuchsia) {
-      deps += [ "//services/on_device_model/safety:safety_model_holder" ]
     }
     public_deps = [
       "//base",
@@ -81,7 +79,6 @@ if (use_blink || (is_ios && build_with_internal_optimization_guide)) {
       ]
     }
   }
-
 }
 
 buildflag_header("ml_internal_buildflags") {

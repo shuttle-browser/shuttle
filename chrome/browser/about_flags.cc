@@ -171,7 +171,6 @@
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/tracing/public/cpp/tracing_features.h"
-#include "services/webnn/public/mojom/features.mojom-features.h"
 #include "skia/rusty_jpeg_feature.h"
 #include "storage/browser/blob/features.h"
 #include "storage/browser/quota/quota_features.h"
@@ -6124,36 +6123,6 @@ const FeatureEntry kFeatureEntries[] = {
     {"canvas-2d-layers", flag_descriptions::kCanvas2DLayersName,
      flag_descriptions::kCanvas2DLayersDescription, kOsAll,
      SINGLE_VALUE_TYPE(switches::kEnableCanvas2DLayers)},
-
-    {"web-machine-learning-neural-network",
-     flag_descriptions::kWebMachineLearningNeuralNetworkName,
-     flag_descriptions::kWebMachineLearningNeuralNetworkDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         webnn::mojom::features::kWebMachineLearningNeuralNetwork)},
-
-    {"experimental-web-machine-learning-neural-network",
-     flag_descriptions::kExperimentalWebMachineLearningNeuralNetworkName,
-     flag_descriptions::kExperimentalWebMachineLearningNeuralNetworkDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         webnn::mojom::features::kExperimentalWebMachineLearningNeuralNetwork)},
-
-#if BUILDFLAG(IS_MAC)
-    {"webnn-coreml", flag_descriptions::kWebNNCoreMLName,
-     flag_descriptions::kWebNNCoreMLDescription, kOsMac,
-     FEATURE_VALUE_TYPE(webnn::mojom::features::kWebNNCoreML)},
-
-    {"webnn-coreml-explicit-gpu-or-npu",
-     flag_descriptions::kWebNNCoreMLExplicitGPUOrNPUName,
-     flag_descriptions::kWebNNCoreMLExplicitGPUOrNPUDescription, kOsMac,
-     FEATURE_VALUE_TYPE(webnn::mojom::features::kWebNNCoreMLExplicitGPUOrNPU)},
-#endif  // BUILDFLAG(IS_MAC)
-
-#if BUILDFLAG(IS_WIN)
-    {"webnn-onnxruntime", flag_descriptions::kWebNNOnnxRuntimeName,
-     flag_descriptions::kWebNNOnnxRuntimeDescription, kOsWin,
-     FEATURE_VALUE_TYPE(webnn::mojom::features::kWebNNOnnxRuntime)},
-#endif  // BUILDFLAG(IS_WIN)
 
 #if BUILDFLAG(IS_ANDROID)
     {"permission-promise-lifetime-modulation-android",

@@ -1,0 +1,67 @@
+# WebNN (navigator.ml) + the whole TFLite/LiteRT/XNNPACK stack (Toby, 2026-12-04). WebNN was off by default in 159
+# (no origin trial) and Shuttle has no field trials, so no page could use it. Reverses REMOVAL-LOG "kept on purpose:
+# WebNN". TFLite consumers: language detection model (Translate already gone; blink LanguageDetector stays
+# "unavailable"), omnibox ML scoring (sources already gone), Safe Browsing CSD visual models (CSD keeps its
+# flatbuffer scorer), WebRTC neural residual echo estimator / voice isolation (plain AEC3), on-device model
+# decision/safety (service unused). third_party/tflite keeps a stub BUILD.gn: third_party/webrtc (not forked) names
+# its labels in BUILD files GN always loads; nothing in chrome's graph builds them.
+
+# --- WebNN ---
+remove services/webnn
+remove third_party/blink/renderer/modules/ml
+remove third_party/blink/public/mojom/webnn
+remove content/browser/webnn
+remove content/utility/webnn
+remove content/public/browser/webnn_introspection_manager.cc
+remove content/public/browser/webnn_introspection_manager.h
+remove chrome/browser/ui/webui/webnn_internals
+remove chrome/browser/resources/webnn_internals
+remove chrome/test/data/webui/webnn_internals
+remove tools/metrics/histograms/metadata/webnn
+remove testing/buildbot/filters/win.qualcomm.snapdragon_x_elite.services_webnn_unittests.filter
+
+# --- TFLite consumers ---
+remove media/webrtc/voice_isolation
+remove services/on_device_model/decision
+remove services/on_device_model/safety
+remove components/optimization_guide/core/inference
+remove components/optimization_guide/core/tflite_op_resolver.cc
+remove components/optimization_guide/core/tflite_op_resolver.h
+remove components/language_detection/core/embedding_lookup.cc
+remove components/language_detection/core/embedding_lookup.h
+remove components/language_detection/core/ngram_hash.cc
+remove components/language_detection/core/ngram_hash.h
+remove components/language_detection/core/ngram_hash_ops_utils.cc
+remove components/language_detection/core/ngram_hash_ops_utils.h
+remove components/language_detection/core/quantization_utils.cc
+remove components/language_detection/core/quantization_utils.h
+remove components/language_detection/core/language_detection_resolver.h
+
+# --- third_party ---
+remove third_party/tflite
+keep third_party/tflite/BUILD.gn        # stub: empty targets for the labels third_party/webrtc names
+keep third_party/tflite/OWNERS
+keep third_party/tflite/README.chromium
+keep third_party/tflite/LICENSE
+keep third_party/tflite/DIR_METADATA
+remove third_party/litert
+remove third_party/ml_drift
+remove third_party/xnnpack
+remove third_party/eigen3
+remove third_party/ruy
+remove third_party/gemmlowp
+remove third_party/farmhash
+remove third_party/fxdiv
+remove third_party/neon_2_sse
+remove third_party/pthreadpool
+remove third_party/cpuinfo
+remove third_party/safeint
+remove third_party/tflite_support
+remove third_party/mediapipe
+remove third_party/sentencepiece
+remove third_party/tensorflow-text
+remove third_party/tensorflow_models
+remove third_party/coremltools
+remove third_party/libzip
+remove third_party/fft2d
+remove third_party/ml_dtypes

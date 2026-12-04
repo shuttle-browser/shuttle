@@ -13,7 +13,6 @@
 #include "media/base/audio_parameters.h"
 #include "media/base/media_switches.h"
 #include "media/webrtc/ml_model_handle.h"
-#include "media/webrtc/voice_isolation/voice_isolation.h"
 #include "services/audio/ml_model_manager.h"
 #include "services/audio/processing_audio_fifo.h"
 #include "services/audio/voice_isolation_handler.h"

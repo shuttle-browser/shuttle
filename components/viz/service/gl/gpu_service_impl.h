@@ -50,9 +50,6 @@
 #include "services/viz/privileged/mojom/gl/gpu_host.mojom.h"
 #include "services/viz/privileged/mojom/gl/gpu_service.mojom.h"
 #include "services/viz/privileged/mojom/viz_main.mojom.h"
-#include "services/webnn/public/mojom/webnn_browser_host.mojom.h"
-#include "services/webnn/public/mojom/webnn_context_provider.mojom.h"
-#include "services/webnn/public/mojom/webnn_service_introspection.mojom.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "ui/gfx/gpu_extra_info.h"
@@ -87,10 +84,6 @@ namespace media {
 class MediaGpuChannelManager;
 }  // namespace media
 
-namespace webnn {
-class WebNNContextProviderImpl;
-}  // namespace webnn
-
 namespace viz {
 
 // This runs in the GPU process, and communicates with the gpu host (which is
@@ -113,12 +106,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
     std::unique_ptr<gpu::GpuWatchdogThread> watchdog_thread;
     scoped_refptr<base::SingleThreadTaskRunner> io_runner;
     raw_ptr<gpu::VulkanImplementation> vulkan_implementation = nullptr;
-    // Binds a receiver for the interface the WebNN service uses to broker
-    // operations through the browser (see webnn::mojom::WebNNBrowserHost),
-    // invoked on demand when WebNN is first used.
-    base::OnceCallback<void(
-        mojo::PendingReceiver<webnn::mojom::WebNNBrowserHost>)>
-        bind_webnn_browser_host;
 #if BUILDFLAG(SKIA_USE_DAWN)
     std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider;
 #endif
@@ -213,17 +200,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void CreateVideoEncodeAcceleratorProvider(
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
           vea_provider_receiver) override;
-
-  void BindWebNNContextProvider(
-      mojo::PendingReceiver<webnn::mojom::WebNNContextProvider>
-          pending_receiver,
-      int client_id,
-      uint64_t client_tracing_id,
-      bool is_incognito) override;
-
-  void BindWebNNServiceIntrospection(
-      mojo::PendingReceiver<webnn::mojom::WebNNServiceIntrospection>
-          pending_receiver) override;
 
   void GetVideoMemoryUsageStats(
       GetVideoMemoryUsageStatsCallback callback) override;
@@ -463,8 +439,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   bool IsGMBNV12Supported();
 #endif
 
-  void CreateWebNNContextProviderIfNeeded();
-
   scoped_refptr<base::SingleThreadTaskRunner> main_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> io_runner_;
 
@@ -511,11 +485,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 
   mojo::SharedRemote<mojom::GpuHost> gpu_host_;
 
-  // Stored from InitParams and run when the WebNNContextProviderImpl is lazily
-  // created, binding the WebNNBrowserHost pipe on first WebNN use.
-  base::OnceCallback<void(
-      mojo::PendingReceiver<webnn::mojom::WebNNBrowserHost>)>
-      bind_webnn_browser_host_;
   std::unique_ptr<gpu::GpuChannelManager> gpu_channel_manager_;
   std::unique_ptr<media::MediaGpuChannelManager> media_gpu_channel_manager_;
 
@@ -550,8 +519,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 #if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider_;
 #endif
-
-  std::unique_ptr<webnn::WebNNContextProviderImpl> webnn_context_provider_;
 
   gpu::GpuPersistentCacheCollection persistent_caches_;
 

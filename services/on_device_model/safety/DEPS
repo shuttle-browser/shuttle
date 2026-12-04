@@ -1,6 +1,0 @@
-include_rules = [
-  "+components/optimization_guide/core/tflite_op_resolver.h",
-  "+components/language_detection/core",
-  "+third_party/tensorflow-text",
-  "+third_party/tflite_support",
-]
