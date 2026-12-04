@@ -3470,6 +3470,11 @@
       status: "stable",
     },
     {
+      // Kill switch for https://crbug.com/590484039.
+      name: "FontSinglePassTextIntercepts",
+      status: "stable",
+    },
+    {
       // crbug.com/393391746
       name: "FontStyleObliqueZeroDegreeAsNormal",
       status: "stable",
@@ -3976,6 +3981,12 @@
     },
     {
       name: "InlineCursorSkipNonIfc",
+      status: "stable",
+    },
+    {
+      // Keeps InlineNodeData intact when InlineNode::SetTextWithOffset() bails
+      // out on a variable-length text-transform. https://crbug.com/591244133
+      name: "InlineNodeSetTextKeepData",
       status: "stable",
     },
     {
@@ -5805,6 +5816,11 @@
       status: "stable",
     },
     {
+      // https://crbug.com/591253706
+      name: "RubyDeferFloats",
+      status: "stable",
+    },
+    {
       // Prevents PositionLeadingFloats from positioning floats inside ruby
       // columns, and verifies leading float item indices match in
       // LineBreaker::HandleFloat. https://crbug.com/589800513
@@ -5866,6 +5882,12 @@
     },
     {
       name: "ScoreLineBreakerAbort",
+      status: "stable",
+    },
+    {
+      // Stops score line breaking and clears cached lines when leading floats
+      // remain unconsumed or cannot be preserved across lines.
+      name: "ScoreLineBreakerUnconsumedLeadingFloats",
       status: "stable",
     },
     {
@@ -7105,7 +7127,7 @@
       // element(s) that each property's computed value is derived from.
       // Used when deciding which animations can run on the compositor.
       name: "TrackAnimatedSources",
-      status: "stable",
+      status: "test",
     },
     {
       // Also tracks properties that inherit-by-default, such as `color`.
