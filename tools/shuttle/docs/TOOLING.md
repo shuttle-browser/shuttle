@@ -616,6 +616,12 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 - **A Mac smoke run on a loaded Mac fails random timing checks** (2026-12-04, load ~20 from other sessions): three
   runs failed three different checks (launch deadline, home-tab, throwaway list), each passing in the others. Check
   `uptime` and rerun with `SHUTTLE_SMOKE_READY_S=120` before treating a single FAIL as a regression.
+- **Raw `grep '^FAILED' build-Dev.log` counts 0 on a failed build** (SH-MagWin, 2026-12-04): siso colors the
+  `FAILED:` lines, so the anchor never matches. Strip ANSI first (`sed 's/\x1b\[[0-9;]*m//g'`) or use
+  `scripts/build-errors.sh` / `build-watch.py`, which already do.
+- **CDP `Input.dispatchKeyEvent` that opens a native modal dialog blocks until it closes** (SH-MagWin, 2026-12-04):
+  plain-tab Ctrl+P opens the native Print dialog and the key event gets no reply until the dialog is dismissed. Send
+  it without awaiting (or with a timeout) and check the dialog's effect separately.
 - **AppleScript probes can reach the maintainer's Shuttle**: the dev build and the installed `/Applications/Shuttle.app`
   share the bundle id `dev.silkweave.shuttle`, so `osascript` may address the running installed browser. Only probe
   AppleScript when no other Shuttle runs.
