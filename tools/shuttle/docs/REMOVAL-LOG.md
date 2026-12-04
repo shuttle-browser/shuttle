@@ -1484,5 +1484,14 @@ pdfium, ink, liblouis, tflite/src and the ML deps above) so nothing compiles aga
   opening PDFs in the browser; the page, route and menu row are removed (`74 fix`). 75: P2, the Mac GPU sandbox
   parameter set to false widened the GPU process's temp-dir access; now true (`75 fix`, above).
 
-Status (2026-12-04): Linux dev build green, Linux smoke pending; Mac build and smoke pending; re-review of the two
-review fixes pending.
+- Toby (2026-12-04, after the Linux pass): `window.print()` a no-op in every tab, not only agent tabs (`74 fix`
+  9ee4b16aaa; a first version in `ScriptedPrint` ran the default-settings query and leaked the printer query, SH-Review
+  P2s, replaced). Re-reviews of all review fixes clean.
+- Verified (Linux dev, MAGWIN, 2026-12-04, 6d0cfca595): smoke-all 13/13 headless and X11; `Page.printToPDF` returns a
+  PDF (plain and agent tab); a PDF URL downloads (`%PDF-`); `window.print()` returns in a few ms with no system dialog
+  in a plain and an agent tab; the browser's Print command (Ctrl+P reaching the accelerator) in a plain tab still
+  opens the system dialog after a refused `window.print()` in another tab; chrome://settings/content has no PDF
+  documents row, 0 console errors. Note: a CDP `Input.dispatchKeyEvent` Ctrl+P into a plain tab gets no reply while
+  that modal dialog is open (a real menu print, as in Chrome).
+
+Status (2026-12-04): Linux green, SH-Review clean; Mac build and smoke pending (Toby: tonight).
