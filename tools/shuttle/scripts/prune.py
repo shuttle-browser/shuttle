@@ -193,6 +193,10 @@ def grd_refs(used):
         for ref in ref_re.findall(text):
             f = os.path.normpath(os.path.join(os.path.dirname(g), ref))
             extra.add(f)
+            # chrome_scaled_image structures name the file relative to the scale dirs next to the .grd
+            # (default_100_percent/... etc.), not to the .grd itself.
+            for scale in ("100", "200", "300"):
+                extra.add(os.path.normpath(os.path.join(os.path.dirname(g), f"default_{scale}_percent", ref)))
             if f.endswith(".grdp"):
                 pending.append(f)
     # Generated .grd/.grdp files (written at build time) reference sources as

@@ -6,10 +6,10 @@
 # tools/clang (DEPS hooks, plugins, dsymutil), tools/mb, chrome/installer (signing, DMG, deb), chrome/app/theme,
 # libdmg-hfsplus, cpython3 (.gn script_executable: runs every python action), closure_compiler (.gni imports),
 # compiler-rt/libc++abi/libunwind (toolchain runtimes), mig (Mac cross-build host tool), ds_store/mac_alias (DMG
-# helpers), dpkg-shlibdeps (deb packaging), WebUI/grit resource dirs (resource pipelines read undeclared inputs),
-# Linux-only directories (ozone, X11, Wayland, dbus, vaapi, ...), content/browser/attribution_reporting (its
-# COMMON_METADATA is a DIR_METADATA mixin of components/attribution_reporting; a missing mixin fails the location-tags
-# hook).
+# helpers), dpkg-shlibdeps (deb packaging), WebUI/grit resource dirs (resource pipelines read undeclared inputs, e.g.
+# grit's chrome_scaled_image from components/resources/default_*_percent), Linux-only directories (ozone, X11,
+# Wayland, dbus, vaapi, ...), content/browser/attribution_reporting (its COMMON_METADATA is a DIR_METADATA mixin of
+# components/attribution_reporting; a missing mixin fails the location-tags hook).
 # After an upstream merge, rerun unread-dirs.py: upstream adds tests, docs and crates every milestone.
 
 # Test suites, test data, fuzz corpora, perf tests and benchmarks (Shuttle builds no test targets)
@@ -626,9 +626,6 @@ remove chrome/android
 remove chrome/test/data
 remove chromeos/ash
 remove components/accessibility
-remove components/resources/default_100_percent
-remove components/resources/default_200_percent
-remove components/resources/default_300_percent
 remove components/test
 remove components/variations/test_data
 remove content/test/data
