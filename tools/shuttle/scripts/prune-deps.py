@@ -37,7 +37,12 @@ def main():
     ap.add_argument("--deps", default=DEPS, help="DEPS file to edit (default: the fork's)")
     ap.add_argument("manifests", nargs="+")
     a = ap.parse_args()
-    removed = [r for m in a.manifests for r in P.load_rules(m)["remove"]]
+    removed = []
+    for m in a.manifests:
+        try:
+            removed += P.load_rules(m)["remove"]
+        except (ValueError, KeyError):
+            print(f"skipping {m}: not a prune manifest (e.g. a policy-name list)", file=sys.stderr)
 
     text = open(a.deps).read()
     lines = text.splitlines(keepends=True)

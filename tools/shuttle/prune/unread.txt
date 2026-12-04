@@ -1,6 +1,7 @@
 # Prune manifest: everything the build never reads, by directory (remove-only).
-# Source: scripts/unread-dirs.py on the Mac (out/Sccache deps log + release config), 2026-12-04, then minus the
-# Linux build's reads (unread-dirs.py --check on MAGWIN out/Dev). Maintainer's call 2026-12-04: prune further.
+# Source: scripts/unread-dirs.py on the Mac (out/Sccache deps log + release config), 2026-12-04, minus the
+# Linux build's reads (unread-dirs.py --check on MAGWIN out/Dev + Linux release config: 64 entries, e.g. zygote, aura,
+# X11/Wayland, x86 asm dirs, pipewire, openh264rs, Linux tsc). Maintainer's call 2026-12-04: prune further.
 # Kept although unread: tools/shuttle, docs/shuttle, build/, buildtools/, tools/clang (DEPS hooks, plugins, dsymutil),
 # tools/mb, chrome/installer (signing, DMG, deb), chrome/app/theme, libdmg-hfsplus, closure_compiler (.gni imports),
 # compiler-rt/libc++abi/libunwind (toolchain runtimes), mig (Mac cross-build host tool), ds_store/mac_alias (DMG helpers),
@@ -111,8 +112,6 @@ remove gpu/vulkan/tests
 remove headless/test
 remove media/formats/mp4/h264_annex_b_fuzz_corpus
 remove media/formats/mp4/h265_annex_b_fuzz_corpus
-remove media/gpu/fuzzers
-remove media/gpu/test
 remove media/midi/fuzz
 remove media/mojo/services/mojo_video_encode_accelerator_service_mojolpm_fuzzer_seed_corpus
 remove media/mojo/services/webrtc_video_perf_fuzzer_seed_corpus
@@ -194,7 +193,6 @@ remove testing/libfuzzer/fuzzers/flatbuffers_corpus
 remove testing/libfuzzer/fuzzers/wgsl_fuzzer
 remove testing/libfuzzer/fuzzers/woff2_corpus
 remove testing/libfuzzer/fuzzilli
-remove testing/libfuzzer/research
 remove testing/libfuzzer/tests/data
 remove testing/libfuzzer/tests/dicts_subdir
 remove testing/libfuzzer/tests/test_corpus
@@ -316,7 +314,6 @@ remove third_party/shell-encryption/tests
 remove third_party/sqlite/fuzz
 remove third_party/utf/src/test
 remove third_party/webrtc_overrides/test
-remove third_party/zlib/contrib/tests
 remove third_party/zlib/examples
 remove third_party/zlib/google/test
 remove third_party/zlib/test
@@ -680,7 +677,6 @@ remove third_party/libei
 remove third_party/libgudev
 remove third_party/libinput
 remove third_party/libipp
-remove third_party/libpfm4
 remove third_party/libva-fake-driver
 remove third_party/libvpx/testdata
 remove third_party/lzma_sdk/bin
@@ -692,10 +688,8 @@ remove third_party/nearby
 remove third_party/netty-tcnative
 remove third_party/netty4
 remove third_party/nlohmann_json
-remove third_party/openh264rs
 remove third_party/openxr
 remove third_party/opus/tests
-remove third_party/pipewire
 remove third_party/pywebsocket3
 remove third_party/r8
 remove third_party/readability
@@ -710,12 +704,9 @@ remove third_party/subresource-filter-ruleset
 remove third_party/swift-toolchain
 remove third_party/text-fragments-polyfill
 remove third_party/turbine
-remove third_party/typescript/linux-amd64
 remove third_party/typescript/mac-amd64
 remove third_party/typescript/windows-amd64
-remove third_party/ukey2
 remove third_party/updater
-remove third_party/wayland-protocols
 remove third_party/webdriver
 remove third_party/webgl
 remove third_party/webview2
@@ -1237,7 +1228,6 @@ remove tools/accessibility/coverage
 remove tools/accessibility/nvda
 remove tools/autotest
 remove tools/bedrock
-remove tools/binary_size/libsupersize
 remove tools/bisect
 remove tools/bisect_repackage
 remove tools/captured_sites
@@ -1255,12 +1245,10 @@ remove tools/crates
 remove tools/cygprofile
 remove tools/determinism
 remove tools/dromaeo_benchmark_runner
-remove tools/dump_process_memory
 remove tools/emacs
 remove tools/find_runtime_symbols
 remove tools/flakiness
 remove tools/gdb
-remove tools/generate_library_loader
 remove tools/generate_shim_headers
 remove tools/gerrit
 remove tools/get_asan_chrome
@@ -1360,7 +1348,6 @@ remove chrome/common/chromeos
 remove chrome/updater/win
 remove chromecast
 remove chromeos/components/cdm_factory_daemon
-remove chromeos/constants
 remove components/blocked_content/android
 remove components/embedder_support/android
 remove components/fcm/android
@@ -1381,10 +1368,8 @@ remove components/webrtc/android
 remove content/public/android
 remove content/renderer/java
 remove content/shell/android
-remove device/bluetooth/chromeos
 remove gpu/vulkan/win32
 remove media/base/android
-remove media/gpu/chromeos
 remove media/gpu/windows
 remove mojo/public/java
 remove mojo/public/tools/bindings/generators/java_templates
@@ -1476,21 +1461,17 @@ remove base/allocator/partition_allocator/src/partition_alloc/dot
 remove base/allocator/partition_allocator/src/partition_alloc/partition_alloc_base/timer
 remove base/allocator/partition_allocator/src/partition_alloc/stack/asm/loong64
 remove base/allocator/partition_allocator/src/partition_alloc/stack/asm/riscv64
-remove base/allocator/partition_allocator/src/partition_alloc/stack/asm/x64
 remove base/allocator/partition_allocator/src/partition_alloc/stack/asm/x86
 remove base/i18n/translit
-remove base/nix
 remove base/third_party/cityhash/patches
 remove base/third_party/cityhash_v103/patches
 remove base/tools
 remove base/tracing/stdlib/chrome/scroll_jank
-remove base/version_info/nix
 remove chrome/app/visual_elements_resources
 remove chrome/browser/automotivetoolbar
 remove chrome/browser/context_sharing
 remove chrome/browser/download/internal
 remove chrome/browser/extensions/api/certificate_provider
-remove chrome/browser/extensions/api/input_ime
 remove chrome/browser/extensions/default_extensions
 remove chrome/browser/fcm
 remove chrome/browser/hub
@@ -1501,7 +1482,6 @@ remove chrome/browser/launch_time_navigation_signal
 remove chrome/browser/loading_modal
 remove chrome/browser/local_discovery
 remove chrome/browser/mandatory_reauth
-remove chrome/browser/metrics/pressure
 remove chrome/browser/password_edit_dialog
 remove chrome/browser/preloading/prefetch/no_state_prefetch/tools
 remove chrome/browser/pwc/test_support
@@ -1516,16 +1496,13 @@ remove chrome/browser/single_tab
 remove chrome/browser/tab
 remove chrome/browser/tab_ui
 remove chrome/browser/task_manager/internal
-remove chrome/browser/ui/aura
 remove chrome/browser/ui/cocoa/tab_contents
 remove chrome/browser/ui/cookie_controls
 remove chrome/browser/ui/messages
 remove chrome/browser/ui/side_ui
 remove chrome/browser/ui/views/default_browser
-remove chrome/browser/ui/views/renderer_context_menu
 remove chrome/browser/ui/views/voice
 remove chrome/browser/ui/views/web_dialogs
-remove chrome/browser/ui/webui/sandbox
 remove chrome/browser/ui/webui/test_support
 remove chrome/browser/ui/webui/tracked_element
 remove chrome/browser/user_agent
@@ -1540,7 +1517,6 @@ remove chrome/renderer/accessibility
 remove chrome/renderer/bound_session_credentials
 remove chrome/services/media_gallery_util/public
 remove chrome/services/speech/soda
-remove chrome/tools/convert_dict
 remove chrome/tools/safe_browsing
 remove chrome/tools/service_discovery_sniffer
 remove chrome/tools/tracing
@@ -1555,7 +1531,6 @@ remove components/background_task_scheduler/internal
 remove components/browser_ui
 remove components/continuous_search/browser
 remove components/cross_device
-remove components/exo
 remove components/facilitated_payments/core/mojom
 remove components/facilitated_payments/core/validation
 remove components/find_in_page_strings_grdp
@@ -1565,7 +1540,6 @@ remove components/js_injection
 remove components/management
 remove components/media_control
 remove components/metrics/debug/structured
-remove components/network_hints/browser
 remove components/offline_items_collection/core/test_support
 remove components/offline_pages/content
 remove components/offline_pages/core/background
@@ -1582,9 +1556,6 @@ remove components/proto_extras/test_proto2
 remove components/proto_extras/test_proto_edition
 remove components/push_notification
 remove components/pwg_encoder
-remove components/safe_browsing/content/resources/real_time_url_checks_allowlist
-remove components/services/font
-remove components/services/font_data
 remove components/services/storage/test_api
 remove components/session_proto_db
 remove components/signin/agents
@@ -1603,22 +1574,15 @@ remove content/browser/attribution_reporting
 remove content/browser/date_time_chooser
 remove content/browser/device_sensors
 remove content/browser/font_unique_name_lookup
-remove content/browser/hyphenation
 remove content/browser/lock_screen
 remove content/browser/memory_pressure
 remove content/browser/navigation_transitions
 remove content/browser/security/local_network_access
 remove content/browser/smart_card
-remove content/browser/system_dns_resolution
 remove content/browser/vrp_flags
-remove content/browser/web_contents/aura
 remove content/browser/xr/webxr_internals
-remove content/browser/zygote_host
 remove content/child/dwrite_font_proxy
-remove content/child/font_data
 remove content/common/image_downloader
-remove content/common/zygote
-remove content/public/browser/zygote_host
 remove content/renderer/media/gpu
 remove content/services/isolated_xr_device
 remove content/shell/app
@@ -1628,7 +1592,6 @@ remove content/shell/gpu
 remove content/shell/renderer
 remove content/shell/tools
 remove content/shell/utility
-remove content/utility/speech
 remove content/web_test/browser
 remove content/web_test/common
 remove content/web_test/renderer
@@ -1644,7 +1607,6 @@ remove google_apis/tasks
 remove google_apis/youtube_music
 remove gpu/GLES2/extensions
 remove gpu/perftests
-remove gpu/vulkan/init
 remove gpu/vulkan/mac
 remove headless/app
 remove headless/lib
@@ -1652,13 +1614,10 @@ remove headless/public
 remove media/audio/cras
 remove media/ffmpeg/scripts
 remove media/formats/dts
-remove media/gpu/sandbox
-remove media/mojo/mojom/stable
 remove mojo/public/cpp/test_support/lib
 remove mojo/public/rust/mojom_value_parser/test_util
 remove mojo/public/tools/bindings/generators/mojolpm_templates
 remove mojo/public/tools/mojom/mojom/format
-remove net/third_party/mozilla_security_manager
 remove net/tools/cachetool
 remove net/tools/cert_verify_tool
 remove net/tools/content_decoder_tool
@@ -1671,7 +1630,6 @@ remove net/tools/quic
 remove net/tools/stress_cache
 remove net/tools/testserver
 remove printing/backend/tools
-remove printing/sandbox
 remove remoting/base
 remove remoting/build
 remove remoting/client
@@ -1716,10 +1674,8 @@ remove third_party/blink/renderer/core/lcp_critical_path_predictor/test_proto
 remove third_party/blink/renderer/extensions
 remove third_party/blink/renderer/modules/remote_objects
 remove third_party/blink/renderer/modules/set_shape
-remove third_party/blink/renderer/modules/webaudio/cpu/x86
 remove third_party/blink/renderer/platform/cpu
 remove third_party/blink/renderer/platform/scheduler/base
-remove third_party/blink/renderer/platform/text/hyphenation
 remove third_party/blink/tools/apache_config
 remove third_party/blink/tools/blinkpy/common
 remove third_party/blink/tools/blinkpy/presubmit
@@ -1763,14 +1719,9 @@ remove third_party/cloud_authenticator/processor/src
 remove third_party/crashpad/crashpad/build/config
 remove third_party/crashpad/crashpad/compat/mac/mach/i386
 remove third_party/crashpad/crashpad/compat/non_mac
-remove third_party/crashpad/crashpad/snapshot/crashpad_types
-remove third_party/crashpad/crashpad/snapshot/elf
-remove third_party/crashpad/crashpad/snapshot/sanitized
-remove third_party/crashpad/crashpad/snapshot/x86
 remove third_party/crashpad/crashpad/third_party/cpp-httplib/cpp-httplib
 remove third_party/crashpad/crashpad/third_party/edo
 remove third_party/crashpad/crashpad/third_party/getopt
-remove third_party/crashpad/crashpad/third_party/lss
 remove third_party/crashpad/crashpad/third_party/ninja
 remove third_party/crashpad/crashpad/third_party/xnu
 remove third_party/crashpad/crashpad/tools/mac
@@ -1806,13 +1757,9 @@ remove third_party/libpng/intel
 remove third_party/libpng/loongarch
 remove third_party/libpng/mips
 remove third_party/libpng/patches
-remove third_party/libsync
 remove third_party/libtess2
-remove third_party/libva_protected_content
 remove third_party/libvpx/include
 remove third_party/libvpx/source/config/mac
-remove third_party/libx11
-remove third_party/libxcb-keysyms
 remove third_party/libxslt/chromium
 remove third_party/libxslt/src/libexslt
 remove third_party/libxslt/src/m4
@@ -1828,16 +1775,13 @@ remove third_party/mockito
 remove third_party/ocmock/OCMock
 remove third_party/opus/src/celt/dump_modes
 remove third_party/opus/src/celt/mips
-remove third_party/opus/src/celt/x86
 remove third_party/opus/src/cmake
 remove third_party/opus/src/dnn
 remove third_party/opus/src/m4
 remove third_party/opus/src/meson
 remove third_party/opus/src/scripts
 remove third_party/opus/src/silk/fixed
-remove third_party/opus/src/silk/float/x86
 remove third_party/opus/src/silk/mips
-remove third_party/opus/src/silk/x86
 remove third_party/opus/src/training
 remove third_party/ots/patches
 remove third_party/pefile_py3
@@ -1918,7 +1862,6 @@ remove third_party/shell-encryption/src/opt
 remove third_party/shell-encryption/src/prng
 remove third_party/simplejson
 remove third_party/six
-remove third_party/speech-dispatcher
 remove third_party/sqlite/dev
 remove third_party/sqlite/scripts
 remove third_party/unrar/patches
@@ -1928,12 +1871,10 @@ remove third_party/utf/src/share
 remove third_party/webgpu-cts/scripts
 remove third_party/wireplumber
 remove third_party/wpt_tools
-remove third_party/x11proto
 remove third_party/zlib/contrib/bench
 remove third_party/zlib/contrib/qat
 remove third_party/zlib/patches
 remove third_party/zxcvbn-cpp
-remove ui/accessibility/aura
 remove ui/accessibility/extensions/animation
 remove ui/accessibility/extensions/caretbrowsing
 remove ui/accessibility/extensions/color_contrast_companion
@@ -1941,12 +1882,8 @@ remove ui/accessibility/extensions/colorenhancer
 remove ui/accessibility/extensions/highcontrast
 remove ui/accessibility/extensions/longdesc
 remove ui/accessibility/extensions/strings
-remove ui/aura_extra
 remove ui/display/manager
 remove ui/edge_to_edge
-remove ui/platform_window/common
-remove ui/platform_window/wm
 remove ui/resources/resource_check
-remove ui/views/corewm
 remove ui/views/interaction/mouse
 remove ui/views_content_client

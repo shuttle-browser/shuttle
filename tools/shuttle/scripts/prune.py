@@ -30,9 +30,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SISO = os.path.join(SRC, "third_party/siso/cipd/siso")
 ENV = dict(os.environ, PATH=os.environ["PATH"] + ":" + os.path.expanduser("~/depot_tools"))
 def official_args():
-    """Release config from config/args-*.gn, with PGO off (profiles may be absent)."""
+    """Release config from config/args-*.gn (this host's platform, like build.sh / build-linux.sh), PGO off."""
     cfg = os.path.join(REPO, "config")
-    text = open(os.path.join(cfg, "args-common.gn")).read() + open(os.path.join(cfg, "args-release.gn")).read()
+    names = ["args-common.gn", "args-release.gn"]
+    if sys.platform.startswith("linux"):
+        names += ["args-linux.gn", "args-linux-release.gn"]  # x64, not the Mac's arm64
+    text = "".join(open(os.path.join(cfg, n)).read() for n in names)
     lines = [l.split("#")[0].strip() for l in text.splitlines()]
     return " ".join(l for l in lines if l) + " chrome_pgo_phase=0"
 
