@@ -47,8 +47,9 @@ a dev build (`prune.py`, `prune-tests.py`, `gn-fix-*.py`, `build-errors.sh`, `sy
 - **Trim the shell, not the engine; prefer runtime defaults over build-time removal.** Every non-default GN arg is an
   untested config: keep one only if it helps measurably, and drop an arg that breaks the build rather than patching
   around it. Args blocked by upstream asserts on Mac are commented in `config/args-common.gn`.
-- **Never turn off:** printing (CDP `Page.printToPDF`), `enable_pdf` (agents read PDFs), extensions (DevTools and
-  extension users), `enable_swiftshader` (software GPU for headless/VMs), supervised users (asserted on).
+- **Never turn off:** printing (CDP `Page.printToPDF`), extensions (DevTools and extension users), `enable_swiftshader`
+  (software GPU for headless/VMs), supervised users (asserted on). `enable_pdf` and print preview are off since fork
+  74 (Toby, 2026-12-04: agents don't view PDFs; a PDF link downloads).
 - **Rejected:** x86 SIMD flags (arm64), `-O3` for third-party / `-ffp-contract=fast` (no gain on Apple silicon;
   fp-contract changes float results vs Chrome), Widevine (needs Google's signing).
 - **Privacy Sandbox fully off** (feature defaults, sandbox reported restricted so no consent UI, Topics / Protected
@@ -1101,8 +1102,8 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 - **What the on-device model stack still feeds (B3):** `third_party/blink/public/mojom/ai/*.mojom` import
   `services/on_device_model/public/mojom`, so `services/on_device_model` stays (unbuilt service:
   `use_on_device_model_service=false`, `build_with_model_execution=false`). `OptimizationGuideGlobalState` also owns the
-  prediction manager for the TFLite models (omnibox scoring, language detection, permissions), so it stays with its
-  on-device parts cut. `feature_registration.*` stays for the GenAI policy/settings prefs (`kGeminiSettings` etc.).
+  prediction manager for the former TFLite models (omnibox scoring, language detection, permissions), so it stays
+  with its on-device parts cut; TFLite itself went in fork 75 (decision/safety models refuse to load). `feature_registration.*` stays for the GenAI policy/settings prefs (`kGeminiSettings` etc.).
 - **Renderer-requested interfaces:** when removing a browser-side implementation whose interface renderers still request
   (`safe_browsing::mojom::ExtensionWebRequestReporter`), keep the binder registered and drop the receiver instead of
   unregistering it.
