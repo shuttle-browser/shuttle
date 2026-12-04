@@ -108,6 +108,10 @@ a dev build (`prune.py`, `prune-tests.py`, `gn-fix-*.py`, `build-errors.sh`, `sy
 
 ## Prune and fix scripts
 
+- `scripts/unread-dirs.py [--check prune/<m>.txt]`: directories no tracked file of which the build reads (prune.py's
+  used set + `.gn`/`args.gn` path values), largest first; `--check` lists manifest `remove` entries this machine's
+  build reads (exit 1). Linux: `--no-official` on its own `out/Dev`. `scripts/prune-deps.py [--apply] prune/<m>.txt`:
+  drops DEPS entries, hooks and recursedeps under `remove` paths (honors `keep`). Rerun both after every merge.
 - `scripts/prune.py [--apply] prune/<manifest>.txt`: rule types `remove`, `dir`, `segment`,
   `suffix`, `ext`, `deadtree`, `deadfiles`, `keep`. `remove <path>` deletes unconditionally; a
   manifest with only `remove`/`keep` runs in seconds. Other rules delete only files no build
@@ -602,6 +606,19 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **"Unread" has blind spots: tools, undeclared grit inputs, gitignored checkouts** (fork 76, 2026-12-04): the used
+  set (siso inputs + deps log) misses (1) tools named in `.gn`/`args.gn` (`script_executable` = the CIPD python under
+  `third_party/cpython3`: every python action breaks on the next `gclient sync`), (2) grit `chrome_scaled_image` files
+  (resolved against `default_*_percent/` next to the `.grd`) and (3) files html_inline flattens through
+  `<include src>`. `unread-dirs.py` / `prune.grd_refs` now cover all three; other undeclared readers (rollup, TS)
+  are why resource dirs are only pruned by explicit rules. After any DEPS-entry removal, delete leftover checkouts
+  by hand, gitignored ones too (`git status` doesn't list `third_party/webgl/src`); never `third_party/cpython3`.
+- **A Mac smoke run on a loaded Mac fails random timing checks** (2026-12-04, load ~20 from other sessions): three
+  runs failed three different checks (launch deadline, home-tab, throwaway list), each passing in the others. Check
+  `uptime` and rerun with `SHUTTLE_SMOKE_READY_S=120` before treating a single FAIL as a regression.
+- **AppleScript probes can reach the maintainer's Shuttle**: the dev build and the installed `/Applications/Shuttle.app`
+  share the bundle id `dev.silkweave.shuttle`, so `osascript` may address the running installed browser. Only probe
+  AppleScript when no other Shuttle runs.
 - **Sandbox parameters of a removed feature: read the `.sb` branch before picking a value**: "the feature is gone,
   pass false" can widen a sandbox. Fork 75 set the Mac GPU param `WEBNN_COMPILER_PROCESS` to false; in `gpu.sb` false
   selects the legacy branch with read/create/unlink on the whole user temp dir, true the narrow `webnn_gpu_protected`

@@ -85,7 +85,8 @@ Scout, then confirm borderline items, then manifest, then `scripts/prune.py --ap
 then surgery (parallel workers need file ownership and a shared brief), then one `-k 0` build, fix, a fresh-profile
 smoke test, and one commit. Details and every gotcha: `docs/TOOLING.md`.
 
-Prune and fix tools: `prune.py` (manifest-driven deletion; manifests in `prune/`), `prune-tests.py` (testonly GN
+Prune and fix tools: `prune.py` (manifest-driven deletion; manifests in `prune/`), `unread-dirs.py` (dirs no build
+reads, manifest check per platform), `prune-deps.py` (DEPS entries under removed paths), `prune-tests.py` (testonly GN
 targets), `prune-policies.py`, `prune-strings.py`, `prune-locales.py` (en-US-only UI), `fix-gn-refs.py`,
 `gn-fix-loop.py`, `delete-classes.py`, `scan-webui-imports.py`, `syntax-check-file.sh`,
 `add-include.py`, `restore-includes.py`, `restore-strings.py`.
@@ -101,7 +102,9 @@ Worked for 154 → 155 (first merge, 2026-10-14; log in TOOLING "Upstream merges
    `version_file`s (gclient reads them even when unused). Respin onto the full-stable tag before building.
 2. `gclient sync -j 4` from the gclient root (default -j hits googlesource HTTP 429).
 3. Delete upstream additions in directories the fork deleted entirely; judge brand-new dirs; rerun `prune/m155.txt`
-   and other remove-only manifests.
+   and other remove-only manifests (`prune/unread.txt`, `prune/third-party-data.txt`), then `scripts/prune-deps.py
+   --apply prune/*.txt` (a DEPS conflict: take upstream's DEPS, keep the V8 lines, rerun it) and, after the green
+   build, `scripts/unread-dirs.py` for new unread dirs (`--check` on Mac and Linux before applying).
 4. `scripts/prune-locales.py --apply`, `scripts/rebrand.py apply --apply` (keep main's rendered assets if only bytes differ).
    New major: bump `config/mojom-salt.txt` to the new `MAJOR` (release builds refuse a stale salt).
 5. `scripts/gn-fix-loop.py` (dry run), then `--apply` until `gn gen` passes; then `scripts/prune-tests.py --apply`, `fix-gn-refs.py --apply`.

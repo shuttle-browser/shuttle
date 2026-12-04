@@ -1494,4 +1494,49 @@ pdfium, ink, liblouis, tflite/src and the ML deps above) so nothing compiles aga
   documents row, 0 console errors. Note: a CDP `Input.dispatchKeyEvent` Ctrl+P into a plain tab gets no reply while
   that modal dialog is open (a real menu print, as in Chrome).
 
-Status (2026-12-04): Linux green, SH-Review clean; Mac build and smoke pending (Toby: tonight).
+- Mac dev build (out/Sccache, 2026-12-04, after fork 76): 2 Mac-only compile errors in 74, fixed as `74 fix`:
+  `enable_print_media_l10n = false` (print preview's CUPS media names; its strings sit inside
+  `<if expr="enable_print_preview">`) and `print_backend_service_impl.cc` skips the Mac custom paper sizes without
+  print preview (`printer_capabilities_mac.h` #errors without it; native settings come from NSPrintInfo, CDP uses the
+  supplied paper size). Both SH-Review clean; Linux rebuilt green.
+- Verified (Mac dev, out/Sccache, 2026-12-04, 0c2910f67b): smoke-all 18/18 headless (earlier runs on a Mac at load ~20
+  failed one different timing check each: launch deadline, home-tab, throwaway list; all passed in the clean run);
+  `Page.printToPDF` returns a PDF in a plain and an agent tab; `window.print()` returns in 0 ms in both, tabs stay
+  responsive; GPU compositing/WebGL/rasterization enabled, WebGL2 context in a page; no sandbox denials for the
+  Shuttle helpers in the system log; no fatals. Not probed: AppleScript `print` (the maintainer's installed Shuttle
+  runs with the same bundle id, so osascript could reach it instead of the test build).
+
+Status (2026-12-04): Linux and Mac green, SH-Review clean (71-76 and every fix).
+
+## Fork commit 76 (2026-12-04): everything no build reads (branch `sh/prune-third-party`)
+
+Toby (2026-12-04), after the 71-75 stats: prune further. `prune/unread.txt` (remove-only, ~1,860 directories, ~41.5k
+files, ~0.8 GB): test suites and data, perf suites and benchmarks, fuzz corpora, upstream docs and CI config
+(`infra/config`, `.github`, `.gemini`, `.agents`), vendored Rust crates and ICU4X data no target uses, other platforms'
+leftovers, and the DEPS checkouts under them (`scripts/prune-deps.py`: ~150 entries and the libaom/libvpx test-data
+hooks; speedometer, jetstream, webgl, nearby, swift-toolchain, screen-ai, updater, the Android/Windows/ChromeOS deps).
+No source the build compiles changed.
+
+Method: `scripts/unread-dirs.py` lists the maximal directories with no file in the Mac used set (prune.py's: siso inputs
++ deps log + gn files + grd refs + DEPS hook scripts + the release config), then by hand minus the kept list in the
+manifest header (tooling, toolchain runtimes, packaging, cross-build host tools, WebUI/grit resource dirs, Linux-only
+dirs), then `unread-dirs.py --check` on Linux (64 entries Linux reads: zygote, aura, X11/Wayland, x86 asm dirs,
+pipewire, openh264rs, the Linux tsc). Every platform runs `--check` before applying a manifest made on another.
+
+Misses the used set couldn't see, found by builds and SH-MagWin, each fixed as `76 fix` plus a tooling fix so the next
+run catches it: `third_party/cpython3` (`.gn` `script_executable` runs every python action; `unread-dirs.py` now counts
+paths set in `.gn`/`args.gn` as read), `components/resources/default_{100,200,300}_percent` (grit's
+`chrome_scaled_image` resolves files against the scale dirs; `grd_refs` now does too),
+`third_party/readability/modded_src` (inlined by `web_distiller.js` through grit `<include src>`; `grd_refs` now follows
+those). Also kept: `.claude` (gatekeeper scope), `.vscode`, `content/browser/attribution_reporting` (a DIR_METADATA
+mixin target). SH-Review (static): no further production deletion; tooling P2s (keep rules in prune-deps, args.gn
+relative paths, a shared temp out dir, listing reads from untracked paths) fixed with fixtures.
+
+Leftover checkouts: after a pull, delete the dirs DEPS no longer lists, including gitignored ones (`git status` doesn't
+show e.g. `webgl/src`, `readability/src`); keep `third_party/cpython3`. Mac 70 dirs (~6.5 GB incl. swift-toolchain),
+MAGWIN 31 (3.3 GB).
+
+- Verified: Linux dev (MAGWIN, b0999a341c): build green, smoke-all 13/13 headless + X11, printToPDF, `window.print()`
+  no-op, Ctrl+P dialog in a plain tab, settings page. Mac dev: see the 71-75 Mac line above (built together).
+- Stats (prune-stats.py, 159.0.8154.53 base): 82.5 % of chromium/src bytes removed (3.68 of 4.46 GB), 83.3 % of files;
+  first-party 83.2 %, in-tree third_party 81.7 %. Published on /pruned 2026-12-04.
