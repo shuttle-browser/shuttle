@@ -9,13 +9,15 @@ Usage:
 gn files, files referenced by used .grd/.grdp, DEPS hook scripts, and (unless --no-official) a temporary gn gen of
 the release config. A directory is listed when no tracked file under it is read and its parent has a read file.
 
---check prints every `remove` entry of the manifests that contains a read file (exit 1 if any): run it on each
+--check prints every `remove` entry of the manifests that contains a read file or a path set in .gn / args.gn
+(e.g. script_executable, the hermetic python: a tool, not a build input) (exit 1 if any): run it on each
 platform before applying a manifest built from another platform's list (the Mac read set lacks Linux-only files).
 The used set is per machine and config: Linux runs it on its own out/Dev with --no-official.
 """
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -63,6 +65,11 @@ def main():
     used = used_set(a.out_dir, not a.no_official)
 
     if a.check:
+        # Tools every build step runs are set as paths in .gn (script_executable = the hermetic python
+        # //third_party/cpython3/host/bin/python3) or args.gn, not listed as inputs: siso inputs and the deps log miss
+        # them. (Ninja command lines are no help: they hold every target GN knows, test targets included.)
+        commands = "".join(line for f in (os.path.join(P.SRC, ".gn"), os.path.join(P.SRC, a.out_dir, "args.gn"))
+                           if os.path.exists(f) for line in open(f) if re.match(r'\s*\w+\s*=\s*"//', line))
         bad = 0
         for manifest in a.check:
             for rule in P.load_rules(manifest)["remove"]:
@@ -70,6 +77,9 @@ def main():
                 if hits:
                     bad += 1
                     print(f"{manifest}: remove {rule}: {len(hits)} read, e.g. {', '.join(hits[:3])}")
+                elif f"//{rule}/" in commands or f"../../{rule}/" in commands:
+                    bad += 1
+                    print(f"{manifest}: remove {rule}: set as a path in .gn or args.gn")
         print(f"{bad} remove entries contain files this build reads", file=sys.stderr)
         sys.exit(1 if bad else 0)
 
