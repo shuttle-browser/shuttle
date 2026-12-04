@@ -1465,11 +1465,21 @@ siso inputs + deps log of `out/Sccache` (Mac, 2026-11-30).
   targets; the audio service's `MlModelManagerImpl` and `VoiceIsolationHandler` are stubs that serve nothing);
   on-device decision/safety models refuse to load. The `third_party/tflite` stub has empty targets for the labels
   `third_party/webrtc` (not forked) names in BUILD files GN always loads; nothing in chrome's graph reaches them. The
-  sandbox enum/profile for WebNN model compilation stays (upstream `sandbox/` untouched); Windows-only WebNN code is
+  sandbox enum/profile for WebNN model compilation stays (upstream `sandbox/` untouched); the Mac GPU sandbox
+  parameter `WEBNN_COMPILER_PROCESS` stays **true** (`75 fix`, SH-Review P2: false selects `gpu.sb`'s legacy branch with
+  read/create/unlink on the whole user temp dir; true narrows it to `webnn_gpu_protected`); Windows-only WebNN code is
   left as is (Windows isn't built).
 
 Removed gitlinks stay on disk after a checkout: delete the old `src`/dirs by hand (openscreen, oak, federated_compute,
 pdfium, ink, liblouis, tflite/src and the ML deps above) so nothing compiles against them silently.
 
-Status (2026-12-04): Mac `gn gen` green; first build (Linux dev, MAGWIN) pending; Mac build, smoke and SH-Review
-pending.
+- Linux dev build (MAGWIN, 2026-12-04): 3 shared compile errors, fixed as `72 fix` (`chrome/utility/services.cc` got
+  `SingleThreadTaskRunner` through the removed `mirroring_service.h`), `74 fix` (the generic-handler PDF native fallback
+  in `plugin_response_interceptor_url_loader_throttle.cc` sat outside the `ENABLE_PDF` guards) and `75 fix` (stale
+  `v8_union_bigint_unrestricteddouble` in `generated_in_core.gni`, only used by WebNN's `MLNumber`). Then green.
+- SH-Review (2026-12-04, static, head 10a49a98b8): 71, 72, 73 clean. 74: P3, Settings > PDF documents still offered
+  opening PDFs in the browser; the page, route and menu row are removed (`74 fix`). 75: P2, the Mac GPU sandbox
+  parameter set to false widened the GPU process's temp-dir access; now true (`75 fix`, above).
+
+Status (2026-12-04): Linux dev build green, Linux smoke pending; Mac build and smoke pending; re-review of the two
+review fixes pending.
