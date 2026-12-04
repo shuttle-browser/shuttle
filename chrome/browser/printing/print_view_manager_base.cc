@@ -588,10 +588,13 @@ void PrintViewManagerBase::ScriptedPrint(mojom::ScriptedPrintParamsPtr params,
     return;
   }
 
-  // Shuttle: window.print() in an agent tab is a no-op (like headless mode).
+  // Shuttle: window.print() is a no-op in every tab (like headless mode).
   // Without print preview it would open the modal system print dialog and
-  // block the agent's tab. CDP Page.printToPDF doesn't come through here.
-  if (shuttle::IsAgentWebContents(web_contents())) {
+  // block the page (and a CDP client driving it). Agent tabs also skip the
+  // menu / AppleScript print. In other tabs those still open the dialog
+  // (is_scripted is false for them). CDP Page.printToPDF doesn't come through
+  // here.
+  if (params->is_scripted || shuttle::IsAgentWebContents(web_contents())) {
     std::move(callback).Run(nullptr);
     return;
   }
