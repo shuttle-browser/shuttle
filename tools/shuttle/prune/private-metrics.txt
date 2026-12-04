@@ -1,0 +1,23 @@
+# Private metrics upload (DWA / PUMA services) + private insights (federated learning client, new in 159), so that
+# third_party/oak and third_party/federated_compute drop out. Telemetry is off in Shuttle. Maintainer's call 2026-12-04.
+# The recording API (DwaRecorder, dwa_builders, LomRecorder, PUMA histogram functions) stays: the recorder starts
+# disabled and only the deleted services enabled it, so content/, cc/ and other callers stay untouched.
+remove components/metrics/dwa/dwa_service.cc
+remove components/metrics/dwa/dwa_service.h
+remove components/metrics/dwa/dwa_rotation_scheduler.cc
+remove components/metrics/dwa/dwa_rotation_scheduler.h
+remove components/metrics/private_metrics/data_upload_config_downloader.cc
+remove components/metrics/private_metrics/data_upload_config_downloader.h
+remove components/metrics/private_metrics/private_metrics_reporting_service.cc
+remove components/metrics/private_metrics/private_metrics_reporting_service.h
+remove components/metrics/private_metrics/private_metrics_unsent_log_store_metrics.cc
+remove components/metrics/private_metrics/private_metrics_unsent_log_store_metrics.h
+remove components/metrics/private_metrics/puma_service.cc
+remove components/metrics/private_metrics/puma_service.h
+remove components/metrics/private_metrics/puma_histogram_encoder.cc
+remove components/metrics/private_metrics/puma_histogram_encoder.h
+remove components/private_insights
+remove chrome/browser/private_insights
+remove components/resources/private_insights_resources.grdp
+remove third_party/federated_compute
+remove third_party/oak

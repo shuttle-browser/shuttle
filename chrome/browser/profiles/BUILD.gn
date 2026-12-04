@@ -664,7 +664,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/preloading/search_preload",
     "//chrome/browser/privacy",
     "//chrome/browser/privacy_sandbox:headers",
-    "//chrome/browser/private_insights",
     "//chrome/browser/private_verification_tokens",
     "//chrome/browser/push_messaging",
     "//chrome/browser/reader_mode",

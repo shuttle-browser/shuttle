@@ -60,7 +60,6 @@ static_library("debug") {
 
   public_deps = [
     "//components/metrics/private_metrics",
-    "//third_party/federated_compute:confidential_compute",
   ]
 
   deps = [

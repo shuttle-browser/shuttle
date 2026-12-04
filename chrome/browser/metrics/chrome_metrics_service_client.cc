@@ -78,7 +78,6 @@
 #include "components/metrics/demographics/demographic_metrics_provider.h"
 #include "components/metrics/drive_metrics_provider.h"
 #include "components/metrics/dwa/dwa_recorder.h"
-#include "components/metrics/dwa/dwa_service.h"
 #include "components/metrics/entropy_state_provider.h"
 #include "components/metrics/install_date_provider.h"
 #include "components/metrics/metrics_features.h"
@@ -93,7 +92,6 @@
 #include "components/metrics/net/network_metrics_provider.h"
 #include "components/metrics/persistent_histograms.h"
 #include "components/metrics/persistent_synthetic_trial_observer.h"
-#include "components/metrics/private_metrics/puma_service.h"
 #include "components/metrics/sampling_metrics_provider.h"
 #include "components/metrics/stability_metrics_helper.h"
 #include "components/metrics/structured/structured_metrics_features.h"  // nogncheck
@@ -541,8 +539,6 @@ void ChromeMetricsServiceClient::RegisterPrefs(PrefRegistrySimple* registry) {
   ChromeBrowserMainExtraPartsMetrics::RegisterPrefs(registry);
   metrics::MetricsService::RegisterPrefs(registry);
   ukm::UkmService::RegisterPrefs(registry);
-  metrics::dwa::DwaService::RegisterPrefs(registry);
-  metrics::private_metrics::PumaService::RegisterPrefs(registry);
   metrics::StabilityMetricsHelper::RegisterPrefs(registry);
 
   RegisterFileMetricsPreferences(registry);
@@ -592,15 +588,6 @@ ukm::UkmService* ChromeMetricsServiceClient::GetUkmService() {
 metrics::structured::StructuredMetricsService*
 ChromeMetricsServiceClient::GetStructuredMetricsService() {
   return structured_metrics_service_.get();
-}
-
-metrics::dwa::DwaService* ChromeMetricsServiceClient::GetDwaService() {
-  return dwa_service_.get();
-}
-
-metrics::private_metrics::PumaService*
-ChromeMetricsServiceClient::GetPumaService() {
-  return puma_service_.get();
 }
 
 std::optional<regional_capabilities::CountryIdHolder>
@@ -754,14 +741,6 @@ void ChromeMetricsServiceClient::Initialize() {
     RegisterUKMProviders();
   }
 
-  if (metrics::dwa::DwaRecorder::IsDwaOrPrivateMetricsFeatureEnabled()) {
-    dwa_service_ = std::make_unique<metrics::dwa::DwaService>(
-        this, local_state, g_browser_process->shared_url_loader_factory());
-  }
-  if (metrics::private_metrics::PumaService::IsPumaEnabled()) {
-    puma_service_ = std::make_unique<metrics::private_metrics::PumaService>(
-        this, local_state);
-  }
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_CHROMEOS)
   metrics::structured::Recorder::GetInstance()->SetUiTaskRunner(
@@ -1271,10 +1250,6 @@ void ChromeMetricsServiceClient::
     ukm_service_->OnUkmAllowedStateChanged(enabled);
   }
 
-  if (dwa_service_ && reset_client_state) {
-    dwa_service_->Purge();
-  }
-
   UpdateRunningServices();
 }
 
@@ -1301,9 +1276,6 @@ bool ChromeMetricsServiceClient::IsOnCellularConnection() {
 void ChromeMetricsServiceClient::OnHistoryDeleted() {
   if (ukm_service_) {
     ukm_service_->Purge();
-  }
-  if (dwa_service_) {
-    dwa_service_->Purge();
   }
 }
 
@@ -1361,12 +1333,6 @@ void ChromeMetricsServiceClient::OnUkmAllowedStateChanged(
   // to metrics collection, this is handled in a separate callback
   // (see MetricsServicesManager::UpdatePermissions()). Other scenarios,
   // such as incognito, are handled further downstream.
-  if (dwa_service_ &&
-      (total_purge ||
-       !consent_state.HasAll({ukm::MSBB, ukm::APPS, ukm::EXTENSIONS}))) {
-    dwa_service_->Purge();
-  }
-
   // Signal service manager to enable/disable UKM/DWA based on new states.
   UpdateRunningServices();
 }
