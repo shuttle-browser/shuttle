@@ -207,9 +207,12 @@ bool SetupGpuSandboxParameters(sandbox::SandboxSerializer* serializer,
   base::FilePath helper_bundle_path =
       base::apple::GetInnermostAppBundlePath(command_line.GetProgram());
 
-  // Shuttle: WebNN is removed; no WebNN compiler process.
+  // Shuttle: WebNN is removed. Keep the parameter true anyway: gpu.sb's
+  // false branch (in-GPU Core ML compilation) grants read/create/unlink on the
+  // whole Darwin user temp dir, true only on webnn_gpu_protected. Nothing
+  // launches a compiler process from this.
   CHECK(serializer->SetBooleanParameter(
-      sandbox::policy::kParamWebnnCompilerProcess, false));
+      sandbox::policy::kParamWebnnCompilerProcess, true));
 
   // The helper may not be contained in an app bundle for unit tests.
   // In that case `kParamHelperBundleId` will remain unset.
