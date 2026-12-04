@@ -102,9 +102,13 @@ def main():
     for path, n in tracked().items():
         parts = path.split("/")
         for i in range(1, len(parts)):
-            d = "/".join(parts[:i])
-            size[d] += n
-            read[d] += path in used
+            size["/".join(parts[:i])] += n
+    # Read counts come from every used path, tracked or not: a CIPD tool (.gn's hermetic python) or an untracked
+    # checkout file protects its tracked ancestors (third_party/cpython3) too. Sizes stay tracked blobs only.
+    for path in used:
+        parts = path.split("/")
+        for i in range(1, len(parts) + 1):  # incl. the path itself: a used path may be a directory
+            read["/".join(parts[:i])] += 1
     dirs = [d for d in size if not read[d] and ("/" not in d or read[d.rsplit("/", 1)[0]])]
     dirs = sorted((d for d in dirs if size[d] >= a.min_kb * 1024), key=lambda d: -size[d])
     for d in dirs:
