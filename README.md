@@ -15,6 +15,7 @@
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20WSL2-4514D6">
   <img alt="Chromium" src="https://img.shields.io/badge/Chromium-159-0192A6">
   <a href="LICENSE-SHUTTLE"><img alt="License" src="https://img.shields.io/badge/license-BSD--3--Clause-12E7DD"></a>
+  <a href="https://glama.ai/mcp/servers/shuttle-browser/shuttle"><img alt="Shuttle Browser MCP server on Glama" src="https://glama.ai/mcp/servers/shuttle-browser/shuttle/badges/score.svg"></a>
 </p>
 
 <p align="center">
