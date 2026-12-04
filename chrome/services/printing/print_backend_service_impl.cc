@@ -40,7 +40,8 @@
 #include "printing/printed_document.h"
 #include "printing/printing_context.h"
 
-#if BUILDFLAG(IS_MAC)
+// Shuttle: printer_capabilities_mac is print preview's (built only with it).
+#if BUILDFLAG(IS_MAC) && BUILDFLAG(ENABLE_PRINT_PREVIEW)
 #include "base/threading/thread_restrictions.h"
 #include "chrome/common/printing/printer_capabilities_mac.h"
 #endif
@@ -534,7 +535,7 @@ void PrintBackendServiceImpl::FetchCapabilities(
     return;
   }
 
-#if BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC) && BUILDFLAG(ENABLE_PRINT_PREVIEW)
   {
     // Blocking is needed here for when macOS reads paper sizes from file.
     //
