@@ -1450,8 +1450,9 @@ siso inputs + deps log of `out/Sccache` (Mac, 2026-11-30).
   `third_party/pdfium` + `ink` (DEPS). Printing core stays: `Page.printToPDF` (print compositor + Skia PDF, no
   PDFium) and basic printing (native dialog); `print_view_manager_basic.cc` restored (pruned as unread in 22fc4a0ef0),
   AppleScript print goes through `StartPrint`. New fork code: `window.print()` is a no-op in every tab, and in an
-  agent tab Cmd+P / AppleScript print are too (`PrintViewManagerBase` answers scripted print, and in agent tabs also
-  default settings, like disabled printing), so the modal system dialog can't block a page or the CDP client driving
+  agent tab Cmd+P / AppleScript print are too (`PrintViewManagerBase::IsPrintingEnabled` answers false, which only
+  the renderer's script-print check asks, so nothing else runs; agent tabs also get default settings and scripted
+  print refused like disabled printing), so the modal system dialog can't block a page or the CDP client driving
   it (Toby, 2026-12-04: no-op everywhere, not only agent tabs). In other tabs Cmd+P still opens the native dialog;
   printToPDF doesn't take that path. A PDF navigation downloads the file; a PDF in an
   iframe shows the plugin placeholder. Agents can no longer read PDFs in a tab (snapshot/get-text).
