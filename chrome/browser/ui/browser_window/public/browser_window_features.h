@@ -136,9 +136,6 @@ class OmniboxPopupCloser;
 }  // namespace omnibox
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-namespace pdf::infobar {
-class PdfInfoBarController;
-}  // namespace pdf::infobar
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
@@ -314,9 +311,6 @@ class BrowserWindowFeatures {
   std::unique_ptr<WindowsTaskbarIconUpdater> windows_taskbar_icon_updater_;
 #endif
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  std::unique_ptr<pdf::infobar::PdfInfoBarController> pdf_infobar_controller_;
-#endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   std::unique_ptr<session_restore_infobar::SessionRestoreInfobarController>

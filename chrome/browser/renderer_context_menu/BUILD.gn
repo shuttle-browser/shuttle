@@ -115,7 +115,6 @@ source_set("impl") {
       "//chrome/browser/custom_handlers",
       "//chrome/browser/devtools",
       "//chrome/browser/language",
-      "//chrome/browser/pdf",
       "//chrome/browser/predictors",
       "//chrome/browser/prefs",
       "//chrome/browser/preloading:prefs",

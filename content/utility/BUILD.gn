@@ -48,7 +48,6 @@ source_set("utility") {
     "//content/services/devtools_media_encoding_service",
     "//content/services/resource_broker",
     "//content/utility/on_device_model:on_device_model_sandbox_init",
-    "//content/utility/webnn:webnn_sandbox_init",
     "//device/vr/buildflags",
     "//media:media_buildflags",
     "//mojo/public/cpp/bindings",
@@ -126,13 +125,6 @@ source_set("utility") {
     deps += [
       "//services/shape_detection:lib",
       "//services/shape_detection/public/mojom",
-    ]
-  }
-
-  if (is_win || is_apple) {
-    deps += [
-      "//services/webnn:webnn_service",
-      "//services/webnn/public/mojom",
     ]
   }
 

@@ -167,8 +167,6 @@ source_set("impl") {
     "//sandbox/policy",
     "//services/device/public/cpp/hid",
     "//services/network/public/cpp:flags_and_switches",
-    "//services/webnn:webnn_switches",
-    "//services/webnn/public/mojom:features",
     "//third_party/abseil-cpp:absl",
     "//third_party/blink/public:runtime_features_for_public",
     "//ui/base",
@@ -263,7 +261,6 @@ source_set("impl") {
     }
     if (is_win || is_mac) {
       deps += [
-        "//chrome/browser/ui/pdf/infobar",
         "//chrome/browser/ui/startup/default_browser_prompt/pin_infobar",
       ]
     }

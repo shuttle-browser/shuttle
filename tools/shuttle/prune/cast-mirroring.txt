@@ -1,0 +1,18 @@
+# Cast mirroring / openscreen (Media Router + Cast UI already went in Batch A, prune/features.txt). Agents don't cast.
+# Presentation API / Remote Playback stay in content with no delegate (availability UNAVAILABLE, start rejected).
+# Maintainer's call 2026-12-04. enable_media_remoting can't be turned back on (media/remoting deleted).
+remove components/mirroring
+remove components/openscreen_platform
+remove components/access_code_cast
+remove media/cast
+remove media/remoting
+remove third_party/openscreen
+remove chrome/browser/media/mirroring_service_host.cc
+remove chrome/browser/media/mirroring_service_host.h
+remove chrome/browser/media/cast_remoting_connector.h
+remove chrome/browser/media/cast_remoting_connector_fuzzertest.cc
+remove chrome/browser/media/remoting_bridge.h
+remove chrome/browser/media/redirection_remoting_source_bridge.cc
+remove chrome/browser/media/redirection_remoting_source_bridge.h
+remove chrome/test/media/performance/openscreen_cast_performance_test.pydeps
+remove chrome/test/media/performance/openscreen_remoting_performance_test.pydeps

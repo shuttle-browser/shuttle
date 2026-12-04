@@ -22,7 +22,7 @@ any build config we use. "Used" is the union of:
 Run it after a successful Dev build so the deps log is current. Then rebuild:
 the rebuild should be a no-op.
 """
-import argparse, os, re, shutil, subprocess, sys
+import argparse, os, re, shutil, subprocess, sys, tempfile
 from shuttle_paths import SRC as _SHUTTLE_SRC, LOGS as _SHUTTLE_LOGS, BUILD_DIR  # noqa: E402
 
 SRC = _SHUTTLE_SRC
@@ -30,9 +30,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SISO = os.path.join(SRC, "third_party/siso/cipd/siso")
 ENV = dict(os.environ, PATH=os.environ["PATH"] + ":" + os.path.expanduser("~/depot_tools"))
 def official_args():
-    """Release config from config/args-*.gn, with PGO off (profiles may be absent)."""
+    """Release config from config/args-*.gn (this host's platform, like build.sh / build-linux.sh), PGO off."""
     cfg = os.path.join(REPO, "config")
-    text = open(os.path.join(cfg, "args-common.gn")).read() + open(os.path.join(cfg, "args-release.gn")).read()
+    names = ["args-common.gn", "args-release.gn"]
+    if sys.platform.startswith("linux"):
+        names += ["args-linux.gn", "args-linux-release.gn"]  # x64, not the Mac's arm64
+    text = "".join(open(os.path.join(cfg, n)).read() for n in names)
     lines = [l.split("#")[0].strip() for l in text.splitlines()]
     return " ".join(l for l in lines if l) + " chrome_pgo_phase=0"
 
@@ -190,6 +193,10 @@ def grd_refs(used):
         for ref in ref_re.findall(text):
             f = os.path.normpath(os.path.join(os.path.dirname(g), ref))
             extra.add(f)
+            # chrome_scaled_image structures name the file relative to the scale dirs next to the .grd
+            # (default_100_percent/... etc.), not to the .grd itself.
+            for scale in ("100", "200", "300"):
+                extra.add(os.path.normpath(os.path.join(os.path.dirname(g), f"default_{scale}_percent", ref)))
             if f.endswith(".grdp"):
                 pending.append(f)
     # Generated .grd/.grdp files (written at build time) reference sources as
@@ -200,6 +207,24 @@ def grd_refs(used):
                 text = open(os.path.join(root, fn), errors="replace").read()
                 for ref in re.findall(r'(?:path|file)="\$\{root_src_dir\}/([^"]+)"', text):
                     extra.add(os.path.normpath(ref))
+    # grit's html_inline flattens `<include src="...">` (in JS/HTML/CSS it inlines) without declaring the target
+    # (e.g. web_distiller.js inlines third_party/readability/modded_src/Readability.js): follow them, transitively.
+    inc_re = re.compile(r'<include\s+src="([^"$]+)"')
+    pending = [f for f in used | extra if f.endswith((".js", ".html", ".css", ".ts"))]
+    seen = set()
+    while pending:
+        src_file = pending.pop()
+        if src_file in seen:
+            continue
+        seen.add(src_file)
+        try:
+            text = open(os.path.join(SRC, src_file), errors="replace").read()
+        except OSError:
+            continue
+        for ref in inc_re.findall(text):
+            f = os.path.normpath(os.path.join(os.path.dirname(src_file), ref))
+            extra.add(f)
+            pending.append(f)
     deps_text = open(os.path.join(SRC, "DEPS")).read()
     extra |= {m for m in re.findall(r"'src/([^']+\.py)'", deps_text)}  # gclient hooks
     # CIPD `version_file`s: gclient reads them while parsing DEPS, even when the dep's condition is false (155+).
@@ -230,12 +255,14 @@ def main():
     print(f"collecting used files: {BUILD_DIR} ...", flush=True)
     used = used_files(BUILD_DIR)
     print("collecting used files: temporary official config ...", flush=True)
-    tmp = "out/PruneCheck"
+    os.makedirs(os.path.join(SRC, "out"), exist_ok=True)
+    tmp_abs = tempfile.mkdtemp(prefix="PruneCheck-", dir=os.path.join(SRC, "out"))  # owned by this run only
+    tmp = os.path.relpath(tmp_abs, SRC)
     try:
         run("gn", "gen", tmp, "--args=" + official_args())
         used |= used_files(tmp, deps_log=False)
     finally:
-        shutil.rmtree(os.path.join(SRC, tmp), ignore_errors=True)
+        shutil.rmtree(tmp_abs, ignore_errors=True)
     used |= grd_refs(used)
     tracked = [t for t in run("git", "ls-files").splitlines() if not t.startswith("tools/shuttle/")]  # not the tooling
     prune(a, all_rules, tracked, used)

@@ -183,7 +183,6 @@ group("gn_all") {
         "//gpu:gpu_unittests",
         "//media:media_unittests",
         "//media/capture:capture_unittests",
-        "//media/cast:cast_unittests",
         "//media/midi:midi_unittests",
         "//media/mojo:media_mojo_unittests",
         "//mojo",
@@ -1057,7 +1056,6 @@ if (use_blink && !is_cronet_build) {
         "//chrome",
         "//chrome/test/chromedriver:chromedriver_server",
         "//third_party/blink/tools:wpt_tests_isolate",
-        "//third_party/blink/web_tests:wpt_tests",
       ]
     }
 
@@ -1073,7 +1071,6 @@ if (use_blink && !is_cronet_build) {
         "//chrome/test/chromedriver:chromedriver_server",
         "//headless:headless_shell",
         "//third_party/blink/tools:wpt_tests_isolate",
-        "//third_party/blink/web_tests:wpt_tests",
       ]
       if (is_mac || is_linux) {
         data_deps += [ "//third_party/hyphenation-patterns:bundle_hyphen_data" ]
@@ -1251,7 +1248,6 @@ if (use_blink && !is_cronet_build) {
 
     data_deps = [
       ":blink_web_tests_support_data",
-      "//third_party/blink/web_tests",
     ]
     data = [ "//third_party/blink/perf_tests/" ]
   }
@@ -1262,7 +1258,6 @@ if (use_blink && !is_cronet_build) {
   # this target.
   group("blink_web_tests_expectations") {
     testonly = true
-    data_deps = [ "//third_party/blink/web_tests:expectations" ]
   }
 
   # https://chromium.googlesource.com/chromium/src/+/HEAD/docs/testing/web_tests.md
@@ -1276,7 +1271,6 @@ if (use_blink && !is_cronet_build) {
 
     data_deps = [
       ":blink_web_tests_support_data",
-      "//third_party/blink/web_tests:wpt_tests",
     ]
     data = [ "//third_party/blink/perf_tests/" ]
   }
@@ -1301,7 +1295,6 @@ if (use_blink && !is_cronet_build) {
 
     data_deps = [
       ":blink_web_tests_support_data",
-      "//third_party/blink/web_tests:webgpu_web_tests",
       "//third_party/webgpu-cts",
     ]
     data = [ "//third_party/webgpu-cts/scripts/" ]

@@ -47,8 +47,9 @@ a dev build (`prune.py`, `prune-tests.py`, `gn-fix-*.py`, `build-errors.sh`, `sy
 - **Trim the shell, not the engine; prefer runtime defaults over build-time removal.** Every non-default GN arg is an
   untested config: keep one only if it helps measurably, and drop an arg that breaks the build rather than patching
   around it. Args blocked by upstream asserts on Mac are commented in `config/args-common.gn`.
-- **Never turn off:** printing (CDP `Page.printToPDF`), `enable_pdf` (agents read PDFs), extensions (DevTools and
-  extension users), `enable_swiftshader` (software GPU for headless/VMs), supervised users (asserted on).
+- **Never turn off:** printing (CDP `Page.printToPDF`), extensions (DevTools and extension users), `enable_swiftshader`
+  (software GPU for headless/VMs), supervised users (asserted on). `enable_pdf` and print preview are off since fork
+  74 (Toby, 2026-12-04: agents don't view PDFs; a PDF link downloads).
 - **Rejected:** x86 SIMD flags (arm64), `-O3` for third-party / `-ffp-contract=fast` (no gain on Apple silicon;
   fp-contract changes float results vs Chrome), Widevine (needs Google's signing).
 - **Privacy Sandbox fully off** (feature defaults, sandbox reported restricted so no consent UI, Topics / Protected
@@ -107,6 +108,10 @@ a dev build (`prune.py`, `prune-tests.py`, `gn-fix-*.py`, `build-errors.sh`, `sy
 
 ## Prune and fix scripts
 
+- `scripts/unread-dirs.py [--check prune/<m>.txt]`: directories no tracked file of which the build reads (prune.py's
+  used set + `.gn`/`args.gn` path values), largest first; `--check` lists manifest `remove` entries this machine's
+  build reads (exit 1). Linux: `--no-official` on its own `out/Dev`. `scripts/prune-deps.py [--apply] prune/<m>.txt`:
+  drops DEPS entries, hooks and recursedeps under `remove` paths (honors `keep`). Rerun both after every merge.
 - `scripts/prune.py [--apply] prune/<manifest>.txt`: rule types `remove`, `dir`, `segment`,
   `suffix`, `ext`, `deadtree`, `deadfiles`, `keep`. `remove <path>` deletes unconditionally; a
   manifest with only `remove`/`keep` runs in seconds. Other rules delete only files no build
@@ -601,6 +606,28 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **"Unread" has blind spots: tools, undeclared grit inputs, gitignored checkouts** (fork 76, 2026-12-04): the used
+  set (siso inputs + deps log) misses (1) tools named in `.gn`/`args.gn` (`script_executable` = the CIPD python under
+  `third_party/cpython3`: every python action breaks on the next `gclient sync`), (2) grit `chrome_scaled_image` files
+  (resolved against `default_*_percent/` next to the `.grd`) and (3) files html_inline flattens through
+  `<include src>`. `unread-dirs.py` / `prune.grd_refs` now cover all three; other undeclared readers (rollup, TS)
+  are why resource dirs are only pruned by explicit rules. After any DEPS-entry removal, delete leftover checkouts
+  by hand, gitignored ones too (`git status` doesn't list `third_party/webgl/src`); never `third_party/cpython3`.
+- **A Mac smoke run on a loaded Mac fails random timing checks** (2026-12-04, load ~20 from other sessions): three
+  runs failed three different checks (launch deadline, home-tab, throwaway list), each passing in the others. Check
+  `uptime` and rerun with `SHUTTLE_SMOKE_READY_S=120` before treating a single FAIL as a regression.
+- **AppleScript probes can reach the maintainer's Shuttle**: the dev build and the installed `/Applications/Shuttle.app`
+  share the bundle id `dev.silkweave.shuttle`, so `osascript` may address the running installed browser. Only probe
+  AppleScript when no other Shuttle runs.
+- **Sandbox parameters of a removed feature: read the `.sb` branch before picking a value**: "the feature is gone,
+  pass false" can widen a sandbox. Fork 75 set the Mac GPU param `WEBNN_COMPILER_PROCESS` to false; in `gpu.sb` false
+  selects the legacy branch with read/create/unlink on the whole user temp dir, true the narrow `webnn_gpu_protected`
+  one (SH-Review P2, 2026-12-04; fixed to true). Keep the narrowest branch, or remove the allowance in `sandbox/`
+  deliberately.
+- **Refuse a renderer request at its first browser IPC**: refusing `window.print()` in `ScriptedPrint` was too late
+  (the renderer had already run `GetDefaultPrintSettings`: error dialog, queued printer query, UI-client registration
+  left behind). `IsPrintingEnabled`, which only the renderer's script-print check asks, refuses before any of that
+  (2026-12-04).
 - **WorkerDeck shells can't reach the LAN build host**: a process started from a WorkerDeck shell (`shell_run`) has no
   macOS Local Network access, so an sccache server it starts reports `NotConnected` to MAGWIN's scheduler and
   `build-sccache.sh` refuses ("no build servers reachable"). Start the sccache server from the agent's own shell
@@ -1101,8 +1128,8 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 - **What the on-device model stack still feeds (B3):** `third_party/blink/public/mojom/ai/*.mojom` import
   `services/on_device_model/public/mojom`, so `services/on_device_model` stays (unbuilt service:
   `use_on_device_model_service=false`, `build_with_model_execution=false`). `OptimizationGuideGlobalState` also owns the
-  prediction manager for the TFLite models (omnibox scoring, language detection, permissions), so it stays with its
-  on-device parts cut. `feature_registration.*` stays for the GenAI policy/settings prefs (`kGeminiSettings` etc.).
+  prediction manager for the former TFLite models (omnibox scoring, language detection, permissions), so it stays
+  with its on-device parts cut; TFLite itself went in fork 75 (decision/safety models refuse to load). `feature_registration.*` stays for the GenAI policy/settings prefs (`kGeminiSettings` etc.).
 - **Renderer-requested interfaces:** when removing a browser-side implementation whose interface renderers still request
   (`safe_browsing::mojom::ExtensionWebRequestReporter`), keep the binder registered and drop the receiver instead of
   unregistering it.

@@ -36,9 +36,14 @@ enable_browser_speech_service = false
 # Shell extras
 # enable_background_mode = false  # blocked: upstream asserts/unconditional deps on Mac; needs source surgery
 enable_paint_preview = false
+
+# PDF viewer + PDFium and print preview removed (Toby, 2026-12-04: agents don't view PDFs). Printing core stays:
+# CDP Page.printToPDF (print compositor + Skia PDF) and the native print dialog (basic printing).
+enable_pdf = false
+enable_print_preview = false
+# Print preview's CUPS media-size names (Mac/ChromeOS only); its strings are inside <if expr="enable_print_preview">.
+enable_print_media_l10n = false
 # enable_captive_portal_detection = false  # blocked: upstream asserts/unconditional deps on Mac; needs source surgery
-enable_pdf_save_to_drive = false
-enable_pdf_ink2 = false
 choice_screen_in_chrome = false
 enable_bound_session_credentials = false
 

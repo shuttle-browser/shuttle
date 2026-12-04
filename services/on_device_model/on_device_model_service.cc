@@ -16,14 +16,12 @@
 #include "base/uuid.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
 #include "services/on_device_model/backend.h"
-#include "services/on_device_model/decision/decision_model.h"
 #include "services/on_device_model/fake/on_device_model_fake.h"
 #include "services/on_device_model/ml/on_device_model_executor.h"
 #include "services/on_device_model/ml_internal_buildflags.h"
 #include "services/on_device_model/on_device_model_mojom_impl.h"
 #include "services/on_device_model/public/cpp/features.h"
 #include "services/on_device_model/public/cpp/service_client.h"
-#include "services/on_device_model/safety/safety_model_holder.h"
 
 namespace on_device_model {
 namespace {
@@ -158,26 +156,16 @@ void OnDeviceModelService::GetDeviceAndPerformanceInfo(
 void OnDeviceModelService::LoadTextSafetyModel(
     on_device_model::mojom::TextSafetyModelParamsPtr params,
     mojo::PendingReceiver<mojom::TextSafetyModel> model) {
-  TRACE_EVENT("optimization_guide",
-              "OnDeviceModelService::LoadTextSafetyModel");
-#if !BUILDFLAG(IS_FUCHSIA)
-  safety_model_holder_.AsyncCall(&SafetyModelHolder::Reset)
-      .WithArgs(std::move(params), std::move(model));
-#endif
+  // Shuttle: no TFLite, so no text safety model; dropping `model` closes the
+  // pipe.
 }
 
 void OnDeviceModelService::LoadDecisionModel(
     mojom::DecisionModelParamsPtr params,
     mojo::PendingReceiver<mojom::DecisionModel> model,
     LoadDecisionModelCallback callback) {
-  TRACE_EVENT("optimization_guide", "OnDeviceModelService::LoadDecisionModel");
-  auto decision_model = DecisionModel::Create(std::move(params));
-  if (!decision_model) {
-    std::move(callback).Run(mojom::LoadModelResult::kFailedToLoadLibrary);
-    return;
-  }
-  decision_models_.Add(std::move(decision_model), std::move(model));
-  std::move(callback).Run(mojom::LoadModelResult::kSuccess);
+  // Shuttle: no TFLite/LiteRT, so decision models can't load.
+  std::move(callback).Run(mojom::LoadModelResult::kFailedToLoadLibrary);
 }
 
 void OnDeviceModelService::SetForceQueueingForTesting(bool force_queueing) {

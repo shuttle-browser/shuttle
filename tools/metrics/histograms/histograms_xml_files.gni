@@ -149,7 +149,6 @@ common_enums_xml_files = [
   "//tools/metrics/histograms/metadata/web_rtc/enums.xml",
   "//tools/metrics/histograms/metadata/webapps/enums.xml",
   "//tools/metrics/histograms/metadata/webauthn/enums.xml",
-  "//tools/metrics/histograms/metadata/webnn/enums.xml",
   "//tools/metrics/histograms/metadata/xr/enums.xml",
 ]
 
@@ -331,7 +330,6 @@ histograms_and_variants_xml_files = [
   "//tools/metrics/histograms/metadata/web_rtc/histograms.xml",
   "//tools/metrics/histograms/metadata/webapps/histograms.xml",
   "//tools/metrics/histograms/metadata/webauthn/histograms.xml",
-  "//tools/metrics/histograms/metadata/webnn/histograms.xml",
   "//tools/metrics/histograms/metadata/xr/histograms.xml",
   "//tools/metrics/histograms/variants.xml",
 ]

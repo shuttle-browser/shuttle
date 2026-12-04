@@ -32,7 +32,7 @@
 #include "chrome/browser/printing/print_view_manager_common.h"
 #include "chrome/browser/printing/printer_query.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/webui/print_preview/printer_handler.h"
+#include "chrome/browser/shuttle/agent_partition.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/device_event_log/device_event_log.h"
@@ -51,6 +51,10 @@
 #include "content/public/browser/web_contents.h"
 #include "mojo/public/cpp/system/buffer.h"
 #include "printing/buildflags/buildflags.h"
+
+#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
+#include "chrome/browser/ui/webui/print_preview/printer_handler.h"
+#endif
 #include "printing/metafile_skia.h"
 #include "printing/mojom/print.mojom.h"
 #include "printing/print_settings.h"
@@ -514,7 +518,10 @@ void PrintViewManagerBase::DidPrintDocument(
 void PrintViewManagerBase::GetDefaultPrintSettings(
     GetDefaultPrintSettingsCallback callback) {
   CHECK_CURRENTLY_ON(content::BrowserThread::UI, base::NotFatalUntil::M162);
-  if (!GetPrintingEnabledBooleanPref()) {
+  // Shuttle: agent tabs answer window.print() like disabled printing (see
+  // ScriptedPrint). Page.printToPDF doesn't ask for default settings.
+  if (!GetPrintingEnabledBooleanPref() ||
+      shuttle::IsAgentWebContents(web_contents())) {
     GetDefaultPrintSettingsReply(std::move(callback), nullptr);
     return;
   }
@@ -567,7 +574,13 @@ void PrintViewManagerBase::GetDefaultPrintSettings(
 void PrintViewManagerBase::IsPrintingEnabled(
     IsPrintingEnabledCallback callback) {
   CHECK_CURRENTLY_ON(content::BrowserThread::UI, base::NotFatalUntil::M162);
-  std::move(callback).Run(GetPrintingEnabledBooleanPref());
+  // Shuttle: window.print() is a no-op in every tab. The renderer only asks
+  // this before a script-initiated print (IsScriptInitiatedPrintAllowed), so
+  // answering false refuses it before any settings query, error dialog or
+  // printer query. Without print preview it would open the modal system print
+  // dialog and block the page and a CDP client driving it. Menu / Cmd+P
+  // printing doesn't ask this.
+  std::move(callback).Run(false);
 }
 
 void PrintViewManagerBase::ScriptedPrint(mojom::ScriptedPrintParamsPtr params,
@@ -577,6 +590,15 @@ void PrintViewManagerBase::ScriptedPrint(mojom::ScriptedPrintParamsPtr params,
   content::RenderFrameHost& render_frame_host = CurrentTargetFrame();
   if (!render_frame_host.IsActive()) {
     // Only active RFHs should show UI elements.
+    std::move(callback).Run(nullptr);
+    return;
+  }
+
+  // Shuttle: agent tabs skip menu / AppleScript print too
+  // (GetDefaultPrintSettings already refuses them; this is the backstop).
+  // window.print() in any tab is refused earlier, in IsPrintingEnabled. CDP
+  // Page.printToPDF doesn't come through here.
+  if (shuttle::IsAgentWebContents(web_contents())) {
     std::move(callback).Run(nullptr);
     return;
   }

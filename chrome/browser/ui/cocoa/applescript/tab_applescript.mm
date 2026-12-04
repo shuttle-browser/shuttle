@@ -13,7 +13,7 @@
 #include "base/strings/sys_string_conversions.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/devtools/features.h"
-#include "chrome/browser/printing/print_view_manager.h"
+#include "chrome/browser/printing/print_view_manager_common.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/cocoa/applescript/apple_event_util.h"
 #include "chrome/browser/ui/cocoa/applescript/error_applescript.h"
@@ -300,9 +300,11 @@ void ResumeAppleEventAndSendReply(NSAppleEventManagerSuspensionID suspension_id,
     return;
   }
 
-  bool initiated =
-      printing::PrintViewManager::FromWebContents(_webContents.get())
-          ->PrintNow(_webContents->GetPrimaryMainFrame());
+  // Shuttle: no print preview (enable_print_preview = false); StartPrint picks
+  // the basic print manager.
+  bool initiated = printing::StartPrint(_webContents.get(),
+                                        /*print_preview_disabled=*/false,
+                                        /*has_selection=*/false);
   if (!initiated) {
     AppleScript::SetError(AppleScript::Error::kInitiatePrinting);
   }

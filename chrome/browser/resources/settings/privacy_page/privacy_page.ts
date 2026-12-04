@@ -238,7 +238,6 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
       case 'siteSettingsMixedscript':
       case 'siteSettingsNotifications':
       case 'siteSettingsPaymentHandler':
-      case 'siteSettingsPdfDocuments':
       case 'siteSettingsPopups':
       case 'siteSettingsProtectedContent':
       case 'siteSettingsSensors':

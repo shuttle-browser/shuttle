@@ -3,8 +3,9 @@
 What each removal batch deleted, how the build was fixed, and what it left behind.
 Strategy: `docs/TOOLING.md` "Fork strategy".
 
-**Kept on purpose:** the engine and web-platform backends (WebNN, Web Speech, FedCM, Shape Detection: web compat),
-DevTools/CDP, extensions, printing/PDF, downloads, tracing, themes (too coupled), devices (Bluetooth, HID, USB, serial),
+**Kept on purpose:** the engine and web-platform backends (Web Speech, FedCM, Shape Detection: web compat; WebNN went
+in fork 75, off by default upstream), DevTools/CDP, extensions, printing (CDP `Page.printToPDF`; the PDF viewer and
+print preview went in fork 74), downloads, tracing, themes (too coupled), devices (Bluetooth, HID, USB, serial),
 the GCM driver + Web Push, minimal profiles, tab groups (they are the agents). Safe Browsing is off by default with the
 safe cuts made (incident reporting, extension telemetry, Mac signature evaluator); `safe_browsing_mode=0` is a possible
 later step. Windows/Linux branches inside shared files stay (Linux is a target again; Windows only via WSL2).
@@ -1419,3 +1420,123 @@ About row, dismiss surviving a reload, no extra requests.
 - Noted, not changed: older `chrome://agents` handlers (`openTab` etc.) index `args[0]` the same way (separate
   cleanup). While an update is shown, the About row offers Download instead of Check now; the daily check picks up
   a newer one.
+
+## Fork commits 71-75 (2026-12-04): third_party pruning (branch `sh/prune-third-party`)
+
+Toby (2026-12-04), from the website's /pruned map, where third_party was the largest kept block: drop what the build
+never reads, and remove Chromium features Shuttle doesn't need when they free a dependency. "Read by the build" = the
+siso inputs + deps log of `out/Sccache` (Mac, 2026-11-30).
+
+- **71: third_party data nobody builds** (`prune/third-party-data.txt`): `blink/web_tests` (193k files incl. the WPT
+  copy; run_web_tests.py + content_shell, Shuttle builds no test targets), `webxr_test_pages`,
+  `google-closure-library`, `grpc`, `google_input_tools`, `liblouis` (+ DEPS/gitlink), `win_build_output`. Kept:
+  `closure_compiler` (its `.gni` files are imported by `mojom.gni`), `libdmg-hfsplus` (release DMG). `gn gen` dropped
+  6 test `data_deps` in `//BUILD.gn`. Rerun after every merge: upstream adds web tests each milestone.
+- **72: Cast mirroring** (`prune/cast-mirroring.txt`; Media Router and the Cast UI went in Batch A): `components/
+  mirroring`, `openscreen_platform`, `access_code_cast`, `media/cast`, `media/remoting`, the dead mirroring host and
+  remoting bridges, `third_party/openscreen` (DEPS). The utility process drops the mirroring service; about:flags its
+  four `mirroring::features` flags. Presentation API / Remote Playback stay in content with no delegate (availability
+  unavailable, start rejected: upstream's behavior without Media Router). `enable_media_remoting` can't be turned
+  back on.
+- **73: private metrics upload + private insights** (`prune/private-metrics.txt`): `DwaService`, `PumaService` and
+  their upload/encryption parts, `components/private_insights` (federated learning "contextual cues" client, new in
+  159), `third_party/oak` and `third_party/federated_compute` (DEPS). The DWA recorder API stays: the recorder starts
+  disabled and only the deleted services enabled it, so content/cc/storage-access callers are untouched.
+  `MetricsServicesManager`'s DWA/PUMA updates are no-ops; chrome://metrics-internals shows no encryption key.
+- **74: PDF viewer, PDFium, print preview** (`enable_pdf = false`, `enable_print_preview = false`;
+  `prune/pdf-printpreview.txt`): `pdf/` down to the buildflag header, `pdf_accessibility_constants.h` (tagged PDFs
+  from the print compositor) and empty groups; `components/pdf/{browser,renderer}`, `chrome/browser/pdf`,
+  `chrome/browser/ui/pdf` (PDF infobar), the print preview WebUI, `pdf_viewer_private`, `chrome/services/pdf`,
+  `third_party/pdfium` + `ink` (DEPS). Printing core stays: `Page.printToPDF` (print compositor + Skia PDF, no
+  PDFium) and basic printing (native dialog); `print_view_manager_basic.cc` restored (pruned as unread in 22fc4a0ef0),
+  AppleScript print goes through `StartPrint`. New fork code: `window.print()` is a no-op in every tab, and in an
+  agent tab Cmd+P / AppleScript print are too (`PrintViewManagerBase::IsPrintingEnabled` answers false, which only
+  the renderer's script-print check asks, so nothing else runs; agent tabs also get default settings and scripted
+  print refused like disabled printing), so the modal system dialog can't block a page or the CDP client driving
+  it (Toby, 2026-12-04: no-op everywhere, not only agent tabs). In other tabs Cmd+P still opens the native dialog;
+  printToPDF doesn't take that path. A PDF navigation downloads the file; a PDF in an
+  iframe shows the plugin placeholder. Agents can no longer read PDFs in a tab (snapshot/get-text).
+- **75: WebNN and the TFLite stack** (`prune/webnn-tflite.txt`): WebNN was off by default in 159 (no origin trial,
+  Shuttle has no field trials). `services/webnn`, blink `modules/ml` + `public/mojom/webnn` (bindings lists),
+  content/viz/gpu wiring (binders, GPU service + `gpu_service.mojom` methods, compiler service, chrome://webnn-internals,
+  about:flags, runtime feature mapping); `third_party/{tflite (stub BUILD.gn kept), litert, ml_drift, xnnpack, eigen3,
+  ruy, gemmlowp, farmhash, fxdiv, neon_2_sse, pthreadpool, cpuinfo, safeint, tflite_support, mediapipe, sentencepiece,
+  tensorflow-text, tensorflow_models, coremltools, libzip, fft2d, ml_dtypes}` (13 DEPS entries). TFLite users:
+  language detection model is an always-unavailable stub (blink LanguageDetector already reported unavailable;
+  `chrome.i18n.detectLanguage` uses CLD3); Safe Browsing CSD keeps its flatbuffer scorer, visual/embedding models
+  return empty; WebRTC runs plain AEC3 (no neural residual echo estimator; `webrtc_overrides` drops the two NN
+  targets; the audio service's `MlModelManagerImpl` and `VoiceIsolationHandler` are stubs that serve nothing);
+  on-device decision/safety models refuse to load. The `third_party/tflite` stub has empty targets for the labels
+  `third_party/webrtc` (not forked) names in BUILD files GN always loads; nothing in chrome's graph reaches them. The
+  sandbox enum/profile for WebNN model compilation stays (upstream `sandbox/` untouched); the Mac GPU sandbox
+  parameter `WEBNN_COMPILER_PROCESS` stays **true** (`75 fix`, SH-Review P2: false selects `gpu.sb`'s legacy branch with
+  read/create/unlink on the whole user temp dir; true narrows it to `webnn_gpu_protected`); Windows-only WebNN code is
+  left as is (Windows isn't built).
+
+Removed gitlinks stay on disk after a checkout: delete the old `src`/dirs by hand (openscreen, oak, federated_compute,
+pdfium, ink, liblouis, tflite/src and the ML deps above) so nothing compiles against them silently.
+
+- Linux dev build (MAGWIN, 2026-12-04): 3 shared compile errors, fixed as `72 fix` (`chrome/utility/services.cc` got
+  `SingleThreadTaskRunner` through the removed `mirroring_service.h`), `74 fix` (the generic-handler PDF native fallback
+  in `plugin_response_interceptor_url_loader_throttle.cc` sat outside the `ENABLE_PDF` guards) and `75 fix` (stale
+  `v8_union_bigint_unrestricteddouble` in `generated_in_core.gni`, only used by WebNN's `MLNumber`). Then green.
+- SH-Review (2026-12-04, static, head 10a49a98b8): 71, 72, 73 clean. 74: P3, Settings > PDF documents still offered
+  opening PDFs in the browser; the page, route and menu row are removed (`74 fix`). 75: P2, the Mac GPU sandbox
+  parameter set to false widened the GPU process's temp-dir access; now true (`75 fix`, above).
+
+- Toby (2026-12-04, after the Linux pass): `window.print()` a no-op in every tab, not only agent tabs (`74 fix`
+  9ee4b16aaa; a first version in `ScriptedPrint` ran the default-settings query and leaked the printer query, SH-Review
+  P2s, replaced). Re-reviews of all review fixes clean.
+- Verified (Linux dev, MAGWIN, 2026-12-04, 6d0cfca595): smoke-all 13/13 headless and X11; `Page.printToPDF` returns a
+  PDF (plain and agent tab); a PDF URL downloads (`%PDF-`); `window.print()` returns in a few ms with no system dialog
+  in a plain and an agent tab; the browser's Print command (Ctrl+P reaching the accelerator) in a plain tab still
+  opens the system dialog after a refused `window.print()` in another tab; chrome://settings/content has no PDF
+  documents row, 0 console errors. Note: a CDP `Input.dispatchKeyEvent` Ctrl+P into a plain tab gets no reply while
+  that modal dialog is open (a real menu print, as in Chrome).
+
+- Mac dev build (out/Sccache, 2026-12-04, after fork 76): 2 Mac-only compile errors in 74, fixed as `74 fix`:
+  `enable_print_media_l10n = false` (print preview's CUPS media names; its strings sit inside
+  `<if expr="enable_print_preview">`) and `print_backend_service_impl.cc` skips the Mac custom paper sizes without
+  print preview (`printer_capabilities_mac.h` #errors without it; native settings come from NSPrintInfo, CDP uses the
+  supplied paper size). Both SH-Review clean; Linux rebuilt green.
+- Verified (Mac dev, out/Sccache, 2026-12-04, 0c2910f67b): smoke-all 18/18 headless (earlier runs on a Mac at load ~20
+  failed one different timing check each: launch deadline, home-tab, throwaway list; all passed in the clean run);
+  `Page.printToPDF` returns a PDF in a plain and an agent tab; `window.print()` returns in 0 ms in both, tabs stay
+  responsive; GPU compositing/WebGL/rasterization enabled, WebGL2 context in a page; no sandbox denials for the
+  Shuttle helpers in the system log; no fatals. Not probed: AppleScript `print` (the maintainer's installed Shuttle
+  runs with the same bundle id, so osascript could reach it instead of the test build).
+
+Status (2026-12-04): Linux and Mac green, SH-Review clean (71-76 and every fix).
+
+## Fork commit 76 (2026-12-04): everything no build reads (branch `sh/prune-third-party`)
+
+Toby (2026-12-04), after the 71-75 stats: prune further. `prune/unread.txt` (remove-only, ~1,860 directories, ~41.5k
+files, ~0.8 GB): test suites and data, perf suites and benchmarks, fuzz corpora, upstream docs and CI config
+(`infra/config`, `.github`, `.gemini`, `.agents`), vendored Rust crates and ICU4X data no target uses, other platforms'
+leftovers, and the DEPS checkouts under them (`scripts/prune-deps.py`: ~150 entries and the libaom/libvpx test-data
+hooks; speedometer, jetstream, webgl, nearby, swift-toolchain, screen-ai, updater, the Android/Windows/ChromeOS deps).
+No source the build compiles changed.
+
+Method: `scripts/unread-dirs.py` lists the maximal directories with no file in the Mac used set (prune.py's: siso inputs
++ deps log + gn files + grd refs + DEPS hook scripts + the release config), then by hand minus the kept list in the
+manifest header (tooling, toolchain runtimes, packaging, cross-build host tools, WebUI/grit resource dirs, Linux-only
+dirs), then `unread-dirs.py --check` on Linux (64 entries Linux reads: zygote, aura, X11/Wayland, x86 asm dirs,
+pipewire, openh264rs, the Linux tsc). Every platform runs `--check` before applying a manifest made on another.
+
+Misses the used set couldn't see, found by builds and SH-MagWin, each fixed as `76 fix` plus a tooling fix so the next
+run catches it: `third_party/cpython3` (`.gn` `script_executable` runs every python action; `unread-dirs.py` now counts
+paths set in `.gn`/`args.gn` as read), `components/resources/default_{100,200,300}_percent` (grit's
+`chrome_scaled_image` resolves files against the scale dirs; `grd_refs` now does too),
+`third_party/readability/modded_src` (inlined by `web_distiller.js` through grit `<include src>`; `grd_refs` now follows
+those). Also kept: `.claude` (gatekeeper scope), `.vscode`, `content/browser/attribution_reporting` (a DIR_METADATA
+mixin target). SH-Review (static): no further production deletion; tooling P2s (keep rules in prune-deps, args.gn
+relative paths, a shared temp out dir, listing reads from untracked paths) fixed with fixtures.
+
+Leftover checkouts: after a pull, delete the dirs DEPS no longer lists, including gitignored ones (`git status` doesn't
+show e.g. `webgl/src`, `readability/src`); keep `third_party/cpython3`. Mac 70 dirs (~6.5 GB incl. swift-toolchain),
+MAGWIN 31 (3.3 GB).
+
+- Verified: Linux dev (MAGWIN, b0999a341c): build green, smoke-all 13/13 headless + X11, printToPDF, `window.print()`
+  no-op, Ctrl+P dialog in a plain tab, settings page. Mac dev: see the 71-75 Mac line above (built together).
+- Stats (prune-stats.py, 159.0.8154.53 base): 82.5 % of chromium/src bytes removed (3.68 of 4.46 GB), 83.3 % of files;
+  first-party 83.2 %, in-tree third_party 81.7 %. Published on /pruned 2026-12-04.

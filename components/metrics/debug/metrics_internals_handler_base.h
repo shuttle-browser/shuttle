@@ -14,10 +14,8 @@
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
 #include "base/values.h"
-#include "components/metrics/dwa/dwa_service.h"
 #include "components/metrics/metrics_service_observer.h"
 #include "components/variations/variations_seed_store.h"
-#include "third_party/federated_compute/src/fcp/confidentialcompute/cose.h"
 
 namespace metrics_services_manager {
 class MetricsServicesManager;
@@ -32,7 +30,7 @@ namespace metrics {
 class MetricsService;
 
 // Platform-agnostic logic for chrome://metrics-internals.
-class MetricsInternalsHandlerBase : public dwa::DwaService::Observer {
+class MetricsInternalsHandlerBase {
  public:
   class Delegate {
    public:
@@ -56,7 +54,7 @@ class MetricsInternalsHandlerBase : public dwa::DwaService::Observer {
   MetricsInternalsHandlerBase& operator=(const MetricsInternalsHandlerBase&) =
       delete;
 
-  ~MetricsInternalsHandlerBase() override;
+  virtual ~MetricsInternalsHandlerBase();
 
   void StartObserving();
   void StopObserving();
@@ -77,10 +75,6 @@ class MetricsInternalsHandlerBase : public dwa::DwaService::Observer {
 
   bool ShouldUseMetricsServiceObserver();
   bool ShouldUseUkmServiceObserver();
-
-  // dwa::DwaService::Observer:
-  void OnEncryptionPublicKeyChanged(
-      const fcp::confidential_compute::OkpCwt& decoded_key) override;
 
  private:
   metrics::MetricsServiceObserver* GetUmaObserver();
@@ -115,9 +109,6 @@ class MetricsInternalsHandlerBase : public dwa::DwaService::Observer {
   // The callback subscription to |ukm_log_observer_| that notifies the WebUI
   // of changes.
   base::CallbackListSubscription ukm_log_notified_subscription_;
-
-  base::ScopedObservation<dwa::DwaService, dwa::DwaService::Observer>
-      dwa_service_observation_{this};
 
   base::WeakPtrFactory<MetricsInternalsHandlerBase> weak_ptr_factory_{this};
 };

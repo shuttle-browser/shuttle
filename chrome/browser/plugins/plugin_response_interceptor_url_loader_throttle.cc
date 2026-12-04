@@ -163,6 +163,7 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
       request_destination_ != network::mojom::RequestDestination::kDocument;
 
   std::string extension_id;
+#if BUILDFLAG(ENABLE_PDF)
   if (response_head->mime_type == pdf::kPDFMimeType) {
     // A generic MIME handler extension called
     // chrome.mimeHandler.abortAndFallbackToNativeHandler() on a prior
@@ -179,6 +180,7 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
       extension_id = extension_misc::kPdfExtensionId;
     }
   }
+#endif  // BUILDFLAG(ENABLE_PDF)
 
   if (extension_id.empty()) {
     extension_id = PluginUtils::GetExtensionIdForMimeType(
@@ -337,8 +339,15 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
   // does today rather than changed alongside this. On forwarding-pipe
   // creation failure the original source handle is returned via
   // `forwarding_pipe`, so the body is never lost.
-  if (is_for_generic_mime_handler && original_mime_type == pdf::kPDFMimeType &&
-      chrome_pdf::features::IsOopifPdfEnabled()) {
+#if BUILDFLAG(ENABLE_PDF)
+  const bool keep_body_for_fallback =
+      is_for_generic_mime_handler && original_mime_type == pdf::kPDFMimeType &&
+      chrome_pdf::features::IsOopifPdfEnabled();
+#else
+  // Shuttle: no PDF viewer to fall back to (enable_pdf = false).
+  constexpr bool keep_body_for_fallback = false;
+#endif  // BUILDFLAG(ENABLE_PDF)
+  if (keep_body_for_fallback) {
     mojo::ScopedDataPipeConsumerHandle forwarding_pipe;
     body_cache = extensions::MimeHandlerBodyCache::Create(
         std::move(consumer_handle), &forwarding_pipe);

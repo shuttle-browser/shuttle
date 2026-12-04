@@ -22,7 +22,6 @@ static_library("browser") {
 
   public_deps = [
     "//base",
-    "//components/optimization_guide:machine_learning_tflite_buildflags",
     "//components/optimization_guide:optimization_guide_buildflags",
     "//components/optimization_guide/core:core_util",
     "//components/optimization_guide/core:features",

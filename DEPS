@@ -625,20 +625,6 @@ allowed_hosts = [
 ]
 
 deps = {
-  # NPM dependencies for JavaScript code coverage.
-  'src/third_party/js_code_coverage/node_modules': {
-    'dep_type': 'gcs',
-    'bucket': 'chromium-nodejs',
-    'condition': 'non_git_source',
-    'objects': [
-      {
-        'object_name': 'js_code_coverage/e932c86d2d4f250416970dc270002a9cb6acecbec034998cdadf9a394d0f1abc',
-        'sha256sum': 'e932c86d2d4f250416970dc270002a9cb6acecbec034998cdadf9a394d0f1abc',
-        'size_bytes': 1557200,
-        'generation': 1742338539536352,
-      }
-    ]
-  },
   'src/build/linux/debian_bullseye_amd64-sysroot': {
     'bucket': 'chrome-linux-sysroot',
     'condition': 'checkout_linux and checkout_x64 and non_git_source',
@@ -1209,29 +1195,6 @@ deps = {
     'condition': 'host_os == "win"',
   },
 
-  'src/content/test/data/gpu/meet_effects_videos': {
-    'packages': [
-      {
-        'package': 'chromium/testing/meet-effects-videos',
-        'version': 'I5ME8r-BP_A2lRn-c5E-9POZkrJwGS8BNnRdREhYbs8C',
-      }
-    ],
-    'condition': 'checkout_gpu_meet_effects and non_git_source',
-    'dep_type': 'cipd',
-  },
-  'src/content/test/data/gpu/meet_effects': {
-    'dep_type': 'gcs',
-    'bucket': 'meet-bundles',
-    'condition': 'checkout_gpu_meet_effects and non_git_source',
-    'objects': [
-      {
-        'object_name': 'meet-gpu-tests/1013248478.tar.gz',
-        'sha256sum': '1dfdbe5312c979c02460fa94e4efbb35e20b3cedcfb156a861e0af0aa757abfc',
-        'size_bytes': 92265701,
-        'generation': 1793782051254578,
-      },
-    ],
-  },
 
   # We don't know target_cpu at deps time. At least until there's a universal
   # binary of httpd-php, pull both intel and arm versions in DEPS and then pick
@@ -1290,16 +1253,6 @@ deps = {
     'condition': 'checkout_win'
   },
 
-  'src/third_party/aosp_dalvik/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/aosp_dalvik/linux-amd64',
-              'version': 'version:2@13.0.0_r24.cr1',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
   'src/android_webview/tools/cts_archive/cipd': {
       'packages': [
@@ -1314,27 +1267,7 @@ deps = {
       'dep_type': 'cipd',
   },
 
-  'src/chrome/android/orderfiles/arm': {
-      'packages': [
-          {
-              'package': 'chromium/chrome/android/orderfiles/arm',
-              'version_file': 'chrome/build/android-arm.orderfile.txt',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/chrome/android/orderfiles/arm64': {
-      'packages': [
-          {
-              'package': 'chromium/chrome/android/orderfiles/arm64',
-              'version_file': 'chrome/build/android-arm64.orderfile.txt',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
   'src/android_webview/tools/orderfiles/arm': {
       'packages': [
@@ -1384,389 +1317,43 @@ deps = {
     '/external/github.com/llvm/llvm-project/libc.git' + '@' +
     Var('llvm_libc_revision'),
 
-  'src/third_party/updater/chrome_linux64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_linux and non_git_source',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_linux64',
-          'version': 'version:2@157.0.8089.0',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_mac_universal/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_mac_universal',
-          'version': 'version:2@157.0.8089.0',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_mac_universal_prod/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_mac_universal_prod',
-          'version': 'version:2@157.0.8089.0',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_win_arm64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_win_arm64',
-          'version': 'version:2@157.0.8089.0',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_win_x86/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_win_x86',
-          'version': 'version:2@157.0.8089.0',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_win_x86_64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_win_x86_64',
-          'version': 'version:2@157.0.8089.0',
-        },
-      ],
-  },
 
-  # Branded builds for testing previous interface without `install_id` support.
-  'src/third_party/updater/chrome_linux64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_linux and non_git_source',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_linux64',
-          'version': 'ytJ0UbU9gMLUMLRQlmqQpGpOy1dYswI3rOJ0ILnIFbUC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_mac_universal_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_mac_universal',
-          'version': 'gzutuY-G7u8n5746jgmishm8uWjUR070TXdFc23Ea7YC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_mac_universal_prod_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_mac_universal_prod',
-          'version': 'IrAigaqukp1GbaksroZcR3Jo0oOYKg9kzatjzNNbXKQC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_win_arm64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_win_arm64',
-          'version': 'OoGMyCUHah7D_AOVm4RpVoPOdkGqjFHuSMcoKTZ0rlsC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_win_x86_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_win_x86',
-          'version': 'gqhcrVQFtXAKUu7yEISTlbrBpPaBUnQZ6FdOo5E4HLQC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chrome_win_x86_64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chrome_win_x86_64',
-          'version': 'koo1i4cAVdOK2-re2VGbx-crCcbTz9h0qumUk1hyEt0C',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_linux64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_linux and non_git_source',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_linux64',
-          'version': 'version:2@1734011',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_mac_amd64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_mac_amd64',
-          'version': 'version:2@1734014',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_mac_arm64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_mac_arm64',
-          'version': 'version:2@1734013',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_win_arm64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_win_arm64',
-          'version': 'version:2@1734080',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_win_x86/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_win_x86',
-          'version': 'version:2@1734062',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_win_x86_64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_win_x86_64',
-          'version': 'version:2@1734009',
-        },
-      ],
-  },
 
-  # Chromium builds for testing previous interface without `install_id` support.
-  'src/third_party/updater/chromium_linux64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_linux and non_git_source',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_linux64',
-          'version': 'OLbfeePAbqPnFqcPmkFtR-GK8dN3T3NeH2AChZwBHjgC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_mac_amd64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_mac_amd64',
-          'version': 'zVv93X5XSClxTR1YejkQuBdSpye7JfPS_h6GcH1N4i4C',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_mac_arm64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_mac_arm64',
-          'version': 'Va20qxSst3lq4WfEZlWiwzXCpSo5XbhhuqJXyqzvhF8C',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_win_arm64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_win_arm64',
-          'version': 'ksRzLnqewvz7P-YMX2e8mxZuDI1hgPtLNCuAXIisXhoC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_win_x86_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_win_x86',
-          'version': 'tcFWGGE3wmwKDhT_s-9mzPiQVYxMOI1U9sRAhm1_5QcC',
-        },
-      ],
-  },
 
-  'src/third_party/updater/chromium_win_x86_64_sans_iid/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/updater/chromium_win_x86_64',
-          'version': 'iXamEEmbStVBV_c-vEG4Xtrda8tTqSRCZ-tmE7VRHb0C',
-        },
-      ],
-  },
 
-  'src/third_party/webview2': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/webview2',
-          'version': 'version:2@1.0.3856.49.r1',
-        },
-      ],
-  },
 
-  'src/third_party/wtl': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/wtl',
-          'version': 'version:2@10.1.0',
-        },
-      ],
-  },
 
-  'src/third_party/enterprise_companion/chromium_linux64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_linux and non_git_source',
-      'packages': [
-        {
-          'package': 'chromium/third_party/enterprise_companion/chromium_linux64',
-          'version': '4CdyD6lRZRhPcy4xoVyo4vp2lckJGE23_DY9qDPMFMsC',
-        },
-      ],
-  },
 
-  'src/third_party/enterprise_companion/chromium_mac_amd64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/enterprise_companion/chromium_mac_amd64',
-          'version': 'e64eg9utREmcfZ8fRREBnrAh2bjQ0cnkzY_Kjz_ehpMC',
-        },
-      ],
-  },
 
-  'src/third_party/enterprise_companion/chromium_mac_arm64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_mac',
-      'packages': [
-        {
-          'package': 'chromium/third_party/enterprise_companion/chromium_mac_arm64',
-          'version': 'vS8ZPGK2Up3TwDLaSboWjV4UZYd2mOSI0wHrNHmlr6MC',
-        },
-      ],
-  },
 
-  'src/third_party/enterprise_companion/chromium_win_x86/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/enterprise_companion/chromium_win_x86',
-          'version': 'kHCyV0br4aHbuw4K194sZUP6FiOMuaRTU5Yai7A1gZUC',
-        },
-      ],
-  },
 
-  'src/third_party/enterprise_companion/chromium_win_x86_64/cipd': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win',
-      'packages': [
-        {
-          'package': 'chromium/third_party/enterprise_companion/chromium_win_x86_64',
-          'version': '9nMFppSWNeQ7BZUQs3nnT-YMQ3cE-N50SqZpj3l388UC',
-        },
-      ],
-  },
 
-  'src/chrome/test/data/autofill/captured_sites/artifacts': {
-    'url': Var('chrome_git') + '/chrome/test/captured_sites/autofill.git' + '@' + '2a9fb59b5ff65eb3ce98946af93cf96b838bf04b',
-    'condition': 'checkout_chromium_autofill_test_dependencies',
-  },
 
-  'src/chrome/test/data/password/captured_sites/artifacts': {
-    'url': Var('chrome_git') + '/chrome/test/captured_sites/password.git' + '@' + 'a252d7722f577b62c6244648b4031baffa876f17',
-    'condition': 'checkout_chromium_password_manager_test_dependencies',
-  },
 
-  'src/chrome/test/data/perf/canvas_bench':
-    Var('chromium_git') + '/chromium/canvas_bench.git' + '@' + 'a7b40ea5ae0239517d78845a5fc9b12976bfc732',
 
-  'src/chrome/test/data/perf/frame_rate/content':
-    Var('chromium_git') + '/chromium/frame_rate/content.git' + '@' + 'c10272c88463efeef6bb19c9ec07c42bc8fe22b9',
 
-  'src/chrome/test/data/safe_browsing/dmg': {
-    'packages': [
-      {
-        'package': 'chromium/chrome/test/data/safe_browsing/dmg',
-        'version': '03TLfNQgc59nHmyWtYWJfFaUrEW8QDJJzXwm-672m-QC',
-      },
-    ],
-    'condition': 'checkout_mac',
-    'dep_type': 'cipd',
-  },
 
-  'src/components/variations/test_data/cipd': {
-    'packages': [
-      {
-        'package': 'chromium/chrome/test/data/variations/cipd',
-        'version': 'LP2tJ1dQ0Sx9ySg8U-BprgvOD2wwOfzGM_qcVxqAy0UC',
-      },
-    ],
-    'condition': 'non_git_source',
-    'dep_type': 'cipd',
-  },
 
-  'src/chrome/test/data/xr/webvr_info':
-    Var('chromium_git') + '/external/github.com/toji/webvr.info.git' + '@' + 'c58ae99b9ff9e2aa4c524633519570bf33536248',
 
   'src/clank': {
     'url': Var('chrome_git') + '/clank/internal/apps.git' + '@' +
@@ -1844,195 +1431,21 @@ deps = {
       'dep_type': 'cipd',
   },
 
-  'src/third_party/android_build_tools/protoc/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/android_build_tools/protoc/${{platform}}',
-              'version': 'version:2@v35.1',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source and '
-                   '((host_os == "linux" and host_cpu == "x64") or '
-                   '(host_os == "mac" and host_cpu == "arm64"))',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_toolchain/ndk': {
-      'packages': [
-            {
-                'package': 'chromium/third_party/android_toolchain/android_toolchain/${{platform}}',
-                'version': 'version:' + Var('android_ndk_version'),
-            },
-      ],
-      'condition': 'checkout_android and non_git_source and '
-                   '((host_os == "linux" and host_cpu == "x64") or '
-                   '(host_os == "mac" and host_cpu == "arm64"))',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/androidx/cipd': {
-    'packages': [
-      {
-          'package': 'chromium/third_party/androidx',
-          'version': 'g_ySK-VqexTbodLujcSCyipjLEK44r1d3KmvmILO9qQC',
-      },
-    ],
-    'condition': 'checkout_android and non_git_source',
-    'dep_type': 'cipd',
-  },
 
-  'src/third_party/androidx/third_party/ink/src': {
-    'url': Var('chromium_git') + '/external/github.com/google/ink.git@4413fe7bd41f09f37d7c8fe87df59b6e0f54300a', # 1.1.0-alpha03
-    'condition': 'checkout_android and non_git_source',
-  },
 
-  'src/third_party/androidx_javascriptengine/src': {
-      'url': Var('chromium_git') + '/aosp/platform/frameworks/support/javascriptengine/javascriptengine/src.git' + '@' + '7539442db1dc790c64d0d9bade922329292d834b',
-      'condition': 'checkout_android',
-  },
 
-  'src/third_party/android_system_sdk/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/android_system_sdk/public',
-              'version': 'QAcOcO9AlzRvhHOaFCxeQAcdO3qiFPwxUHXUIlSbw3kC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/aapt2/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/android_build_tools/aapt2/${{platform}}',
-              'version': Var('aapt2_version'),
-          },
-      ],
-      'condition': 'checkout_android and non_git_source and '
-                   '((host_os == "linux" and host_cpu == "x64") or '
-                   '(host_os == "mac" and host_cpu == "arm64"))',
-      'dep_type': 'cipd',
-  },
 
-  # Resources are compiled on Linux workers under remote execution, so
-  # non-Linux hosts also need the Linux aapt2.
-  'src/third_party/android_build_tools/aapt2/linux-amd64': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/android_build_tools/aapt2/linux-amd64',
-              'version': Var('aapt2_version'),
-          },
-      ],
-      'condition': 'checkout_android and non_git_source and host_os != "linux"',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/bazel_tools/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/android_build_tools/bazel_tools/${{platform}}',
-              'version': 'version:2@7.4.1',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source and '
-                   '((host_os == "linux" and host_cpu == "x64") or '
-                   '(host_os == "mac" and host_cpu == "arm64"))',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/bundletool/cipd': {
-      'packages': [
-          {
-               'package': 'chromium/third_party/android_build_tools/bundletool',
-               'version': '7Vo6ZzIxIaC51ATTBlo_KUkgxJCmmGmXAijlVkXUTpAC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/error_prone/cipd': {
-      'packages': [
-          {
-               'package': 'chromium/third_party/android_build_tools/error_prone',
-               'version': 'c93kLThXuMwTaLjHOeXxMVfLXQMwJVmEvH008CA_O9MC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/error_prone_javac/cipd': {
-      'packages': [
-          {
-               'package': 'chromium/third_party/android_build_tools/error_prone_javac',
-               'version': '7EcHxlEXEaLRWEyHIAxf0ouPjkmN1Od6jkutuo0sfBIC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/lint/cipd': {
-      'packages': [
-          {
-               'package': 'chromium/third_party/android_build_tools/lint',
-               'version': 'qGUQ2eyPKmS76AX1fyzzNpV3waj9XWu7RCere0uQoFUC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/manifest_merger/cipd': {
-      'packages': [
-          {
-               'package': 'chromium/third_party/android_build_tools/manifest_merger',
-               'version': 'r210EZVHGOLD6PgqyMpRe9DHMckVbi4c15VXmfQaLskC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_build_tools/signflinger/cipd': {
-      'packages': [
-          {
-               'package': 'chromium/third_party/android_build_tools/signflinger',
-               'version': 'sR382zqUwar3urYhP_Zf4n9TGzyuJQRGJznAtGCSGOUC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/android_sdk/public': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/android_sdk/public/build-tools/37.0.0/${{os}}',
-              'version': Var('android_sdk_build-tools_version'),
-          },
-          {
-              'package': 'chromium/third_party/android_sdk/public/emulator',
-              'version': Var('android_sdk_emulator_version'),
-          },
-          {
-              'package': 'chromium/third_party/android_sdk/public/platform-tools',
-              'version': Var('android_sdk_platform-tools_version'),
-          },
-          {
-              'package': 'chromium/third_party/android_sdk/public/platforms/android-37.2',
-              'version': Var('android_sdk_platforms_version'),
-          },
-          {
-              'package': 'chromium/third_party/android_sdk/public/cmdline-tools/${{os}}',
-              'version': 'version:23.0.0',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
   'src/third_party/angle':
     Var('chromium_git') + '/angle/angle.git' + '@' +  Var('angle_revision'),
@@ -2112,11 +1525,7 @@ deps = {
       ],
   },
 
-  'src/third_party/readability/src':
-    Var('chromium_git') + '/external/github.com/mozilla/readability.git' + '@' + 'd7949dc47dd9ed9ee1d3b34ffdcf3bce28cde435',
 
-  'src/third_party/content_analysis_sdk/src':
-    Var('chromium_git') + '/external/github.com/chromium/content_analysis_sdk.git' + '@' + '0a0e7ea516249e786d5a8884552bbd6e163d89cb',
 
   'src/third_party/dav1d/libdav1d':
     Var('chromium_git') + '/external/github.com/videolan/dav1d.git' + '@' + '4e3ab21fbbf84a4bd283ea27f96287fcd7c228c1',
@@ -2124,19 +1533,11 @@ deps = {
   'src/third_party/dawn':
     Var('dawn_git') + '/dawn.git' + '@' +  Var('dawn_revision'),
 
-  'src/third_party/disarm/src':
-     Var('chromium_git') + '/external/github.com/aengelke/disarm.git' + '@' + '2d960dae4b4fb29dba05cfc48210fbed423f3d2c',
 
-  'src/third_party/fadec/src':
-     Var('chromium_git') + '/external/github.com/aengelke/fadec.git' + '@' + 'c9f78f532b9004de278489019ab2c6c28ae9746e',
 
   'src/third_party/highway/src':
     Var('chromium_git') + '/external/github.com/google/highway.git' + '@' + Var('highway_revision'),
 
-  'src/third_party/apache-portable-runtime/src': {
-      'url': Var('chromium_git') + '/external/apache-portable-runtime.git' + '@' + 'c3f11fcd86b42922834cae91103cf068246c6bb6',
-      'condition': 'checkout_android',
-  },
 
   'src/third_party/google_benchmark/src':
     Var('chromium_git') + '/external/github.com/google/benchmark.git' + '@' + 'a6b4a9f00b36c19af9997d68a1cf6e0b5b3d032c',
@@ -2144,21 +1545,6 @@ deps = {
   'src/third_party/libpfm4/src':
     Var('chromium_git') + '/external/git.code.sf.net/p/perfmon2/libpfm4.git' + '@' + '186a658c3e1e49b0ee3da414a7db8ba971a00cb5',
 
-  # Download test data for Maps telemetry_gpu_integration_test.
-  'src/tools/perf/page_sets/maps_perf_test/dataset': {
-      'dep_type': 'gcs',
-      'condition': 'non_git_source',
-      'bucket': 'chromium-telemetry',
-      'objects': [
-          {
-              'object_name': 'e6bf26977c2fd80c18789d1f279d474096a7b0d1',
-              'sha256sum': 'f5f7fe360ad2b9c3d9dda2612f17336c0541bac15b4e4992f2c167e059a190fa',
-              'size_bytes': 3285237,
-              'generation': 1513305740113238,
-              'output_file': 'load_dataset',
-          },
-      ],
-  },
 
   'src/third_party/boringssl/src':
     Var('boringssl_git') + '/boringssl.git' + '@' +  Var('boringssl_revision'),
@@ -2166,8 +1552,6 @@ deps = {
   'src/third_party/breakpad/breakpad':
     Var('chromium_git') + '/breakpad/breakpad.git' + '@' + Var('breakpad_revision'),
 
-  'src/third_party/cast_core/public/src':
-    Var('chromium_git') + '/cast_core/public' + '@' + '1629985cfc0b065310738512a000b6e68716aa03',
 
   'src/third_party/catapult':
     Var('chromium_git') + '/catapult.git' + '@' + Var('catapult_revision'),
@@ -2175,23 +1559,7 @@ deps = {
   'src/third_party/ced/src':
     Var('chromium_git') + '/external/github.com/google/compact_enc_det.git' + '@' + 'd127078cedef9c6642cbe592dacdd2292b50bb19',
 
-  'src/third_party/checkstyle/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/checkstyle',
-              'version': 'udEqw9ygTuIy4x8w97hBz9uRD-oh6wnXR4O0B5sXmPMC',
-          },
-      ],
-      # Needed on Linux for use on chromium_presubmit.
-      'condition': '(checkout_android or checkout_linux) and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  # Dependency for ChromeVox.
-  'src/third_party/chromevox/third_party/sre/src': {
-      'url': Var('chromium_git') + '/external/github.com/zorkow/speech-rule-engine.git' + '@' + '370dc7c7c6692e03b14585d7521cb2bb70727f7e',
-      'condition': 'checkout_chromeos',
-  },
 
   # Tools used when building Chrome for Chrome OS. This affects both the Simple
   # Chrome workflow, as well as the chromeos-chrome ebuild.
@@ -2203,14 +1571,7 @@ deps = {
   'src/third_party/cld_3/src':
     Var('chromium_git') + '/external/github.com/google/cld_3.git' + '@' + 'b48dc46512566f5a2d41118c8c1116c4f96dc661',
 
-  'src/third_party/colorama/src':
-    Var('chromium_git') + '/external/colorama.git' + '@' + '3de9f013df4b470069d03d250224062e8cf15c49',
 
-  'src/third_party/cpu_features/src':
-    Var('chromium_git') + '/external/github.com/google/cpu_features.git' + '@' + '81d13c49649f0714dd41fb56bb246398b6584085',
-
-  'src/third_party/cpuinfo/src':
-    Var('chromium_git') + '/external/github.com/pytorch/cpuinfo.git' + '@' + '731932997e55e84900e6f95aefb6edd167b0edcc',
 
   'src/third_party/crc32c/src':
     Var('chromium_git') + '/external/github.com/google/crc32c.git' + '@' + '2bbb3be42e20a0e6c0f7b39dc07dc863d9ffbc07',
@@ -2239,13 +1600,6 @@ deps = {
   'src/third_party/dragonbox/src':
     Var('chromium_git') + '/external/github.com/jk-jeon/dragonbox.git' + '@' + 'beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44',
 
-  'src/third_party/eigen3/src':
-    Var('chromium_git') + '/external/gitlab.com/libeigen/eigen.git' + '@' + '7f34b4ed8f5c8befdb2556b9803d6cfa86fee5c5',
-
-  'src/third_party/emoji-metadata/src': {
-    'url': Var('chromium_git') + '/external/github.com/googlefonts/emoji-metadata' + '@' + '173b9b26e8fcbcbe64e1ecbf073a21a96b95c6b1',
-    'condition': 'checkout_chromeos',
-  },
 
   'src/third_party/espresso': {
       'packages': [
@@ -2258,14 +1612,8 @@ deps = {
       'dep_type': 'cipd',
   },
 
-  'src/third_party/farmhash/src':
-    Var('chromium_git') + '/external/github.com/google/farmhash.git' + '@' + '9d99331eb762e9ee22fd97d15a594525ad98310a',
-
   'src/third_party/fast_float/src':
     Var('chromium_git') + '/external/github.com/fastfloat/fast_float.git' + '@' + 'dbeabeeb3e6791cb96994c2a7a084c36e62ccfb2',
-
-  'src/third_party/federated_compute/src':
-    Var('chromium_git') + '/external/github.com/google-parfait/federated-compute.git' + '@' + '84ee1e5e8102b9dbcc700a738428342b85e05df0',
 
   'src/third_party/ffmpeg':
     Var('chromium_git') + '/chromium/third_party/ffmpeg.git' + '@' + Var('ffmpeg_revision'),
@@ -2284,35 +1632,18 @@ deps = {
   'src/third_party/fp16/src':
     Var('chromium_git') + '/external/github.com/Maratyszcza/FP16.git' + '@' + '782eea126dc5c755827be751a099eb01826175cf',
 
-  'src/third_party/gemmlowp/src':
-    Var('chromium_git') + '/external/github.com/google/gemmlowp.git' + '@' + '16e8662c34917be0065110bfcd9cc27d30f52fdf',
-
   'src/third_party/glib/src': {
       'url': Var('chromium_git') + '/external/gitlab.gnome.org/GNOME/glib.git' + '@' + 'e05063ccc6c8f222465a1080927f4c14349f3de6',
       'condition': 'checkout_linux and checkout_mutter',
   },
 
-  'src/third_party/gsettings-desktop-schemas/src': {
-      'url': Var('chromium_git') + '/external/gitlab.gnome.org/GNOME/gsettings-desktop-schemas.git' + '@' + '1db238b6a349ea7fae6f1c0713afe04d1bb7ea5c',
-      'condition': 'checkout_linux and checkout_mutter',
-  },
 
-  'src/third_party/gvdb/src': {
-      'url': Var('chromium_git') + '/external/gitlab.gnome.org/GNOME/gvdb.git' + '@' + 'c6f2359cc1d00f16e0a0e2527fa0bc1882b8b5ab',
-      'condition': 'checkout_linux and checkout_mutter',
-  },
 
   'src/third_party/freetype/src':
     Var('chromium_git') + '/chromium/src/third_party/freetype2.git' + '@' + Var('freetype_revision'),
 
-  'src/third_party/fxdiv/src':
-    Var('chromium_git') + '/external/github.com/Maratyszcza/FXdiv.git' + '@' + '63058eff77e11aa15bf531df5dd34395ec3017c8',
-
   'src/third_party/harfbuzz/src':
     Var('chromium_git') + '/external/github.com/harfbuzz/harfbuzz.git' + '@' + Var('harfbuzz_revision'),
-
-  'src/third_party/ink/src':
-    Var('chromium_git') + '/external/github.com/google/ink.git' + '@' + Var('ink_revision'),
 
   'src/third_party/instrumented_libs': {
     'url': Var('chromium_git') + '/chromium/third_party/instrumented_libraries.git' + '@' + '490c778c3a20405a7bfbe42bc426e5d18e5b3bab',
@@ -2322,19 +1653,12 @@ deps = {
   'src/third_party/emoji-segmenter/src':
     Var('chromium_git') + '/external/github.com/google/emoji-segmenter.git' + '@' + Var('emoji_segmenter_revision'),
 
-  'src/third_party/oak/src':
-    Var('chromium_git') + '/external/github.com/project-oak/oak.git' + '@' + '5e3b64f6ac085e32e9c06b4ca2085a0f5dfa9896',
-
   'src/third_party/ots/src':
     Var('chromium_git') + '/external/github.com/khaledhosny/ots.git' + '@' + Var('ots_revision'),
 
   'src/third_party/libgav1/src':
     Var('chromium_git') + '/codecs/libgav1.git' + '@' + '4ad433700e5d7c45df3d6146b7c92c8945c19e64',
 
-  'src/third_party/google-truth/src': {
-      'url': Var('chromium_git') + '/external/github.com/google/truth.git' + '@' + '6cfbc488a82fc649f9ce86aabbf217923e059db2',
-      'condition': 'checkout_android',
-  },
 
   'src/third_party/googletest/src':
     Var('chromium_git') + '/external/github.com/google/googletest.git' + '@' + Var('googletest_revision'),
@@ -2381,63 +1705,15 @@ deps = {
       'dep_type': 'cipd',
   },
 
-  'src/third_party/cardboard/src' : {
-      'url': Var('chromium_git') + '/external/github.com/googlevr/cardboard/' + '@' + '8bd424da7f1e399255a1b6e7c02be8e281ecc974',
-      'condition': 'checkout_android',
-  },
 
   'src/third_party/arcore-android-sdk/src': {
       'url': Var('chromium_git') + '/external/github.com/google-ar/arcore-android-sdk.git' + '@' + '80036a515b38deca1ad080b7c436856b454358f5',
       'condition': 'checkout_android',
   },
 
-  'src/third_party/arcore-android-sdk-client/cipd': {
-      'packages': [
-        {
-          'package': 'chromium/third_party/arcore-android-sdk-client',
-          'version': 'gHDxvBRNpM868XTWU9SdfMqtVYTFSvK2tLRAKq4V37wC',
-        },
-      ],
 
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  # Exists for rolling the Fuchsia SDK. Check out of the SDK should always
-  # rely on the hook running |update_sdk.py| script below.
-  'src/third_party/fuchsia-sdk/sdk': {
-      'packages': [
-          {
-              'package': Var('fuchsia_sdk_cipd_prefix') + '${{platform}}',
-              'version': Var('fuchsia_version'),
-          },
-      ],
-      'condition': 'checkout_fuchsia_no_hooks',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/google-java-format/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/google-java-format',
-              'version': 'URUSmFrNzqsVV2mQVMaVMdyBwYBBOYqHcwjw7XNvZL0C',
-          },
-      ],
-      # Needed on Linux for use on chromium_presubmit.
-      'condition': '(checkout_android or checkout_linux) and non_git_source',
-      'dep_type': 'cipd',
-  },
-
-  'src/third_party/hamcrest/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/hamcrest',
-              'version': 'dBioOAmFJjqAr_DY7dipbXdVfAxUQwjOBNibMPtX8lQC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
   'src/third_party/hunspell_dictionaries':
     Var('chromium_git') + '/chromium/deps/hunspell_dictionaries.git' + '@' + '00f6e69c905b30fdf701cdcef6a517582d7e0028',
@@ -2445,118 +1721,27 @@ deps = {
   'src/third_party/icu':
     Var('chromium_git') + '/chromium/deps/icu.git' + '@' + 'd3c612f4414600bd06a68db89944df130b5bc248',
 
-  'src/third_party/icu4j/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/icu4j',
-              'version': '8dV7WRVX0tTaNNqkLEnCA_dMofr2MJXFK400E7gOFygC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/jacoco/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/jacoco',
-              'version': '6qArMm1GKYy92Ubn7rJ-8TGgwpr90jl792Roc1OCMs0C',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/javalang/src': {
-      'url': Var('chromium_git') + '/external/github.com/c2nes/javalang.git' + '@' + '566963547575e93d305871d9cb26ce47ff1a036e',
-      'condition': 'checkout_android',
-  },
 
-  'src/third_party/jdk/current': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/jdk/${{platform}}',
-              'version': Var('jdk_version'),
-          },
-      ],
-      # Needed on Linux for use on chromium_presubmit (for checkstyle).
-      'condition': '(checkout_android or checkout_linux) and non_git_source and '
-                   '((host_os == "linux" and host_cpu == "x64") or '
-                   '(host_os == "mac" and host_cpu == "arm64"))',
-      'dep_type': 'cipd',
-  },
 
-  # Remote Java actions run on Linux workers, so non-Linux hosts also need the
-  # Linux JDK.
-  'src/third_party/jdk/linux-amd64': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/jdk/linux-amd64',
-              'version': Var('jdk_version'),
-          },
-      ],
-      'condition': 'checkout_android and non_git_source and host_os != "linux"',
-      'dep_type': 'cipd',
-  },
 
-  # Deprecated - only use for tools which are broken our real JDK.
-  'src/third_party/jdk11': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/jdk',
-              # Do not update this hash - any newer hash will point to JDK17+.
-              'version': 'egbcSHbmF1XZQbKxp_PQiGLFWlQK65krTGqQE-Bj4j8C',
-          },
-      ],
-      'condition': 'checkout_android',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/nlohmann_json/src':
-    Var('chromium_git') + '/external/github.com/nlohmann/json.git'+ '@' + '55f93686c01528224f448c19128836e7df245f72',
 
   'src/third_party/jsoncpp/source':
     Var('chromium_git') + '/external/github.com/open-source-parsers/jsoncpp.git'
       + '@' + '93acc7b155048f1a66c43235cc205519f1e7a6ea',
 
-  'src/third_party/junit/src': {
-      'url': Var('chromium_git') + '/external/junit.git' + '@' + '890f3c972647de378f25e7271d8fbbd9d3456b79',
-      'condition': 'checkout_android',
-  },
 
-  'src/third_party/kotlinc/current': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/kotlinc',
-              'version': 'KONJL1FlbaajWlp8EaVhvWdfCn9vgR-sXxgXdgB5UzwC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/ktfmt/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/ktfmt',
-              'version': '92DTkkrV319mkh0f9oIJcZ-fsvUo8YMXaAY5BQmD-M8C',
-          },
-      ],
-      'condition': '(checkout_android or checkout_linux) and non_git_source',
-      'dep_type': 'cipd',
-  },
 
   'src/third_party/leveldatabase/src':
     Var('chromium_git') + '/external/leveldb.git' + '@' + '29465588d3dfdc80fba5e198037582b8fdb5dd60',
 
-  'src/third_party/libFuzzer/src':
-    Var('chromium_git') + '/external/github.com/llvm/llvm-project/compiler-rt/lib/fuzzer.git' + '@' +  Var('libfuzzer_revision'),
 
   'src/third_party/fuzztest/src':
     Var('chromium_git') + '/external/github.com/google/fuzztest.git' + '@' + Var('fuzztest_revision'),
 
-  'src/third_party/domato/src':
-    Var('chromium_git') + '/external/github.com/googleprojectzero/domato.git' + '@' + Var('domato_revision'),
 
   'src/third_party/libaddressinput/src':
     Var('chromium_git') + '/external/libaddressinput.git' + '@' + '81eb9628382b07d371d8ea0b11badf7de3857fd5',
@@ -2567,51 +1752,15 @@ deps = {
   'src/third_party/crabbyavif/src':
     Var('chromium_git') + '/external/github.com/webmproject/CrabbyAvif.git' + '@' + Var('crabbyavif_revision'),
 
-  'src/third_party/nearby/src':
-    Var('chromium_git') + '/external/github.com/google/nearby-connections.git' + '@' + Var('nearby_revision'),
 
-  'src/third_party/securemessage/src':
-    Var('chromium_git') + '/external/github.com/google/securemessage.git' + '@' + Var('securemessage_revision'),
 
-  'src/third_party/jetstream/main': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/JetStream.git' + '@' + Var('jetstream_main_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
-  'src/third_party/jetstream/v2.2': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/JetStream.git' + '@' + Var('jetstream_2.2_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
-  'src/third_party/jetstream/v3.0': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/JetStream.git' + '@' + Var('jetstream_3.0_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
-  'src/third_party/speedometer/main': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/Speedometer.git' + '@' + Var('speedometer_main_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
-  'src/third_party/speedometer/v3.1': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/Speedometer.git' + '@' + Var('speedometer_3.1_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
-  'src/third_party/speedometer/v3.0': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/Speedometer.git' + '@' + Var('speedometer_3.0_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
-  'src/third_party/speedometer/v2.1': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/Speedometer.git' + '@' + Var('speedometer_2.1_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
-  'src/third_party/speedometer/v2.0': {
-    'url': Var('chromium_git') + '/external/github.com/WebKit/Speedometer.git' + '@' + Var('speedometer_2.0_revision'),
-    'condition': 'checkout_press_benchmarks',
-  },
 
   'src/third_party/ukey2/src':
     Var('chromium_git') + '/external/github.com/google/ukey2.git' + '@' + Var('ukey2_revision'),
@@ -2619,10 +1768,6 @@ deps = {
   'src/third_party/cros-components/src':
     Var('chromium_git') + '/external/google3/cros_components.git' + '@' + Var('cros_components_revision'),
 
-  'src/third_party/libdisplay-info/src': {
-      'url': Var('chromium_git') + '/external/gitlab.freedesktop.org/emersion/libdisplay-info.git' + '@' + 'c67a3e9bedb05ab61c7443704a1a107e76254595',
-      'condition': 'checkout_linux and checkout_mutter',
-  },
 
   # Userspace interface to kernel DRM services.
   'src/third_party/libdrm/src': {
@@ -2630,32 +1775,14 @@ deps = {
       'condition': 'checkout_linux',
   },
 
-  'src/third_party/libgudev/src': {
-      'url': Var('chromium_git') + '/external/gitlab.gnome.org/GNOME/libgudev.git' + '@' + 'df7c9c9940160307aaeb31347f4776a46f8736a9',
-      'condition': 'checkout_linux and checkout_mutter',
-  },
 
-  'src/third_party/libinput/src': {
-      'url': Var('chromium_git') + '/external/gitlab.freedesktop.org/libinput/libinput.git' + '@' + '5cf833b572f5a33663888da321dce0ba1abd82a2',
-      'condition': 'checkout_linux and checkout_mutter',
-  },
 
   'src/third_party/expat/src':
     Var('chromium_git') + '/external/github.com/libexpat/libexpat.git' + '@' + Var('libexpat_revision'),
 
-  # The library for IPP protocol (Chrome OS).
-  'src/third_party/libipp/libipp': {
-      'url': Var('chromium_git') + '/chromiumos/platform2/libipp.git' + '@' + '4be5f77f672a3a9f1bbf3c935fb0ea8b3f86ce61',
-      'condition': 'checkout_linux',
-  },
 
   'src/third_party/libjpeg_turbo':
     Var('chromium_git') + '/chromium/deps/libjpeg_turbo.git' + '@' + '640f254ad0fa03f6b1f29f89b7dd9366f2f6e533',
-
-  'src/third_party/liblouis/src': {
-      'url': Var('chromium_git') + '/external/liblouis-github.git' + '@' + '9700847afb92cb35969bdfcbbfbbb74b9c7b3376',
-      'condition': 'checkout_linux',
-  },
 
   'src/third_party/libphonenumber/src':
     Var('chromium_git') + '/external/libphonenumber.git' + '@' + '981600cc587fb87483ad294a61daa187afc64b2c',
@@ -2671,8 +1798,6 @@ deps = {
       'condition': 'checkout_android',
   },
 
-  'src/third_party/libva-fake-driver/src':
-    Var('chromium_git') + '/chromiumos/platform/libva-fake-driver.git' + '@' + '04f902b9ba9f8083b19d22e7b55591bbcaae31c0',
 
   'src/third_party/libvpx/source/libvpx':
     Var('chromium_git') + '/webm/libvpx.git' + '@' +  '6f89cfbcc99f02451106a82c97c05e5682364502',
@@ -2691,27 +1816,7 @@ deps = {
       'condition': 'checkout_android or checkout_linux',
   },
 
-  'src/third_party/lzma_sdk/bin/host_platform': {
-      'packages': [
-          {
-              'package': 'infra/3pp/tools/7z/${{platform}}',
-              'version': 'version:3@26.03',
-          },
-      ],
-      'condition': 'checkout_win',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/lzma_sdk/bin/win64': {
-      'packages': [
-          {
-              'package': 'infra/3pp/tools/7z/windows-amd64',
-              'version': 'version:3@26.03',
-          },
-      ],
-      'condition': 'checkout_win',
-      'dep_type': 'cipd',
-  },
 
   'src/third_party/mac_alias/src': {
       'url': Var('chromium_git') + '/external/github.com/dmgbuild/mac_alias.git' + '@' + '79736a993160af8f1375fd4a55944231d87d46e9',
@@ -2721,20 +1826,8 @@ deps = {
       'url': Var('chromium_git') + '/external/github.com/material-foundation/material-color-utilities.git' + '@' + 'bd811e4ca2ab94c4ce3cadc89c19b1820b9704b3',
   },
 
-  'src/third_party/microsoft_dxheaders/src': {
-    'url': Var('chromium_git') + '/external/github.com/microsoft/DirectX-Headers.git' + '@' + '07b94cba474be6cdfd934febdbd0b21ca0524187',
-    'condition': 'checkout_win',
-  },
 
-  'src/third_party/microsoft_multimedia_redirection/src': {
-    'url': Var('chromium_git') + '/external/github.com/microsoft/multimedia-redirection.git' + '@' + '8b1d8893d126547309f1bab8d8232418aa7c7109',
-    'condition': 'checkout_win',
-  },
 
-  'src/third_party/microsoft_webauthn/src': {
-    'url': Var('chromium_git') + '/external/github.com/microsoft/webauthn.git' + '@' + 'ef82c157125a0490e05f6ea82a7adb1b8e1bad08',
-    'condition': 'checkout_win',
-  },
 
   'src/third_party/mig/bin': {
       'packages': [
@@ -2753,10 +1846,6 @@ deps = {
       'condition': 'checkout_linux',
   },
 
-  'src/third_party/mutter/src': {
-      'url': Var('chromium_git') + '/external/gitlab.gnome.org/GNOME/mutter.git' + '@' + 'b48811767189fb5446bd1b831e98271a21866e09',
-      'condition': 'checkout_linux and checkout_mutter',
-  },
 
   'src/third_party/pipewire/src': {
       'url': Var('chromium_git') + '/external/gitlab.freedesktop.org/pipewire/pipewire.git'
@@ -2769,18 +1858,7 @@ deps = {
       '525a09a813be0f75b646ee93fc2a31c27b87d722'
   },
 
-  'src/third_party/neon_2_sse/src':
-    Var('chromium_git') + '/external/github.com/intel/ARM_NEON_2_x86_SSE.git' + '@' + '78784fefa872994ea9acbb7371d3003884815116',
 
-  'src/third_party/netty-tcnative/src': {
-      'url': Var('chromium_git') + '/external/netty-tcnative.git' + '@' + 'b21c6eee658866b83122c674e3c0da054e09a3d7',
-      'condition': 'checkout_android',
-  },
-
-  'src/third_party/netty4/src': {
-      'url': Var('chromium_git') + '/external/netty4.git' + '@' + 'cc4420b13bb4eeea5b1cf4f93b2755644cd3b120',
-      'condition': 'checkout_android',
-  },
 
   'src/third_party/ninja': {
     'packages': [
@@ -2809,188 +1887,11 @@ deps = {
   'src/third_party/openh264rs/src':
     Var('chromium_git') + '/chromium/third_party/openh264rs.git' + '@' + Var('openh264rs_revision'),
 
-  'src/third_party/openscreen/src':
-    Var('chromium_git') + '/openscreen' + '@' + 'f054d85ef869fc3bb267a11abe36f038b6cd8e5c',
 
-  'src/third_party/openxr/src': {
-    'url': Var('chromium_git') + '/external/github.com/KhronosGroup/OpenXR-SDK' + '@' + '75c53b6e853dc12c7b3c771edc9c9c841b15faaa',
-    'condition': 'checkout_openxr',
-  },
-
-  'src/third_party/opus/tests/resources': {
-      'dep_type': 'gcs',
-      'condition': 'non_git_source',
-      'bucket': 'chromium-webrtc-resources',
-      'objects': [
-          {
-              'object_name': '009a3ee778767c2402b1d2c920bc2449265f5a2c',
-              'sha256sum': '34de3161f242895a682d9cdcbbf4ad50246742b6db46873386104cfde8a24332',
-              'size_bytes': 26889600,
-              'generation': 1392811661954000,
-              'output_file': 'speech_mono_32_48kHz.pcm',
-          },
-      ],
-  },
-
-  'src/third_party/pdfium':
-    Var('pdfium_git') + '/pdfium.git' + '@' +  Var('pdfium_revision'),
 
   'src/third_party/perfetto':
     Var('chromium_git') + '/external/github.com/google/perfetto.git' + '@' + 'b6533c5df1422eae58d2d3212510d47483d2631c',
 
-  'src/base/tracing/test/data': {
-    'bucket': 'perfetto',
-    'objects': [
-      {
-        'object_name': 'test_data/chrome_fcp_lcp_navigations.pftrace-ae01d849fbd75a98be1b7ddd5a8873217c377b393a1d5bbd788ed3364f7fefc3',
-        'sha256sum': 'ae01d849fbd75a98be1b7ddd5a8873217c377b393a1d5bbd788ed3364f7fefc3',
-        'size_bytes': 2398645,
-        'generation': 1697714434866488,
-        'output_file': 'chrome_fcp_lcp_navigations.pftrace'
-      },
-      {
-        'object_name': 'test_data/chrome_input_with_frame_view.pftrace-a93548822e481508c728ccc5da3ad34afcd0aec02ca7a7a4dad84ff340ee5975',
-        'sha256sum': 'a93548822e481508c728ccc5da3ad34afcd0aec02ca7a7a4dad84ff340ee5975',
-        'size_bytes': 6392331,
-        'generation': 1711402389089075,
-        'output_file': 'chrome_input_with_frame_view.pftrace'
-      },
-      {
-        'object_name': 'test_data/scroll_offsets_trace_2.pftrace-2ddd9f78d91d51e39c72c520bb54fdc9dbf1333ae722e87633fc345159296289',
-        'sha256sum': '2ddd9f78d91d51e39c72c520bb54fdc9dbf1333ae722e87633fc345159296289',
-        'size_bytes': 1496388,
-        'generation': 1712592637141461,
-        'output_file': 'scroll_offsets_trace_2.pftrace'
-      },
-      {
-        'object_name': 'test_data/top_level_java_choreographer_slices-8001e73b2458e94f65a606bb558a645ba5bca553b57fe416001f6c2175675a8a',
-        'sha256sum': '8001e73b2458e94f65a606bb558a645ba5bca553b57fe416001f6c2175675a8a',
-        'size_bytes': 5323017,
-        'generation': 1671708979893186,
-        'output_file': 'top_level_java_choreographer_slices'
-      },
-      {
-        'object_name': 'test_data/chrome_page_load_all_categories_not_extended.pftrace.gz-6586e9e2bbc0c996caddb321a0374328654983733e6ffd7f4635ac07db32a493',
-        'sha256sum': '6586e9e2bbc0c996caddb321a0374328654983733e6ffd7f4635ac07db32a493',
-        'size_bytes': 1277750,
-        'generation': 1652442088902445,
-        'output_file': 'chrome_page_load_all_categories_not_extended.pftrace.gz'
-      },
-      {
-        'object_name': 'test_data/jetstream_3.pftrace.gz-8b5915cdf7f4182a74345cc080c34ce190835e5b46c30e921ce81433119acfda',
-        'sha256sum': '8b5915cdf7f4182a74345cc080c34ce190835e5b46c30e921ce81433119acfda',
-        'size_bytes': 78162,
-        'generation': 1771505932279144,
-        'output_file': 'jetstream_3.pftrace.gz'
-      },
-      {
-        'object_name': 'test_data/speedometer_21.perfetto_trace.gz-8a159b354d74a3ca0d38ce9cd071ef47de322db4261ee266bfafe04d70310529',
-        'sha256sum': '8a159b354d74a3ca0d38ce9cd071ef47de322db4261ee266bfafe04d70310529',
-        'size_bytes': 891088,
-        'generation': 1716566741068306,
-        'output_file': 'speedometer_21.perfetto_trace.gz'
-      },
-      {
-       'object_name': 'test_data/speedometer_3.perfetto_trace.gz-b2c77fbe2c17363432a1ad0c05c1c1c20d3ebc62bda92c041d39918011af6f02',
-        'sha256sum': 'b2c77fbe2c17363432a1ad0c05c1c1c20d3ebc62bda92c041d39918011af6f02',
-        'size_bytes': 1301036,
-        'generation': 1716566914245446,
-        'output_file': 'speedometer_3.perfetto_trace.gz'
-      },
-      {
-        'object_name': 'test_data/scroll_jank_with_pinch.pftrace-8587d2016fdb5d39b5f852704b6e3925e9e6527af01696396be767bed04d4a45',
-        'sha256sum': '8587d2016fdb5d39b5f852704b6e3925e9e6527af01696396be767bed04d4a45',
-        'size_bytes': 3914720,
-        'generation': 1717497788778335,
-        'output_file': 'scroll_jank_with_pinch.pftrace'
-      },
-      {
-        'object_name': 'test_data/cpu_powerups_1.pb-70f5511ba0cd6ce1359e3cadb4d1d9301fb6e26be85158e3384b06f41418d386',
-        'sha256sum': '70f5511ba0cd6ce1359e3cadb4d1d9301fb6e26be85158e3384b06f41418d386',
-        'size_bytes': 2033064,
-        'generation': 1669652389509708,
-        'output_file': 'cpu_powerups_1.pb'
-      },
-      {
-        'object_name': 'test_data/chrome_5672_histograms.pftrace.gz-a09bd44078ac71bcfbc901b0544750e8344d0d0f6f96e220f700a5a53fa932ee',
-        'sha256sum': 'a09bd44078ac71bcfbc901b0544750e8344d0d0f6f96e220f700a5a53fa932ee',
-        'size_bytes': 1127472,
-        'generation': 1684946598804577,
-        'output_file': 'chrome_5672_histograms.pftrace.gz'
-      },
-      {
-        'object_name': 'test_data/chrome_custom_navigation_trace.gz-ff68279e3cec94076b69259d756eed181a63eaf834d8b956a7f4ba665fabf939',
-        'sha256sum': 'ff68279e3cec94076b69259d756eed181a63eaf834d8b956a7f4ba665fabf939',
-        'size_bytes': 7572484,
-        'generation': 1666713705258900,
-        'output_file': 'chrome_custom_navigation_trace.gz'
-      },
-      {
-        'object_name': 'test_data/scroll_offsets.pftrace-62101edb5204fec8bea30124f65d4e49bda0808d7b036e95f89445aaad6d8d98',
-        'sha256sum': '62101edb5204fec8bea30124f65d4e49bda0808d7b036e95f89445aaad6d8d98',
-        'size_bytes': 769741,
-        'generation': 1693402148909129,
-        'output_file': 'scroll_offsets.pftrace'
-      },
-      {
-        'object_name': 'test_data/chrome_input_with_frame_view_new.pftrace-e901ad9577088e62c921dd8bfcb43d652ecf49fa69b5b57f81bb3d27dbe94e12',
-        'sha256sum': 'e901ad9577088e62c921dd8bfcb43d652ecf49fa69b5b57f81bb3d27dbe94e12',
-        'size_bytes': 1967821,
-        'generation': 1719520814352733,
-        'output_file': 'chrome_input_with_frame_view_new.pftrace'
-      },
-      {
-        'object_name': 'test_data/scroll_m131.pftrace-14171c9e502a65a454f39fe14fce8b313c7012a2c14394bed496fc93b1644b0d',
-        'sha256sum': '14171c9e502a65a454f39fe14fce8b313c7012a2c14394bed496fc93b1644b0d',
-        'size_bytes': 1247290,
-        'generation': 1729619115836875,
-        'output_file': 'scroll_m131.pftrace'
-      },
-      {
-        'object_name': 'test_data/scroll_m132.pftrace-779e1fa6cab1abc0ab2dcafa4bbbf826ea8fc052878886ab168c783ca32f3bbe',
-        'sha256sum': '779e1fa6cab1abc0ab2dcafa4bbbf826ea8fc052878886ab168c783ca32f3bbe',
-        'size_bytes': 1854184,
-        'generation': 1732117381568969,
-        'output_file': 'scroll_m132.pftrace'
-      },
-      {
-        'object_name': 'test_data/scroll_m132_with_atrace.pftrace-b1fe189738a4a714cef7dd13b12318c89d6c4345fbe65096b4680ffa79f2872a',
-        'sha256sum': 'b1fe189738a4a714cef7dd13b12318c89d6c4345fbe65096b4680ffa79f2872a',
-        'size_bytes': 18887098,
-        'generation': 1730148514067154,
-        'output_file': 'scroll_m132_with_atrace.pftrace'
-      },
-      {
-        'object_name': 'test_data/scroll_m133beta.pftrace-2acc70545be1caeb3fb43218ab52872c2c749b49577b973cb8400057c680fc19',
-        'sha256sum': '2acc70545be1caeb3fb43218ab52872c2c749b49577b973cb8400057c680fc19',
-        'size_bytes': 1448694,
-        'generation': 1738338471679054,
-        'output_file': 'scroll_m133beta.pftrace'
-      },
-      {
-        'object_name': 'test_data/scroll_with_input_not_forwarded_to_renderer.pftrace-ceb2ff3cb64c99ddb28a29867bc82f1491c4b413bfacd8638551b80936240faf',
-        'sha256sum': 'ceb2ff3cb64c99ddb28a29867bc82f1491c4b413bfacd8638551b80936240faf',
-        'size_bytes': 729606,
-        'generation': 1732902685002882,
-        'output_file': 'scroll_with_input_not_forwarded_to_renderer.pftrace'
-      },
-      {
-        'object_name': 'test_data/scroll_m144.pftrace-6a3426ee6a441cf71ec8b634b662fe800700b8c3d2d1e9f247feaba890315843',
-        'sha256sum': '6a3426ee6a441cf71ec8b634b662fe800700b8c3d2d1e9f247feaba890315843',
-        'size_bytes': 4384532,
-        'generation': 1769534965677794,
-        'output_file': 'scroll_m144.pftrace'
-      },
-      {
-        'object_name': 'test_data/loadline2_phone_perfetto_trace.pb.gz-446e12518282e078360cb1ab55ebb3e3788c3863b269601d2392c9e5d058a92c',
-        'sha256sum': '446e12518282e078360cb1ab55ebb3e3788c3863b269601d2392c9e5d058a92c',
-        'size_bytes': 1214995,
-        'generation': 1763134487216405,
-        'output_file': 'loadline2_phone_perfetto_trace.pb.gz'
-      },
-    ],
-    'dep_type': 'gcs'
-  },
 
   'src/third_party/perl': {
       'url': Var('chromium_git') + '/chromium/deps/perl.git' + '@' + 'a2bd4470d3485e6eda532eee416a71d16db2d7ba',
@@ -2999,9 +1900,6 @@ deps = {
 
   'src/third_party/protobuf-javascript/src':
     Var('chromium_git') + '/external/github.com/protocolbuffers/protobuf-javascript' + '@' + 'e6d763860001ba1a76a63adcff5efb12b1c96024',
-
-  'src/third_party/pthreadpool/src':
-    Var('chromium_git') + '/external/github.com/google/pthreadpool.git' + '@' + '15a6644ba1c45f1acc16ac1e883efc3e56c6bed2',
 
   # Dependency of skia.
   'src/third_party/pyelftools': {
@@ -3012,8 +1910,6 @@ deps = {
   'src/third_party/quic_trace/src':
     Var('chromium_git') + '/external/github.com/google/quic-trace.git' + '@' + '6ecf6aa8e604655f1dfa72c4a1ae733c4c7fc883',
 
-  'src/third_party/pywebsocket3/src':
-    Var('chromium_git') + '/external/github.com/GoogleChromeLabs/pywebsocket3.git' + '@' + '139224e0d71db84fe1922601cb92ec8c8f3885ba',
 
   'src/third_party/qemu-linux-arm64': {
       'packages': [
@@ -3030,40 +1926,8 @@ deps = {
   'src/third_party/re2/src':
     Var('chromium_git') + '/external/github.com/google/re2.git' + '@' + '2da0056814cf180480a19f5cf811e7e1c054bf6d',
 
-  'src/third_party/r8/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/r8',
-              'version': '_g4PuSmHqDoHr2tisn-rmRfuAht-Aa1hI3YMK8s4AC4C',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/requests/src': {
-      'url': Var('chromium_git') + '/external/github.com/kennethreitz/requests.git' + '@' + 'c2b307dbefe21177af03f9feb37181a89a799fcc',
-      'condition': 'checkout_android',
-  },
 
-  'src/third_party/robolectric/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/robolectric/${{platform}}',
-              'version': 'version:2@android-all-17-robolectric-15733970-2921868143',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source and '
-                   '((host_os == "linux" and host_cpu == "x64") or '
-                   '(host_os == "mac" and host_cpu == "arm64"))',
-      'dep_type': 'cipd',
-  },
-
-  'src/third_party/ruy/src':
-    Var('chromium_git') + '/external/github.com/google/ruy.git' + '@' + '6f524b038f29504a2d2a7fff2d79d40194aca493',
-
-  'src/third_party/safeint/src':
-    Var('chromium_git') + '/external/github.com/dcleblanc/safeint.git' + '@' + '72f0745e26091af6d1186fd91426377f16688ba7',
 
   'src/third_party/search_engines_data/resources':
     Var('chromium_git') + '/external/search_engines_data.git' + '@' + '54e52a25f58421c226805a39507a42e2ff364b28',
@@ -3088,45 +1952,11 @@ deps = {
   'src/third_party/sqlite/src':
     Var('chromium_git') + '/chromium/deps/sqlite.git' + '@' + 'c1172ac3c91edb02a86ea9ce479ef5b5fe5c6f34',
 
-  'src/third_party/sqlite4java/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/sqlite4java',
-              'version': 'LofjKH9dgXIAJhRYCPQlMFywSwxYimrfDeBmaHc-Z5EC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/subresource-filter-ruleset/data': {
-      'dep_type': 'gcs',
-      'condition': 'non_git_source',
-      'bucket': 'chromium-ads-detection',
-      'objects': [
-          {
-              'object_name': 'c0e0c30df5033d057165dc68ed0b87c334fd847da38b1591edc562bf68fbc7e5',
-              'sha256sum': 'c0e0c30df5033d057165dc68ed0b87c334fd847da38b1591edc562bf68fbc7e5',
-              'size_bytes': 158075,
-              'generation': 1793648758532154,
-              'output_file': 'UnindexedRules',
-          },
-      ],
-  },
 
   'src/third_party/swiftshader':
     Var('swiftshader_git') + '/SwiftShader.git' + '@' +  Var('swiftshader_revision'),
 
-  'src/third_party/swift-toolchain': {
-      'packages': [
-          {
-              'package': 'chromium/tools/swift-toolchain/mac-amd64',
-              'version': 'version:2@5.8-release',
-          },
-      ],
-      'condition': 'host_os == mac',
-      'dep_type': 'cipd',
-  },
 
   'src/third_party/test_fonts/test_fonts': {
       'dep_type': 'gcs',
@@ -3142,25 +1972,7 @@ deps = {
       ],
   },
 
-  'src/third_party/text-fragments-polyfill/src':
-    Var('chromium_git') + '/external/github.com/GoogleChromeLabs/text-fragments-polyfill.git' + '@' + 'abc6ed408b3f20e91d9cbda9977748459f5e3877',
 
-  'src/third_party/tflite/src':
-    Var('chromium_git') + '/external/github.com/tensorflow/tensorflow.git' + '@' + '961c96e7a721bed97b432b220c91ee567532dd58',
-  'src/third_party/litert/src':
-    Var('chromium_git') + '/external/github.com/google-ai-edge/LiteRT.git' + '@' + '38461529489d6cfb20b152694f05c41d9a566d3e',
-  'src/third_party/ml_drift/src':
-    Var('chromium_git') + '/external/github.com/google-ai-edge/ml-drift.git' + '@' + '7483ad8a5181b220a19bcc20ec02dbe9c040c100',
-  'src/third_party/turbine/cipd': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/turbine',
-              'version': 'b3fPtzl9WgwMPjOjzK9PXT60jVPSU_snUux_tmDvjYUC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
 
   # The Linux binary is always downloaded regardless of host os and architecture
   # since remote node actions run on Linux worker.
@@ -3176,16 +1988,6 @@ deps = {
       ],
   },
 
-  'src/third_party/typescript/mac-amd64/src': {
-      'dep_type': 'cipd',
-      'condition': 'host_os == "mac" and host_cpu == "x64" and non_git_source',
-      'packages': [
-          {
-              'package': 'chromium/third_party/typescript/mac-amd64',
-              'version': 'version:2@7.0.2',
-          },
-      ],
-  },
 
   'src/third_party/typescript/mac-arm64/src': {
       'dep_type': 'cipd',
@@ -3198,20 +2000,9 @@ deps = {
       ],
   },
 
-  'src/third_party/typescript/windows-amd64/src': {
-      'dep_type': 'cipd',
-      'condition': 'checkout_win and non_git_source',
-      'packages': [
-          {
-              'package': 'chromium/third_party/typescript/windows-amd64',
-              'version': 'version:2@7.0.2',
-          },
-      ],
-  },
 
   'src/third_party/vulkan-deps': '{chromium_git}/vulkan-deps@0ff71152683e61ca20a54fcf08403d9862dca7e7',
   'src/third_party/glslang/src': '{chromium_git}/external/github.com/KhronosGroup/glslang@44ef7454512e80d5927d7e6695d490cb69aae2b6',
-  'src/third_party/spirv-cross/src': '{chromium_git}/external/github.com/KhronosGroup/SPIRV-Cross@b8fcf307f1f347089e3c46eb4451d27f32ebc8d3',
   'src/third_party/spirv-headers/src': '{chromium_git}/external/github.com/KhronosGroup/SPIRV-Headers@6efe5ae6b7c6ad29da3f2cc3f164b9c3d72b78b1',
   'src/third_party/spirv-tools/src': '{chromium_git}/external/github.com/KhronosGroup/SPIRV-Tools@b570f00a782a7bf4006964e8284dd8c10c4c549b',
   'src/third_party/vulkan-headers/src': '{chromium_git}/external/github.com/KhronosGroup/Vulkan-Headers@88487f687f3100ebe1d3559a8a34d971ee85b977',
@@ -3243,13 +2034,7 @@ deps = {
 
   # Additional Wayland protocols specific for GNOME desktop environment.
 
-  # Keep this version (currently 4.33.0) synchronized with the selenium wheel
-  # in //vpython.toml.
-  'src/third_party/webdriver/pylib':
-    Var('chromium_git') + '/external/github.com/SeleniumHQ/selenium/py.git' + '@' + '07c3d0845c26f6ebb13e7dbd15f80519f1f383d7',
 
-  'src/third_party/webgl/src':
-    Var('chromium_git') + '/external/khronosgroup/webgl.git' + '@' + '714857a28445e8f5d8d6ae1c78498578009534d8',
 
   'src/third_party/webgpu-cts/src':
     Var('chromium_git') + '/external/github.com/gpuweb/cts.git' + '@' + 'd116bcccd1833369fa3715a6df503c0dd9b0d7fa',
@@ -3271,18 +2056,7 @@ deps = {
   'src/third_party/wuffs/src':
     Var('skia_git') + '/external/github.com/google/wuffs-mirror-release-c.git' + '@' +  Var('wuffs_revision'),
 
-  'src/third_party/weston/src': {
-      'url': Var('chromium_git') + '/external/anongit.freedesktop.org/git/wayland/weston.git' + '@' + 'b65be9e699847c975440108a42f05412cc7fddac',
-      'condition': 'checkout_linux',
-  },
 
-  'src/third_party/xnnpack/src':
-    Var('chromium_git') + '/external/github.com/google/XNNPACK.git' + '@' + '82be86388c131862c3673c177d9dbcd5d3e3844d',
-
-  'src/third_party/libei/src': {
-      'url': Var('chromium_git') + '/external/gitlab.freedesktop.org/libinput/libei.git' + '@' + 'a9bf31da06f06bfce73702191c3db93aae289459',
-      'condition': 'checkout_linux',
-  },
 
   'src/third_party/zstd/src':
     Var('chromium_git') + '/external/github.com/facebook/zstd.git' + '@' + '10da6ba6de05e29169261fa4b68eb99239f770dd',
@@ -3453,10 +2227,6 @@ deps = {
     'dep_type': 'cipd',
   },
 
-  'src/third_party/android_prebuilts/build_tools': {
-      'url': Var('android_git') + '/platform/prebuilts/build-tools.git' + '@' + '3fbcdf38727f967badc13f9537bda0b4392c1f74',
-      'condition': 'checkout_android_prebuilts_build_tools',
-  },
 
   'src/third_party/android_deps/cipd': {
       'packages': [
@@ -3484,12 +2254,6 @@ deps = {
       'dep_type': 'cipd',
   },
 
-  # Dependencies from src_internal
-  'src/chromeos/ash/resources/internal': {
-      'url': Var('chrome_git') + '/chrome/chromeos/ash/resources/internal.git' + '@' +
-        'd4509cba32a0981c86a9fd63db3186f32c1042e2',
-      'condition': 'checkout_src_internal and checkout_chromeos',
-  },
 
   'src/chromeos/assistant/internal': {
       'url': Var('chrome_git') + '/chrome/assistant.git' + '@' +
@@ -3682,41 +2446,10 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/chrome/test/data/firefox3_profile/searchplugins': {
-      'url': Var('chrome_git') + '/chrome/data/osdd/firefox3_profile_searchplugins.git' + '@' +
-        '6cf09b86fb9d058453e7d05978ff8e91b5e8e749',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/test/data/firefox3_searchplugins': {
-      'url': Var('chrome_git') + '/chrome/data/osdd/firefox3_searchplugins.git' + '@' +
-        '490580801915834d72dd8a1e943924c35df45673',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/test/data/gpu/vt': {
-      'url': Var('chrome_git') + '/chrome/data/vectortown_endurance/vectortownstatic-20121022.git' + '@' +
-        'c34f30f909a414d378a1678eba921e58940708c4',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/test/data/perf/frame_rate/private': {
-      'url': Var('chrome_git') + '/chrome/data/frame_rate_tests.git' + '@' +
-        '6394c925a272b92a4e9e16d929af049b7aa6e4f8',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/test/data/perf/private': {
-      'url': Var('chrome_git') + '/chrome/data/perf_tests.git' + '@' +
-        '6f3e320b1fa10910eb1dcbad36afdd1ad00b2c5a',
-      'condition': 'checkout_src_internal',
-  },
-
-  'src/chrome/test/data/pdf_private': {
-      'url': Var('chrome_git') + '/chrome/data/pdf_private.git' + '@' +
-        '23b64c03647779d193ee8ccb3f2a1a5560da9c94',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/chrome/test/media_router/internal': {
       'url': Var('chrome_git') + '/chrome/test/media_router/internal.git' + '@' +
@@ -3741,11 +2474,6 @@ deps = {
     'condition': 'checkout_src_internal',
   },
 
-  'src/components/accessibility/internal': {
-      'url': Var('chrome_git') + '/chrome-accessibility.git' + '@' +
-        'a16011cd66bd0a7c80a0034cfa6da5fce54327f7',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/components/activity_reporter/internal': {
     'url': Var('chrome_git') + '/activity_reporter_internal.git' + '@' +
@@ -3806,23 +2534,8 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/components/resources/default_100_percent/google_chrome': {
-      'url': Var('chrome_git') + '/chrome/components/default_100_percent/google_chrome.git' + '@' +
-        'd42e394170bb38d81f43e5caefcfadbe0f694415',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/components/resources/default_200_percent/google_chrome': {
-      'url': Var('chrome_git') + '/chrome/components/default_200_percent/google_chrome.git' + '@' +
-        'ada79a44d6aab0f48144af98ff07dfa02ab95354',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/components/resources/default_300_percent/google_chrome': {
-      'url': Var('chrome_git') + '/chrome/components/default_300_percent/google_chrome.git' + '@' +
-        '68387803569491b72bf921c0831301b4b86d9f56',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/components/safe_browsing/internal': {
       'url': Var('chrome_git') + '/chrome/components/safe_browsing/internal.git' + '@' +
@@ -3836,17 +2549,7 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/components/test/data/autofill/heuristics-json/internal': {
-      'url': Var('chrome_git') + '/chrome/test/autofill/structured_forms.git' + '@' +
-        '788b46ea86e33f9e2f9a35c53249b978219c3645',
-      'condition': 'checkout_chromium_autofill_test_dependencies',
-  },
 
-  'src/components/test/data/autofill/label-doms/internal': {
-      'url': Var('chrome_git') + '/chrome/test/autofill/field_labels.git' + '@' +
-        'c67083dbb39d4bd87d86c083fecbe35aa562c777',
-      'condition': 'checkout_chromium_autofill_test_dependencies',
-  },
 
   'src/components/vector_icons/google_chrome': {
       'url': Var('chrome_git') + '/chrome/vector_icons/google_chrome.git' + '@' +
@@ -3854,11 +2557,6 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/content/test/data/plugin': {
-      'url': Var('chrome_git') + '/chrome/data/chrome_plugin_tests.git' + '@' +
-        '3e80d4d08f5421d6bc9340964834ebc903a318aa',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/google_apis/internal': {
       'url': Var('chrome_git') + '/chrome/google_apis/internal.git' + '@' +
@@ -3872,11 +2570,6 @@ deps = {
       'condition': 'checkout_ios and checkout_src_internal',
   },
 
-  'src/remoting/host/installer/linux/internal': {
-      'url': Var('chrome_git') + '/chrome/remoting/host/installer/linux/internal.git' + '@' +
-        'e190816de75b14897f1af785eb37d237750460e2',
-      'condition': 'checkout_linux and checkout_src_internal',
-  },
 
   'src/remoting/internal': {
       'url': Var('chrome_git') + '/chrome/remoting/internal.git' + '@' +
@@ -3884,17 +2577,7 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/remoting/test/internal': {
-      'url': Var('chrome_git') + '/chrome/remoting/test/internal.git' + '@' +
-        '34ff3657e2176fc48a57fad555b076a50a409de6',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/remoting/tools/internal': {
-      'url': Var('chrome_git') + '/chrome/remoting/tools/internal.git' + '@' +
-        'acfed9c3a363694f37aadfb5cda4c31109661eb8',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/services/shape_detection/internal': {
       'url': Var('chrome_git') + '/chrome/services/shape_detection.git' + '@' +
@@ -3914,60 +2597,10 @@ deps = {
       'condition': 'checkout_clusterfuzz_data and checkout_src_internal',
   },
 
-  'src/third_party/screen-ai/linux': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/screen-ai/linux',
-              'version': Var('screen_ai_linux'),
-          },
-      ],
-      'condition': 'checkout_linux and non_git_source',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/screen-ai/macos_amd64': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/screen-ai/mac-amd64',
-              'version': Var('screen_ai_macos_amd64'),
-          },
-      ],
-      'condition': 'checkout_mac',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/screen-ai/macos_arm64': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/screen-ai/mac-arm64',
-              'version': Var('screen_ai_macos_arm64'),
-          },
-      ],
-      'condition': 'checkout_mac',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/screen-ai/windows_amd64': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/screen-ai/windows-amd64',
-              'version': Var('screen_ai_windows_amd64'),
-          },
-      ],
-      'condition': 'checkout_win',
-      'dep_type': 'cipd',
-  },
 
-  'src/third_party/screen-ai/windows_386': {
-      'packages': [
-          {
-              'package': 'chromium/third_party/screen-ai/windows-386',
-              'version': Var('screen_ai_windows_386'),
-          },
-      ],
-      'condition': 'checkout_win',
-      'dep_type': 'cipd',
-  },
 
   'src/third_party/soda': {
       'packages': [
@@ -4055,11 +2688,6 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/ui/file_manager/internal': {
-      'url': Var('chrome_git') + '/chrome/file_manager.git' + '@' +
-        'a84801be1d5ef906cc03db7eeadd25ce0245ce44',
-      'condition': '(checkout_chromeos or checkout_linux) and checkout_src_internal',
-  },
 
   'src/ui/webui/internal': {
       'url': Var('chrome_git') + '/chrome/ui-webui-internal.git' + '@' +
@@ -4849,30 +3477,6 @@ hooks = [
                ],
   },
   {
-    'name': 'libaom_testdata',
-    'pattern': '.',
-    'condition': 'download_libaom_testdata',
-    'action': ['python3',
-               'src/third_party/depot_tools/gsutil.py',
-               '-q',
-               '-m',
-               'rsync',
-               'gs://aom-test-data',
-               'src/third_party/libaom/testdata']
-  },
-  {
-    'name': 'libvpx_testdata',
-    'pattern': '.',
-    'condition': 'download_libvpx_testdata',
-    'action': ['python3',
-               'src/third_party/depot_tools/gsutil.py',
-               '-q',
-               '-m',
-               'rsync',
-               'gs://downloads.webmproject.org/test_data/libvpx',
-               'src/third_party/libvpx/testdata'],
-  },
-  {
     # Update chromeos/tast_control.gni
     'name': 'tast_control',
     'pattern': '.',
@@ -4912,7 +3516,6 @@ recursedeps = [
   # it has build files.
   'src/third_party/dawn',
   'src/third_party/instrumented_libs',
-  'src/third_party/openscreen/src',
   'src/third_party/devtools-frontend/src',
   # clank has its own DEPS file, does not need to be in trybot_analyze_config
   # since the roller does not run tests.

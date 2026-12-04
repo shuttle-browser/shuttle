@@ -384,15 +384,6 @@
   </template>
 
   <template is="dom-if" if="[[renderView_(
-      routes_.SITE_SETTINGS_PDF_DOCUMENTS, currentRoute, inSearchMode)]]"
-      update-when-false>
-    <settings-pdf-documents-page slot="view" id="siteSettingsPdfDocuments"
-        data-parent-view-id="privacy"
-        route-path$="[[routes_.SITE_SETTINGS_PDF_DOCUMENTS.path]]">
-    </settings-pdf-documents-page>
-  </template>
-
-  <template is="dom-if" if="[[renderView_(
       routes_.SITE_SETTINGS_POPUPS, currentRoute, inSearchMode)]]"
       update-when-false>
     <settings-popups-page slot="view"

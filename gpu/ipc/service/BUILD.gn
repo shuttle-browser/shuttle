@@ -111,10 +111,6 @@ component("service") {
       "dcomp.lib",
       "dxguid.lib",
     ]
-
-    if (enable_ml_internal) {
-      deps += [ "//services/webnn/public/mojom:features" ]
-    }
   }
   if (is_apple) {
     sources += [

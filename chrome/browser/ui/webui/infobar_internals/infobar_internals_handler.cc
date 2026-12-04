@@ -101,7 +101,6 @@
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-#include "chrome/browser/ui/pdf/infobar/pdf_infobar_controller.h"
 #include "chrome/browser/ui/startup/default_browser_prompt/pin_infobar/pin_infobar_delegate.h"
 #endif
 
@@ -357,11 +356,6 @@ void InfoBarInternalsHandler::GetInfoBars(GetInfoBarsCallback callback) {
             "asking them to reload the page to apply settings.");
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  add_entry(InfoBarType::kPdf, "PDF",
-            "The PDF infobar offers to set Chrome as the default PDF viewer if "
-            "it's not already. This trigger resets any browser state that "
-            "prevents the infobar from being shown, then shows the infobar. "
-            "This can only be triggered on Windows or Mac.");
   add_entry(InfoBarType::kPinToTaskbar, "Pin to Taskbar",
             "The Pin to Taskbar infobar offers to pin Chrome to the taskbar "
             "(Windows) or keep it in the Dock (Mac). This trigger shows the "
@@ -800,22 +794,8 @@ bool InfoBarInternalsHandler::PerformInfoBarActionInternal(
       return true;
     }
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-    case InfoBarType::kPdf: {
-      auto* controller = pdf::infobar::PdfInfoBarController::From(bwi);
-      if (!controller) {
-        return false;
-      }
-      // Reset rate-limiting preferences to ensure repeated triggers succeed.
-      PrefService* local_state = g_browser_process->local_state();
-      local_state->ClearPref(prefs::kPdfInfoBarTimesShown);
-      local_state->ClearPref(prefs::kPdfInfoBarLastShown);
-      pdf::infobar::PdfInfoBarController::
-          SetHigherPriorityInfoBarShownForTesting(false);
-
-      controller->MaybeShowInfoBarCallback(
-          shell_integration::DefaultWebClientState::NOT_DEFAULT);
-      return true;
-    }
+    case InfoBarType::kPdf:
+      return false;  // Shuttle: PDF viewer removed.
 
     case InfoBarType::kPinToTaskbar: {
       if (infobars::IsInfoBarMigrated(

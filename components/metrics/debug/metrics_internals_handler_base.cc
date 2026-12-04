@@ -14,48 +14,6 @@
 
 namespace metrics {
 
-namespace {
-// Unwraps a CBOR Web Token (CWT) containing an OKP (RFC 8037 section 2 Octet
-// Key Pair) into a dictionary to pass to webui.
-base::DictValue OkpCwtToDict(
-    const fcp::confidential_compute::OkpCwt& decoded_key) {
-  base::DictValue dict;
-  if (decoded_key.issued_at.has_value()) {
-    dict.Set("issued_at", base::NumberToString(absl::ToUnixMillis(
-                              decoded_key.issued_at.value())));
-  }
-  if (decoded_key.expiration_time.has_value()) {
-    dict.Set("expiration_time", base::NumberToString(absl::ToUnixMillis(
-                                    decoded_key.expiration_time.value())));
-  }
-  CHECK(decoded_key.algorithm.has_value());
-  dict.Set("algorithm", static_cast<double>(decoded_key.algorithm.value()));
-  dict.Set("config_properties",
-           base::HexEncodeLower(decoded_key.config_properties));
-  dict.Set("access_policy",
-           base::HexEncodeLower(decoded_key.access_policy_sha256));
-  dict.Set("signature", base::HexEncodeLower(decoded_key.signature));
-  CHECK(decoded_key.public_key.has_value());
-  const auto& public_key = *decoded_key.public_key;
-  dict.Set("key_id", base::HexEncodeLower(public_key.key_id));
-  if (public_key.algorithm.has_value()) {
-    dict.Set("key_algorithm",
-             static_cast<double>(public_key.algorithm.value()));
-  }
-  if (public_key.curve.has_value()) {
-    dict.Set("key_curve", static_cast<double>(public_key.curve.value()));
-  }
-  base::ListValue key_ops_list;
-  for (const auto& op : public_key.key_ops) {
-    key_ops_list.Append(static_cast<double>(op));
-  }
-  dict.Set("key_ops", std::move(key_ops_list));
-  dict.Set("key_x", base::HexEncodeLower(public_key.x));
-  dict.Set("key_d", base::HexEncodeLower(public_key.d));
-  return dict;
-}
-}  // namespace
-
 MetricsInternalsHandlerBase::MetricsInternalsHandlerBase(
     Delegate* delegate,
     MetricsService* metrics_service,
@@ -104,17 +62,11 @@ void MetricsInternalsHandlerBase::StartObserving() {
             &MetricsInternalsHandlerBase::OnUkmLogCreatedOrEvent,
             weak_ptr_factory_.GetWeakPtr()));
   }
-  if (metrics_services_manager_ && !dwa_service_observation_.IsObserving()) {
-    if (auto* dwa_service = metrics_services_manager_->GetDwaService()) {
-      dwa_service_observation_.Observe(dwa_service);
-    }
-  }
 }
 
 void MetricsInternalsHandlerBase::StopObserving() {
   uma_log_notified_subscription_ = base::CallbackListSubscription();
   ukm_log_notified_subscription_ = base::CallbackListSubscription();
-  dwa_service_observation_.Reset();
 }
 
 bool MetricsInternalsHandlerBase::ShouldUseMetricsServiceObserver() {
@@ -203,15 +155,8 @@ void MetricsInternalsHandlerBase::HandleFetchUkmLogsData(
 
 void MetricsInternalsHandlerBase::HandleFetchEncryptionPublicKey(
     const base::Value& callback_id) {
+  // Shuttle: no DWA upload service, so no encryption key.
   base::DictValue result;
-  if (metrics_services_manager_) {
-    if (auto* dwa_service = metrics_services_manager_->GetDwaService()) {
-      const auto& cwt = dwa_service->GetEncryptionPublicKey();
-      if (cwt.has_value()) {
-        result = OkpCwtToDict(*cwt);
-      }
-    }
-  }
   delegate_->ResolvePageCallback(callback_id, base::Value(std::move(result)));
 }
 
@@ -233,12 +178,6 @@ void MetricsInternalsHandlerBase::OnUmaLogCreatedOrEvent() {
 
 void MetricsInternalsHandlerBase::OnUkmLogCreatedOrEvent() {
   delegate_->FireWebUIListener("ukm-log-created-or-event");
-}
-
-void MetricsInternalsHandlerBase::OnEncryptionPublicKeyChanged(
-    const fcp::confidential_compute::OkpCwt& decoded_key) {
-  delegate_->FireWebUIListener("encryption-public-key-changed",
-                               OkpCwtToDict(decoded_key));
 }
 
 }  // namespace metrics

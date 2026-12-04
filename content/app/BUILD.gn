@@ -4,7 +4,6 @@
 
 import("//build/config/apple/mobile_config.gni")
 import("//build/config/chrome_build.gni")
-import("//third_party/tflite/features.gni")
 
 extra_configs = [
   "//content:content_implementation",
@@ -76,12 +75,8 @@ source_set("content_main_runner_app") {
            "//content/renderer",
            "//content/utility",
            "//content/zygote",
-           "//third_party/tflite:buildflags",
            "//tools/v8_context_snapshot:buildflags",
          ]
-  if (build_tflite_with_xnnpack) {
-    deps += [ "//third_party/cpuinfo" ]
-  }
 }
 
 source_set("app") {

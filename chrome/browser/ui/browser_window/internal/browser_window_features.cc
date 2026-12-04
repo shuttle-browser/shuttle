@@ -122,9 +122,6 @@
 
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-#include "chrome/browser/ui/pdf/infobar/pdf_infobar_controller.h"
-#endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 #include "chrome/browser/ui/views/session_restore_infobar/session_restore_infobar_controller.h"
@@ -310,14 +307,6 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
           browser->GetType() == BrowserWindowInterface::Type::TYPE_DEVTOOLS,
           browser->GetUnownedUserDataHost());
 #endif  // defined(USE_AURA)
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(features::kPdfInfoBar)) {
-    pdf_infobar_controller_ =
-        GetUserDataFactory().CreateInstance<pdf::infobar::PdfInfoBarController>(
-            *browser, browser);
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   session_restore_infobar_controller_ =

@@ -150,15 +150,6 @@ base::WeakPtr<GpuClient> GpuClient::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }
 
-void GpuClient::BindWebNNContextProvider(
-    mojo::PendingReceiver<webnn::mojom::WebNNContextProvider> receiver,
-    bool is_incognito) {
-  if (auto* gpu_host = delegate_->EnsureGpuHost()) {
-    gpu_host->gpu_service()->BindWebNNContextProvider(
-        std::move(receiver), client_id_, client_tracing_id_, is_incognito);
-  }
-}
-
 void GpuClient::OnEstablishGpuChannel(
     EstablishChannelReason reason,
     base::TimeTicks start_time,
