@@ -1,0 +1,16 @@
+# In-tree third_party content the Mac build never reads (siso inputs + deps log of out/Sccache, 2026-12-04).
+# Test suites and other platforms' data; no feature change. Maintainer's call 2026-12-04 (the /pruned map).
+# Not here: closure_compiler (its .gni files are imported by mojom.gni and //BUILD.gn), mediapipe (goes with the
+# TFLite batch: optimization_guide imports its features.gni), libdmg-hfsplus (release DMG packaging).
+# After an upstream merge, rerun: upstream adds new web tests every milestone.
+
+# Blink web tests (run_web_tests.py + content_shell; Shuttle builds no test targets), incl. the WPT copy
+remove third_party/blink/web_tests
+
+# Test pages and toolchains for removed platforms
+remove third_party/webxr_test_pages
+remove third_party/google-closure-library
+remove third_party/grpc
+remove third_party/google_input_tools
+remove third_party/liblouis
+remove third_party/win_build_output
