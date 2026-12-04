@@ -299,14 +299,6 @@ function getCategoryItemMap(): Map<ContentSettingsTypes, CategoryListItem> {
           loadTimeData.getBoolean('enablePaymentHandlerContentSetting'),
     },
     {
-      route: routes.SITE_SETTINGS_PDF_DOCUMENTS,
-      id: Id.PDF_DOCUMENTS,
-      label: 'siteSettingsPdfDocuments',
-      icon: 'privacy:drive-pdf',
-      enabledLabel: 'siteSettingsPdfsAllowed',
-      disabledLabel: 'siteSettingsPdfsBlocked',
-    },
-    {
       route: routes.PERFORMANCE,
       id: Id.PERFORMANCE,
       label: 'siteSettingsPerformance',
@@ -541,7 +533,6 @@ export class SettingsSiteSettingsPageElement extends
               Id.SOUND,
               Id.ADS,
               Id.ZOOM_LEVELS,
-              Id.PDF_DOCUMENTS,
               Id.PROTECTED_CONTENT,
               Id.MIXEDSCRIPT,
               Id.FEDERATED_IDENTITY_API,
