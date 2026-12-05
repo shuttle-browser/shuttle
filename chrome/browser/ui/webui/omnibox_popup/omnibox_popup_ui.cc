@@ -39,6 +39,7 @@
 #include "chrome/grit/omnibox_popup_resources_map.h"
 #include "components/favicon_base/favicon_url_parser.h"
 #include "components/omnibox/common/omnibox_features.h"
+#include "components/strings/grit/components_strings.h"
 #include "content/public/browser/web_ui_data_source.h"
 #include "net/base/url_util.h"
 #include "services/network/public/mojom/content_security_policy.mojom.h"
@@ -82,6 +83,10 @@ OmniboxPopupUI::OmniboxPopupUI(content::WebUI* web_ui)
                              IDS_OMNIBOX_PLACEHOLDER_TEXT);
   source->AddLocalizedString("omniboxAskOrTypeUrlPlaceholder",
                              IDS_WEBUI_OMNIBOX_PLACEHOLDER_TEXT);
+  // The Views omnibox's accessible name and placeholder.
+  source->AddLocalizedString("omniboxAccessibleName", IDS_ACCNAME_LOCATION);
+  source->AddLocalizedString("omniboxAccessiblePlaceholder",
+                             IDS_ACC_OMNIBOX_AUTOCOMPLETE_PLACEHOLDER);
 
   source->AddBoolean("isTopChromeSearchbox", true);
   FullWebUIOmniboxLayoutHelper::PopulateLoadTimeData(source);

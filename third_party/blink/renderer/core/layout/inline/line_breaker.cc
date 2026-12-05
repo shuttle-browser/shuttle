@@ -3663,6 +3663,13 @@ InlineItemResult* LineBreaker::AddRubyColumnResult(
 
   column_result->text_offset.end = annotation_line_list[0].EndTextOffset();
   column_result->should_create_line_box = true;
+  if (RuntimeEnabledFeatures::RubyDeferFloatsEnabled() &&
+      (HasUnpositionedFloats(base_line_info.Results()) ||
+       std::ranges::any_of(annotation_line_list, [](const LineInfo& line) {
+         return HasUnpositionedFloats(line.Results());
+       }))) {
+    column_result->has_unpositioned_floats = true;
+  }
   column_result->can_break_after = CanBreakAfterRubyColumn(
       *column_result, annotation_data_list[0].end_item_index);
 
@@ -3812,6 +3819,15 @@ void LineBreaker::HandleFloat(const InlineItem& item,
     return;
   }
 
+  // Defer floats inside ruby sub-lines to InlineLayoutAlgorithm::CreateLine()
+  // because sub-LineBreakers use a temporary ExclusionSpace and sub-LineInfo
+  // whose parallel-flow break tokens are not propagated to the outer line.
+  if (parent_breaker_ && RuntimeEnabledFeatures::RubyDeferFloatsEnabled()) {
+    DCHECK(!float_break_token);
+    item_result->has_unpositioned_floats = true;
+    return;
+  }
+
   // Make sure we populate the positioned_float inside the |item_result|.
   const bool use_leading_float_item_index =
       RuntimeEnabledFeatures::RubySkipLeadingFloatsEnabled();
@@ -3951,8 +3967,18 @@ void LineBreaker::RewindFloats(unsigned new_end,
         }
       }
 
-      *exclusion_space_ = item_result.exclusion_space_before_position_float;
-      UpdateLineOpportunity();
+      // Only restore `exclusion_space_` and recompute the line opportunity when
+      // a subsequent float actually modified it. `ScoreLineBreaker` uses a
+      // synthetic `LineLayoutOpportunity` at offset 0, where re-querying an
+      // unchanged exclusion space would overwrite its width or mismatch
+      // offsets.
+      if (*exclusion_space_ !=
+              item_result.exclusion_space_before_position_float ||
+          !RuntimeEnabledFeatures::
+              ScoreLineBreakerUnconsumedLeadingFloatsEnabled()) {
+        *exclusion_space_ = item_result.exclusion_space_before_position_float;
+        UpdateLineOpportunity();
+      }
       break;
     }
   }

@@ -6,10 +6,13 @@
 
 #include <string>
 
+#include "base/functional/bind.h"
+#include "base/location.h"
 #include "base/metrics/user_metrics.h"
 #include "base/metrics/user_metrics_action.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
+#include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
@@ -83,7 +86,10 @@ void CreateDesktopShortcutDelegate::OnTitleUpdated(
 void CreateDesktopShortcutDelegate::OnVisibilityChanged(
     content::Visibility visibility) {
   if (visibility == content::Visibility::HIDDEN) {
-    CloseDialogAsIgnored();
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(&CreateDesktopShortcutDelegate::CloseDialogAsIgnored,
+                       weak_ptr_factory_.GetWeakPtr()));
   }
 }
 

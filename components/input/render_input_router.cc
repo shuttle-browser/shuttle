@@ -162,11 +162,18 @@ RenderInputRouter::RenderInputRouter(
 void RenderInputRouter::SetupInputRouter(float device_scale_factor) {
   TRACE_EVENT("input", "RenderInputRouter::SetupInputRouter");
 
+  auto weak_this = weak_factory_.GetWeakPtr();
   in_flight_event_count_ = 0;
   StopInputEventAckTimeout();
   delegate_->RendererIsResponsive();
+  if (!weak_this) {
+    return;
+  }
 
   ClearScrollTrackingState();
+  if (!weak_this) {
+    return;
+  }
 
   bool was_active = input_router_ && input_router_->IsActive();
 
@@ -196,7 +203,11 @@ void RenderInputRouter::ClearScrollTrackingState() {
   // `SendGestureEventWithLatencyInfo()` asserts that `is_in_gesture_scroll_` is
   // true when processing the synthetic `kGestureScrollEnd` from `StopFling()`.
   if (input_router_) {
+    auto weak_this = weak_factory_.GetWeakPtr();
     input_router_->StopFling();
+    if (!weak_this) {
+      return;
+    }
   }
   set_is_currently_scrolling_viewport(false);
   is_in_gesture_scroll_.fill(false);
@@ -390,7 +401,11 @@ blink::mojom::InputEventResultState RenderInputRouter::FilterInputEvent(
     return blink::mojom::InputEventResultState::kUnknown;
   }
 
+  auto weak_this = weak_factory_.GetWeakPtr();
   delegate_->OnInputEventPreDispatch(event);
+  if (!weak_this) {
+    return blink::mojom::InputEventResultState::kUnknown;
+  }
 
   return view_input_ ? view_input_->FilterInputEvent(event)
                      : blink::mojom::InputEventResultState::kNotConsumed;
@@ -475,6 +490,8 @@ void RenderInputRouter::DecrementInFlightEventCount(
     // responsive.
     StopInputEventAckTimeout();
     delegate_->RendererIsResponsive();
+    // Do not add code after this since the Delegate may delete this
+    // RenderInputRouter in RendererIsResponsive.
   } else {
     // Only restart the hang monitor timer if we got a response from the
     // main thread.
@@ -586,7 +603,8 @@ void RenderInputRouter::ForwardGestureEventWithLatencyInfo(
   }
 
   // Delegate must be non-null, due to `IsIgnoringWebInputEvents()` test.
-  if (delegate_->PreHandleGestureEvent(gesture_event)) {
+  auto weak_this = weak_factory_.GetWeakPtr();
+  if (delegate_->PreHandleGestureEvent(gesture_event) || !weak_this) {
     return;
   }
 
@@ -610,17 +628,21 @@ void RenderInputRouter::ForwardWheelEventWithLatencyInfo(
 
 DispatchToRendererCallback RenderInputRouter::GetDispatchToRendererCallback() {
   return base::BindOnce(&RenderInputRouter::OnInputDispatchedToRendererResult,
-                        base::Unretained(this));
+                        weak_factory_.GetWeakPtr());
 }
 
 void RenderInputRouter::OnWheelEventAck(
     const input::MouseWheelEventWithLatencyInfo& wheel_event,
     blink::mojom::InputEventResultSource ack_source,
     blink::mojom::InputEventResultState ack_result) {
+  auto weak_this = weak_factory_.GetWeakPtr();
   latency_tracker_->OnInputEventAck(wheel_event.event, &wheel_event.latency,
                                     ack_result);
   delegate_->NotifyObserversOfInputEventAcks(ack_source, ack_result,
                                              wheel_event.event);
+  if (!weak_this) {
+    return;
+  }
 
   delegate_->OnWheelEventAck(wheel_event, ack_source, ack_result);
 }
@@ -629,9 +651,13 @@ void RenderInputRouter::OnTouchEventAck(
     const input::TouchEventWithLatencyInfo& event,
     blink::mojom::InputEventResultSource ack_source,
     blink::mojom::InputEventResultState ack_result) {
+  auto weak_this = weak_factory_.GetWeakPtr();
   latency_tracker_->OnInputEventAck(event.event, &event.latency, ack_result);
   delegate_->NotifyObserversOfInputEventAcks(ack_source, ack_result,
                                              event.event);
+  if (!weak_this) {
+    return;
+  }
 
   auto* input_event_router = delegate_->GetInputEventRouter();
 
@@ -655,15 +681,22 @@ void RenderInputRouter::OnGestureEventAck(
     blink::mojom::InputEventResultState ack_result) {
   TRACE_EVENT1("input", "RenderInputRouter::OnGestureEventAck", "type",
                blink::WebInputEvent::GetName(event.event.GetType()));
+  auto weak_this = weak_factory_.GetWeakPtr();
   latency_tracker_->OnInputEventAck(event.event, &event.latency, ack_result);
   delegate_->NotifyObserversOfInputEventAcks(ack_source, ack_result,
                                              event.event);
+  if (!weak_this) {
+    return;
+  }
 
   // If the TouchEmulator didn't exist when this GestureEvent was sent, we
   // shouldn't create it here.
   if (auto* touch_emulator =
           delegate_->GetTouchEmulator(/*create_if_necessary=*/false)) {
     touch_emulator->OnGestureEventAck(event.event, view_input_.get());
+    if (!weak_this) {
+      return;
+    }
   }
 
   if (view_input_) {
@@ -828,6 +861,8 @@ void RenderInputRouter::RenderProcessBlockedStateChanged(bool blocked) {
   if (is_blocked_) {
     StopInputEventAckTimeout();
     delegate_->RendererIsResponsive();
+    // Do not add code after this since the Delegate may delete this
+    // RenderInputRouter in RendererIsResponsive.
   } else {
     RestartInputEventAckTimeoutIfNecessary();
   }

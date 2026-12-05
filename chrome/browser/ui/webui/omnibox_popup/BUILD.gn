@@ -41,6 +41,7 @@ if (!is_android) {
       "//components/omnibox/browser:mojo_bindings",
       "//components/omnibox/browser:suggest_template_info_mojo_utils",
       "//components/search_engines",
+      "//components/strings",
       "//content/public/browser",
       "//ui/base",
       "//ui/base/ime:text_input_types",

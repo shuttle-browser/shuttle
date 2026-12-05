@@ -318,17 +318,17 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
-  'src_internal_revision': 'ab3c309d6e5bc68164badff3d06523791467ea14',
+  'src_internal_revision': 'a38adbe334045412395de5479a38ee5100933bc1',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling Skia
   # and whatever else without interference from each other.
-  'skia_revision': '220d4fc2d73c6361ac43263d2864bd19762117c0',
+  'skia_revision': 'd4a5f1a7e9d323b5164353caac24bf18284af638',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
   # Shuttle: github.com/shuttle-browser/v8 = upstream V8 snapshot + Shuttle's
-  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 15.9.128.46.
-  'v8_revision': 'bb2e8e90101da346a3c42b3d59b8a89a58cb8519',
+  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 15.9.128.56.
+  'v8_revision': 'ecc5e6f0b64e32f6d0ec6468b9c13cbf29e4ca8a',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling ANGLE
   # and whatever else without interference from each other.
@@ -340,7 +340,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling PDFium
   # and whatever else without interference from each other.
-  'pdfium_revision': '8ebce9f265a884d64320228ce83b383d7d5b6c06',
+  'pdfium_revision': '0e1e2a6f7b72d979f6771d922c61c3c52323632a',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling BoringSSL
   # and whatever else without interference from each other.
@@ -404,7 +404,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling devtools-frontend
   # and whatever else without interference from each other.
-  'devtools_frontend_revision': 'c9c1d13c34cf23800b13dc60bb4a9f8833527958',
+  'devtools_frontend_revision': '40da9a2f224cd64c35cc55d804891e70885339ba',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling libprotobuf-mutator
   # and whatever else without interference from each other.
@@ -442,7 +442,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.
-  'dawn_revision': '9fe81c75fad3c787a5ebdf91d9457df59f3aa0a4',
+  'dawn_revision': 'cc691e14606bbbafd77ca6153cb1e5fefefc9c31',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.
@@ -2043,7 +2043,7 @@ deps = {
     Var('chromium_git') + '/webpagereplay.git' + '@' + Var('webpagereplay_revision'),
 
   'src/third_party/webrtc':
-    Var('webrtc_git') + '/src.git' + '@' + 'a9a462f4232b49f63ed3b22b0ff57725c82625ec',
+    Var('webrtc_git') + '/src.git' + '@' + 'e4a7ca72d35873b589b3b5cb85bb016c60b2534d',
 
   # Wuffs' canonical repository is at github.com/google/wuffs, but we use
   # Skia's mirror of Wuffs, the same as in upstream Skia's DEPS file.
@@ -2566,7 +2566,7 @@ deps = {
 
   'src/ios_internal':  {
       'url': Var('chrome_git') + '/chrome/ios_internal.git' + '@' +
-        '19271efb9494d3f5fdd3f5a000b83b9479ecd357',
+        '6878f77d43dfcdcc10324bd7846c13a678c3c8a2',
       'condition': 'checkout_ios and checkout_src_internal',
   },
 
@@ -2581,7 +2581,7 @@ deps = {
 
   'src/services/shape_detection/internal': {
       'url': Var('chrome_git') + '/chrome/services/shape_detection.git' + '@' +
-        'c56fb8783131945365a2ec6a52f3fb8c57a8e8d3',
+        'f69498246139dbaf6af1432d4817b9aa5c86f8c7',
       'condition': 'checkout_src_internal',
   },
 
@@ -2953,13 +2953,6 @@ hooks = [
     'pattern': '.',
     'action': ['python3', 'src/build/util/lastchange.py',
                '-o', 'src/build/util/LASTCHANGE'],
-  },
-  {
-    # Update MINIBRANCH.
-    'name': 'minibranch',
-    'pattern': '.',
-    'action': ['python3', 'src/build/util/lastchange.py',
-               '--minibranch-out', 'src/build/util/MINIBRANCH'],
   },
   {
     # Update lastchange_commit_position.h (only for CrOS).
