@@ -603,6 +603,21 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     linux-lto --committed -- -k 0` (with `SHUTTLE_ALLOW_FULL=1` when the VM dir is on an older major).
   - **Builds**: VM linux-lto ~10 min, mac-lto ~12 min (c4d-192, both full after 158), ~$2.20 VM total incl. the
     failed first runs. The 192 type can be out of Spot capacity: the -96 fallback then timed out on ssh once.
+- **Respin 159.0.8154.53 → .76 (2026-12-04, PR #56)**: 789 upstream files; 404 modify/delete, 11 conflict hunks in
+  11 files by hand (no agents), ~1 h from snapshot to a green `gn gen` + 0 missing inputs. VM linux-lto `-k 0`
+  compile check 9 min (~$1.06), Mac dev 3h32m on sccache-dist while MAGWIN built Linux at 8 jobs. Gotchas:
+  - **A fork-removed dir can survive as an empty directory** (`chrome/browser/contextual_cueing`, and the
+    `third_party/pdfium` / `shape_detection/internal` gitlink dirs): `ls` says it exists, so a "does the fork still
+    have X" check must use `git ls-tree main <dir>`, not the disk. gn's "Unable to load BUILD.gn" is the symptom.
+  - **Classify upstream additions with a set of main's dirs** (`git ls-tree -r -d --name-only main`), not a shell
+    loop walking `dirname` with `git cat-file -e main:<dir>`: `dirname` of a top-level path ends at `.`, which never
+    exists, so the loop never ends.
+  - **The release VM build after a respin PR is a no-op** when the merge commit has the PR head's tree: the PR's
+    `-k 0` check already built that out dir, so release linux-lto was 0 min build + package + smoke (13 min, ~$0.64).
+  - **Release-day failures outside the build** (159.1.1): the notarytool keychain profile `shuttle-notary` was
+    gone ("No Keychain password item found"; it signed 159.1.0 two days earlier), and MAGWIN went offline (Tailscale
+    ssh timeout), which stops `publish-packages.sh` at the metadata step before any upload. Before a release, check
+    `xcrun notarytool history --keychain-profile shuttle-notary` and `ssh magwin true` first.
 
 ## Gotchas
 
