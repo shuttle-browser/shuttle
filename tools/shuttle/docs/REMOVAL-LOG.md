@@ -1540,3 +1540,17 @@ MAGWIN 31 (3.3 GB).
   no-op, Ctrl+P dialog in a plain tab, settings page. Mac dev: see the 71-75 Mac line above (built together).
 - Stats (prune-stats.py, 159.0.8154.53 base): 82.5 % of chromium/src bytes removed (3.68 of 4.46 GB), 83.3 % of files;
   first-party 83.2 %, in-tree third_party 81.7 %. Published on /pruned 2026-12-04.
+
+## Respin 159.0.8154.76 (2026-12-04, PR #56)
+
+Base moves from 159.0.8154.53 to **159.0.8154.76** (newest 159 tag, ahead of the full-stable push; maintainer's call
+2026-12-04) for the 159.1.1 security release. Snapshot `a62d699ad6` on `chromium`. Merge `76fe4a6ba8`: 789 upstream
+files; 404 modify/delete → deletion (incl. the `third_party/pdfium` and `services/shape_detection/internal`
+gitlinks), 42 upstream additions in fork-deleted dirs dropped (offline_pages URL loader throttle, remote_actor
+credential saving, NTP brandmark, ios, web_tests), 11 conflict hunks in 11 files by hand: AIM/test regions kept
+deleted, `IsPopupShowingSuggestions()` without `kAim`, the agent external-protocol block kept ahead of upstream's
+comment, `components/strings` for the omnibox popup's new accessible strings, upstream's `contextual_cueing` dep
+dropped (dir removed). V8 15.9.128.46 → 15.9.128.56 (shuttle-browser/v8 `ecc5e6f0b6`, branch `sh/respin-159-76`;
+clean merge, fork patches intact). Remove-only manifests and prune-deps: nothing new. Builds: VM linux-lto 9 min
+(19/19), Mac dev out/Sccache 8,820 steps 3h32m (18/18), Linux dev MAGWIN 224 min (19/19 headless + X11).
+Review: `_docs/reviews/REVIEW-pr56-respin-159-76.md` (SH-Review, clean; the offline-pages throttle is Android-gated).
