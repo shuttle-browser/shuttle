@@ -618,6 +618,20 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     gone ("No Keychain password item found"; it signed 159.1.0 two days earlier), and MAGWIN went offline (Tailscale
     ssh timeout), which stops `publish-packages.sh` at the metadata step before any upload. Before a release, check
     `xcrun notarytool history --keychain-profile shuttle-notary` and `ssh magwin true` first.
+  - **Notarization from an agent shell vs the maintainer's shell** (159.1.1): the profile existed (the maintainer's
+    `$` shell listed its history) but every agent-started shell got "No Keychain password item found", including
+    unsandboxed ones. Workaround: the agent proposes `release-mac-xbuild.sh` with `shell_propose` and the maintainer
+    runs it. Cause still open (agent shells run under the `claude` process; WorkerDeck says its spawning didn't change).
+  - **A failed `release-mac-xbuild.sh` run leaves files in the prebuilt dir** (`shuttle-version` in the framework's
+    Resources, `Shuttle Packaging/signing/__pycache__`), and the next run stops with "rebuilt after the receipt".
+    Delete those two (the script rewrites `shuttle-version`) and remove the empty `release/v<X.Y.Z>/mac`, then rerun.
+  - **The prebuilt receipt pins the built commit**: a docs PR merged after the release build moves `main`, and the
+    receipt check (`source_sha == HEAD`) fails. Sign from `git checkout --detach <built sha>` (it must still be on
+    github/main), then move back with `git checkout -B main github/main`.
+  - **Update-banner probe needs a headful browser and > 1 min**: headless never checks, and the first check runs 1 min
+    after startup. Serve a `latest.json` with a higher version on 127.0.0.1, start the signed app with
+    `--shuttle-update-check-url=http://127.0.0.1:<port>/latest.json` (`open -g -n`, temp profile), and reload
+    `chrome://agents` until the banner text appears (shadow DOM: walk shadow roots for the text).
 
 ## Gotchas
 
