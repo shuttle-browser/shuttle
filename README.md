@@ -173,7 +173,7 @@ claude mcp add --transport http shuttle http://shuttle-box:9222/mcp --header "Au
 
 ## Status and limits
 
-The latest release is Shuttle 159.1.0, on Chromium 159.0.8154.53. The major version is the Chromium major a release is
+The latest release is Shuttle 159.1.1, on Chromium 159.0.8154.76. The major version is the Chromium major a release is
 built on; each release's notes give the full Chromium version.
 
 - No auto-update: once a day Shuttle asks shuttlebrowser.com for the latest version number (nothing else is sent) and
