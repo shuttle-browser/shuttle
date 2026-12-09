@@ -19,7 +19,7 @@ SRC = _SHUTTLE_SRC
 USERS = ["chrome", "components", "ui", "content", "extensions", "services", "device", "pdf",
          "printing", "headless", "third_party/blink", "tools/metrics"]
 SCOPE = ["chrome", "components", "ui", "content", "extensions", "services", "device"]
-MSG = re.compile(r'(?:^[ \t]*<!--(?:(?!-->).)*-->[ \t]*\n)*^[ \t]*<message\b[^>]*\bname="(IDS_[A-Z0-9_]+)"'
+MSG = re.compile(r'(?:^[ \t]*<!--(?:(?!-->).)*-->[ \t]*\n)*^[ \t]*<message\b[^>]*\bname\s*=\s*"(IDS_[A-Z0-9_]+)"'
                  r'.*?</message>[ \t]*\n', re.S | re.M)
 EMPTY_IF = re.compile(r'^[ \t]*<if\b[^>]*>\s*</if>[ \t]*\n', re.M)
 
