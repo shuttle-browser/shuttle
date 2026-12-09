@@ -8,16 +8,10 @@
 #include <optional>
 
 #include "printing/buildflags/buildflags.h"
-#include "ui/gfx/geometry/size.h"
 
 class PrefService;
 
 namespace printing {
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-// Parse the printing.paper_size_default preference.
-std::optional<gfx::Size> ParsePaperSizeDefault(const PrefService& prefs);
-#endif
 
 #if BUILDFLAG(ENABLE_OOP_PRINTING)
 // Determine the out-of-process printing support preference.

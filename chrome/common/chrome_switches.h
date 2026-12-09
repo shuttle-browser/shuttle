@@ -1127,13 +1127,6 @@ static_assert(std::string_view(kWebApkServerUrl) ==
 
 #endif
 
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-// Uses the system default printer as the initially selected destination in
-// print preview, instead of the most recently used destination.
-inline constexpr char kUseSystemDefaultPrinter[] = "use-system-default-printer";
-
-#endif
-
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
 // Indicates that this process is the product of a relaunch following migration
 // of User Data.
