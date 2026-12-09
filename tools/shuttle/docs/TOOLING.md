@@ -635,6 +635,21 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **prune-strings missed `<message name ="IDS_…">`** (2026-12-09): a space before `=` (48 such messages in
+  generated_resources alone) hid 87 messages from its regex; fixed (`\bname\s*=\s*"`). It also left an emptied
+  grdp's line in `components/strings/BUILD.gn`: `gn gen` passes, the build fails on the missing input. Now it drops
+  GN source/input and OWNERS per-file lines too. After any grdp removal, `git grep <name>.grdp` must be empty.
+- **Mac `out/Dev` is a stale raw dir; the Mac dev dir is `out/Sccache`** (2026-12-09): `gn gen out/Dev` fails on a
+  missing remoting gni. Check and build `out/Sccache` (`cloud-build/scripts/build-sccache.sh -local_jobs N`; compiles
+  run on MAGWIN's sccache-dist, the Mac preprocesses and links).
+- **smoke-all needs `Shuttle.app` by name** (2026-12-09): `out/Sccache/*.app | head -1` picks a stale
+  `Agent Chrome Helper (Alerts).app` (old brand) and every launch aborts on a missing framework.
+- **buildmon `--remote-log` wants the full remote path** (2026-12-09): a bare file name resolves nowhere ("NO LOG");
+  use `--remote magwin --remote-log '~/projects/shuttle-browser/logs/<name>.log'` when a peer logs under its own name.
+- **`unread-dirs.py --files cc,h,mm,mojom,proto`** (2026-12-09) lists single unread files inside read dirs; run it on
+  both platforms (Linux with `--no-official`) and intersect: on 159.0.8154.76 + forks 77-82, 9,302 Mac / 9,039 Linux,
+  7,952 in both (6,408 test/fuzz/mock sources whose targets fork 13 removed, 1,544 others: flag-off code such as print
+  preview and media remoting, other platforms).
 - **"Unread" has blind spots: tools, undeclared grit inputs, gitignored checkouts** (fork 76, 2026-12-04): the used
   set (siso inputs + deps log) misses (1) tools named in `.gn`/`args.gn` (`script_executable` = the CIPD python under
   `third_party/cpython3`: every python action breaks on the next `gclient sync`), (2) grit `chrome_scaled_image` files
