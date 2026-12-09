@@ -1951,13 +1951,6 @@ inline constexpr char kDiskCacheDir[] = "browser.disk_cache_dir";
 inline constexpr char kDiskCacheSize[] = "browser.disk_cache_size";
 
 #if !BUILDFLAG(IS_ANDROID)
-// Pref name for the policy controlling whether to force the Cast icon to be
-// shown in the toolbar/overflow menu.
-inline constexpr char kShowCastIconInToolbar[] =
-    "media_router.show_cast_icon_in_toolbar";
-#endif  // !BUILDFLAG(IS_ANDROID)
-
-#if !BUILDFLAG(IS_ANDROID)
 // Pref name for the policy controlling the way in which users are notified of
 // the need to relaunch the browser for a pending update.
 inline constexpr char kRelaunchNotification[] = "browser.relaunch_notification";

@@ -269,9 +269,6 @@
   E_CPONLY(kColorLocationBarBorderOpaque) \
   E_CPONLY(kColorLocationBarClearAllButtonIcon) \
   E_CPONLY(kColorLocationBarClearAllButtonIconDisabled) \
-  /* Media router colors. */ \
-  E_CPONLY(kColorMediaRouterIconActive) \
-  E_CPONLY(kColorMediaRouterIconWarning) \
   /* Multi contents view colors. */ \
   E_CPONLY(kColorMultiContentsViewActiveContentOutline) \
   E_CPONLY(kColorMultiContentsViewInactiveContentOutline) \

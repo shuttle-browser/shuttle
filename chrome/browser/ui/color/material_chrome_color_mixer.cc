@@ -414,9 +414,6 @@ void AddMaterialChromeColorMixer(ui::ColorProvider* provider,
   mixer[kColorInfoBarQueuedCountPillForeground] = {
       ui::kColorSysOnSurfaceSubtle};
   mixer[ui::kColorInfoBarIcon] = {ui::kColorSysOnSurfaceSubtle};
-  mixer[kColorMediaRouterIconActive] =
-      ui::PickGoogleColor(ui::kColorSysPrimary, kColorToolbar,
-                          color_utils::kMinimumVisibleContrastRatio);
 
   mixer[kColorMultiContentsViewMiniToolbarForeground] = {
       ui::kColorSysOnSurfaceSubtle};
