@@ -629,8 +629,20 @@ SessionManager::OpenTabForUser(const std::string& agent_id,
   std::string session_id = session ? session->id : Open(agent_id).id;
   ASSIGN_OR_RETURN(content::WebContents * contents,
                    AllocateTab(session_id, url, std::nullopt, placement));
-  if (placement.foreground) {
-    ShowTab(contents);
+  if (placement.foreground && ShowTab(contents) && url.is_empty()) {
+    // A blank tab the user opened ("+", chrome://agents) is for typing or
+    // pasting a URL: focus the omnibox with "about:blank" selected, as a
+    // user action (always select-all). Upstream only does this for the NTP,
+    // so the omnibox kept a stray caret and a paste landed inside the text.
+    for (BrowserWindowInterface* browser : GetAllBrowserWindowInterfaces()) {
+      TabStripModel* tab_strip = browser->GetTabStripModel();
+      if (tab_strip && tab_strip->GetActiveWebContents() == contents) {
+        if (BrowserWindow* window = BrowserWindow::FromBrowser(browser)) {
+          window->SetFocusToLocationBar(/*is_user_initiated=*/true);
+        }
+        break;
+      }
+    }
   }
   return contents;
 }
