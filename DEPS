@@ -544,10 +544,6 @@ vars = {
   # and whatever else without interference from each other.
   'ffmpeg_revision': '50888952b9399d6f95316f19916d1a8ba31765d5',
   # Three lines of non-changing comments so that
-  # the commit queue can handle CLs rolling webpagereplay
-  # and whatever else without interference from each other.
-  'webpagereplay_revision': 'c97b499f01fe51a4f702f8bf09abdab4a020cf5f',
-  # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling llvm-libc
   # and whatever else without interference from each other.
   'llvm_libc_revision':    '885e2a900ba002ef0ba7b4757da90b0f3aa309e8',
@@ -2032,11 +2028,7 @@ deps = {
 
 
 
-  'src/third_party/webgpu-cts/src':
-    Var('chromium_git') + '/external/github.com/gpuweb/cts.git' + '@' + 'd116bcccd1833369fa3715a6df503c0dd9b0d7fa',
 
-  'src/third_party/webpagereplay':
-    Var('chromium_git') + '/webpagereplay.git' + '@' + Var('webpagereplay_revision'),
 
   'src/third_party/webrtc':
     Var('webrtc_git') + '/src.git' + '@' + 'e4a7ca72d35873b589b3b5cb85bb016c60b2534d',
@@ -3436,8 +3428,5 @@ recursedeps = [
   'src/clank',
   'src/ios_internal',
 
-  # WebPageReplay ships with a go toolchain in its DEPS that's necessary for
-  # some bots to run it.
-  'src/third_party/webpagereplay'
 ]
 # LINT.ThenChange(/build/private_code_test/list_gclient_deps.py:recursedeps)
