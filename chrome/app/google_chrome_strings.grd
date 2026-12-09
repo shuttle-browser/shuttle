@@ -1054,9 +1054,6 @@ Google Chrome is unable to recover your settings.
 
 
 
-      <message name ="IDS_GLIC_INELIGIBLE_PROFILE_NOTICE" desc="This is the text of the Gemini ineligible profile notice.">
-        To use Gemini in Chrome, sign in with a different Google Account
-      </message>
 
 
 

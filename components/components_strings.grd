@@ -63,8 +63,6 @@
       <part file="tab_groups_strings.grdp" />
       <part file="version_ui_strings.grdp" />
       <part file="collaboration_strings.grdp" />
-      <part file="contextual_cueing_strings.grdp" />
-      <part file="contextual_tasks_strings.grdp" />
 
       <!-- Generic terms -->
       <message name="IDS_CANCEL" desc="Used for Cancel on buttons">
