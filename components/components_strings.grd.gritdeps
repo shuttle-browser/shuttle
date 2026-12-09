@@ -8,13 +8,11 @@ components/contextual_cueing_strings.grdp
 components/contextual_tasks_strings.grdp
 components/crash_strings.grdp
 components/dialog_strings.grdp
-components/enterprise_strings.grdp
 components/error_page_strings.grdp
 components/find_in_page_strings.grdp
 components/flags_strings.grdp
 components/fullscreen_control_strings.grdp
 components/heavy_ad_intervention_strings.grdp
-components/history_clusters_strings.grdp
 components/history_strings.grdp
 components/javascript_dialogs_strings.grdp
 components/live_caption_strings.grdp
@@ -25,7 +23,6 @@ components/omnibox_pedal_ui_strings.grdp
 components/omnibox_strings.grdp
 components/page_info_strings.grdp
 components/paint_preview_strings.grdp
-components/pdf_strings.grdp
 components/permissions_strings.grdp
 components/policy_strings.grdp
 components/print_media_strings.grdp
@@ -36,8 +33,6 @@ components/security_interstitials_strings.grdp
 components/site_settings_strings.grdp
 components/ssl_errors_strings.grdp
 components/subresource_filter_strings.grdp
-components/supervised_user_strings.grdp
 components/tab_groups_strings.grdp
-components/tab_resume_strings.grdp
 components/version_ui_strings.grdp
 components/web_distiller_strings.grdp

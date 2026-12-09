@@ -35,13 +35,11 @@
       <part file="components_settings_strings.grdp" />
       <part file="crash_strings.grdp" />
       <part file="dialog_strings.grdp" />
-      <part file="enterprise_strings.grdp" />
       <part file="error_page_strings.grdp" />
       <part file="find_in_page_strings.grdp" />
       <part file="flags_strings.grdp" />
       <part file="fullscreen_control_strings.grdp" />
       <part file="heavy_ad_intervention_strings.grdp" />
-      <part file="history_clusters_strings.grdp" />
       <part file="history_strings.grdp" />
       <part file="web_distiller_strings.grdp" />
       <part file="javascript_dialogs_strings.grdp" />
@@ -52,7 +50,6 @@
       <part file="omnibox_strings.grdp" />
       <part file="page_info_strings.grdp" />
       <part file="paint_preview_strings.grdp" />
-      <part file="pdf_strings.grdp" />
       <part file="permissions_strings.grdp" />
       <part file="policy_strings.grdp" />
       <part file="print_media_strings.grdp" />
@@ -63,9 +60,7 @@
       <part file="site_settings_strings.grdp" />
       <part file="ssl_errors_strings.grdp" />
       <part file="subresource_filter_strings.grdp" />
-      <part file="supervised_user_strings.grdp" />
       <part file="tab_groups_strings.grdp" />
-      <part file="tab_resume_strings.grdp" />
       <part file="version_ui_strings.grdp" />
       <part file="collaboration_strings.grdp" />
       <part file="contextual_cueing_strings.grdp" />
@@ -74,9 +69,6 @@
       <!-- Generic terms -->
       <message name="IDS_CANCEL" desc="Used for Cancel on buttons">
         Cancel
-      </message>
-      <message name="IDS_CONTINUE" desc="Used for Continue on buttons">
-        Continue
       </message>
       <message name="IDS_CLOSE" desc="A generic term for Close on buttons and menus.">
         Close
