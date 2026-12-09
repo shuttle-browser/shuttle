@@ -1554,3 +1554,45 @@ dropped (dir removed). V8 15.9.128.46 → 15.9.128.56 (shuttle-browser/v8 `ecc5e
 clean merge, fork patches intact). Remove-only manifests and prune-deps: nothing new. Builds: VM linux-lto 9 min
 (19/19), Mac dev out/Sccache 8,820 steps 3h32m (18/18), Linux dev MAGWIN 224 min (19/19 headless + X11).
 Review: `_docs/reviews/REVIEW-pr56-respin-159-76.md` (SH-Review, clean; the offline-pages throttle is Android-gated).
+
+## Fork commits 77-81 (2026-12-09, PR #59): prune leftovers
+
+Leftovers the earlier rounds queued, plus the standalone glic/AIM files (maintainer's call 2026-12-09). Remove-only.
+
+- **77** print-preview policies (`prune/policies-printpreview.txt`): DefaultPrinterSelection, PrintHeaderFooter,
+  PrintPdfAsImageAvailability/Default, PrinterTypeDenyList, PrintPreviewUseSystemDefaultPrinter,
+  PrintingAllowedBackgroundGraphicsModes, PrintingBackgroundGraphicsDefault, PrintingPaperSizeDefault,
+  PrintRasterizePdfDpi: their handlers are `ENABLE_PRINT_PREVIEW`-gated (off: `enable_pdf = false`) or nothing reads
+  the pref. With them: prefs, mappings, `printing_restrictions_policy_handler.{h,cc}`, `ParsePaperSizeDefault`,
+  `--use-system-default-printer`. Kept: PrintingEnabled, DisablePrintPreview, OopPrintDriversAllowed.
+  `print_view_manager.cc` (print-preview-only, never compiled) still names `kPrintRasterizePdfDpi`.
+- **78** Media Router residue: ShowCastIconInToolbar (`prune/policies-cast.txt`, GoogleCast group dir gone) and its
+  pref, the cast pin migration + `toolbar.pinned_cast_migration_complete`, `IDC_MEDIA_ROUTER_*` /
+  `kActionMediaRouter*`, `kColorMediaRouterIcon*`, six `media_router_*` vector icons. The context menu's
+  `IDC_ROUTE_MEDIA` stubs stay (merge anchors).
+- **79 + 79 fix** prune-strings: 769 unused messages; grdps emptied and removed with their `<part>`, gritdeps,
+  `components/strings/BUILD.gn` and OWNERS lines: pdf, enterprise, history_clusters, supervised_user, tab_resume,
+  contextual_cueing, contextual_tasks, password_manager_ui. Unused `drive-pdf` settings icons. Two prune-strings bugs
+  surfaced (TOOLING Gotchas).
+- **80** prune-deps: 17 never-fetched DEPS entries under removed paths (16 `checkout_src_internal`, glic e2e tests
+  `checkout_glic_e2e_tests`).
+- **81** standalone files nothing builds or includes: `glic_enums.mojom` (+ target),
+  `webui_glic_actor_task_icon_control.{cc,h}`, `contextual_cueing_metadata.proto`, `aim_eligibility_*.proto`. Kept,
+  still used: `glic_strings.grdp`, the glic actuation priority voter, Blink glic markers, the protos
+  `model_quality_service.proto` imports, histogram metadata (kept for every removed feature).
+
+- Verified: Linux dev (MAGWIN, 3132d5a5c2, incremental 13m48s) smoke-all 19/19 headless + X11, printToPDF; Mac dev
+  (out/Sccache, incremental 30m52s, 2,116 steps, compiles on sccache-dist) smoke-all 18/18, headless print-to-PDF.
+- Review: `_docs/reviews/REVIEW-prune-leftovers.md` (SH-Review, clean: 769 definitions / 725 IDs re-parsed, exactly 11
+  policy ids blanked, persisted-pref readers removed with them).
+- Also: MAGWIN leftover `third_party/webpagereplay/third_party/clang-format/script` deleted (maintainer OK).
+
+## Fork commit 82 (2026-12-09, PR #60): "+" agent tab selects about:blank in the omnibox
+
+Issue: after "+" in an agent tab the new blank tab's omnibox had focus with a stray caret in `about:blank`
+(`about:bla|nk`), so a pasted URL became a search. Upstream selects the omnibox text by default only for the NTP
+(`ShouldFocusLocationBarByDefault`), which is why Cmd+T (a plain NTP tab) was fine. `SessionManager::OpenTabForUser`
+now gives the window's omnibox a user-initiated focus (always select-all) after showing a blank user-opened tab ("+"
+on both tab strips, chrome://agents "Open tab"). MCP / session CDP allocate directly and don't take this path.
+Verified: reproduced and fixed on a separate Mac dev instance (cliclick + screenshots, maintainer's OK to use the
+screen), smoke-all Mac 18/18, Linux 19/19 headless + X11; SH-Review clean (`_docs/reviews/REVIEW-plus-tab-omnibox.md`).
