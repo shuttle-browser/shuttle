@@ -266,7 +266,6 @@ source_set("policy") {
   }
 
   if (enable_printing) {
-    public += [ "printing_restrictions_policy_handler.h" ]
     public_deps += [ "//printing/backend" ]
   }
 
@@ -522,10 +521,6 @@ source_set("impl") {
       "//chrome/browser/browser_switcher",
       "//components/themes:policy",
     ]
-  }
-
-  if (enable_printing) {
-    sources += [ "printing_restrictions_policy_handler.cc" ]
   }
 
   if (enable_extensions_core) {

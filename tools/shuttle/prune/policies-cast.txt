@@ -1,0 +1,2 @@
+# Media Router residue after the Cast/openscreen removal: the cast toolbar icon policy.
+ShowCastIconInToolbar

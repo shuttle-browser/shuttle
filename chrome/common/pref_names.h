@@ -785,30 +785,6 @@ inline constexpr char kProfileUsingGAIAAvatar[] = "profile.using_gaia_avatar";
 inline constexpr char kInvertNotificationShown[] =
     "invert_notification_version_2_shown";
 
-// A pref holding the list of printer types to be disabled.
-inline constexpr char kPrinterTypeDenyList[] =
-    "printing.printer_type_deny_list";
-#if BUILDFLAG(IS_CHROMEOS)
-static_assert(std::string_view(kPrinterTypeDenyList) ==
-              std::string_view(ash::chrome_prefs::kPrinterTypeDenyList));
-#endif  // BUILDFLAG(IS_CHROMEOS)
-
-// The allowed/default value for the 'Headers and footers' checkbox, in Print
-// Preview.
-inline constexpr char kPrintHeaderFooter[] = "printing.print_header_footer";
-
-// A pref holding the allowed background graphics printing modes.
-inline constexpr char kPrintingAllowedBackgroundGraphicsModes[] =
-    "printing.allowed_background_graphics_modes";
-
-// A pref holding the default background graphics mode.
-inline constexpr char kPrintingBackgroundGraphicsDefault[] =
-    "printing.background_graphics_default";
-
-// A pref holding the default paper size.
-inline constexpr char kPrintingPaperSizeDefault[] =
-    "printing.paper_size_default";
-
 #if BUILDFLAG(ENABLE_PRINTING)
 // Boolean controlling whether printing is enabled.
 inline constexpr char kPrintingEnabled[] = "printing.enabled";
@@ -826,29 +802,6 @@ inline constexpr char kOopPrintDriversAllowedByPolicy[] =
 inline constexpr char kPrintPreviewDisabled[] =
     "printing.print_preview_disabled";
 
-// A pref holding the value of the policy used to control default destination
-// selection in the Print Preview. See DefaultPrinterSelection policy.
-inline constexpr char kPrintPreviewDefaultDestinationSelectionRules[] =
-    "printing.default_destination_selection_rules";
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-// Boolean controlling whether the "Print as image" option should be available
-// in Print Preview when printing a PDF.
-inline constexpr char kPrintPdfAsImageAvailability[] =
-    "printing.print_pdf_as_image_availability";
-#endif
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-// An integer resolution to use for DPI when rasterizing PDFs with "Print to
-// image".
-inline constexpr char kPrintRasterizePdfDpi[] = "printing.rasterize_pdf_dpi";
-
-// Boolean controlling whether the "Print as image" option should default to set
-// in Print Preview when printing a PDF.
-inline constexpr char kPrintPdfAsImageDefault[] =
-    "printing.print_pdf_as_image_default";
-#endif
-
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_PRINTING)
 // An integer pref that holds the PostScript mode to use when printing.
 inline constexpr char kPrintPostScriptMode[] = "printing.postscript_mode";
@@ -858,11 +811,6 @@ inline constexpr char kPrintRasterizationMode[] = "printing.rasterization_mode";
 #endif
 
 #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-// A pref that sets the default destination in Print Preview to always be the
-// OS default printer instead of the most recently used destination.
-inline constexpr char kPrintPreviewUseSystemDefaultPrinter[] =
-    "printing.use_system_default_printer";
-
 // A prefs that limits how many snapshots of the user's data directory there can
 // be on the disk at any time. Following each major version update, Chrome will
 // create a snapshot of certain portions of the user's browsing data for use in
@@ -2001,13 +1949,6 @@ inline constexpr char kDeviceRefreshTokenAnyApiIsV3Used[] =
 inline constexpr char kDiskCacheDir[] = "browser.disk_cache_dir";
 // Pref name for the policy specifying the maximal cache size.
 inline constexpr char kDiskCacheSize[] = "browser.disk_cache_size";
-
-#if !BUILDFLAG(IS_ANDROID)
-// Pref name for the policy controlling whether to force the Cast icon to be
-// shown in the toolbar/overflow menu.
-inline constexpr char kShowCastIconInToolbar[] =
-    "media_router.show_cast_icon_in_toolbar";
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 #if !BUILDFLAG(IS_ANDROID)
 // Pref name for the policy controlling the way in which users are notified of

@@ -90,9 +90,6 @@ are declared in tools/grit/grit_args.gni.
       <!-- What's New strings -->
 
        <!-- Password Manager strings -->
-      <if expr="not is_android">
-        <part file="password_manager_ui_strings.grdp" />
-      </if>
 
       <!-- Printing specific strings -->
       <if expr="enable_printing">
@@ -806,10 +803,6 @@ are declared in tools/grit/grit_args.gni.
       </if>
 
       <if expr="not use_titlecase">
-        <!-- TODO(481979475): remove non translateable flag  -->
-        <message name="IDS_CONTENT_CONTEXT_AUTOFILL_FALLBACK_AT_MEMORY" desc="Main action pattern for enhanced autofill. It functions as a concise command in the content area context menu explaining that Chrome will locate relevant information and insert it into a form." translateable="false">
-          Find and fill
-        </message>
         <message name="IDS_CONTENT_CONTEXT_PLUGIN_RUN" desc="The name of the Run command on the blocked plugin context menu">
           Run this plugin
         </message>
@@ -818,10 +811,6 @@ are declared in tools/grit/grit_args.gni.
         </message>
       </if>
       <if expr="use_titlecase">
-        <!-- TODO(481979475): remove non translateable flag  -->
-        <message name="IDS_CONTENT_CONTEXT_AUTOFILL_FALLBACK_AT_MEMORY" desc="In Title Case: Main action pattern for enhanced autofill. It functions as a concise command in the content area context menu explaining that Chrome will locate relevant information and insert it into a form." translateable="false">
-          Find and Fill
-        </message>
         <message name="IDS_CONTENT_CONTEXT_PLUGIN_RUN" desc="In Title Case: The name of the Run command on the blocked plugin context menu">
           Run This Plugin
         </message>
@@ -867,12 +856,6 @@ are declared in tools/grit/grit_args.gni.
         </message>
         <message name="IDS_APP_MENU_TOOLS_AND_ACTIONS_HEADER" desc="Header title for the Tools and actions section in the main App Menu">
           Tools and actions
-        </message>
-        <message name="IDS_APP_MENU_BLOCK_INCOGNITO" desc="Label with a keyboard mnemonic for the Incognito block button in the main App Menu">
-          &amp;Incognito
-        </message>
-        <message name="IDS_APP_MENU_BLOCK_ISOLATED" desc="Label with a keyboard mnemonic for the Isolated block button in the main App Menu, shown instead of Incognito for enterprise isolated mode">
-          &amp;Isolated
         </message>
         <message name="IDS_APP_MENU_BLOCK_TOOLTIP" desc="Tooltip for an App Menu button that includes its label and keyboard shortcut.">
           <ph name="TOOLTIP_TEXT">$1<ex>New tab</ex></ph> (<ph name="KEYBOARD_SHORTCUT">$2<ex>Ctrl+T</ex></ph>)
@@ -1615,12 +1598,6 @@ are declared in tools/grit/grit_args.gni.
 
       <message name="IDS_EMAIL_VERIFIED" desc="Toast message to notify the user when their email is automatically verified by the browser.">
         <ph name="ISSUER">$1<ex>google.com</ex></ph> verified your email
-      </message>
-      <message name="IDS_EMAIL_VERIFICATION_LOADING" desc="Accessibility announcement and toast message to notify the user that background email verification is in progress." formatter_data="android_java">
-        Verifying email
-      </message>
-      <message name="IDS_EMAIL_VERIFICATION_ERROR" desc="Toast message to notify the user when background email verification failed.">
-        Couldn't verify your email
       </message>
 
 
@@ -3695,9 +3672,6 @@ are declared in tools/grit/grit_args.gni.
       <message name="IDS_TASK_MANAGER_MEM_CELL_TEXT" desc="The value displayed in the memory usage cells.">
         <ph name="NUM_KILOBYTES">$1<ex>5,000</ex></ph>K
       </message>
-      <message name="IDS_TASK_MANAGER_MEM_CELL_MB_TEXT" desc="The value displayed in the memory usage cells in megabytes." formatter_data="android_java">
-        <ph name="NUM_MEGABYTES">%1$s<ex>50</ex></ph> MB
-      </message>
       <message name="IDS_TASK_MANAGER_CACHE_SIZE_CELL_TEXT" desc="The value displayed in the cache size cells.">
         <ph name="NUM_KILOBYTES">$1<ex>5,000</ex></ph>K (<ph name="NUM_KILOBYTES_LIVE">$2<ex>5,000</ex></ph>K live)
       </message>
@@ -3807,20 +3781,11 @@ are declared in tools/grit/grit_args.gni.
           Incognito PDF Subframe: <ph name="SUBFRAME_SITE">$1<ex>https://example.com/document.pdf</ex></ph>
         </message>
       </if>
-      <message name="IDS_TASK_MANAGER_FENCED_FRAME_PREFIX" desc="The prefix for a fenced frame row in the Task Manager">
-        Fenced Frame: <ph name="FENCEDFRAME_SITE">$1<ex>https://youtube.com/</ex></ph>
-      </message>
-      <message name="IDS_TASK_MANAGER_FENCED_FRAME_INCOGNITO_PREFIX" desc="The prefix for an Incognito fenced frame row in the Task Manager">
-        Incognito Fenced Frame: <ph name="FENCEDFRAME_SITE">$1<ex>https://youtube.com/</ex></ph>
-      </message>
       <message name="IDS_TASK_MANAGER_TOOL_PREFIX" desc="The prefix for a tool process row in the Task Manager">
         Tool: <ph name="PRINT_NAME">$1<ex>Manage People</ex></ph>
       </message>
       <message name="IDS_TASK_MANAGER_OMNIBOX" desc="A row in the task manager for the WebUI Omnibox.">
         Omnibox
-      </message>
-      <message name="IDS_TASK_MANAGER_WEBUI_TOOLBAR" desc="A row in the task manager for the WebUI Toolbar.">
-        Toolbar
       </message>
       <message name="IDS_UTILITY_PROCESS_FILE_UTILITY_NAME" desc="The name of the utility process used for various Chrome specific file operations.">
           Chrome File Utilities
@@ -4248,19 +4213,6 @@ are declared in tools/grit/grit_args.gni.
         <message name="IDS_EXTENSION_PROMPT_WARNING_ENTERPRISE_PLATFORMKEYS" desc="Permission string for enterprise platform keys permission.">
           Perform security-related tasks for your organization, such as managing certificates and keys stored on the device
         </message>
-        <if expr="is_win">
-          <message name="IDS_EXTENSION_PROMPT_WARNING_ENTERPRISE_REPORTING_PRIVATE_ENABLED_WIN" desc="Permission string for enterprise private reporting permission on Windows.">
-            Read information about your browser, OS, device, installed software, registry values and files
-          </message>
-        </if>
-        <if expr="is_macosx or is_linux">
-          <message name="IDS_EXTENSION_PROMPT_WARNING_ENTERPRISE_REPORTING_PRIVATE_ENABLED_LINUX_AND_MACOS" desc="Permission string for enterprise private reporting permission on Linux and MacOS.">
-            Read information about your browser, OS, device, installed software and files
-          </message>
-        </if>
-        <message name="IDS_EXTENSION_PROMPT_WARNING_ENTERPRISE_REPORTING_PRIVATE" desc="Permission string for enterprise private reporting permission.">
-          Read information about your browser, OS, and device
-        </message>
         <message name="IDS_EXTENSION_PROMPT_WARNING_ENTERPRISE_REMOTE_APPS" desc="Permission string for access to the Remote Apps Enterprise API.">
           Add remote apps to the ChromeOS launcher
         </message>
@@ -4615,9 +4567,6 @@ are declared in tools/grit/grit_args.gni.
         </if>
       </if>
 
-      <message name="IDS_EXTENSIONS_LOCKED_SUPERVISED_USER" desc="The error message (either shown in the extensions UI or logged) informing a supervised user that extensions cannot be changed.">
-        Apps and extensions can only be modified by the manager (<ph name="CUSTODIAN_NAME">$1<ex>Jane Doe</ex></ph>).
-      </message>
       <message name="IDS_EXTENSION_LOAD_FROM_DIRECTORY" desc="Title of directory browse dialog when user wants to load an extension from a directory.">
         Select the extension directory.
       </message>
@@ -4664,45 +4613,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       </message>
       <message name="IDS_EXTENSION_PROMPT_INSTALL_FRICTION_WARNING_TEXT" desc="The warning text displayed in the install friction dialog">
         This extension is not trusted by Enhanced Safe Browsing. <ph name="LEARN_MORE_LINK">$1<ex>Learn more</ex></ph>
-      </message>
-      <message name="IDS_EXTENSION_INSTALL_BLOCKED_BY_PARENT_PROMPT_TITLE" desc="Text for the title of the dialog indicating that a parent has blocked installing extensions and apps.">
-        Can't add <ph name="EXTENSION_TYPE_PARAMETER">$1<ex>extension</ex></ph>
-      </message>
-      <message name="IDS_EXTENSION_ENABLE_BLOCKED_BY_PARENT_PROMPT_TITLE" desc="Text for the title of the dialog indicating that a parent has blocked enabling extensions and apps.">
-        Can't enable <ph name="EXTENSION_TYPE_PARAMETER">$1<ex>extension</ex></ph>
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_GO_GET_A_PARENT_FOR_EXTENSION_LABEL" desc="Text for the title section of the parent permission dialog asking child to get a parent to approve.">
-        Go get a parent to approve "<ph name="EXTENSION_NAME">$1<ex>Gmail Checker</ex></ph>"
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_EXTENSION_TYPE_EXTENSION" desc="The 'extension' extension type">
-        extension
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_EXTENSION_TYPE_APP" desc="The 'app' extension type">
-        app
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_CHILD_WANTS_TO_INSTALL_LABEL" desc="Text for the header section of the parent permission dialog explaining that the child is installing a extension that is requesting permissions.">
-        <ph name="CHILD_NAME">$1<ex>Junior</ex></ph> wants to install an <ph name="EXTENSION_TYPE">$2<ex>extension</ex></ph> that can:
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_SELECT_PARENT_LABEL" desc="Text for the label shown above the parent selector.">
-        Choose parent account for approval
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_PARENT_ACCOUNT_LABEL" desc="Text for the label shown above a single parent account email.">
-        Parent account
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_PARENT_ACCOUNT_VERIFY_LABEL" desc="Text for the label shown above the parent account email(s) asking them to authenticate as parents.">
-        Verify you’re a parent
-      </message>
-      <message name="IDS_PARENT_PROMPT_ENTER_PASSWORD_TO_ALLOW_EXTENSION_LABEL" desc="Text instructing the parent to authenticate in order to approve an individual extension">
-        To allow this extension, enter your password.
-      </message>
-      <message name="IDS_SKIP_PARENT_PERMISSION_EXTENSION_INFORMATION" desc="Text informing the parent about the option to skip parent approvals in Family Link">
-        To allow <ph name="CHILD_NAME">$1<ex>Junior</ex></ph> to install future extensions without your approval, open the Family Link app on your device and update <ph name="CHILD_NAME">$1<ex>Junior</ex></ph>’s Google Chrome settings.
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_ENTER_PASSWORD_LABEL" desc="Text for the label shown above the parent password entry field.">
-        Enter password
-      </message>
-      <message name="IDS_PARENT_PERMISSION_PROMPT_PASSWORD_INCORRECT_LABEL" desc="Text for the label shown when the previously entered password was incorrect.">
-        Password incorrect
       </message>
       <message name="IDS_EXTENSION_PROMPT_UNINSTALL_BUTTON" desc="Text for the uninstall button on the extension uninstall prompt">
         Remove
@@ -5218,10 +5128,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         usage statistics
       </message>
 
-      <!-- IdleTimeout policy bubble -->
-      <message name="IDS_IDLE_BUBBLE_TITLE_CLEAR" desc="Title of a bubble that informs the user that Chrome cleared data automatically, because they were away from the computer for X minutes.">
-        Browsing data was automatically deleted
-      </message>
 
       <!-- Storage Pressure Notification Infobar/Bubble -->
       <message name="IDS_SETTINGS_STORAGE_PRESSURE_BUBBLE_VIEW_TITLE" desc="The title for the notification warning users that they are low on disk space.">
@@ -5643,25 +5549,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_READING_LIST_MENU" desc="The title of the Reading List submenu in the App Menu">
         &amp;Reading list
       </message>
-      <message name="IDS_READING_MODE_LINE_FOCUS_IPH_TITLE" desc="Title for the help bubble describing the line focus feature in Reading Mode.">
-        Try line focus
-      </message>
-      <if expr="is_macosx">
-        <message name="IDS_READING_MODE_LINE_FOCUS_IPH_BODY" desc="Text for the help bubble describing how to turn on line focus.">
-          Apply a reading line or window to help with focus. Press ⌥L or go to Settings.
-        </message>
-        <message name="IDS_READING_MODE_LINE_FOCUS_IPH_SCREENREADER" is_accessibility_with_no_ui="true" desc="Accessible text for the help bubble describing how to turn on line focus.">
-          Apply a reading line or window to help with focus. Press ⌥L or go to Settings.
-        </message>
-      </if>
-      <if expr="not is_macosx">
-        <message name="IDS_READING_MODE_LINE_FOCUS_IPH_BODY" desc="Text for the help bubble describing how to turn on line focus.">
-          Apply a reading line or window to help with focus. Press Alt+L or go to Settings.
-        </message>
-        <message name="IDS_READING_MODE_LINE_FOCUS_IPH_SCREENREADER" is_accessibility_with_no_ui="true" desc="Accessible text for the help bubble describing how to turn on line focus.">
-          Apply a reading line or window to help with focus. Press Alt+L or go to Settings.
-        </message>
-      </if>
 
       <message name="IDS_SIDE_PANEL_TOOLBAR_BUTTON_CXMENU_UNPIN" desc="The label of the context menu item for unpinning a side panel toolbar button.">
         Unpin
@@ -5671,10 +5558,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       </message>
       <message name="IDS_PINNED_ACTION_BUTTON_ACCESSIBLE_TITLE" is_accessibility_with_no_ui="true" desc="Used to indicate to a screen reader user that an action is pinned in the toolbar">
         <ph name="ACTION_NAME">$1<ex>Bookmarks</ex></ph> - pinned
-      </message>
-      <!-- TODO(crbug.com/576221905): Mark as translatable. -->
-      <message name="IDS_LENS_SELECTION_SUGGESTION_DEFAULT_LABEL" desc="Default label for the Google Lens smart selection suggestion." translateable="false">
-        Search with Google Lens
       </message>
 
       <!--Tooltip strings -->
@@ -5786,84 +5669,14 @@ Keep your key file in a safe place. You will need it to create new versions of y
                Bottom
       </message>
 
-      <!-- Vertical Tab Strings -->
-      <message name="IDS_SWITCH_TO_VERTICAL_TAB" desc="The button in context menu that switches to vertical tab view.">
-        Show tabs vertically
-      </message>
-      <message name="IDS_SWITCH_TO_HORIZONTAL_TAB" desc="The button in context menu that switches to horizontal tab view.">
-        Show tabs horizontally
-      </message>
       <if expr="use_titlecase">
         <then>
-          <message name="IDS_SWITCH_TO_VERTICAL_TAB_MAC" desc="In Title Case: The button in context menu that switches to vertical tab view.">
-            Show Tabs Vertically
-          </message>
-          <message name="IDS_SWITCH_TO_HORIZONTAL_TAB_MAC" desc="In Title Case: The button in context menu that switches to horizontal tab view.">
-            Show Tabs Horizontally
-          </message>
-          <message name="IDS_COLLAPSE_VERTICAL_TABS" desc="In Title Case: The text for the menu item that collapses the vertical tab strip.">
-            Collapse Tabs
-          </message>
-          <message name="IDS_EXPAND_VERTICAL_TABS" desc="In Title Case: The text for the menu item that expands the vertical tab strip.">
-            Expand Tabs
-          </message>
-          <message name="IDS_COLLAPSE_VERTICAL_TABS_TOOLTIP" is_accessibility_with_no_ui="true" desc="In Title Case: The tooltip for the button in the top container that collapses the vertical tab strip.">
-            Collapse Tabs (<ph name="KEYBOARD_SHORTCUT">$1<ex>⇧⌘L</ex></ph>)
-          </message>
-          <message name="IDS_EXPAND_VERTICAL_TABS_TOOLTIP" is_accessibility_with_no_ui="true" desc="In Title Case: The tooltip for the button in the top container that expands the vertical tab strip.">
-            Expand Tabs (<ph name="KEYBOARD_SHORTCUT">$1<ex>⇧⌘L</ex></ph>)
-          </message>
-          <message name="IDS_VERTICAL_TABS_SEND_FEEDBACK" desc="In Title Case: The button in context menu that allows users to send feedback about vertical tabs.">
-            Send Feedback About the Tab Strip
-          </message>
-          <message name="IDS_VERTICAL_TABS_ENABLE_EXPAND_ON_HOVER" desc="In Title Case: The button in context menu that enables expand on hover behavior.">
-            Turn on Auto Expanding Tabs
-          </message>
-          <message name="IDS_VERTICAL_TABS_DISABLE_EXPAND_ON_HOVER" desc="In Title Case: The button in context menu that disables expand on hover behavior.">
-            Turn off Auto Expanding Tabs
-          </message>
-          <message name="IDS_VERTICAL_TABS_COLLAPSE_BUTTON_TOGGLE_EXPAND_ON_HOVER" desc="In Title Case: The right click context menu opened by the collapse button that toggles expand on hover behavior.">
-            Expand Collapsed Tabs by Hovering
-          </message>
         </then>
         <else>
-          <message name="IDS_COLLAPSE_VERTICAL_TABS" desc="The text for the menu item that collapses the vertical tab strip.">
-            Collapse tabs
-          </message>
-          <message name="IDS_EXPAND_VERTICAL_TABS" desc="The text for the menu item that expands the vertical tab strip.">
-            Expand tabs
-          </message>
-          <message name="IDS_COLLAPSE_VERTICAL_TABS_TOOLTIP" is_accessibility_with_no_ui="true" desc="The tooltip for the button in the top container that collapses the vertical tab strip.">
-            Collapse tabs (<ph name="KEYBOARD_SHORTCUT">$1<ex>Ctrl+Shift+L</ex></ph>)
-          </message>
-          <message name="IDS_EXPAND_VERTICAL_TABS_TOOLTIP" is_accessibility_with_no_ui="true" desc="The tooltip for the button in the top container that expands the vertical tab strip.">
-            Expand tabs (<ph name="KEYBOARD_SHORTCUT">$1<ex>Ctrl+Shift+L</ex></ph>)
-          </message>
-          <message name="IDS_VERTICAL_TABS_SEND_FEEDBACK" desc="The button in context menu that allows users to send feedback about vertical tabs.">
-            Send feedback about the tab strip
-          </message>
-          <message name="IDS_VERTICAL_TABS_ENABLE_EXPAND_ON_HOVER" desc="The button in context menu that enables expand on hover behavior.">
-            Turn on auto expanding tabs
-          </message>
-          <message name="IDS_VERTICAL_TABS_DISABLE_EXPAND_ON_HOVER" desc="The button in context menu that disables expand on hover behavior.">
-            Turn off auto expanding tabs
-          </message>
-          <message name="IDS_VERTICAL_TABS_COLLAPSE_BUTTON_TOGGLE_EXPAND_ON_HOVER" desc="The right click context menu opened by the collapse button that toggles expand on hover behavior.">
-            Expand collapsed tabs by hovering
-          </message>
         </else>
       </if>
-      <message name="IDS_VERTICAL_RESIZE_AREA" is_accessibility_with_no_ui="true" desc="The accessibility label for the resize area in the vertical tab strip.">
-            Vertical Tab Strip Resize Handle (Draggable)
-      </message>
-      <message name="IDS_VERTICAL_TAB_RESIZE_ACCESSIBLE_ALERT" is_accessibility_with_no_ui="true" desc="Accessible alert announced after resizing the vertical tab strip.">
-            Tab Strip now <ph name="TAB_STRIP_PERCENT">$1<ex>25%</ex></ph> wide, Content Area now <ph name="CONTENT_AREA_PERCENT">$2<ex>75%</ex></ph> wide.
-      </message>
       <message name="IDS_VERTICAL_TAB_GROUP_MORE_OPTIONS" is_accessibility_with_no_ui="true" desc="The accessibility label for the button in the tab group header that opens the editor bubble.">
             More Options
-      </message>
-      <message name="IDS_VERTICAL_TABS_VIEW_MENU_TOGGLE_COLLAPSE" desc="In Title Case: The mac view menu item that toggles the collapse state.">
-            Collapse Vertical Tabs
       </message>
       <!-- /Vertical Tab Strings -->
 
@@ -5909,9 +5722,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
           <message name="IDS_HIDE_ORGANIZER_PANEL" desc="In Title Case: The tooltip for the button in the top container that hides the organizer panel.">
             Hide Organizer
           </message>
-          <message name="IDS_ORGANIZER_PANEL_CLOSE_TAB_SEARCH" desc="In Title Case: The label for the close button in the organizer panel to close tab search.">
-            Close Tab Search
-          </message>
         </then>
         <else>
           <message name="IDS_VIEW_ORGANIZER_PANEL" desc="The tooltip for the button in the top container that shows the organizer panel.">
@@ -5920,79 +5730,10 @@ Keep your key file in a safe place. You will need it to create new versions of y
           <message name="IDS_HIDE_ORGANIZER_PANEL" desc="The tooltip for the button in the top container that hides the organizer panel.">
             Hide organizer
           </message>
-          <message name="IDS_ORGANIZER_PANEL_CLOSE_TAB_SEARCH" desc="The label for the close button in the organizer panel to close tab search.">
-            Close tab search
-          </message>
         </else>
       </if>
       <message name="IDS_ORGANIZER_PANEL" desc="The name of the organizer panel announced by screenreaders." is_accessibility_with_no_ui="true">
         Organizer
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_NO_RESULTS" desc="Text shown in an organizer panel list section when a search yields no matching items.">
-        No results
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_NO_RECENTLY_CLOSED_TABS" desc="Text shown in the recently closed tabs section of the organizer panel when there are no recently closed tabs.">
-        No recently closed tabs
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_COLLAPSE" desc="The tooltip for an organizer panel section header when it is expanded.">
-        Collapse
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_EXPAND" desc="The tooltip for an organizer panel section header when it is collapsed.">
-        Expand
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_SHOW_ALL" desc="The label for the menu item in an organizer panel list section header that shows all items in the section.">
-        Show all
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_SHOW_SOME" desc="The label for the menu item in an organizer panel list section header that limits the section to showing the most recent items.">
-        Show most recent
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_OPTIONS" desc="The tooltip for the button in an organizer panel section header that opens the options menu.">
-        Options
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_SPLIT_VIEW" desc="The title for a split view item in an organizer panel list section.">
-        Split view
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_TAB_GROUPS" desc="The label on the organizer panel list section corresponding to tab groups.">
-        Tab groups
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_CREATE_TAB_GROUP" desc="The label on the organizer panel item to create a tab group.">
-        Create tab group
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_CROSS_DEVICE_TABS" desc="The label on the organizer panel list section corresponding to tabs on other devices.">
-        Tabs on other devices
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_RECENTLY_CLOSED" desc="The label on the organizer panel list section corresponding to recently closed tabs.">
-        Recently closed
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_RECENTLY_VISITED" desc="The label on the organizer panel list section corresponding to recently visited tabs.">
-        Recently visited
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_CURRENTLY_PLAYING" desc="The description text shown in the organizer panel for a tab or split view that is currently playing audio.">
-        Currently playing
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_AUDIO_MUTED" desc="The description text shown in the organizer panel for a tab or split view whose audio is muted.">
-        Audio muted
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_CLOSE_TAB" desc="Spoken by screen readers and not visually rendered: accessibility label for the close ('X') button on the right side of a hovered or focused tab item under 'Recently visited' in the organizer panel.">
-        Close <ph name="TAB_TITLE">$1<ex>Google</ex></ph>
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_CLOSE_SPLIT_VIEW" desc="Spoken by screen readers and not visually rendered: accessibility label for the close ('X') button on the right side of a hovered or focused 'Split view' item under 'Recently visited' in the organizer panel.">
-        Close split view: <ph name="FIRST_TAB_TITLE">$1<ex>Docs</ex></ph>, <ph name="SECOND_TAB_TITLE">$2<ex>Sheets</ex></ph>
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_SECTION_OPTIONS" desc="Spoken by screen readers and not visually rendered: accessibility label for the three-dot options icon button on the right side of an expanded section header (such as 'Recently visited' or 'Tab groups') next to the collapse arrow in the organizer panel.">
-        Options for <ph name="SECTION_NAME">$1<ex>Recently visited</ex></ph>
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_OPEN_TAB_GROUP" desc="Spoken by screen readers and not visually rendered: accessibility description for an open tab group row (indicated by a filled colored circle icon) under the 'Tab groups' section in the organizer panel.">
-        Open tab group
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_SAVED_TAB_GROUP" desc="Spoken by screen readers and not visually rendered: accessibility description for a closed/saved tab group row (indicated by an outlined colored circle icon) under the 'Tab groups' section in the organizer panel.">
-        Saved tab group
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_TAB_GROUP" desc="Spoken by screen readers and not visually rendered: accessibility label prefix announced before the group name or tab count for a recently closed tab group row under the 'Recently closed' section in the organizer panel.">
-        Tab group
-      </message>
-      <message name="IDS_ORGANIZER_PANEL_TAB_GROUP_MORE_OPTIONS" desc="Spoken by screen readers and not visually rendered: accessibility label for the three-dot options button on the right side of a hovered or focused tab group item under the 'Tab groups' section in the organizer panel.">
-        More options for <ph name="TAB_GROUP_NAME">$1<ex>Work</ex></ph>
       </message>
       <if expr="use_titlecase">
         <message name="IDS_TAB_STRIP_UNPIN_TAB_SEARCH" desc="In Title Case: Name of the tab strip system menu item for unpinning tab search.">
@@ -6237,11 +5978,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
 
 
       <!-- Password Manager -->
-      <if expr="is_android">
-        <message name ="IDS_PASSWORD_MANAGER_ACCESSORY_USE_DEVICE_PASSKEY" desc="The text of the link in the password sheet that will use a different device’s passkey.">
-          Use a passkey on a different device
-        </message>
-      </if>
 
       <!-- Android uses custom UI for Bookmark importing -->
       <if expr="not is_android">
@@ -6304,85 +6040,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       </message>
 
       <!-- Picture-in-Picture -->
-      <if expr="is_macosx">
-        <message name="IDS_PICTURE_IN_PICTURE_TITLE_TEXT" desc="Title of the Picture-in-Picture window. This appears in the system tray and window header.">
-          Picture in Picture
-        </message>
-      </if>
-      <if expr="not is_macosx">
-        <message name="IDS_PICTURE_IN_PICTURE_TITLE_TEXT" desc="Title of the Picture-in-Picture window. This appears in the system tray and window header.">
-          Picture in picture
-        </message>
-      </if>
-      <message name="IDS_PICTURE_IN_PICTURE_PAUSE_CONTROL_TEXT" desc="Text label of the pause control button. The button appears when the user hovers over the Picture-in-Picture window and the video is currently playing.">
-        Pause
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_PLAY_CONTROL_TEXT" desc="Text label of the play control button. The button appears when the user hovers over the Picture-in-Picture window and the video is currently paused.">
-        Play
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_REPLAY_CONTROL_TEXT" desc="Text label of the replay control button. The button appears when the user hovers over the Picture-in-Picture window and the video is ended.">
-        Play from the beginning
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_BACK_TO_TAB_CONTROL_TEXT" desc="Text label of the back to tab control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Back to tab
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_SKIP_AD_CONTROL_TEXT" desc="Text label of the skip ad control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Skip Ad
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_LIVE_STATUS_TEXT" desc="Text label of the live indicator. The indicator appears when the user hovers over the Picture-in-Picture window.">
-        LIVE
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_MUTE_MICROPHONE_TEXT" desc="Text label of the mute microphone control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Mute microphone
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_UNMUTE_MICROPHONE_TEXT" desc="Text label of the unmute microphone control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Unmute microphone
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_MUTE_TEXT" desc="Text label of the mute audio control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Mute
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_UNMUTE_TEXT" desc="Text label of the unmute audio control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Unmute
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_TURN_ON_CAMERA_TEXT" desc="Text label of the turn on camera control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Turn on camera
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_TURN_OFF_CAMERA_TEXT" desc="Text label of the turn off camera control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Turn off camera
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_HANG_UP_TEXT" desc="Text label of the hang up control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Hang up
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_CLOSE_CONTROL_TEXT" desc="Text label of the close control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Close
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_MINIMIZE_CONTROL_TEXT" desc="Text label of the minimize control button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Minimize
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_LIVE_CAPTION_CONTROL_TEXT" desc="Text label of the live caption button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Live Caption
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_REPLAY_10_TEXT" desc="Text label of the replay 10 seconds button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Rewind 10 seconds
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_FORWARD_10_TEXT" desc="Text label of the forward 10 seconds button. The button appears when the user hovers over the Picture-in-Picture window.">
-        Forward 10 seconds
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_RESIZE_HANDLE_TEXT" desc="Text label of the resize handle. The button appears when the user hovers over the Picture-in-Picture window.">
-        Resize
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_PLAY_PAUSE_CONTROL_ACCESSIBLE_TEXT" is_accessibility_with_no_ui="true" desc="Accessible text label used for the controls button in the Picture-in-Picture window. The button toggles between play and pause controls.">
-        Play or pause video
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_NEXT_TRACK_CONTROL_ACCESSIBLE_TEXT" desc="Accessible text label used for the controls button in the Picture-in-Picture window. The button invokes next track action.">
-        Next track
-      </message>
-      <message name="IDS_PICTURE_IN_PICTURE_PREVIOUS_TRACK_CONTROL_ACCESSIBLE_TEXT" desc="Accessible text label used for the controls button in the Picture-in-Picture window. The button invokes previous track action.">
-        Previous track
-      </message>
-      <message name="IDS_AUTO_PICTURE_IN_PICTURE_DESCRIPTION" desc="Auto Picture-in-Picture description displayed in the permissions prompt UI">
-        Enter picture-in-picture automatically, so you can use it on top of other tabs and windows.
-      </message>
 
       <!-- Load State -->
       <message name="IDS_LOAD_STATE_WAITING_FOR_SOCKET_SLOT" desc="Status text when Chrome is at its connection limit, and is waiting for a URL request to complete to free up a connection.">
@@ -6436,9 +6093,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         <message name="IDS_TAB_CXMENU_NEWTABTOLEFT" desc="The label of the 'New Tab to the Left' Tab context menu item. Translate this verbatim, do not localize for RTL languages (we have separate strings for RTL).">
           New tab to the left
         </message>
-        <message name="IDS_TAB_CXMENU_NEWTABBELOW" desc="The label of the 'New Tab below' Tab context menu item.">
-          New tab below
-        </message>
         <message name="IDS_TAB_CXMENU_RELOAD" desc="The label of the 'Reload' Tab context menu item.">
           Reload
         </message>
@@ -6456,9 +6110,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         </message>
         <message name="IDS_TAB_CXMENU_CLOSETABSTOLEFT" desc="The label of the 'Close Tabs to the Left' Tab context menu item. Translate this verbatim, do not localize for RTL languages (we have separate strings for RTL).">
           Close tabs to the left
-        </message>
-        <message name="IDS_TAB_CXMENU_CLOSETABSBELOW" desc="The label of the 'Close Tabs Below' Tab context menu item.">
-          Close tabs below
         </message>
         <message name="IDS_TAB_CXMENU_PIN_TAB" desc="The label of the tab context menu item for pinning one or more tabs.">
           Pin
@@ -6531,9 +6182,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         <message name="IDS_TAB_CXMENU_NEWTABTOLEFT" desc="In Title Case: The label of the 'New Tab to the Left' Tab context menu item. Translate this verbatim, do not localize for RTL languages (we have separate strings for RTL).">
           New Tab to the Left
         </message>
-        <message name="IDS_TAB_CXMENU_NEWTABBELOW" desc="In Title Case: The label of the 'New Tab Below' Tab context menu item.">
-          New Tab Below
-        </message>
         <message name="IDS_TAB_CXMENU_RELOAD" desc="In Title Case: The label of the 'Reload' Tab context menu item.">
           Reload
         </message>
@@ -6551,9 +6199,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         </message>
         <message name="IDS_TAB_CXMENU_CLOSETABSTOLEFT" desc="In Title Case: The label of the 'Close Tabs to the Left' Tab context menu item. Translate this verbatim, do not localize for RTL languages (we have separate strings for RTL).">
           Close Tabs to the Left
-        </message>
-        <message name="IDS_TAB_CXMENU_CLOSETABSBELOW" desc="In Title Case: The label of the 'Close Tabs Below' Tab context menu item.">
-          Close Tabs Below
         </message>
         <message name="IDS_TAB_CXMENU_PIN_TAB" desc="In Title Case: The label of the tab context menu item for pinning one or more tabs.">
           Pin
@@ -6788,9 +6433,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         <message name="IDS_NEW_TAB_IN_ANOTHER_AGENT" desc="The label of the new tab button context menu submenu that lists the agents not shown in the menu itself; picking one opens a new tab in that agent.">
           New tab in another agent
         </message>
-        <message name="IDS_NEW_TAB_IN_GROUP_NO_NAME" desc="The label of a context menu item for adding a new tab into an existing group with no name.">
-          {NUM_TABS, plural, =1 {New tab in 1 tab} other {New tab in # tabs}}
-        </message>
         <message name="IDS_NEW_TAB_BUTTON_CXMENU_NEW_TAB" desc="The label of a context menu item for opening a new tab.">
           New tab
         </message>
@@ -6804,9 +6446,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         </message>
         <message name="IDS_NEW_TAB_IN_ANOTHER_AGENT" desc="In Title Case: The label of the new tab button context menu submenu that lists the agents not shown in the menu itself; picking one opens a new tab in that agent.">
           New Tab in Another Agent
-        </message>
-        <message name="IDS_NEW_TAB_IN_GROUP_NO_NAME" desc="The label of a context menu item for adding a new tab into an existing group with no name.">
-          {NUM_TABS, plural, =1 {New Tab in 1 Tab} other {New Tab in # Tabs}}
         </message>
         <message name="IDS_NEW_TAB_BUTTON_CXMENU_NEW_TAB" desc="In Title Case: The label of a context menu item for opening a new tab.">
           New Tab
@@ -6874,49 +6513,14 @@ Keep your key file in a safe place. You will need it to create new versions of y
     <!-- Data Sharing -->
       <!-- Title Case Specific IDs -->
         <if expr="use_titlecase">
-          <!-- Data Sharing Create Flow -->
-            <message name ="IDS_DATA_SHARING_SHARE_GROUP_TITLE" desc="The Title for the creation flow for a shared group.">
-              Share “<ph name="GROUP_NAME">$1<ex>Vacation</ex></ph>” Tab Group
-            </message>
-            <message name ="IDS_DATA_SHARING_COPY_LINK" desc="Label of the copy link button for the data sharing dialog.">
-              Copy Link
-            </message>
-            <message name ="IDS_DATA_SHARING_COPY_LINK_SUCCESS" desc="Label of the copy link button for the data sharing dialog after copy link succeeds.">
-              Link Copied
-            </message>
           <!-- /Data Sharing Create Flow -->
 
-          <!-- Data Sharing Owner Manage Flow -->
-            <message name ="IDS_DATA_SHARING_MANAGE_GROUP_TITLE" desc="The Title for the manage flow dialog for a shared group.">
-              Manage “<ph name="GROUP_NAME">$1<ex>Vacation</ex></ph>” Tab Group
-            </message>
-            <message name ="IDS_DATA_SHARING_MANAGE_STOP_SHARING_OPTION" desc="The Label for the manage flow stop sharing option and confirmation button.">
-              Stop Sharing
-            </message>
-            <message name ="IDS_DATA_SHARING_MANAGE_ACTIVITY_LOG_OPTION" desc="The Label for the manage flow stop sharing option and confirmation button.">
-              Shared Tab Group Activity
-            </message>
           <!-- !Data Sharing Owner Manage Flow -->
 
-          <!-- Data Sharing Owner Stop Sharing Dialog -->
-            <message name ="IDS_DATA_SHARING_OWNER_STOP_SHARING_DIALOG_TITLE" desc="The title for the stop sharing dialog.">
-              Stop Sharing?
-            </message>
           <!-- Stop Sharing Owner Stop Sharing Dialog -->
 
-          <!-- Data Sharing Owner Remove Member Dialog -->
-            <message name ="IDS_DATA_SHARING_OWNER_REMOVE_MEMBER_DIALOG_TITLE" desc="The title of the remove member dialog.">
-              Remove <ph name="MEMBER_FULL_NAME">$1<ex>John Doe</ex></ph>?
-            </message>
           <!-- DataSharing Owner Remove Member Dialog -->
 
-          <!-- Data Sharing Owner Delete Group -->
-            <message name ="IDS_DATA_SHARING_OWNER_DELETE_DIALOG_TITLE" desc="The title of the group owner's delete group dialog.">
-              Delete Tab Group?
-            </message>
-            <message name ="IDS_DATA_SHARING_OWNER_DELETE_DIALOG_CONFIRM" desc="The confirmation button for the delete group dialog.">
-              Delete
-            </message>
           <!-- /Data Sharing Owner Delete Group -->
 
           <!-- /Data Sharing Preview Dialog -->
@@ -6933,49 +6537,14 @@ Keep your key file in a safe place. You will need it to create new versions of y
           <!-- /Recent Activity -->
         </if>
         <if expr="not use_titlecase">
-                <!-- Data Sharing Create Flow -->
-            <message name ="IDS_DATA_SHARING_SHARE_GROUP_TITLE" desc="The Title for the creation flow for a shared group.">
-              Share “<ph name="GROUP_NAME">$1<ex>Vacation</ex></ph>” tab group
-            </message>
-          <message name ="IDS_DATA_SHARING_COPY_LINK" desc="Label of the copy link button for the data sharing dialog.">
-            Copy link
-          </message>
-          <message name ="IDS_DATA_SHARING_COPY_LINK_SUCCESS" desc="Label of the copy link button for the data sharing dialog after copy link succeeds.">
-            Link copied
-          </message>
           <!-- /Data Sharing Create Flow -->
 
-          <!-- Data Sharing Owner Manage Flow -->
-            <message name ="IDS_DATA_SHARING_MANAGE_GROUP_TITLE" desc="The Title for the manage flow dialog for a shared group.">
-              Manage “<ph name="GROUP_NAME">$1<ex>Vacation</ex></ph>” tab group
-            </message>
-            <message name ="IDS_DATA_SHARING_MANAGE_STOP_SHARING_OPTION" desc="The Label for the manage flow stop sharing option and confirmation button.">
-              Stop sharing
-            </message>
-            <message name ="IDS_DATA_SHARING_MANAGE_ACTIVITY_LOG_OPTION" desc="The Label for the manage flow stop sharing option and confirmation button.">
-              Shared tab group activity
-            </message>
           <!-- !Data Sharing Owner Manage Flow -->
 
-          <!-- Data Sharing Owner Stop Sharing Dialog -->
-            <message name ="IDS_DATA_SHARING_OWNER_STOP_SHARING_DIALOG_TITLE" desc="The title for the stop sharing dialog.">
-              Stop sharing?
-            </message>
           <!-- Stop Sharing Owner Stop Sharing Dialog -->
 
-          <!-- Data Sharing Owner Remove Member Dialog -->
-            <message name ="IDS_DATA_SHARING_OWNER_REMOVE_MEMBER_DIALOG_TITLE" desc="The title of the remove member dialog.">
-              Remove <ph name="MEMBER_FULL_NAME">$1<ex>John Doe</ex></ph>?
-            </message>
           <!-- DataSharing Owner Remove Member Dialog -->
 
-          <!-- Data Sharing Owner Delete Group -->
-            <message name ="IDS_DATA_SHARING_OWNER_DELETE_DIALOG_TITLE" desc="The title of the group owner's delete group dialog.">
-              Delete tab group?
-            </message>
-            <message name ="IDS_DATA_SHARING_OWNER_DELETE_DIALOG_CONFIRM" desc="The confirmation button for the delete group dialog.">
-              Delete
-            </message>
           <!-- /Data Sharing Owner Delete Group -->
 
           <!-- /Data Sharing Preview Dialog -->
@@ -6994,56 +6563,20 @@ Keep your key file in a safe place. You will need it to create new versions of y
 
       <!-- /Recent Activity -->
 
-      <!-- Data Sharing Create Flow -->
-        <message name ="IDS_DATA_SHARING_SHARE_GROUP_BODY" desc="The description of how shared group links work.">
-          Anyone with the link can edit all tabs, so share wisely. Link expires in 48 hours.
-        </message>
-        <message name ="IDS_DATA_SHARING_SHARE_GROUP_SHARE_AS" desc="A sublabel showing which profile the shared group is being shared as.">
-          Share as <ph name="OWNER_FULL_NAME">$1<ex>John Doe</ex></ph>
-        </message>
       <!-- /Data Sharing Create Flow -->
 
-      <!-- Data Sharing Owner Manage Flow -->
-        <message name ="IDS_DATA_SHARING_MANAGE_SHARE_WISELY" desc="The description of how link sharing works.">
-          Always share wisely. Links expire in 48 hours.
-        </message>
       <!-- !Data Sharing Owner Manage Flow -->
 
-      <!-- Data Sharing Owner Stop Sharing Dialog -->
-        <message name ="IDS_DATA_SHARING_OWNER_STOP_SHARING_DIALOG_BODY" desc="The body for the owner's stop sharing dialog.">
-          Everyone will immediately lose access to the “<ph name="GROUP_NAME">$1<ex>Vacation</ex></ph>” tab group, and all invitation links will be turned off
-        </message>
       <!-- Stop Sharing Owner Stop Sharing Dialog -->
 
-      <!-- Data Sharing Owner Remove Member Dialog -->
-        <message name ="IDS_DATA_SHARING_OWNER_REMOVE_MEMBER_DIALOG_BODY" desc="The body for the owner's remove member dialog.">
-          <ph name="MEMBER_FULL_NAME">$1<ex>John Doe</ex></ph> (<ph name="EMAIL">$2<ex>johndoe@gmail.com</ex></ph>) will immediately lose access to the “<ph name="GROUP_NAME">$3<ex>Vacation</ex></ph>” tab group
-        </message>
       <!-- DataSharing Owner Remove Member Dialog -->
 
-      <!-- Data Sharing Owner Delete Group -->
-        <message name ="IDS_DATA_SHARING_OWNER_DELETE_DIALOG_BODY" desc="The body for the owner's delete group dialog.">
-          Everyone will immediately lose access to the “<ph name="GROUP_NAME">$1<ex>Vacation</ex></ph>” tab group, and it will be deleted from all devices
-        </message>
       <!-- /Data Sharing Owner Delete Group -->
 
-        <message name ="IDS_DATA_SHARING_JOIN_GROUP_JOIN_AS" desc="A sublabel showing which profile the shared group is being joined as.">
-          Join as <ph name="OWNER_FULL_NAME">$1<ex>John Doe</ex></ph>
-        </message>
-        <message name ="IDS_DATA_SHARING_GET_GROUP_PREVIEW_ARIA_LABEL" desc="Aria label for the group preview card.">
-          View more details about <ph name="GROUP_NAME">$1<ex>vacation group</ex></ph>
-        </message>
-        <message name ="IDS_DATA_SHARING_PREVIEW_A11Y_NAME" desc="The accessibility name the data sharing preview dialog">
-          Join tab group
-        </message>
       <!-- /Data Sharing Preview Dialog -->
 
       <!-- /Data Sharing Leave Dialog -->
 
-      <!-- Data Sharing Block Dialog -->
-        <message name ="IDS_DATA_SHARING_BLOCK_DIALOG_TITLE" desc="The title of the block dialog.">
-          Block <ph name="MEMBER_FULL_NAME">$1<ex>John Doe</ex></ph>?
-        </message>
       <!-- /Data Sharing Block Dialog -->
 
       <!-- /Data Sharing Block and Leave Dialog -->
@@ -7071,54 +6604,8 @@ Keep your key file in a safe place. You will need it to create new versions of y
 
       <!-- /User Education -->
 
-      <!-- Misc -->
-        <message name ="IDS_DATA_SHARING_LEARN_ABOUT_SHARED_GROUPS" desc="The title for a link that can be clicked to go to the help page for shared groups.">
-          Learn about shared tab groups
-        </message>
-        <message name ="IDS_DATA_SHARING_PEOPLE_WITH_ACCESS" desc="Text describing a list of members of a group.">
-          People with access
-        </message>
-        <message name ="IDS_DATA_SHARING_LINK_EDIT_ACCESS" desc="Text describing how link sharing works.">
-          Anyone with the link can edit all tabs.
-        </message>
-        <message name ="IDS_DATA_SHARING_LINK_JOIN_TOGGLE" desc="A description of how the the toggle for link sharing works.">
-          Let anyone with the link join
-        </message>
-        <message name ="IDS_DATA_SHARING_CANCEL" desc="The label for buttons that cancel any dialogs in data sharing.">
-          Cancel
-        </message>
-        <message name ="IDS_DATA_SHARING_CLOSE" desc="Alt text of the close button for the data sharing dialog.">
-          Close
-        </message>
-        <message name ="IDS_DATA_SHARING_BACK" desc="Alt text of the back button for the data sharing dialog.">
-          Back
-        </message>
-        <message name ="IDS_DATA_SHARING_BLOCK" desc="Label of the block button for the data sharing dialog.">
-          Block
-        </message>
-        <message name ="IDS_DATA_SHARING_REMOVE" desc="Label of the remove button for the data sharing dialog.">
-          Remove
-        </message>
         <message name ="IDS_DATA_SHARING_LEAVE_GROUP" desc="Text of menu item to leave the group">
           Leave group
-        </message>
-        <message name ="IDS_DATA_SHARING_KEEP_GROUP" desc="Text of button to keep the group">
-          Keep group
-        </message>
-        <message name ="IDS_DATA_SHARING_DELETE_GROUP" desc="Text of button item to delete the group">
-          Delete group
-        </message>
-        <message name ="IDS_DATA_SHARING_LOADING" desc="Alt text of the loading indicator for the data sharing dialog.">
-          Loading
-        </message>
-        <message name ="IDS_DATA_SHARING_COPY_LINK_FAILED" desc="Label of the copy link button for the data sharing dialog after copy link fails.">
-          Failed to copy link
-        </message>
-        <message name ="IDS_DATA_SHARING_YOU" desc="Text to indicate the current user">
-          You
-        </message>
-        <message name ="IDS_DATA_SHARING_OWNER" desc="Text to indicate the owner of the group">
-          Owner
         </message>
       <!-- /Misc -->
 
@@ -7586,9 +7073,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         <message name="IDS_BROWSER_AND_PROFILE_SAME_MANAGED_BY_WITH_HYPERLINK" desc="Text displayed to inform that the browser and profile are managed by the same DOMAIN.">
           Your <ph name="BEGIN_LINK">&lt;a href="$1"&gt;</ph>browser and profile are managed<ph name="END_LINK">&lt;/a&gt;</ph> by <ph name="DOMAIN">$2<ex>google.com</ex></ph>
         </message>
-        <message name="IDS_MANAGED_BY_PARENT_WITH_HYPERLINK" desc="Message to supervised end users, with a link for more info.">
-          Your <ph name="BEGIN_LINK">&lt;a href="$1"&gt;</ph>browser is managed<ph name="END_LINK">&lt;/a&gt;</ph> by your parent
-        </message>
         <message name="IDS_BROWSER_MANAGED_AND_PROFILE_MANAGED_BY_TOOLTIP" desc="Text displayed in a tooltip to inform that the browser is managed by BROWSER_DOMAIN and the profile by PROFILE_DOMAIN.">
           Browser managed by an organization, profile managed by <ph name="PROFILE_DOMAIN">$1<ex>bar.com</ex></ph>
         </message>
@@ -7606,27 +7090,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
 
 
       <!-- Device Trust Consent dialog -->
-      <if expr="is_win or is_macosx or is_linux or is_chromeos">
-        <message name="IDS_DEVICE_SIGNALS_CONSENT_DIALOG_TITLE" desc="Title of the dialog shown when user consent is required to share device signals.">
-          Share information about your device?
-        </message>
-        <message name="IDS_DEVICE_SIGNALS_CONSENT_DIALOG_PROCEED_BUTTON" desc="Button text on a dialog shown when user consent is required to share device signals. When clicked, the button will record user's consent, share device signals and continue navigation.">
-          Share
-        </message>
-        <message name="IDS_DEVICE_SIGNALS_CONSENT_DIALOG_CANCEL_BUTTON" desc="Button text on a dialog shown when user consent is required to share device signals. When clicked, the button will close all windows associated with current profile and return to profile picker.">
-          Decline and close profile
-        </message>
-        <message name="IDS_DEVICE_SIGNALS_CONSENT_DIALOG_BODY_TEXT" desc="Message shown when user consent is required to share device signals.">
-        To use your device with your <ph name="DOMAIN">$1<ex>example.com</ex></ph> profile, your organization needs information about the device.
-
-This can include information about installed software, files, your browser, the device’s operating system, and IP addresses.
-        </message>
-        <message name="IDS_DEVICE_SIGNALS_CONSENT_DIALOG_DEFAULT_BODY_TEXT" desc="Default message for device signals consent dialog when we are unable to retrieve the name of the managing organization.">
-        To use your device with your organization profile, your organization needs information about the device.
-
-This can include information about installed software, files, your browser, the device’s operating system, and IP addresses.
-        </message>
-      </if>
 
 
 
@@ -7748,12 +7211,6 @@ This can include information about installed software, files, your browser, the 
       <message name="IDS_HISTORY_MENU" desc="The text label of the History (and recent tabs) sub-menu in the wrench menu.">
         &amp;History
       </message>
-      <message name="IDS_OTHER_DEVICE_TABS_MENU" desc="The text label of the 'Other device tabs' sub-menu in the wrench menu that lists the tabs currently open on the user's other devices.">
-        Other device tabs
-      </message>
-      <message name="IDS_OTHER_DEVICE_TABS_SEE_MORE_TABS" desc="Label of the last row under a device in the 'Other device tabs' sub-menu of the wrench menu. It opens a sub-menu listing the remaining tabs open on that device. [ICU_Syntax]">
-        {COUNT, plural, =1 {See 1 more tab} other {See # more tabs}}
-      </message>
       <message name="IDS_DEFAULT_DOWNLOAD_FILENAME" desc="Default name for downloaded files when we have no idea what they could be.">
         download
       </message>
@@ -7823,13 +7280,6 @@ This can include information about installed software, files, your browser, the 
 
       <!-- Translate Bubble -->
 
-      <!-- TTC -->
-      <message name="IDS_TTC_ENTRYPOINT_LABEL" desc="Text label of the TTC menu item." translateable="false" formatter_data="android_java">
-        TTC
-      </message>
-      <message name="IDS_TTC_INACTIVITY_TIMEOUT_TOAST" translateable="false" desc="Text shown in a toast notification when a TTC session terminates due to inactivity.">
-        Listening stopped due to inactivity
-      </message>
 
       <!-- Web and message center notifications -->
       <message name="IDS_NOTIFICATION_BUTTON_SETTINGS" desc="Short button label to go to the notification settings panel">
@@ -9288,11 +8738,6 @@ This can include information about installed software, files, your browser, the 
         Redirect blocked on this page.
     </message>
 
-    <if expr="is_win or is_macosx or is_linux or is_chromeos">
-      <message name="IDS_UTILITY_PROCESS_SYSTEM_SIGNALS_NAME" desc="The name of the utility process used to collect system signals. Only spawned on Windows, Mac, Linux or ChromeOS.">
-        System Signals Utilities
-      </message>
-    </if>
 
     <!-- Consistent omnibox geolocation -->
 
@@ -9553,35 +8998,6 @@ This can include information about installed software, files, your browser, the 
     </if>
 
     <!-- Idle timeout dialog. -->
-    <if expr="not is_android and not is_chromeos">
-      <message name="IDS_IDLE_TIMEOUT_INCOGNITO" desc="The text in the Idle Timeout dialog when there are Incognito windows open. This warns the user that Incognito windows will close automatically, and their content will be lost.">
-        {COUNT, plural,
-          =1 {Your Incognito window won't reopen.}
-          other {Your # Incognito windows won't reopen.}}
-      </message>
-      <message name="IDS_IDLE_TIMEOUT_ISOLATED" desc="The text in the Idle Timeout dialog variant when there are Isolated windows open. This warns the user that Isolated windows will close automatically, and their content will be lost.">
-        {COUNT, plural,
-          =1 {Your Isolated window won't reopen.}
-          other {Your # Isolated windows won't reopen.}}
-      </message>
-      <message name="IDS_IDLE_TIMEOUT_INCOGNITO_AND_ISOLATED" desc="The text in the Idle Timeout dialog variant when there are Incognito and Isolated windows open. This warns the user that Incognito and Isolated windows will close automatically, and their content will be lost.">
-        {COUNT, plural,
-          =1 {There is Incognito or Isolated window open. It won't reopen.}
-          other {There are # Incognito and Isolated windows open across profiles. They won't reopen.}}
-      </message>
-      <message name="IDS_IDLE_TIMEOUT_CLOSE_COUNTDOWN" desc="In the Idle Timeout dialog, a countdown that ticks every second. When it reaches zero, Chrome closes all browsers.">
-        {0, plural,
-          =0 {Closing now.}
-          =1 {Closing in: 1 second}
-          other {Closing in: # seconds}}
-      </message>
-      <message name="IDS_IDLE_TIMEOUT_CLEAR_COUNTDOWN" desc="In the Idle Timeout dialog, a countdown that ticks every second. When it reaches zero, Chrome clears browsing data.">
-        {0, plural,
-          =0 {Deleting now.}
-          =1 {Deleting in: 1 second}
-          other {Deleting in: # seconds}}
-      </message>
-    </if>
 
     <!-- Web-modal dialog shown during Web Authenticaton API requests. -->
     <if expr="toolkit_views">
@@ -9905,10 +9321,6 @@ This can include information about installed software, files, your browser, the 
         Hide PIN
       </message>
 
-      <!-- WebAuthn passkey / password selector UIs -->
-      <message name="IDS_AMBIENT_LOGIN_TITLE" desc="The title of a prompt that tells the user to choose an account to sign in with.">
-        Choose your account
-      </message>
       <message name="IDS_WEBAUTHN_SIGN_IN_TO_WEBSITE_DIALOG_TITLE" desc="The title of a bubble that displays passkeys or passwords for signing in to a given site.">
         Sign in to <ph name="RP_ID">$1<ex>webauthn.io</ex></ph>
       </message>
@@ -9983,30 +9395,7 @@ This can include information about installed software, files, your browser, the 
 
 
 
-    <!-- Isolated Delete Browsing Data dialog bubble. -->
-    <message name="IDS_ISOLATED_CLEAR_BROWSING_DATA_DIALOG_PRIMARY_TEXT" desc="The primary text of the delete browsing data dialog which is shown in Isolated Mode when a user invokes a delete browsing data action in Isolated Mode. The text describes how Isolated Mode users can delete the browsing data by closing all Isolated Mode windows.">
-      To delete data, close all Isolated windows
-    </message>
-    <message name="IDS_ISOLATED_CLEAR_BROWSING_DATA_DIALOG_SECONDARY_TEXT" desc="The secondary text of the clear browsing data dialog which is shown in Isolated Mode when a user invokes a clear browsing data action in Isolated Mode. The text describes how the clear browsing data action affects only the Isolated Mode windows.">
-      This only affects Isolated windows
-    </message>
-    <message name="IDS_ISOLATED_CLEAR_BROWSING_DATA_DIALOG_CLOSE_WINDOWS_BUTTON" desc="The text of the button offering to close all Isolated windows in the dialog.">
-      Close windows
-    </message>
 
-    <!-- Isolated History Disclaimer dialog bubble. -->
-    <message name="IDS_ISOLATED_HISTORY_BUBBLE_PRIMARY_TEXT" desc="Header in bubble view that states visited sites aren't saved in Isolated mode.">
-      Sites you visit aren’t saved in Isolated
-    </message>
-    <message name="IDS_ISOLATED_HISTORY_BUBBLE_SECONDARY_TEXT" desc="Description in bubble view that states closing all Isolated tabs is necessary to delete Isolated browsing history from the device.">
-      To delete Isolated browsing history from your device, close all Isolated tabs
-    </message>
-    <message name="IDS_ISOLATED_HISTORY_BUBBLE_CLOSE_ISOLATED_BUTTON_TEXT" desc="Text of button in bubble view for calling to the close all Isolated tabs action.">
-      Close Isolated
-    </message>
-    <message name="IDS_ISOLATED_HISTORY_BUBBLE_CANCEL_BUTTON_TEXT" desc="Text of button in bubble view for calling to the close the bubble action.">
-      Got it
-    </message>
 
     <message name="IDS_NOTIFICATION_DEFAULT_HELPFUL_BUTTON_TEXT" desc="Text body for the helpful button in notifications sent from notification scheduler.">
       Helpful
@@ -10015,115 +9404,6 @@ This can include information about installed software, files, your browser, the 
       Not Helpful
     </message>
 
-    <message name="IDS_DEEP_SCANNING_DIALOG_UPLOAD_PENDING_MESSAGE" desc="Message shown in tab modal dialog while performing a deep scan of uploaded data to see if it complies with enterprise policies">
-      {NUM_FILES, plural,
-        =0 {Checking this data with your organization's security policies...}
-        =1 {Checking this file with your organization's security policies...}
-      other {Checking these files with your organization's security policies...}}
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_PRINT_PENDING_MESSAGE" desc="Message shown in tab modal dialog while performing a deep scan of a printed document to see if it complies with enterprise policies">
-      Checking this document with your organization's security policies...
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_SUCCESS_MESSAGE" desc="Message shown in tab modal dialog after performing a deep scan of data when it complies with enterprise policies">
-      {NUM_FILES, plural,
-        =0 {Security checks are done. Your data will be uploaded.}
-        =1 {Security checks are done. Your file will be uploaded.}
-      other {Security checks are done. Your files will be uploaded.}}
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_PRINT_SUCCESS_MESSAGE" desc="Message shown in tab modal dialog after performing a deep scan of a printed document when it complies with enterprise policies">
-        Security checks are done. Your document will be printed.
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_UPLOAD_FAILURE_MESSAGE" desc="Message shown in tab modal dialog after performing a deep scan of uploaded data when it doesn't comply with enterprise security policies">
-      {NUM_FILES, plural,
-        =0 {This data or your device doesn’t meet some of your organization’s security policies. Check with your admin on what needs to be fixed.}
-        =1 {This file or your device doesn’t meet some of your organization’s security policies. Check with your admin on what needs to be fixed.}
-      other {These files don't meet some of your organization’s security policies. Check with your admin on what needs to be fixed.}}
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_UPLOAD_FAIL_CLOSED_MESSAGE" desc="Message shown in tab modal dialog after performing a deep scan of uploaded data when it triggers fail-closed settings of enterprise security policies">
-       Scan failed. This action is blocked by your administrator.
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_UPLOAD_WARNING_MESSAGE" desc="Message shown in tab modal dialog after performing a deep scan of uploaded data when it doesn't comply with enterprise security policies to warn the user and allow them to proceed or not">
-      {NUM_FILES, plural,
-        =0 {This data or your device doesn’t meet some of your organization’s security policies. Check with your admin on what needs to be fixed.}
-        =1 {This file or your device doesn’t meet some of your organization’s security policies. Check with your admin on what needs to be fixed.}
-      other {These files don't meet some of your organization’s security policies. Check with your admin on what needs to be fixed.}}
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_PRINT_WARNING_MESSAGE" desc="Message shown in tab modal dialog after performing a deep scan of a printed document when it doesn't comply with enterprise security policies">
-        This document or your device doesn’t meet some of your organization’s security policies. Check with your admin on what needs to be fixed.
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_PROCEED_BUTTON" desc="Text shown in the proceed button of a tab modal dialog after performing a deep scan of data to ignore the obtained warning and proceed with the upload.">
-      Continue anyway
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_CANCEL_WARNING_BUTTON" desc="Text shown in the cancel button of a tab modal dialog after performing a deep scan of data to acknowledge the obtained warning and close the dialog.">
-      Cancel
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_CANCEL_UPLOAD_BUTTON" desc="Text shown in the cancel button of a tab modal dialog while performing a deep scan of data to see if it complies with enterprise policies">
-      Cancel
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_LARGE_FILE_FAILURE_MESSAGE" desc="Message shown in the tab modal dialog when the file to be scanned is too large according to the enterprise policies">
-      {NUM_FILES, plural,
-        =1 {This file is too big for a security check. You can upload files up to 50 MB.}
-      other {Some of these files are too big for a security check. You can upload files up to 50 MB.}}
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_LARGE_PRINT_FAILURE_MESSAGE" desc="Message shown in the tab modal dialog when the printed document to be scanned is too large according to the enterprise policies">
-        This document is too big for a security check. You can print documents of up to 50 MB.
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_ENCRYPTED_FILE_FAILURE_MESSAGE" desc="Message shown in the tab modal dialog when the uploaded file to be scanned is encrypted and when this is not allowed by enterprise policies">
-      {NUM_FILES, plural,
-        =1 {This file is encrypted. Ask its owner to decrypt.}
-      other {Some of these files are encrypted. Ask their owner to decrypt.}}
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_CUSTOM_MESSAGE" desc="Message shown around the custom message provided by the administrator when deep scanning returns a failure.">
-      Your administrator says: "<ph name="CUSTOM_MESSAGE">$1<ex>Please don't upload this type of data.</ex></ph>"
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_COMBINED_CUSTOM_MESSAGE" desc="Combines a verdict message with an administrator custom quote.">
-      <ph name="VERDICT_MESSAGE">$1<ex>foo.txt has sensitive data.</ex></ph>. Your administrator says: "<ph name="CUSTOM_MESSAGE">$2<ex>Please don't upload this type of data.</ex></ph>"
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_DOWNLOADS_SENSITIVE_DATA" desc="Message shown when deep scanning returns a failure on a downloaded file.">
-      <ph name="FILE_NAME">$1<ex>foo.txt</ex></ph> has sensitive or dangerous data
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_CUSTOM_MESSAGE_LEARN_MORE_LINK" desc="Text value of the link passed for the custom message set by the administrator when deep scanning returns a failure.">
-      Learn more
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_DOWNLOADS_DISCARD_FILE_BUTTON" desc="Text of the button used for discarding a dangerous file from the Content Analysis Dialog.">
-      Discard file
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_UPLOAD_BYPASS_JUSTIFICATION_LABEL" desc="Text displayed in the label above the bypass justification text area, explaining to the user that they have to enter a justification for uploading the file/pasted data even though there was a data loss prevention warning.">
-      Please enter a reason for uploading this data:
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_PASTE_BYPASS_JUSTIFICATION_LABEL" desc="Text displayed in the label above the bypass justification text area, explaining to the user that they have to enter a justification for pasting data even though there was a data loss prevention warning.">
-      Please enter a reason for pasting this data:
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_COPY_BYPASS_JUSTIFICATION_LABEL" desc="Text displayed in the label above the bypass justification text area, explaining to the user that they have to enter a justification for copying data even though there was a data loss prevention warning.">
-      Please enter a reason for copying this data:
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_PRINT_BYPASS_JUSTIFICATION_LABEL" desc="Text displayed in the label above the bypass justification text area, explaining to the user that they have to enter a justification for printing a document or page even though there was a data loss prevention warning.">
-      Please enter a reason for printing this data:
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_DOWNLOAD_BYPASS_JUSTIFICATION_LABEL" desc="Text displayed in the label above the bypass justification text area, explaining to the user that they have to enter a justification for downloading a file even though there was a data loss prevention warning.">
-      Please enter a reason for downloading this data:
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_BYPASS_JUSTIFICATION_TEXT_LIMIT_LABEL" desc="A label that contains the current amount of characters in the bypass justification text box, as well as the maximum limit of characters. This is displayed to the user so they know when the limit is exceeded.">
-      <ph name="ACTUAL_CHAR_COUNT">$1<ex>10</ex></ph>/<ph name="MAX_CHAR_COUNT">$2<ex>280</ex></ph>
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_SAVE_TO_CLOUD_STORAGE_LABEL" desc="Button text to allow the user to save a file to cloud storage">
-      Save to cloud storage
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_SAVE_TO_CLOUD_FILENAME_PLACEHOLDER" desc="Placeholder for the case where filename does not exist">
-      This file
-    </message>
-    <message name="IDS_DEEP_SCANNING_DIALOG_SAVE_TO_CLOUD_STORAGE_MESSAGE" desc="Button text to allow the user to save a file to cloud storage">
-      <ph name="FILE_NAME">$1<ex>foo.txt</ex></ph> has sensitive data. Your organization will let you save it to cloud storage or discard it
-    </message>
-    <message name="IDS_ENTERPRISE_COPY_WARNING_TOAST_BODY" desc="Text on a toast notification shown when copying content is warned by DLP.">
-      Your organization advises against copying this content
-    </message>
-    <message name="IDS_ENTERPRISE_COPY_WARNING_TOAST_BUTTON" desc="Button text on a toast notification to copy data anyway.">
-      Copy anyway
-    </message>
-    <message name="IDS_ENTERPRISE_COPY_BLOCKED_TOAST_BODY" desc="Text on a toast notification shown when copying content is blocked by DLP.">
-      Your organization blocked copying this content
-    </message>
 
 
 
@@ -10153,34 +9433,6 @@ This can include information about installed software, files, your browser, the 
 
 
     <!-- Extension request -->
-    <if expr="not is_android or enable_extensions_core">
-      <message name="IDS_ENTERPRISE_EXTENSION_REQUEST_APPROVED_TITLE" desc="The notification title when there are some extension requests approved.">
-        {NUM_EXTENSIONS, plural,
-          =1 {An extension has been approved}
-          other {# extensions have been approved}}
-      </message>
-      <message name="IDS_ENTERPRISE_EXTENSION_REQUEST_REJECTED_TITLE" desc="The notification title when there are some extension requests rejected.">
-        {NUM_EXTENSIONS, plural,
-          =1 {An extension has been rejected}
-          other {# extensions have been rejected}}
-      </message>
-      <message name="IDS_ENTERPRISE_EXTENSION_REQUEST_FORCE_INSTALLED_TITLE" desc="The notification title when there are some extension requests force installed.">
-        {NUM_EXTENSIONS, plural,
-          =1 {An extension has been installed by your administrator}
-          other {# extensions have been installed by your administrator}}
-      </message>
-
-      <message name="IDS_ENTERPRISE_EXTENSION_REQUEST_CLICK_TO_INSTALL" desc="The notification message that tell user how to install the approved extension.">
-        {NUM_EXTENSIONS, plural,
-          =1 {Click to install the extension}
-          other {Click to install these extensions}}
-      </message>
-      <message name="IDS_ENTERPRISE_EXTENSION_REQUEST_CLICK_TO_VIEW" desc="The notification message that show user the reviewed installed extension requests.">
-        {NUM_EXTENSIONS, plural,
-          =1 {Click to view the extension}
-          other {Click to view these extensions}}
-      </message>
-    </if>
     <message name="IDS_ENTERPRISE_EXTENSION_REQUEST_JUSTIFICATION" desc="Text describing the extension request justificaion textfield.">
       Justification for requesting this extension:
     </message>
@@ -10425,21 +9677,6 @@ This can include information about installed software, files, your browser, the 
       <message name="IDS_TOAST_MENU_BUTTON_NAME" desc="Accessible name of the 3-dot button to open the menu attached to the toast.">
         More actions
       </message>
-      <message name="IDS_MULTISTEP_FILTER_CUE_ACTION_TEXT" desc="Text for the action button on the contextual cue for multistep filters." translateable="false">
-        Find
-      </message>
-      <message name="IDS_MULTISTEP_FILTER_CUE_DISMISS" desc="Text for the dismiss menu item on the contextual cue for multistep filters." translateable="false">
-        Dismiss
-      </message>
-      <message name="IDS_MULTISTEP_FILTER_CUE_SETTINGS" desc="Text for the settings menu item on the contextual cue for multistep filters." translateable="false">
-        Settings
-      </message>
-      <message name="IDS_MULTISTEP_FILTER_CUE_GIVE_FEEDBACK" desc="Text for the give feedback menu item on the contextual cue for multistep filters." translateable="false">
-        Give feedback
-      </message>
-      <message name="IDS_MULTISTEP_FILTER_CUE_EXPANDABLE_CONTENT_HEADING" desc="Text for the expandable content heading on the contextual cue for multistep filters." translateable="false">
-        From your recent search
-      </message>
       <message name="IDS_LINK_COPIED_TOAST_BODY" desc="Text on a toast notification that is shown when a link is successfully copied.">
         Link copied
       </message>
@@ -10533,17 +9770,6 @@ This can include information about installed software, files, your browser, the 
     <!-- Chrome Apps Deprecation -->
 
     <!-- Chrome-specific PDF strings -->
-    <if expr="enable_pdf">
-      <message name="IDS_PDF_GLIC_SUMMARIZE" desc="Button label for the button to summarize PDFs.">
-        Summarize
-      </message>
-      <message name="IDS_PDF_GLIC_SUMMARIZE_WITH_GEMINI" desc="Button label for the button to summarize PDFs, used in an experiment arm where the button mentions Gemini.">
-        Summarize with Gemini
-      </message>
-      <message name="IDS_PDF_GLIC_SUMMARIZE_TOOLTIP" desc="Tooltip for the button to summarize PDFs with Gemini.">
-        Summarize with Gemini
-      </message>
-    </if>
 
     <!-- Protected content identifiers permission -->
     <if expr="is_win">

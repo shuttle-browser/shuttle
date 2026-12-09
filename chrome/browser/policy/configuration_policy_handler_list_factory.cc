@@ -193,7 +193,6 @@
 #endif  // BUILDFLAG(ENABLE_PDF)
 
 #if BUILDFLAG(ENABLE_PRINTING)
-#include "chrome/browser/policy/printing_restrictions_policy_handler.h"
 #endif
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
@@ -610,20 +609,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kPdfViewerOutOfProcessIframeEnabled,
     base::Value::Type::BOOLEAN },
 #endif  // BUILDFLAG(ENABLE_PDF)
-  { key::kPrintHeaderFooter,
-    prefs::kPrintHeaderFooter,
-    base::Value::Type::BOOLEAN },
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  { key::kPrintPdfAsImageDefault,
-    prefs::kPrintPdfAsImageDefault,
-    base::Value::Type::BOOLEAN },
-    { key::kPrintRasterizePdfDpi,
-      prefs::kPrintRasterizePdfDpi,
-      base::Value::Type::INTEGER },
-#endif  // BUILDFLAGS(ENABLE_PRINT_PREVIEW)
-  { key::kPrinterTypeDenyList,
-    prefs::kPrinterTypeDenyList,
-    base::Value::Type::LIST },
   { key::kPromptOnMultipleMatchingCertificates,
     prefs::kPromptOnMultipleMatchingCertificates,
     base::Value::Type::BOOLEAN },
@@ -650,9 +635,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     base::Value::Type::LIST },
   { key::kSharedArrayBufferUnrestrictedAccessAllowed,
     prefs::kSharedArrayBufferUnrestrictedAccessAllowed,
-    base::Value::Type::BOOLEAN },
-  { key::kShowCastIconInToolbar,
-    prefs::kShowCastIconInToolbar,
     base::Value::Type::BOOLEAN },
   { key::kSignedHTTPExchangeEnabled,
     prefs::kSignedHTTPExchangeEnabled,
@@ -925,9 +907,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kDynamicPatchingEnabled,
     prefs::kDynamicPatchingEnabled,
     base::Value::Type::BOOLEAN },
-  { key::kPrintPdfAsImageAvailability,
-    prefs::kPrintPdfAsImageAvailability,
-    base::Value::Type::BOOLEAN },
   { key::kTotalMemoryLimitMb,
     prefs::kTotalMemoryLimitMb,
     base::Value::Type::INTEGER },
@@ -983,9 +962,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     base::Value::Type::BOOLEAN },
   { key::kNativeMessagingUserLevelHosts,
     extensions::pref_names::kNativeMessagingUserLevelHosts,
-    base::Value::Type::BOOLEAN },
-  { key::kPrintPreviewUseSystemDefaultPrinter,
-    prefs::kPrintPreviewUseSystemDefaultPrinter,
     base::Value::Type::BOOLEAN },
   { key::kUserDataSnapshotRetentionLimit,
     prefs::kUserDataSnapshotRetentionLimit,
@@ -1432,17 +1408,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
   handlers->AddHandler(
       std::make_unique<DownloadAutoOpenPolicyHandler>(chrome_schema));
 
-  // Handlers for policies with embedded JSON strings. These handlers are very
-  // lenient - as long as the root value is of the right type, they only display
-  // warnings and never reject the policy value.
-  handlers->AddHandler(
-      std::make_unique<SimpleJsonStringSchemaValidatingPolicyHandler>(
-          key::kDefaultPrinterSelection,
-          prefs::kPrintPreviewDefaultDestinationSelectionRules,
-          chrome_schema.GetValidationSchema(),
-          SimpleSchemaValidatingPolicyHandler::RECOMMENDED_ALLOWED,
-          SimpleSchemaValidatingPolicyHandler::MANDATORY_ALLOWED));
-
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   handlers->AddHandler(std::make_unique<SimpleSchemaValidatingPolicyHandler>(
       key::kExemptDomainFileTypePairsFromFileTypeDownloadWarnings,
@@ -1462,14 +1427,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
 
   // Handlers for Chrome Enterprise Connectors policies.
 
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  handlers->AddHandler(
-      std::make_unique<PrintingAllowedBackgroundGraphicsModesPolicyHandler>());
-  handlers->AddHandler(
-      std::make_unique<PrintingBackgroundGraphicsDefaultPolicyHandler>());
-  handlers->AddHandler(
-      std::make_unique<PrintingPaperSizeDefaultPolicyHandler>());
-#endif
   handlers->AddHandler(std::make_unique<SimpleSchemaValidatingPolicyHandler>(
       key::kRegisteredProtocolHandlers,
       custom_handlers::prefs::kPolicyRegisteredProtocolHandlers, chrome_schema,
@@ -1707,9 +1664,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
   handlers->AddHandler(std::make_unique<ExtensionDeveloperModePolicyHandler>());
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  handlers->AddHandler(std::make_unique<PrintPdfAsImageDefaultPolicyHandler>());
-#endif
 
   handlers->AddHandler(std::make_unique<URLSchemeListPolicyHandler>(
       key::kAllHttpAuthSchemesAllowedForOrigins,

@@ -245,12 +245,6 @@
   /* Context menu items in the status tray */ \
   E(kActionStatusTrayKeepChromeRunningInBackground, \
     IDC_STATUS_TRAY_KEEP_CHROME_RUNNING_IN_BACKGROUND) \
-  /* Context menu items for media router */ \
-  E(kActionMediaRouterAbout, IDC_MEDIA_ROUTER_ABOUT) \
-  E(kActionMediaRouterHelp, IDC_MEDIA_ROUTER_HELP) \
-  E(kActionMediaRouterLearnMore, IDC_MEDIA_ROUTER_LEARN_MORE) \
-  E(kActionMediaRouterToggleMediaRemoting, \
-    IDC_MEDIA_ROUTER_TOGGLE_MEDIA_REMOTING) \
   /* Context menu items for media toolbar button */ \
   E(kActionMediaToolbarContextShowOtherSessions, \
     IDC_MEDIA_TOOLBAR_CONTEXT_SHOW_OTHER_SESSIONS) \

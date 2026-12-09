@@ -662,16 +662,6 @@ mojom("mojo_bindings") {
   }
 }
 
-mojom("glic_enums_mojom") {
-  sources = [ "glic_enums.mojom" ]
-
-  webui_module_path = "/"
-
-  generate_legacy_js_bindings = true
-
-  public_deps = [ "//mojo/public/mojom/base" ]
-}
-
 mojom("offline_page_auto_fetcher_mojom") {
   sources = [ "offline_page_auto_fetcher.mojom" ]
   public_deps = [ "//url/mojom:url_mojom_gurl" ]

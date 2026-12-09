@@ -5,15 +5,11 @@
 #include "chrome/browser/printing/prefs_util.h"
 
 #include <optional>
-#include <string>
 
 #include "base/values.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "printing/backend/print_backend_utils.h"
-#include "printing/backend/printing_restrictions.h"
 #include "printing/buildflags/buildflags.h"
-#include "ui/gfx/geometry/size.h"
 
 #if BUILDFLAG(ENABLE_OOP_PRINTING)
 #include "base/feature_list.h"
@@ -23,30 +19,6 @@
 #endif
 
 namespace printing {
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-std::optional<gfx::Size> ParsePaperSizeDefault(const PrefService& prefs) {
-  if (!prefs.HasPrefPath(prefs::kPrintingPaperSizeDefault))
-    return std::nullopt;
-
-  const base::DictValue& paper_size_dict =
-      prefs.GetDict(prefs::kPrintingPaperSizeDefault);
-
-  if (paper_size_dict.empty())
-    return std::nullopt;
-
-  const base::DictValue* custom_size_dict =
-      paper_size_dict.FindDict(kPaperSizeCustomSize);
-  if (custom_size_dict) {
-    return gfx::Size(*custom_size_dict->FindInt(kPaperSizeWidth),
-                     *custom_size_dict->FindInt(kPaperSizeHeight));
-  }
-
-  const std::string* name = paper_size_dict.FindString(kPaperSizeName);
-  CHECK(name, base::NotFatalUntil::M162);
-  return ParsePaperSize(*name);
-}
-#endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
 
 #if BUILDFLAG(ENABLE_OOP_PRINTING)
 std::optional<bool> OopPrintingPref() {

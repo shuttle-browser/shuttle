@@ -399,24 +399,12 @@ void ProfileImpl::RegisterProfilePrefs(
   registry->RegisterBooleanPref(prefs::kOopPrintDriversAllowedByPolicy, true);
 #endif
   registry->RegisterBooleanPref(prefs::kPrintPreviewDisabled, false);
-  registry->RegisterStringPref(
-      prefs::kPrintPreviewDefaultDestinationSelectionRules, std::string());
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  registry->RegisterBooleanPref(prefs::kPrintPdfAsImageAvailability, false);
-#endif
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_PRINTING)
   registry->RegisterIntegerPref(prefs::kPrintPostScriptMode, 0);
   registry->RegisterIntegerPref(prefs::kPrintRasterizationMode, 0);
 #endif
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  registry->RegisterIntegerPref(prefs::kPrintRasterizePdfDpi, 0);
-  registry->RegisterBooleanPref(prefs::kPrintPdfAsImageDefault, false);
-#endif
 
   registry->RegisterBooleanPref(prefs::kForceEphemeralProfiles, false);
-#if !BUILDFLAG(IS_ANDROID)
-  registry->RegisterBooleanPref(prefs::kShowCastIconInToolbar, false);
-#endif  // !BUILDFLAG(IS_ANDROID)
   registry->RegisterTimePref(prefs::kProfileCreationTime, base::Time());
 
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)

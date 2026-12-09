@@ -1291,10 +1291,6 @@ deps = {
       'dep_type': 'cipd',
   },
 
-  'src/chrome/browser/resources/preinstalled_web_apps/internal': {
-    'url': Var('chrome_git') + '/chrome/components/default_apps.git' + '@' + 'fbc0f36186884f936537d5f74758550dd772b980',
-    'condition': 'checkout_src_internal',
-  },
 
   'src/third_party/compiler-rt/src':
     Var('chromium_git') +
@@ -2313,29 +2309,9 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/chrome/browser/enterprise/connectors/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/enterprise/connectors/internal.git' + '@' +
-        '7fd7c8dd496740724d0024408ae7a96298e34aa2',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/browser/glic/resources/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/glic/resources/internal.git' + '@' +
-         '0edfdbec50d4175aa5319a12d953fda3993f342b',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/browser/glic/e2e_test/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/glic/test/internal.git' + '@' +
-        '270e17f070b408e31b70bae1caba4754a61196da',
-      'condition': 'checkout_glic_e2e_tests',
-  },
 
-  'src/chrome/browser/indigo/resources/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/indigo/resources/internal.git' + '@' +
-        '45c2e404582f8dab8ec271d24f62c0ee3902270e',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/chrome/browser/google/linkdoctor_internal': {
       'url': Var('chrome_git') + '/chrome/linkdoctor.git' + '@' +
@@ -2355,17 +2331,7 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/chrome/browser/nearby_sharing/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/nearby_sharing/internal.git' + '@' +
-        '042372f4d9c1f5022eeb0b969cc56dd8ef3e461f',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/browser/payments/internal': {
-      'url': Var('chrome_git') + '/chrome/payments.git' + '@' +
-        '2ee0bfd5990740fccfe223fd6c9fe21bc4846b9a',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/chrome/browser/platform_experience/win': {
       'url': Var('chrome_git') + '/chrome/browser/platform_experience/win.git' + '@' +
@@ -2391,23 +2357,8 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/chrome/browser/resources/webui_browser/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/resources/webui_browser/internal.git' + '@' +
-        '54ba496f51ce3792b7ef8161558985b192ac078b',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/browser/resources/webui_toolbar/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/resources/webui_toolbar/internal.git' + '@' +
-        '4114b405e4a84ac7a78a9861c1aa0b66324204ab',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/chrome/browser/ttc/resources/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/ttc/resources/internal.git' + '@' +
-        '1fe4cc820198ff93c9d07fdec95685a999e533a7',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/chrome/browser/spellchecker/internal': {
       'url': Var('chrome_git') + '/chrome/spellchecker/internal.git' + '@' +
@@ -2426,11 +2377,6 @@ deps = {
     'dep_type': 'cipd',
   },
 
-  'src/chrome/common/request_header_integrity/internal': {
-      'url': Var('chrome_git') + '/chrome/browser/request_header_integrity/internal.git' + '@' +
-        'e2d8ef786ed3b456eb969257fea3c4ccd8def195',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/chrome/elevation_service/internal': {
     'url': Var('chrome_git') + '/chrome/elevation_service/internal.git' + '@' +
@@ -2481,17 +2427,7 @@ deps = {
     'condition': 'checkout_src_internal',
   },
 
-  'src/components/autofill/core/browser/geo/chrome_alternative_state_name_maps': {
-      'url': Var('chrome_git') + '/chrome/components/autofill_alternative_state_name_maps.git' + '@' +
-        'a2c20aaa74def75d6485ba287340ffb05bbabc09',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/components/autofill/core/browser/form_parsing/internal_resources': {
-      'url': Var('chrome_git') + '/chrome/components/autofill_regex_patterns.git' + '@' +
-        'f8b9cc77e7102bee8956c3943083a794f376f724',
-      'condition': 'checkout_src_internal',
-  },
 
   'src/components/crash/core/app/internal': {
     'url': Var('chrome_git') + '/chrome/components/crash.git' + '@' + '977755983e64eb91813875407050afcc7c1b6683',
@@ -2516,23 +2452,8 @@ deps = {
       'condition': 'checkout_src_internal',
   },
 
-  'src/components/optimization_guide/internal': {
-      'url': Var('chrome_git') + '/chrome/components/optimization_guide.git' + '@' +
-        'd545bbca15332cd444b2a944bc1350d5cf608bb2',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/components/personal_context/core/resources/internal': {
-      'url': Var('chrome_git') + '/chrome/components/personal_context/core/resources/internal.git' + '@' +
-        'c901bb10e5eead4fb1754cdafd9627c3393f7384',
-      'condition': 'checkout_src_internal',
-  },
 
-  'src/components/record_replay/internal': {
-      'url': Var('chrome_git') + '/chrome/components/record_replay.git' + '@' +
-        '0b41acf3313cd01d274d997287e0fec258bd5016',
-      'condition': 'checkout_src_internal',
-  },
 
 
 
@@ -3513,7 +3434,6 @@ recursedeps = [
   # clank has its own DEPS file, does not need to be in trybot_analyze_config
   # since the roller does not run tests.
   'src/clank',
-  'src/components/optimization_guide/internal',
   'src/ios_internal',
 
   # WebPageReplay ships with a go toolchain in its DEPS that's necessary for

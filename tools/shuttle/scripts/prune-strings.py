@@ -8,8 +8,8 @@ Usage: scripts/prune-strings.py [--apply] [--scope DIR ...]
 services device pdf printing headless third_party/blink), or is reachable through token pasting
 (`IDS_FOO_##x` -> every IDS_FOO_* stays). Messages are removed from grd(p) files under SCOPE
 (default: chrome components ui content extensions services device). Empty `<if>` blocks are
-removed; a .grdp left without messages is deleted along with its `<part>` line and its line in
-`*.grd.gritdeps`. Translations (.xtb) are left alone; grit ignores unused ones.
+removed; a .grdp left without messages is deleted along with its `<part>` line, its line in
+`*.grd.gritdeps`, GN source/input lines and its OWNERS per-file line. Translations (.xtb) are left alone; grit ignores unused ones.
 Re-run until it reports 0 (removing a message never frees another, so one pass is normally enough).
 """
 import argparse, os, re, subprocess, sys
@@ -19,7 +19,7 @@ SRC = _SHUTTLE_SRC
 USERS = ["chrome", "components", "ui", "content", "extensions", "services", "device", "pdf",
          "printing", "headless", "third_party/blink", "tools/metrics"]
 SCOPE = ["chrome", "components", "ui", "content", "extensions", "services", "device"]
-MSG = re.compile(r'(?:^[ \t]*<!--(?:(?!-->).)*-->[ \t]*\n)*^[ \t]*<message\b[^>]*\bname="(IDS_[A-Z0-9_]+)"'
+MSG = re.compile(r'(?:^[ \t]*<!--(?:(?!-->).)*-->[ \t]*\n)*^[ \t]*<message\b[^>]*\bname\s*=\s*"(IDS_[A-Z0-9_]+)"'
                  r'.*?</message>[ \t]*\n', re.S | re.M)
 EMPTY_IF = re.compile(r'^[ \t]*<if\b[^>]*>\s*</if>[ \t]*\n', re.M)
 
@@ -80,7 +80,7 @@ def main():
     # Delete emptied grdps: their <part> lines and gritdeps entries.
     for g in emptied:
         base = os.path.basename(g)
-        for parent in git("grep", "-l", "-F", base, "--", "*.grd", "*.grdp", "*.gritdeps", "*.gn", "*.gni").split():
+        for parent in git("grep", "-l", "-F", base, "--", "*.grd", "*.grdp", "*.gritdeps", "*.gn", "*.gni", "*OWNERS").split():
             p = os.path.join(SRC, parent)
             lines = open(p, encoding="utf-8").read().split("\n")
             pdir = os.path.dirname(parent)
@@ -90,6 +90,13 @@ def main():
                 if m and os.path.normpath(os.path.join(pdir, m.group(1))) == g:
                     continue
                 if parent.endswith(".gritdeps") and l.strip() == g:  # repo-relative paths
+                    continue
+                m = re.fullmatch(r'\s*"([^"]+\.grdp)",?\s*', l) if parent.endswith((".gn", ".gni")) else None
+                if m and (m.group(1)[2:] if m.group(1).startswith("//")
+                          else os.path.normpath(os.path.join(pdir, m.group(1)))) == g:  # GN inputs/sources
+                    continue
+                if os.path.basename(parent) == "OWNERS" and re.match(rf"per-file {re.escape(base)}=", l) \
+                        and os.path.normpath(os.path.join(pdir, base)) == g:
                     continue
                 out.append(l)
             if out != lines:

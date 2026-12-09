@@ -18,7 +18,6 @@ fuzzable_proto_library("optimization_guide_proto") {
     "category_classifier_metadata.proto",
     "client_side_phishing_model_metadata.proto",
     "common_types.proto",
-    "contextual_cueing_metadata.proto",
     "descriptors.proto",
     "dictation_metadata.proto",
     "feature_configs.proto",

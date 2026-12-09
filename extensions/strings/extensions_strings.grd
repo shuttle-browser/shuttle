@@ -139,15 +139,6 @@
       <message name="IDS_EXTENSION_CANT_UNINSTALL_POLICY_REQUIRED" desc="Error message when a user tries to uninstall an extension that is required by administrator policy.">
         The administrator of this machine requires <ph name="EXTENSION_NAME">$1<ex>Google Talk</ex></ph> to be installed. It cannot be uninstalled.
       </message>
-      <message name="IDS_EXTENSION_CANT_INSTALL_BLOCKED_BY_RISK_SCORE" desc="Error message when a user tries to install an extension that is blocked due to the extension's risk score heuristics.">
-        Access to this extension is blocked under your organization's extension risk policy.
-      </message>
-      <message name="IDS_EXTENSION_CANT_INSTALL_BLOCKED_BY_CATEGORY" desc="Error message when a user tries to install an extension that is blocked due to the extension's category (e.g. Games).">
-        Access to this extension category is blocked by your organization.
-      </message>
-      <message name="IDS_EXTENSION_CANT_INSTALL_BLOCKED_BY_POLICY_FALLBACK" desc="Fallback, generic error message when an extension can't be installed due to enterprise policy, but the specific reason is unknown.">
-        Access to this extension is blocked by your organization.
-      </message>
       <!--
         Device API strings. Please keep alphabetized.
 
@@ -322,13 +313,6 @@
         Access denied.
       </message>
 
-       <!-- Error messages for Web Store API -->
-     <message name="IDS_EXTENSIONS_SUPERVISED_USER_PARENTAL_PERMISSION_FAILURE" desc="The error information displayed in extra details if the parent permission request flow fails unexpectedly when a supervised user attempts to install or enable an extension. Note that this does not include the case where a parent fails to enter their password.">
-        Parent permission request failed.
-      </message>
-      <message name="IDS_EXTENSIONS_SUPERVISED_USER_BLOCKED_BY_PARENT" desc="The information displayed in extra details if the parent blocks or cancels the installation flow for an extension.">
-        Your parent didn't approve this extension
-      </message>
 
       <!-- Extension/App install dialog strings -->
       <message name="IDS_EXTENSION_PROMPT_MESSAGE_FROM_ADMIN" desc="Second line in the content area of the extension of app blocked prompt. It gives user the additional message which comes from their administrator.">

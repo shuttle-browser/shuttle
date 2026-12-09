@@ -239,12 +239,6 @@ void PinnedToolbarActionsModel::MaybeMigrateExistingPinnedStates() {
     UpdatePinnedState(kActionShowChromeLabs, true);
     pref_service_->SetBoolean(prefs::kPinnedChromeLabsMigrationComplete, true);
   }
-  if (!pref_service_->GetBoolean(prefs::kPinnedCastMigrationComplete)) {
-    bool previously_pinned =
-        pref_service_->GetBoolean(prefs::kShowCastIconInToolbar);
-    UpdatePinnedState(kActionRouteMedia, previously_pinned);
-    pref_service_->SetBoolean(prefs::kPinnedCastMigrationComplete, true);
-  }
 }
 
 const std::vector<actions::ActionId>&

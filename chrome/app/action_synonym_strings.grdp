@@ -49,33 +49,9 @@
   <message name="IDS_ACTION_SYNONYMS_SHOW_HISTORY" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Open history page') that users might type in the Chrome menu search bar to find the 'Open history page' action. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
     past pages, journeys, timeline, crash, recovery, restore, tabs, find, site, visited, sites, previous, yesterday, before, earlier
   </message>
-  <!-- kActionSidePanelShowHistoryCluster: "Show history in side panel". -->
-  <message name="IDS_ACTION_SYNONYMS_SIDE_PANEL_SHOW_HISTORY_CLUSTER" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Show history in side panel') that users might type in the Chrome menu search bar to find the 'Show history in side panel' action, which shows browsing history grouped by topic. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    history, topics, past, searches, tab, groups, organization, previous, yesterday, before, earlier
-  </message>
-  <!-- kActionBookmarkThisTab: "Bookmark this tab". -->
-  <message name="IDS_ACTION_SYNONYMS_BOOKMARK_THIS_TAB" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Bookmark this tab') that users might type in the Chrome menu search bar to find the 'Bookmark this tab' action. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    save, star, favorite, keep, page, list, remember
-  </message>
-  <!-- kActionBookmarkAllTabs: "Bookmark all tabs". -->
-  <message name="IDS_ACTION_SYNONYMS_BOOKMARK_ALL_TABS" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Bookmark all tabs') that users might type in the Chrome menu search bar to find the 'Bookmark all tabs' action. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    save, session, group, folder, backup
-  </message>
-  <!-- kActionShowBookmarkBar: "Show bookmarks bar". -->
-  <message name="IDS_ACTION_SYNONYMS_SHOW_BOOKMARK_BAR" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Show bookmarks bar') that users might type in the Chrome menu search bar to find the 'Show bookmarks bar' action. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    toolbar, favorites bar, top, display, settings, shortcuts, show, open
-  </message>
-  <!-- kActionShowBookmarkManager: "Open bookmark manager". -->
-  <message name="IDS_ACTION_SYNONYMS_SHOW_BOOKMARK_MANAGER" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Open bookmark manager') that users might type in the Chrome menu search bar to find the 'Open bookmark manager' action, which lists all saved bookmarks. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    favorites, organizer, search, backup
-  </message>
   <!-- kActionImportSettings: "Import bookmarks and settings...". -->
   <message name="IDS_ACTION_SYNONYMS_IMPORT_SETTINGS" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Import bookmarks and settings') that users might type in the Chrome menu search bar to find the 'Import bookmarks and settings' action. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
     safari, edge, firefox, restore, backup, transfer, setup, old
-  </message>
-  <!-- kActionSidePanelShowReadingList: "Show reading list". -->
-  <message name="IDS_ACTION_SYNONYMS_SIDE_PANEL_SHOW_READING_LIST" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Show reading list') that users might type in the Chrome menu search bar to find the 'Show reading list' action, which opens the reading list in the side panel. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    articles, offline, queue, backlog, sidebar, mode
   </message>
   <!-- kActionExtensionsSubmenuManageExtensions: "Manage extensions". -->
   <message name="IDS_ACTION_SYNONYMS_MANAGE_EXTENSIONS" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Manage extensions') that users might type in the Chrome menu search bar to find the 'Manage extensions' action. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
@@ -101,10 +77,6 @@
   <message name="IDS_ACTION_SYNONYMS_CREATE_SHORTCUT" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Create shortcut') that users might type in the Chrome menu search bar to find the 'Create shortcut' action, which adds a desktop or launcher shortcut to the current site. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
     link, desktop, icon, bookmark, homescreen, drive, home, launch
   </message>
-  <!-- kActionSendTabToSelf: "Send to your device". -->
-  <message name="IDS_ACTION_SYNONYMS_SEND_TAB_TO_SELF" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Send to your device') that users might type in the Chrome menu search bar to find the 'Send to your device' action, which sends the current page to another of the user's signed-in devices. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    share, mobile, device, chromebook, pixel, sync history, transfer, phone, tablet
-  </message>
   <!-- kActionQrCodeGenerator: "Create QR code". -->
   <message name="IDS_ACTION_SYNONYMS_QR_CODE_GENERATOR" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Create QR code') that users might type in the Chrome menu search bar to find the 'Create QR code' action, which creates a QR code for the current page's URL. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
     share, camera, mobile scan, barcode, transfer link
@@ -125,14 +97,6 @@
   <message name="IDS_ACTION_SYNONYMS_TOGGLE_VERTICAL_TABS" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Show tabs vertically') that users might type in the Chrome menu search bar to find the 'Show tabs vertically' action, which moves the tab strip to a vertical list on the side of the window. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
     layout, sidebar, vertical, side, visible, screen, space, wide, monitors, organization
   </message>
-  <!-- kActionSidePanelShowCustomizeChrome: "Customize Chrome". -->
-  <message name="IDS_ACTION_SYNONYMS_SIDE_PANEL_CUSTOMIZE_CHROME" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Customize Chrome') that users might type in the Chrome menu search bar to find the 'Customize Chrome' action, which opens a side panel for changing the browser's theme, colors, and appearance. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    themes, backgrounds, wallpaper, colors, dark, mode, personal, styling, aesthetic
-  </message>
-  <!-- kActionShowReadingModeSidePanel: "Reading mode". -->
-  <message name="IDS_ACTION_SYNONYMS_SHOW_READING_MODE" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Reading mode') that users might type in the Chrome menu search bar to find the 'Reading mode' action, which opens a simplified, distraction-free view of the page's text in a side panel. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    tts, speech, declutter, distraction, accessibility, contrast, font, size, simplify, text, reading, articles
-  </message>
   <!-- kActionPerformance: "Performance". -->
   <message name="IDS_ACTION_SYNONYMS_PERFORMANCE" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Performance') that users might type in the Chrome menu search bar to find the 'Performance' action, which opens settings for memory, power, and speed optimizations. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
     speed, RAM, lag, freeze, crash, resource, usage, battery, optimizer, slow
@@ -148,14 +112,6 @@
   <!-- kActionNewIncognitoWindow: "New Incognito window". -->
   <message name="IDS_ACTION_SYNONYMS_NEW_INCOGNITO_WINDOW" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'New Incognito window') that users might type in the Chrome menu search bar to find the 'New Incognito window' action, which opens a private browsing window that does not save history, cookies, or site data. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
     private, anonymous, stealth, secret, safety, tracking protection, cookies, clear, cache
-  </message>
-  <!-- kActionShowLensOverlayFromAppMenu: "Search this tab with Google Lens". -->
-  <message name="IDS_ACTION_SYNONYMS_SHOW_LENS_OVERLAY" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Search this tab with Google Lens') that users might type in the Chrome menu search bar to find the 'Search this tab with Google Lens' action, which lets the user visually search, translate, or copy text from anything on the current page. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    camera, visual search, AI, OCR, translation, photo, find item, page, screen, capture
-  </message>
-  <!-- kActionOpenGlic: "Open Gemini in Chrome". -->
-  <message name="IDS_ACTION_SYNONYMS_OPEN_GLIC" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Open Gemini in Chrome') that users might type in the Chrome menu search bar to find the 'Open Gemini in Chrome' action, which opens the Gemini AI assistant in the browser. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">
-    artificial, intelligence, writing, aid, helper, search, assistant, chat, query, prompt, Gemini, AI
   </message>
   <!-- kActionClearBrowsingData: "Delete browsing data". -->
   <message name="IDS_ACTION_SYNONYMS_CLEAR_BROWSING_DATA" is_accessibility_with_no_ui="true" desc="Comma-separated list of search terms (other than the title 'Delete browsing data') that users might type in the Chrome menu search bar to find the 'Delete browsing data' action, which deletes history, cookies, cached files, and other browsing data. Do not translate the list 1:1; list the terms users typing in the target language might search for, delimited by commas.">

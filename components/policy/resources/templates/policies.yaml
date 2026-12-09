@@ -306,7 +306,7 @@ policies:
   305: ''
   306: ''
   307: ''
-  308: DefaultPrinterSelection
+  308: ''
   309: AllowDinosaurEasterEgg
   310: ''
   311: ''
@@ -360,7 +360,7 @@ policies:
   359: ''
   360: NewTabPageLocation
   361: ''
-  362: ShowCastIconInToolbar
+  362: ''
   363: ''
   364: ''
   365: ''
@@ -371,7 +371,7 @@ policies:
   370: BrowserNetworkTimeQueriesEnabled
   371: DownloadRestrictions
   372: ''
-  373: PrintPreviewUseSystemDefaultPrinter
+  373: ''
   374: ''
   375: ''
   376: ''
@@ -477,8 +477,8 @@ policies:
   476: ''
   477: ''
   478: ''
-  479: PrintingPaperSizeDefault
-  480: PrintHeaderFooter
+  479: ''
+  480: ''
   481: ''
   482: ''
   483: EnterpriseHardwarePlatformAPIEnabled
@@ -619,8 +619,8 @@ policies:
   618: ''
   619: ''
   620: ''
-  621: PrintingAllowedBackgroundGraphicsModes
-  622: PrintingBackgroundGraphicsDefault
+  621: ''
+  622: ''
   623: ''
   624: ''
   625: ''
@@ -645,7 +645,7 @@ policies:
   644: ''
   645: ''
   646: ''
-  647: PrinterTypeDenyList
+  647: ''
   648: ''
   649: ''
   650: AmbientAuthenticationInPrivateModesEnabled
@@ -887,14 +887,14 @@ policies:
   886: ''
   887: ''
   888: ''
-  889: PrintPdfAsImageAvailability
-  890: PrintRasterizePdfDpi
+  889: ''
+  890: ''
   891: ''
   892: ''
   893: ''
   894: ''
   895: ''
-  896: PrintPdfAsImageDefault
+  896: ''
   897: ''
   898: ''
   899: CloudUserPolicyOverridesCloudMachinePolicy

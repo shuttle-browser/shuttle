@@ -90,10 +90,6 @@ const CommandLinePrefStore::BooleanSwitchToPreferenceMapEntry
         {ash::switches::kEnableCastReceiver, ash::prefs::kCastReceiverEnabled,
          true},
 #endif
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-        {switches::kUseSystemDefaultPrinter,
-         prefs::kPrintPreviewUseSystemDefaultPrinter, true},
-#endif
         {switches::kSitePerProcess, prefs::kSitePerProcess, true},
 };
 

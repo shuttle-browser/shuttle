@@ -1,89 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <grit-part>
-  <!-- Collaboration -->
-  <message name ="IDS_COLLABORATION_SIGNIN_TITLE" desc="The title of the collaboration signin screen." formatter_data="android_java">
-    Collaborate in tab groups
-  </message>
-  <message name ="IDS_COLLABORATION_SIGNIN_DESCRIPTION" desc="The description of the collaboration signin screen." formatter_data="android_java">
-    Sign in to Chrome to share and join tab groups, and work together on ideas
-  </message>
-  <message name ="IDS_COLLABORATION_SIGNIN_BOTTOM_SHEET_TITLE" meaning="Title" desc="The title of the collaboration signin bottom sheet screen." formatter_data="android_java">
-    Sign in to Chrome
-  </message>
-  <message name ="IDS_COLLABORATION_SIGNIN_BOTTOM_SHEET_DESCRIPTION" desc="The description of the collaboration signin bottom sheet screen." formatter_data="android_java">
-    You’ll get to share, join, and collaborate in tab groups
-  </message>
-  <message name ="IDS_COLLABORATION_SIGNIN_SYNC_DISMISS" desc="The dismiss text of the collaboration signin and sync screen." formatter_data="android_java">
-    Cancel
-  </message>
-  <message name ="IDS_COLLABORATION_SYNC_TITLE" desc="The title of the collaboration sync screen." formatter_data="android_java">
-    Sync tabs and history to continue
-  </message>
-  <message name ="IDS_COLLABORATION_SYNC_DESCRIPTION" desc="The description of the collaboration sync screen." formatter_data="android_java">
-    To share, join, and collaborate in tab groups, sync your history and tabs
-  </message>
-  <!-- Error Messages -->
-  <message name ="IDS_COLLABORATION_SOMETHING_WENT_WRONG_HEADER" desc="The header of the error dialog something went wrong.">
-    Something went wrong.
-  </message>
-  <message name ="IDS_COLLABORATION_SOMETHING_WENT_WRONG_BODY" desc="The body of of the error dialog something went wrong.">
-    There was an error. Try again.
-  </message>
-  <message name ="IDS_COLLABORATION_GROUP_IS_FULL_DESCRIPTION" desc="The description when group is full, and toggle button for link sharing is disabled." formatter_data="android_java">
-    Your tab group is full, new members can't join with the link
-  </message>
-  <message name ="IDS_COLLABORATION_GROUP_IS_FULL_ERROR_DIALOG_HEADER" desc="The header of the error dialog when group is full." formatter_data="android_java">
-    This tab group is full
-  </message>
-  <message name ="IDS_COLLABORATION_GROUP_IS_FULL_ERROR_DIALOG_BODY" desc="The body of the error dialog when group is full." formatter_data="android_java">
-    Contact the person who sent this link
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_SIGNIN_DISABLED_HEADER" desc="The header of the error dialog when entreprise signin disabled.">
-    Your organization doesn't allow you to sign in
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_SIGNIN_DISABLED_BODY" desc="The body of the error dialog when entreprise signin disabled.">
-    To share or join tab groups, you must be able to sign in to Chrome
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_SIGNIN_DISABLED_SYNC_HISTORY_BODY" desc="The body of the error dialog when entreprise signin disabled.">
-    To share tabs and collaborate with others, you must be able to sign in to Chrome
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_SYNC_DISABLED_HEADER" desc="The header of the error dialog when entreprise sync disabled.">
-    Your organization limits what you can save
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_SYNC_DISABLED_BODY" desc="The body of the error dialog when entreprise sync disabled.">
-    When your organization limits saving to your Google Account, you can’t share or join tab groups
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_TABS_SYNC_DISABLED_BODY" desc="The body of the error dialog when entreprise sync disabled.">
-    When your organization limits saving to your Google Account, you can’t share tabs or collaborate with others
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_GROUP_CLOSED_HEADER" desc="The header of the error dialog when entreprise group is closed.">
-    This group is closed
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_GROUP_CLOSED_BODY" desc="The body of the error dialog when entreprise group is closed.">
-    When a group is closed, it limits who can join
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_SHARING_OFF_HEADER" desc="The header of the error dialog when enterprise turns off sharing." formatter_data="android_java">
-    Your organization limits what you can share
-  </message>
-  <message name ="IDS_COLLABORATION_ENTREPRISE_SHARING_OFF_BODY" desc="The body of the error dialog when enterprise turns off sharing.">
-    Sharing is currently turned off
-  </message>
   <!-- /Error Messages -->
   <!-- /Collaboration -->
 
   <!-- Data Sharing -->
   <!-- Error Messages -->
-  <if expr="is_android">
-    <message name ="IDS_COLLABORATION_SHARE_SHEET_TITLE" desc="The title of the share sheet when sharing a tab group." formatter_data="android_java">
-      Collaborate on tab group
-    </message>
-    <message name ="IDS_COLLABORATION_SHARE_SHEET_MESSAGE" desc="The contents of the message when sharing a tab group." formatter_data="android_java">
-      <ph name="TAB_GROUP_DISPLAY_NAME">%1$s<ex>Vacation plan</ex></ph> link expires in 48 hours
-    </message>
-    <message name ="IDS_COLLABORATION_SHARE_SHEET_TAB_GROUP_FALLBACK_NAME" desc="Fallback name if the tab group was not named by the user." formatter_data="android_java">
-      Shared tab group
-    </message>
-  </if>
   <!-- Error Messages -->
   <!-- /Data Sharing -->
 
@@ -91,9 +12,6 @@
 
   <message name="DATA_SHARING_GROUP_LABEL_NEW_ACTIVITY" desc="Accessibility text for a shared group that states that it has updates from other members in the group.">
     new activity
-  </message>
-  <message name ="IDS_DATA_SHARING_SHARED_TAB_GROUPS_ACTIVITY" desc="The text on the button to show the full recent activity logs and manage screen menu options." formatter_data="android_java">
-    Shared tab groups activity
   </message>
   <!-- Recent Activity -->
 

@@ -1,0 +1,12 @@
+# Print-preview policies left after fork 74 (enable_print_preview = false): their handlers are
+# print-preview-gated or nothing reads their pref. Kept: PrintingEnabled, DisablePrintPreview, OopPrintDriversAllowed.
+DefaultPrinterSelection
+PrintHeaderFooter
+PrintPdfAsImageAvailability
+PrintPdfAsImageDefault
+PrinterTypeDenyList
+PrintPreviewUseSystemDefaultPrinter
+PrintingAllowedBackgroundGraphicsModes
+PrintingBackgroundGraphicsDefault
+PrintingPaperSizeDefault
+PrintRasterizePdfDpi
