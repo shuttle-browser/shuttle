@@ -635,6 +635,21 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **fix-gn-refs on file-level prunes** (2026-12-10, fork 84): three bugs that whole-directory prunes never hit, all
+  fixed. (1) A label/path into a dir that merely lost files and has no BUILD.gn counted as dead, so it dropped
+  `//third_party/protobuf/src` from `proto_library.gni` (protoc "File not found" on Linux) and opus/puffin
+  `include_dirs`: a dir is dead now only when no tracked file is left under it. (2) A lone string continuing a wrapped
+  `x =` / `f(` was deleted as a list entry (syntax error). (3) `x -= [ "dead" ]` stayed (gn: "Item not found"). After
+  a prune, `git diff` the GN files for removed strings that still name existing dirs.
+- **gn gen evaluates every target in a loaded BUILD.gn** (2026-12-10): emptying a `proto_library` /
+  `fuzzable_proto_library` / `mojom` target's sources fails gen ("Action has no outputs") even when nothing builds
+  it. Remove unread `.proto`/`.mojom` together with their targets, not through a file manifest alone.
+- **PCH headers look unread but aren't optional** (2026-12-10): `enable_precompiled_headers` is on for Mac builds
+  without `cc_wrapper` / remote exec, so `build/precompile.*` and Blink `precompile_*.h` stay.
+- **Disk guard** (2026-12-10): `build.sh` refuses below 20 GB free. A staged macOS update can take 15 GB in
+  `/System/Volumes/Update` overnight; per-agent Shuttle caches (`~/Library/Caches/Shuttle/Default/Storage/ext`) grew
+  to 20 GB (no per-agent cap yet).
+
 - **prune-strings missed `<message name ="IDS_…">`** (2026-12-09): a space before `=` (48 such messages in
   generated_resources alone) hid 87 messages from its regex; fixed (`\bname\s*=\s*"`). It also left an emptied
   grdp's line in `components/strings/BUILD.gn`: `gn gen` passes, the build fails on the missing input. Now it drops

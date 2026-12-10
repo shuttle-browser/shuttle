@@ -1596,3 +1596,33 @@ now gives the window's omnibox a user-initiated focus (always select-all) after 
 on both tab strips, chrome://agents "Open tab"). MCP / session CDP allocate directly and don't take this path.
 Verified: reproduced and fixed on a separate Mac dev instance (cliclick + screenshots, maintainer's OK to use the
 screen), smoke-all Mac 18/18, Linux 19/19 headless + X11; SH-Review clean (`_docs/reviews/REVIEW-plus-tab-omnibox.md`).
+
+## Fork commits 83-85 (2026-12-10, branch `sh/prune-files`): test checkouts, unread files, Safe Browsing off
+
+Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can" before the next release).
+
+- **83** test/perf-only DEPS checkouts (`prune/test-checkouts.txt`): `third_party/webgpu-cts/src` (WebGPU CTS, run by
+  the web tests fork 76 removed) and `third_party/webpagereplay` (perf recording), with DEPS entries, recursedeps,
+  revision var, `.gitmodules` and OWNERS lines. GN reads only the in-tree `webgpu-cts/*.txt` lists, which stay; its
+  BUILD.gn still defines `compile_src` / `verify_gen_ts_dep_list` (off chrome's graph; next batch). ~1.2 GB per
+  checkout; the leftover directories were deleted on MAGWIN (never present on the Mac).
+- **84 + 84 fix** single code files neither build reads (`prune/unread-files.txt`, 7,901 `remove` lines): the
+  intersection of `unread-dirs.py --files cc,h,mm,mojom,proto,c,cpp,cxx,hpp,hh,inc,S,asm` on Mac out/Sccache (+ the
+  release config) and Linux out/Dev (`--no-official`), `third_party/rust` excluded (vendored crates stay whole). About
+  6,700 test/fuzz/mock sources whose targets fork 13 removed; the rest flag-off code (Reporting API, mDNS, print
+  backends, `cc/slim`, in-process GPU contexts, CDM/DRM storage, XR), other platforms (Windows, Android, tvOS, BSD,
+  AIX, ChromeOS files), unbuilt third_party parts (iamf_tools cli, libpng, lzma_sdk, crashpad, abseil/protobuf
+  extras), codelabs. −3.3M lines. `fix-gn-refs` removed 919 dangling GN lines; its first run also dropped 68
+  directory strings (protobuf import dir, opus/puffin include_dirs, ...) that "84 fix" restores (TOOLING Gotchas).
+  Kept: the 178 unread `.proto`/`.mojom` (gn gen evaluates their targets and fails on empty sources: next batch with
+  their targets), the PCH headers (`build/precompile.*`, Blink `precompile_*.h`: a Mac dev build without sccache
+  enables PCH).
+- **85** Safe Browsing off at build level (`safe_browsing_mode = 0` in `config/args-common.gn`). It was off by default
+  since fork 30 and did nothing without Google API keys; agent safety belongs in the MCP layer (a tool reply agents
+  read) rather than an interstitial. Compile fixes: `IsForceSaveToCloud` moved under
+  `SAFE_BROWSING_DOWNLOAD_PROTECTION`, `storage_key.h` included directly in the file system access permission
+  context. `chrome://safe-browsing` is gone (smoke-cdp list updated). The code mode 0 no longer reads
+  (`chrome/browser/safe_browsing`, download protection, unrar, lzma_sdk parts) goes in the next unread-files pass.
+
+- Verified: Mac dev (out/Sccache, 84 + 85) smoke-all 20/20 headless, printToPDF. Linux: pending.
+- Review: pending (SH-Review).
