@@ -1231,7 +1231,6 @@ remove chrome/test/chromedriver/window_commands.cc
 remove chrome/test/chromedriver/window_commands.h
 remove chrome/updater/constants_test.cc
 remove chrome/updater/test/qualification_app/main.cc
-remove chrome/updater/tools/tag_main.cc
 remove codelabs/cpp101/solutions/services/math/math_service.cc
 remove codelabs/cpp101/solutions/services/math/math_service.h
 remove codelabs/mojo_examples/mojo_impls.cc
