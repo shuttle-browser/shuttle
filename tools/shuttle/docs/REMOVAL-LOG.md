@@ -1661,5 +1661,19 @@ read them without declaring inputs, so the read set misses them (436 restored; c
 ts_library fails gen). The removed checkouts' directories stay on disk until the maintainer says otherwise.
 
 - Verified: Mac `gn gen` (dev and release config) green, check-ninja-inputs 0 on chrome's graph (the release graph's 4
-  rustc-demangle files were already missing at 85, release builds green). Builds: open (Mac + Linux dev, VM release).
-- Review: open (SH-Review).
+  rustc-demangle files were already missing at 85, release builds green).
+- 86 fix (`ce42284937`): the Mac dev build failed on undeclared reads (grit `flattenhtml` of .grd/.grdp structures
+  and the CSS/images/sounds they pull in, rollup imports in `interstitial_large.js`). 72 files restored: a grep of
+  every kept .grd/.grdp/.html/.css/.js/.ts for the basename (dir/basename when not unique) of each deleted non-code
+  file, repeated until no new hits (restored CSS references more images). False hits (comments, `is_chromeos`
+  blocks, gen outputs of the same name, closure externs in gni lists) stay removed.
+- 86 fix 2 (`3782636478`, SH-Review): `tools/mac/icons/compile_car.py` (`rebrand.py apply` compiles `Assets.car`
+  with it; no build reads it) and `docs/shuttle/{logo.png,hero.gif}` (README assets; the only fork-added files 86
+  deleted). 86 fix 3 (`e4112b0537`): `content/browser/attribution_reporting/COMMON_METADATA`, mixed in by kept
+  DIR_METADATA files; the gclient hook `testing/generate_location_tags.py` failed on the VM's sync (local builds
+  never run hooks).
+- Verified at `e4112b0537`: Mac dev green + smoke 18/18; Linux dev green (SH-MagWin), smoke headless + X11 19/19,
+  printToPDF; VM gclient sync + hooks green, Mac release green (VM-app smoke 15/18: sidecar steps only, unsigned),
+  Linux release green + VM headless smoke 19/19. VM cost ~$0.76 (stockout retries free).
+- Review: SH-Review (`_docs/reviews/REVIEW-prune-86.md`): F1 (compile_car.py) resolved in fix 2; manifest audit clean
+  at fix 2 and fix 3 (no retained path matches a rule, every deletion covered).
