@@ -77,9 +77,9 @@ def is_dead(ref, gn_file):
 STR = re.compile(r'"([^"\n]*)"')
 ONLY = re.compile(r'^\s*"([^"\n]*)"\s*,?\s*(#.*)?$')
 # `x += [ "dead" ]` / `x = [ "dead" ]` on one line, or `[ "dead" ]` continuing `x +=`
-ASSIGN1 = re.compile(r'^(\s*)([\w.]+)\s*(\+?=)\s*\[\s*"([^"\n]*)"\s*,?\s*\]\s*$')
+ASSIGN1 = re.compile(r'^(\s*)([\w.]+)\s*(\+?=|-=)\s*\[\s*"([^"\n]*)"\s*,?\s*\]\s*$')
 LIST1 = re.compile(r'^\s*\[\s*"([^"\n]*)"\s*,?\s*\]\s*$')
-ASSIGN_OPEN = re.compile(r'^(\s*)([\w.]+)\s*(\+?=)\s*$')
+ASSIGN_OPEN = re.compile(r'^(\s*)([\w.]+)\s*(\+?=|-=)\s*$')
 
 def main():
     ap = argparse.ArgumentParser()
