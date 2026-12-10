@@ -62,9 +62,13 @@ def current_outputs(out_dir):
                 todo.append(os.path.join(SRC, out_dir, line.split(None, 1)[1].strip()))
     return outs
 
-def used_files(out_dir, deps_log=True):
+# What a release build builds: the cloud VM's Mac build adds the DMG packaging (cloud-build vm/xbuild-vm-build.sh),
+# which reads files chrome never does (chrome/updater/tools/tag_main.cc, fork 84 fix 3).
+RELEASE_TARGETS = ("chrome", "chrome/installer/mac") if sys.platform == "darwin" else ("chrome",)
+
+def used_files(out_dir, deps_log=True, targets=("chrome",)):
     used = set()
-    for line in run(SISO, "query", "inputs", "-C", out_dir, "chrome").splitlines():
+    for line in run(SISO, "query", "inputs", "-C", out_dir, *targets).splitlines():
         used.add(os.path.normpath(os.path.join(out_dir, line)))
     # `query inputs` misses many discovered headers; the deps log has them all.
     if deps_log and not os.path.exists(os.path.join(SRC, out_dir, ".siso_deps")):
@@ -264,7 +268,7 @@ def main():
     tmp = os.path.relpath(tmp_abs, SRC)
     try:
         run("gn", "gen", tmp, "--args=" + official_args())
-        used |= used_files(tmp, deps_log=False)
+        used |= used_files(tmp, deps_log=False, targets=RELEASE_TARGETS)
     finally:
         shutil.rmtree(tmp_abs, ignore_errors=True)
     used |= grd_refs(used)

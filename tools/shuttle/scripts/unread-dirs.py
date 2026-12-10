@@ -16,6 +16,11 @@ set lacks Linux-only files).
 --files cc,h,mm lists single unread files of those types whose directory has read files (dirs mode covers whole
 unread directories): code under build flags that are off (print preview, media remoting, ...) or other platforms.
 The used set is per machine and config: Linux runs it on its own out/Dev with --no-official.
+The release pass is a gn gen without a deps log (headers only an official build includes look unread), so dump the
+read set of a finished release build on the cloud VM and pass it in:
+  VM:  scripts/unread-dirs.py --out-dir out/Release --no-official --targets chrome,chrome/installer/mac \
+         --dump-read-set /tmp/read-mac-release.txt   (out/LinuxRelease: --targets chrome)
+  Mac: scripts/unread-dirs.py --files ... --read-list read-mac-release.txt --read-list read-linux-release.txt
 """
 
 import argparse
@@ -49,8 +54,10 @@ def gn_paths(out_dir):
     return paths
 
 
-def used_set(out_dir, official):
-    used = P.used_files(out_dir) | gn_paths(out_dir)
+def used_set(out_dir, official, targets=("chrome",), read_lists=()):
+    used = P.used_files(out_dir, targets=targets) | gn_paths(out_dir)
+    for rl in read_lists:  # read sets dumped on another host (--dump-read-set), e.g. the cloud VM's release builds
+        used |= {os.path.normpath(l.strip()) for l in open(rl) if l.strip() and not l.startswith("#")}
     if official:
         out_root = os.path.join(P.SRC, "out")
         os.makedirs(out_root, exist_ok=True)
@@ -58,7 +65,7 @@ def used_set(out_dir, official):
         tmp = os.path.relpath(tmp_abs, P.SRC)
         try:
             P.run("gn", "gen", tmp, "--args=" + P.official_args())
-            used |= P.used_files(tmp, deps_log=False)
+            used |= P.used_files(tmp, deps_log=False, targets=P.RELEASE_TARGETS)
         finally:
             shutil.rmtree(tmp_abs, ignore_errors=True)
     return used | P.grd_refs(used)
@@ -86,10 +93,22 @@ def main():
     ap.add_argument("--check", nargs="+", metavar="MANIFEST")
     ap.add_argument("--files", metavar="EXTS",
                     help="list unread tracked files with these extensions (e.g. cc,h,mm) inside read directories")
+    ap.add_argument("--targets", default="chrome",
+                    help="comma-separated targets whose inputs count as read in --out-dir (a Mac release out dir: "
+                         "chrome,chrome/installer/mac, as the cloud VM builds it)")
+    ap.add_argument("--read-list", action="append", default=[], metavar="FILE",
+                    help="also count these source-relative paths as read (one per line; from --dump-read-set)")
+    ap.add_argument("--dump-read-set", metavar="FILE",
+                    help="write the read set (sorted, source-relative) to FILE and exit")
     a = ap.parse_args()
 
     print(f"collecting used files: {a.out_dir}{'' if a.no_official else ' + release config'} ...", file=sys.stderr)
-    used = used_set(a.out_dir, not a.no_official)
+    used = used_set(a.out_dir, not a.no_official, tuple(a.targets.split(",")), a.read_list)
+    if a.dump_read_set:
+        with open(a.dump_read_set, "w") as f:
+            f.write("".join(u + "\n" for u in sorted(u for u in used if not u.startswith(("..", "/", "out/")))))
+        print(f"{len(used)} read paths -> {a.dump_read_set}", file=sys.stderr)
+        return
 
     if a.check:
         bad = 0
