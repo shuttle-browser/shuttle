@@ -96,14 +96,10 @@ component("service") {
     sources += [
       "dcomp_texture_win.cc",
       "dcomp_texture_win.h",
-      "gpu_init_win.cc",
-      "gpu_init_win.h",
       "image_transport_surface_win.cc",
     ]
     if (skia_use_dawn) {
       sources += [
-        "dawn_texture_solid_color_pool.cc",
-        "dawn_texture_solid_color_pool.h",
       ]
     }
     libs += [
@@ -146,8 +142,6 @@ component("service") {
   }
   if (is_chromeos) {
     sources += [
-      "arc_shared_image_interface.cc",
-      "arc_shared_image_interface.h",
     ]
     deps += [ "//chromeos/ash/experiences/arc:arc_features" ]
   }

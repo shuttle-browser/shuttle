@@ -69,17 +69,36 @@ def is_dead(ref, gn_file):
         return True
     if path in FLAGS_ONLY and (ref.startswith("//") or label):
         return (label or os.path.basename(path)) != "buildflags"
+    # an explicit label (`//dir:target`, `:target`) into a dir whose BUILD.gn this change deleted is dead even if
+    # other files remain; a bare `//dir` may be an include/import dir, so it stays (manual review if it is a dep)
+    if label and path + "/BUILD.gn" in deleted and \
+            not os.path.exists(os.path.join(SRC, path, "BUILD.gn")):
+        return True
+    # a dir that lost files, has no BUILD.gn and no tracked files left (a label into a wholly removed dir); file-level
+    # prunes leave many dirs that merely lost a file (protobuf/src as an import dir, include_dirs): those stay
     if path in deleted_dirs and (ref.startswith("//") or label) and \
-            os.path.isdir(os.path.join(SRC, path)) and not os.path.exists(os.path.join(SRC, path, "BUILD.gn")):
+            os.path.isdir(os.path.join(SRC, path)) and not os.path.exists(os.path.join(SRC, path, "BUILD.gn")) and \
+            path not in live_dirs():
         return True
     return False
+
+@functools.lru_cache(maxsize=None)
+def live_dirs():
+    """Every directory that still has a tracked file under it."""
+    dirs = set()
+    for f in git("ls-files").splitlines():
+        p = f.rpartition("/")[0]
+        while p and p not in dirs:
+            dirs.add(p)
+            p = p.rpartition("/")[0]
+    return dirs
 
 STR = re.compile(r'"([^"\n]*)"')
 ONLY = re.compile(r'^\s*"([^"\n]*)"\s*,?\s*(#.*)?$')
 # `x += [ "dead" ]` / `x = [ "dead" ]` on one line, or `[ "dead" ]` continuing `x +=`
-ASSIGN1 = re.compile(r'^(\s*)([\w.]+)\s*(\+?=)\s*\[\s*"([^"\n]*)"\s*,?\s*\]\s*$')
+ASSIGN1 = re.compile(r'^(\s*)([\w.]+)\s*(\+?=|-=)\s*\[\s*"([^"\n]*)"\s*,?\s*\]\s*$')
 LIST1 = re.compile(r'^\s*\[\s*"([^"\n]*)"\s*,?\s*\]\s*$')
-ASSIGN_OPEN = re.compile(r'^(\s*)([\w.]+)\s*(\+?=)\s*$')
+ASSIGN_OPEN = re.compile(r'^(\s*)([\w.]+)\s*(\+?=|-=)\s*$')
 
 def main():
     ap = argparse.ArgumentParser()
@@ -96,7 +115,9 @@ def main():
             m = ONLY.match(line)
             m1 = ASSIGN1.match(line)
             m2 = LIST1.match(line)
-            if m and is_dead(m.group(1), f):
+            # a lone string continuing `x =` / `f(` (gn format wraps long values) is not a list entry
+            cont = out and out[-1].split("#")[0].rstrip().endswith(("=", "("))
+            if m and not cont and is_dead(m.group(1), f):
                 removed += 1
                 changed = True
                 if a.apply:

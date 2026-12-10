@@ -56,7 +56,6 @@ source_set("visual_utils") {
   ]
 
   if (is_ios) {
-    sources += [ "visual_utils_ios.mm" ]
     frameworks = [ "UIKit.framework" ]
   }
 }

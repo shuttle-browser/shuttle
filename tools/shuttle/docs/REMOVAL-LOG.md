@@ -1596,3 +1596,45 @@ now gives the window's omnibox a user-initiated focus (always select-all) after 
 on both tab strips, chrome://agents "Open tab"). MCP / session CDP allocate directly and don't take this path.
 Verified: reproduced and fixed on a separate Mac dev instance (cliclick + screenshots, maintainer's OK to use the
 screen), smoke-all Mac 18/18, Linux 19/19 headless + X11; SH-Review clean (`_docs/reviews/REVIEW-plus-tab-omnibox.md`).
+
+## Fork commits 83-85 (2026-12-10, branch `sh/prune-files`): test checkouts, unread files, Safe Browsing off
+
+Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can" before the next release).
+
+- **83** test/perf-only DEPS checkouts (`prune/test-checkouts.txt`): `third_party/webgpu-cts/src` (WebGPU CTS, run by
+  the web tests fork 76 removed) and `third_party/webpagereplay` (perf recording), with DEPS entries, recursedeps,
+  revision var, `.gitmodules` and OWNERS lines. GN reads only the in-tree `webgpu-cts/*.txt` lists, which stay; its
+  BUILD.gn still defines `compile_src` / `verify_gen_ts_dep_list` (off chrome's graph; next batch). ~1.2 GB per
+  checkout; the leftover directories were deleted on MAGWIN (never present on the Mac).
+- **84 + 84 fix** single code files neither build reads (`prune/unread-files.txt`, 7,901 `remove` lines): the
+  intersection of `unread-dirs.py --files cc,h,mm,mojom,proto,c,cpp,cxx,hpp,hh,inc,S,asm` on Mac out/Sccache (+ the
+  release config) and Linux out/Dev (`--no-official`), `third_party/rust` excluded (vendored crates stay whole). About
+  6,700 test/fuzz/mock sources whose targets fork 13 removed; the rest flag-off code (Reporting API, mDNS, print
+  backends, `cc/slim`, in-process GPU contexts, CDM/DRM storage, XR), other platforms (Windows, Android, tvOS, BSD,
+  AIX, ChromeOS files), unbuilt third_party parts (iamf_tools cli, libpng, lzma_sdk, crashpad, abseil/protobuf
+  extras), codelabs. −3.3M lines. `fix-gn-refs` removed 919 dangling GN lines; its first run also dropped 68
+  directory strings (protobuf import dir, opus/puffin include_dirs, ...) that "84 fix" restores (TOOLING Gotchas).
+  Kept: the 178 unread `.proto`/`.mojom` (gn gen evaluates their targets and fails on empty sources: next batch with
+  their targets), the PCH headers (`build/precompile.*`, Blink `precompile_*.h`: a Mac dev build without sccache
+  enables PCH). **84 fix 2** keeps 32 more files a release build reads (SH-Review F1): the release read set came from
+  `gn gen` without discovered headers, so release-only includes looked unread (Skia `sk_ref_cnt_ext_release.h`,
+  partition_alloc shim headers of non-component builds, files an old Mac release deps log lists). **84 fix 3**
+  restores `chrome/updater/tools/tag_main.cc` (the cloud VM's Mac official build links `tag_exe` for the DMG packaging,
+  `chrome/installer/mac:copies` -> `//chrome/updater/tools:tag`; no dev build reads it). 7,868 files removed.
+- **85** Safe Browsing off at build level (`safe_browsing_mode = 0` in `config/args-common.gn`). It was off by default
+  since fork 30 and did nothing without Google API keys; agent safety belongs in the MCP layer (a tool reply agents
+  read) rather than an interstitial. Compile fixes: `IsForceSaveToCloud` moved under
+  `SAFE_BROWSING_DOWNLOAD_PROTECTION`, `storage_key.h` included directly in the file system access permission
+  context. `chrome://safe-browsing` is gone (smoke-cdp list updated). **85 fix** (SH-Review F2): Settings > Security
+  drops the Safe Browsing section and dialog, `generated.safe_browsing` is read-only "off", the 8 Safe Browsing
+  policies go (`prune/policies-safe-browsing.txt`), `SafeBrowsingPolicyHandler` keeps only its static pref helpers.
+  The code mode 0 no longer reads (`chrome/browser/safe_browsing`, download protection, unrar, lzma_sdk parts) goes in
+  the next unread-files pass.
+
+- Verified: Mac dev (out/Sccache, 5c1d32791b) green, smoke-all 18/18 (after the home-tab probe fix 99f35f9d51),
+  printToPDF. Linux dev (MAGWIN out/Dev, 5c1d32791b) green. Release builds on the cloud VM (2026-12-10): Linux
+  (out/LinuxRelease, 3eb28d7faa) green, packaged, smoke-all 19/19 on the VM; Mac (out/Release) failed only on
+  `tag_exe` (84 fix 3), then green at 8b3940a844, smoke-all of the VM-built app 15/18: everything except the
+  agent-browser sidecar steps (not in an unsigned out/Release; `release-mac.sh` adds it at signing).
+- Review: `_docs/reviews/REVIEW-prune-files.md` (SH-Review): F1-F3 resolved, no code findings left; release builds
+  green on both platforms; 84 fix 3 reviewed, signed off 2026-12-10.

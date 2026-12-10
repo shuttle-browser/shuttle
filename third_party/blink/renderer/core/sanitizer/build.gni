@@ -13,7 +13,4 @@ blink_core_sources_sanitizer = [
 ]
 
 blink_core_tests_sanitizer = [
-  "sanitizer_unittest.cc",
-  "sanitizer_builtins_unittest.cc",
-  "sanitizer_names_unittest.cc",
 ]

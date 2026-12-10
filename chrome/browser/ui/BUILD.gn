@@ -1607,7 +1607,7 @@ if (enable_webui_certificate_viewer) {
 }
 
 source_set("screen_capture_notification_ui_stub") {
-  sources = [ "screen_capture_notification_ui_stub.cc" ]
+  sources = []
   deps = [
     ":screen_capture_notification_ui",
     "//base",

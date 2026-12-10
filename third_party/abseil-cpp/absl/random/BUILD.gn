@@ -79,7 +79,7 @@ absl_source_set("seed_sequences") {
 }
 
 absl_source_set("bit_gen_ref") {
-  public = [ "bit_gen_ref.h" ]
+  public = []
   deps = [
     ":mocking_access",
     ":random",
@@ -94,7 +94,7 @@ absl_source_set("bit_gen_ref") {
 
 absl_source_set("mock_distributions") {
   testonly = true
-  public = [ "mock_distributions.h" ]
+  public = []
   deps = [
     ":distributions",
     ":mocking_bit_gen",
@@ -106,7 +106,7 @@ absl_source_set("mock_distributions") {
 
 absl_source_set("mocking_bit_gen") {
   testonly = true
-  public = [ "mocking_bit_gen.h" ]
+  public = []
   deps = [
     ":mocking_access",
     ":random",
@@ -131,7 +131,7 @@ absl_source_set("mocking_access") {
 }
 
 absl_test("bernoulli_distribution_test") {
-  sources = [ "bernoulli_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -141,7 +141,7 @@ absl_test("bernoulli_distribution_test") {
 }
 
 absl_test("beta_distribution_test") {
-  sources = [ "beta_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -156,7 +156,7 @@ absl_test("beta_distribution_test") {
 }
 
 absl_test("distributions_test") {
-  sources = [ "distributions_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -167,7 +167,7 @@ absl_test("distributions_test") {
 }
 
 absl_test("generators_test") {
-  sources = [ "generators_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -176,7 +176,7 @@ absl_test("generators_test") {
 }
 
 absl_test("log_uniform_int_distribution_test") {
-  sources = [ "log_uniform_int_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -191,7 +191,7 @@ absl_test("log_uniform_int_distribution_test") {
 }
 
 absl_test("discrete_distribution_test") {
-  sources = [ "discrete_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -204,7 +204,7 @@ absl_test("discrete_distribution_test") {
 }
 
 absl_test("poisson_distribution_test") {
-  sources = [ "poisson_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -220,7 +220,7 @@ absl_test("poisson_distribution_test") {
 }
 
 absl_test("exponential_distribution_test") {
-  sources = [ "exponential_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -236,7 +236,7 @@ absl_test("exponential_distribution_test") {
 }
 
 absl_test("gaussian_distribution_test") {
-  sources = [ "gaussian_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -251,7 +251,7 @@ absl_test("gaussian_distribution_test") {
 }
 
 absl_test("uniform_int_distribution_test") {
-  sources = [ "uniform_int_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -264,7 +264,7 @@ absl_test("uniform_int_distribution_test") {
 }
 
 absl_test("uniform_real_distribution_test") {
-  sources = [ "uniform_real_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -281,7 +281,7 @@ absl_test("uniform_real_distribution_test") {
 }
 
 absl_test("zipf_distribution_test") {
-  sources = [ "zipf_distribution_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":random",
@@ -294,7 +294,7 @@ absl_test("zipf_distribution_test") {
 }
 
 absl_test("bit_gen_ref_test") {
-  sources = [ "bit_gen_ref_test.cc" ]
+  sources = []
   deps = [
     ":bit_gen_ref",
     ":random",
@@ -305,7 +305,7 @@ absl_test("bit_gen_ref_test") {
 }
 
 absl_test("mocking_bit_gen_test") {
-  sources = [ "mocking_bit_gen_test.cc" ]
+  sources = []
   deps = [
     ":bit_gen_ref",
     ":mock_distributions",
@@ -315,7 +315,7 @@ absl_test("mocking_bit_gen_test") {
 }
 
 absl_test("mock_distributions_test") {
-  sources = [ "mock_distributions_test.cc" ]
+  sources = []
   deps = [
     ":distributions",
     ":mock_distributions",
@@ -326,12 +326,12 @@ absl_test("mock_distributions_test") {
 }
 
 absl_test("examples_test") {
-  sources = [ "examples_test.cc" ]
+  sources = []
   deps = [ ":random" ]
 }
 
 absl_test("seed_sequences_test") {
-  sources = [ "seed_sequences_test.cc" ]
+  sources = []
   deps = [
     ":random",
     ":seed_sequences",

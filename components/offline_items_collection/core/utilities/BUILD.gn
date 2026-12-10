@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 
 source_set("utilities") {
-  sources = [ "file_existence_checker.h" ]
+  sources = []
 
   public_deps = [ "//base" ]
 }

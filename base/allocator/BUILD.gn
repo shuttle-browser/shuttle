@@ -38,7 +38,7 @@ if (is_win || is_linux) {
     # This binary ends up in the 'system_allocator' build output directory.
     executable("system_allocator_test_helper") {
       testonly = true
-      sources = [ "system_allocator_test_helper.cc" ]
+      sources = []
       deps = [ "//base" ]
     }
   } else {

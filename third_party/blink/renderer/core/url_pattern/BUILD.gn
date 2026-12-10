@@ -30,7 +30,7 @@ blink_core_sources("url_pattern") {
 }
 
 blink_fuzzer_test("url_pattern_fuzzer") {
-  sources = [ "url_pattern_fuzzer.cc" ]
+  sources = []
   deps = [
     "//testing/libfuzzer:libfuzzer_base_wrappers",
     "//third_party/blink/renderer/core",

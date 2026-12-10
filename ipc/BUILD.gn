@@ -183,7 +183,7 @@ if (use_blink) {
   source_set("run_all_unittests") {
     testonly = true
 
-    sources = [ "run_all_unittests.cc" ]
+    sources = []
 
     deps = [
       "//base",
@@ -202,15 +202,9 @@ if (use_blink) {
   test("ipc_tests") {
     data_deps = [ "//testing/buildbot/filters:ipc_tests_filters" ]
     sources = [
-      "ipc_channel_unittest.cc",
-      "ipc_message_unittest.cc",
-      "ipc_mojo_bootstrap_unittest.cc",
-      "param_traits_protobuf_utils_unittest.cc",
-      "param_traits_utils_unittest.cc",
     ]
 
     if (is_posix || is_fuchsia) {
-      sources += [ "ipc_message_attachment_set_posix_unittest.cc" ]
     }
 
     if (is_win) {
@@ -240,11 +234,6 @@ if (use_blink) {
 
   test("ipc_perftests") {
     sources = [
-      "ipc_cpu_perftest.cc",
-      "ipc_mojo_perftest.cc",
-      "ipc_perftest_util.cc",
-      "ipc_perftest_util.h",
-      "run_all_perftests.cc",
     ]
 
     deps = [

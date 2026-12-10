@@ -38,9 +38,6 @@ if (current_toolchain == imagediff_toolchain) {
     output_name = "image_diff"  # Different than dir name for historical
                                 # reasons.
     sources = [
-      "image_diff.cc",
-      "image_diff_png.cc",
-      "image_diff_png.h",
     ]
 
     deps = [

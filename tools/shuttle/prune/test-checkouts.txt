@@ -1,0 +1,5 @@
+# DEPS checkouts only test/perf targets use (2026-12-09, maintainer's call): the WebGPU conformance suite (run by the
+# blink web tests, removed in fork 76) and WebPageReplay (telemetry/crossbench perf recording). Shuttle builds neither;
+# GN only reads the in-tree webgpu-cts/*.txt lists, which stay. ~1.2 GB of checkouts.
+remove third_party/webgpu-cts/src
+remove third_party/webpagereplay

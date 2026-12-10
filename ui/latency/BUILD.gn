@@ -22,7 +22,7 @@ source_set("latency") {
 
 source_set("test_support") {
   testonly = true
-  sources = [ "latency_info_test_support.cc" ]
+  sources = []
 
   public_deps = [ ":latency" ]
 }

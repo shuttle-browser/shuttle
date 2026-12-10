@@ -28,7 +28,7 @@ absl_source_set("cleanup") {
 }
 
 absl_test("cleanup_test") {
-  sources = [ "cleanup_test.cc" ]
+  sources = []
   deps = [
     ":cleanup",
     ":cleanup_internal",

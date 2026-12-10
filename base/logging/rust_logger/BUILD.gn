@@ -57,7 +57,7 @@ rust_static_library("test_support") {
 source_set("unittests") {
   visibility = [ "//base:*" ]
   testonly = true
-  sources = [ "unittests.cc" ]
+  sources = []
   deps = [
     ":test_support",
     "//base/logging:log_severity",

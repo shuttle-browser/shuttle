@@ -22,8 +22,6 @@ static_library("fcm") {
 
   if (is_android) {
     sources += [
-      "fcm_driver_android.cc",
-      "fcm_driver_android.h",
     ]
     deps += [ "android:jni_headers" ]
   }

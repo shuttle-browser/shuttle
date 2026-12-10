@@ -13,6 +13,8 @@ Paths set as string values in .gn / args.gn count as read too (script_executable
 step runs, not a build input). --check prints every `remove` entry of the manifests that contains a read file
 (exit 1 if any): run it on each platform before applying a manifest built from another platform's list (the Mac read
 set lacks Linux-only files).
+--files cc,h,mm lists single unread files of those types whose directory has read files (dirs mode covers whole
+unread directories): code under build flags that are off (print preview, media remoting, ...) or other platforms.
 The used set is per machine and config: Linux runs it on its own out/Dev with --no-official.
 """
 
@@ -82,6 +84,8 @@ def main():
     ap.add_argument("--no-official", action="store_true", help="skip the temporary release-config gn gen")
     ap.add_argument("--min-kb", type=int, default=0)
     ap.add_argument("--check", nargs="+", metavar="MANIFEST")
+    ap.add_argument("--files", metavar="EXTS",
+                    help="list unread tracked files with these extensions (e.g. cc,h,mm) inside read directories")
     a = ap.parse_args()
 
     print(f"collecting used files: {a.out_dir}{'' if a.no_official else ' + release config'} ...", file=sys.stderr)
@@ -89,14 +93,29 @@ def main():
 
     if a.check:
         bad = 0
+        under = {}  # path or ancestor dir -> read files under it (file-level manifests have thousands of rules)
+        for u in used:
+            p = u
+            while p:
+                under.setdefault(p, []).append(u)
+                p = p.rpartition("/")[0]
         for manifest in a.check:
             for rule in P.load_rules(manifest)["remove"]:
-                hits = sorted(u for u in used if u == rule or u.startswith(rule + "/"))
+                hits = sorted(under.get(rule, ()))
                 if hits:
                     bad += 1
                     print(f"{manifest}: remove {rule}: {len(hits)} read, e.g. {', '.join(hits[:3])}")
         print(f"{bad} remove entries contain files this build reads", file=sys.stderr)
         sys.exit(1 if bad else 0)
+
+    if a.files:
+        exts = tuple("." + e.strip(".") for e in a.files.split(","))
+        read_dirs = {u.rsplit("/", 1)[0] for u in used if "/" in u}
+        hits = sorted(p for p in tracked() if p.endswith(exts) and p not in used and p.rsplit("/", 1)[0] in read_dirs)
+        for p in hits:
+            print(p)
+        print(f"{len(hits)} unread {a.files} files in read directories", file=sys.stderr)
+        return
 
     size, read = Counter(), Counter()
     for path, n in tracked().items():

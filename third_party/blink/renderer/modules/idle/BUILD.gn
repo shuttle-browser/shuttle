@@ -17,7 +17,7 @@ blink_modules_sources("idle") {
 
 source_set("unit_tests") {
   testonly = true
-  sources = [ "idle_detector_test.cc" ]
+  sources = []
 
   configs += [
     "//third_party/blink/renderer:config",

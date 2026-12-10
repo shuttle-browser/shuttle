@@ -357,7 +357,6 @@ if (is_android) {
       "//testing/gtest",
     ]
     if (enable_reporting) {
-      sources += [ "reporting_browsertest_android.cc" ]
       deps += [
         "//chrome/browser/ssl:cert_verifier_test_support",
         "//content/test:browsertest_support",

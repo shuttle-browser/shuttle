@@ -33,6 +33,11 @@ enable_mdns = false
 # enable_speech_service = false  # blocked: upstream asserts/unconditional deps on Mac; needs source surgery
 enable_browser_speech_service = false
 
+# Safe Browsing off at build level (Toby, 2026-12-10): it was off by default since fork 30 and inert without Google
+# API keys; mode 0 drops the local list database, interstitials and download protection (unrar, lzma_sdk). Fork 85 fix:
+# the Settings section, the generated pref (read-only "off") and the 8 Safe Browsing policies.
+safe_browsing_mode = 0
+
 # Shell extras
 # enable_background_mode = false  # blocked: upstream asserts/unconditional deps on Mac; needs source surgery
 enable_paint_preview = false

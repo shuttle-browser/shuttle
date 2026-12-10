@@ -24,14 +24,10 @@ if (_tcache_tool_supported) {
 
   source_set("pa_tool_utils") {
     sources = [
-      "inspect_utils.cc",
-      "inspect_utils.h",
     ]
 
     if (is_linux) {
-      sources += [ "inspect_utils_linux.cc" ]
     } else if (is_mac) {
-      sources += [ "inspect_utils_mac.cc" ]
     }
 
     if (target_os == "mac") {
@@ -42,7 +38,7 @@ if (_tcache_tool_supported) {
   }
 
   executable("pa_tcache_inspect") {
-    sources = [ "pa_tcache_inspect.cc" ]
+    sources = []
     deps = [
       ":pa_tool_utils",
       "//base",
@@ -50,7 +46,7 @@ if (_tcache_tool_supported) {
   }
 
   executable("pa_buckets_inspect") {
-    sources = [ "pa_buckets_inspect.cc" ]
+    sources = []
     deps = [
       ":pa_tool_utils",
       "//base",
@@ -58,7 +54,7 @@ if (_tcache_tool_supported) {
   }
 
   executable("pa_dump_heap") {
-    sources = [ "pa_dump_heap.cc" ]
+    sources = []
     deps = [
       ":pa_tool_utils",
       "//base",

@@ -11,12 +11,12 @@ group("confidence") {
 }
 
 static_library("ratio_bootstrap_estimator") {
-  sources = [ "ratio_bootstrap_estimator.cc" ]
+  sources = []
   deps = [ "//base" ]
 }
 
 executable("pinpoint_ci") {
-  sources = [ "pinpoint_ci.cc" ]
+  sources = []
 
   deps = [
     ":ratio_bootstrap_estimator",
@@ -25,7 +25,7 @@ executable("pinpoint_ci") {
 }
 
 executable("compare_blink_perf") {
-  sources = [ "compare_blink_perf.cc" ]
+  sources = []
 
   deps = [
     ":ratio_bootstrap_estimator",

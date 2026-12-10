@@ -25,9 +25,7 @@ if (enable_vrp_flags) {
 
     sources = [
       "vrp_flags.cc",
-      "vrp_flags.h",
       "vrp_flags_impl.cc",
-      "vrp_flags_impl.h",
     ]
 
     deps = [

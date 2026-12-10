@@ -135,14 +135,18 @@ def dead_dirs(rules, tracked, used):
 
 def matcher(rules, dead=frozenset()):
     suffix_re = re.compile(r"_(%s)(_[^/]*)?\.[^./]+$" % "|".join(map(re.escape, rules["suffix"]))) if rules["suffix"] else None
+    removes = {d.rstrip("/") for d in rules["remove"]}
     def under(f, d):
         return f == d or f.startswith(d + "/")
     def match(f):
         if any(under(f, k) for k in rules["keep"]):
             return None
-        for d in rules["remove"]:
-            if under(f, d):
-                return "remove " + d
+        # ancestor lookup in a set: file-level manifests have thousands of `remove` lines
+        p = f
+        while p:
+            if p in removes:
+                return "remove " + p
+            p = p.rpartition("/")[0]
         for d in rules["dir"]:
             if under(f, d):
                 return "dir " + d

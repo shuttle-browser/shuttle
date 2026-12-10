@@ -223,7 +223,6 @@ component("cpp") {
     sources += [ "shared_http_cache_client.cc" ]
     deps += [ "//components/sqlite_vfs" ]
   } else {
-    sources += [ "shared_http_cache_client_stub.cc" ]
   }
 
   defines = [ "IS_NETWORK_CPP_IMPL" ]
@@ -744,8 +743,6 @@ source_set("test_support") {
   testonly = true
 
   sources = [
-    "data_buffer_factory_test_util.h",
-    "is_potentially_trustworthy_unittest.h",
   ]
 
   public_deps = [

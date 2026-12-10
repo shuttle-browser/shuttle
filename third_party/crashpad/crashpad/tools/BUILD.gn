@@ -26,7 +26,7 @@ source_set("tool_support") {
 }
 
 crashpad_executable("dump_minidump_annotations") {
-  sources = [ "dump_minidump_annotations.cc" ]
+  sources = []
 
   deps = [
     ":tool_support",
@@ -42,7 +42,7 @@ crashpad_executable("dump_minidump_annotations") {
 
 if (!crashpad_is_ios && !crashpad_is_fuchsia) {
   crashpad_executable("crashpad_database_util") {
-    sources = [ "crashpad_database_util.cc" ]
+    sources = []
 
     deps = [
       ":tool_support",
@@ -55,7 +55,7 @@ if (!crashpad_is_ios && !crashpad_is_fuchsia) {
   }
 
   crashpad_executable("crashpad_http_upload") {
-    sources = [ "crashpad_http_upload.cc" ]
+    sources = []
 
     deps = [
       ":tool_support",
@@ -69,7 +69,7 @@ if (!crashpad_is_ios && !crashpad_is_fuchsia) {
 }
 
 crashpad_executable("base94_encoder") {
-  sources = [ "base94_encoder.cc" ]
+  sources = []
   deps = [
     ":tool_support",
     "$mini_chromium_source_parent:base",
@@ -80,7 +80,7 @@ crashpad_executable("base94_encoder") {
 
 if (!crashpad_is_fuchsia && !crashpad_is_ios) {
   crashpad_executable("generate_dump") {
-    sources = [ "generate_dump.cc" ]
+    sources = []
 
     deps = [
       ":tool_support",
@@ -114,7 +114,7 @@ if (!crashpad_is_fuchsia && !crashpad_is_ios) {
 
 if (crashpad_is_mac || crashpad_is_fuchsia) {
   crashpad_executable("run_with_crashpad") {
-    sources = [ "run_with_crashpad.cc" ]
+    sources = []
 
     deps = [
       ":tool_support",

@@ -21,11 +21,6 @@ static_library("gtest") {
   testonly = true
 
   sources = [
-    "include/gtest/gtest-death-test.h",
-    "include/gtest/gtest-message.h",
-    "include/gtest/gtest-param-test.h",
-    "include/gtest/gtest-spi.h",
-    "include/gtest/gtest.h",
     "include/gtest/gtest_prod.h",
 
     # This is a workaround for the issues below.
@@ -38,7 +33,6 @@ static_library("gtest") {
     # 3) A static_library with complete_static_lib = true, which would not
     #    require adding the empty file, will result in duplicate symbols on
     #    Android. https://codereview.chromium.org/2852613002/#ps20001
-    "empty.cc",
   ]
   public_deps = [ "//third_party/googletest:gtest" ]
 
@@ -46,22 +40,16 @@ static_library("gtest") {
 
   if (gtest_include_multiprocess) {
     sources += [
-      "../multiprocess_func_list.cc",
-      "../multiprocess_func_list.h",
     ]
   }
 
   if (gtest_include_platform_test) {
-    sources += [ "../platform_test.h" ]
   }
 
   if (is_apple && gtest_include_objc_support) {
     sources += [
-      "../gtest_mac.h",
-      "../gtest_mac.mm",
     ]
     if (gtest_include_platform_test) {
-      sources += [ "../platform_test_mac.mm" ]
     }
   }
 
@@ -86,7 +74,7 @@ if (is_apple && gtest_include_objc_support) {
   # Tests for gtest_mac.h. Linked into //chrome/test:unit_tests on Mac.
   source_set("unit_tests") {
     testonly = true
-    sources = [ "../gtest_mac_unittest.mm" ]
+    sources = []
     deps = [ ":gtest" ]
   }
 }
@@ -96,8 +84,6 @@ if (is_ios) {
   # can not be testonly.
   source_set("ios_coverage_utils") {
     sources = [
-      "../coverage_util_ios.h",
-      "../coverage_util_ios.mm",
     ]
     deps = [ ":ios_enable_coverage" ]
   }

@@ -8,6 +8,6 @@ source_set("traffic_annotation") {
 
 source_set("test_support") {
   testonly = true
-  sources = [ "network_traffic_annotation_test_helper.h" ]
+  sources = []
   public_deps = [ ":traffic_annotation" ]
 }

@@ -48,7 +48,7 @@ rust_executable("test_rust_metadata_exe") {
 
 # Check that the metadata handling works when linking into a C++ binary too.
 executable("test_rust_metadata_cc_exe") {
-  sources = [ "main.cc" ]
+  sources = []
   deps = [ ":lib" ]
 }
 

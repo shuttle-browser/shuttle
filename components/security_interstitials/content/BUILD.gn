@@ -46,7 +46,6 @@ static_library("security_interstitial_page") {
     "ssl_blocking_page.h",
     "ssl_blocking_page_base.cc",
     "ssl_blocking_page_base.h",
-    "ssl_cert_reporter.h",
     "ssl_error_assistant.cc",
     "ssl_error_assistant.h",
     "ssl_error_handler.cc",

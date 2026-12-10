@@ -28,7 +28,7 @@ blink_modules_sources("shapedetection") {
 
 source_set("unit_tests") {
   testonly = true
-  sources = [ "barcode_detector_unittest.cc" ]
+  sources = []
 
   configs += [
     "//third_party/blink/renderer:config",

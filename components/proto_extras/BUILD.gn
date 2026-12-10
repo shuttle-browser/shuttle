@@ -24,7 +24,7 @@ if (current_toolchain == host_toolchain) {
   }
 
   executable("proto_test_extras_plugin") {
-    sources = [ "proto_test_extras_plugin.cc" ]
+    sources = []
     deps = [
       "//third_party/abseil-cpp:absl",
       "//third_party/protobuf:protoc_cpp",

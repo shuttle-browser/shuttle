@@ -599,92 +599,9 @@ source_set("testing") {
   sources = [
     "$blink_core_output_dir/testing/internal_settings_generated.cc",
     "$blink_core_output_dir/testing/internal_settings_generated.h",
-    "dom/testing/internals_storage_access.cc",
-    "dom/testing/internals_storage_access.h",
-    "fetch/testing/internals_fetch.cc",
-    "fetch/testing/internals_fetch.h",
-    "fetch/testing/worker_internals_fetch.cc",
-    "fetch/testing/worker_internals_fetch.h",
-    "frame/csp/test_util.h",
-    "html/forms/mock_file_chooser.h",
-    "streams/test_underlying_source.h",
-    "testing/callback_function_test.cc",
-    "testing/callback_function_test.h",
-    "testing/color_scheme_helper.cc",
-    "testing/color_scheme_helper.h",
-    "testing/dictionary_test.cc",
-    "testing/dictionary_test.h",
-    "testing/dummy_modulator.cc",
-    "testing/dummy_modulator.h",
-    "testing/dummy_page_holder.cc",
-    "testing/dummy_page_holder.h",
-    "testing/fake_local_frame_host.cc",
-    "testing/fake_local_frame_host.h",
-    "testing/fake_remote_frame_host.cc",
-    "testing/fake_remote_frame_host.h",
-    "testing/fake_remote_main_frame_host.cc",
-    "testing/fake_remote_main_frame_host.h",
-    "testing/file_backed_blob_factory_test_helper.cc",
-    "testing/file_backed_blob_factory_test_helper.h",
-    "testing/garbage_collected_script_wrappable.cc",
-    "testing/garbage_collected_script_wrappable.h",
-    "testing/gc_object_liveness_observer.h",
-    "testing/gc_observation.cc",
-    "testing/gc_observation.h",
-    "testing/hit_test_layer_rect.h",
-    "testing/hit_test_layer_rect_list.cc",
-    "testing/hit_test_layer_rect_list.h",
-    "testing/internal_settings.cc",
-    "testing/internal_settings.h",
-    "testing/internals.cc",
-    "testing/internals.h",
-    "testing/internals_cookies.cc",
-    "testing/internals_cookies.h",
-    "testing/internals_delete_all_cookies.cc",
-    "testing/internals_delete_all_cookies.h",
-    "testing/internals_get_all_cookies.cc",
-    "testing/internals_get_all_cookies.h",
-    "testing/internals_get_named_cookie.cc",
-    "testing/internals_get_named_cookie.h",
-    "testing/internals_select_file_dialog.cc",
-    "testing/internals_select_file_dialog.h",
-    "testing/internals_ukm_recorder.cc",
-    "testing/internals_ukm_recorder.h",
-    "testing/intersection_observer_test_helper.h",
-    "testing/mock_clipboard_host.cc",
-    "testing/mock_clipboard_host.h",
-    "testing/mock_function_scope.cc",
-    "testing/mock_function_scope.h",
-    "testing/mock_hyphenation.cc",
-    "testing/mock_hyphenation.h",
-    "testing/mock_policy_container_host.cc",
-    "testing/mock_policy_container_host.h",
-    "testing/nadc_attribute_test.h",
-    "testing/null_execution_context.cc",
-    "testing/null_execution_context.h",
-    "testing/origin_trials_test.cc",
-    "testing/origin_trials_test.h",
     "testing/origin_trials_test_global.h",
-    "testing/origin_trials_test_partial.h",
-    "testing/pass_as_span_test.h",
-    "testing/record_test.cc",
-    "testing/record_test.h",
-    "testing/scoped_mock_overlay_scrollbars.h",
-    "testing/sequence_test.cc",
-    "testing/sequence_test.h",
-    "testing/static_selection.cc",
-    "testing/static_selection.h",
-    "testing/type_conversions.h",
-    "testing/union_types_test.cc",
-    "testing/union_types_test.h",
     "testing/v8/web_core_test_support.cc",
     "testing/v8/web_core_test_support.h",
-    "testing/wait_for_event.cc",
-    "testing/wait_for_event.h",
-    "testing/worker_internals.cc",
-    "testing/worker_internals.h",
-    "timing/internals_profiler.cc",
-    "timing/internals_profiler.h",
   ]
 
   public_deps = [ "//testing/gmock" ]
@@ -1533,8 +1450,6 @@ action("generate_eventhandler_names") {
 # Fuzzer for blink::TextResourceDecoder.
 blink_fuzzer_test("text_resource_decoder_fuzzer") {
   sources = [
-    "html/parser/text_resource_decoder_for_fuzzing.h",
-    "html/parser/text_resource_decoder_fuzzer.cc",
   ]
   deps = [ ":core" ]
 }
@@ -1688,11 +1603,9 @@ source_set("unit_tests") {
   data_deps = [ ":unit_tests_data" ]
 
   if (use_aura) {
-    sources += [ "scroll/scrollbar_theme_aura_test.cc" ]
   }
 
   if (media_use_ffmpeg) {
-    sources += [ "exported/web_media_player_impl_unittest.cc" ]
     data = [ "//media/test/data/" ]
     deps += [
       "//media",
@@ -1763,14 +1676,6 @@ group("gen_files_for_web_tests") {
 source_set("perf_tests") {
   testonly = true
   sources = [
-    "css/parser/css_parser_fast_paths_perftest.cc",
-    "css/style_perftest.cc",
-    "html/html_perftest.cc",
-    "layout/inline/inline_node_data_perftest.cc",
-    "layout/svg/svg_hit_test_perftest.cc",
-    "layout/visual_rect_mapping_perftest.cc",
-    "paint/timing/container_timing_perftest.cc",
-    "testing/no_network_url_loader.h",
   ]
 
   configs += [
@@ -1793,35 +1698,10 @@ source_set("perf_tests") {
 source_set("unit_test_support") {
   testonly = true
   sources = [
-    "css/css_test_helpers.cc",
-    "css/css_test_helpers.h",
-    "css/mock_css_paint_image_generator.h",
     "editing/testing/editing_test_base.cc",
     "editing/testing/editing_test_base.h",
     "editing/testing/selection_sample.cc",
     "editing/testing/selection_sample.h",
-    "frame/frame_test_helpers.cc",
-    "frame/frame_test_helpers.h",
-    "html/canvas/recording_test_utils.cc",
-    "html/canvas/recording_test_utils.h",
-    "html/html_permission_element_test_helper.cc",
-    "html/html_permission_element_test_helper.h",
-    "html/media/html_media_test_helper.cc",
-    "html/media/html_media_test_helper.h",
-    "paint/timing/container_timing_test_utils.h",
-    "script/mock_script_element_base.h",
-    "speculation_rules/auto_speculation_rules_test_helper.cc",
-    "speculation_rules/auto_speculation_rules_test_helper.h",
-    "testing/core_unit_test_helper.cc",
-    "testing/core_unit_test_helper.h",
-    "testing/fake_web_plugin.cc",
-    "testing/fake_web_plugin.h",
-    "testing/module_test_base.cc",
-    "testing/module_test_base.h",
-    "testing/page_test_base.cc",
-    "testing/page_test_base.h",
-    "testing/scoped_fake_plugin_registry.cc",
-    "testing/scoped_fake_plugin_registry.h",
     "testing/sim/sim_canvas.cc",
     "testing/sim/sim_canvas.h",
     "testing/sim/sim_compositor.cc",
@@ -1834,10 +1714,6 @@ source_set("unit_test_support") {
     "testing/sim/sim_request.h",
     "testing/sim/sim_test.cc",
     "testing/sim/sim_test.h",
-    "testing/web_view_test_helper.cc",
-    "testing/web_view_test_helper.h",
-    "workers/worker_thread_test_helper.cc",
-    "workers/worker_thread_test_helper.h",
   ]
 
   configs += [
@@ -1903,7 +1779,7 @@ source_set("fuzztest_utils") {
 
 # Fuzzer for blink::StyleSheetContents
 blink_fuzzer_test("stylesheet_contents_fuzzer") {
-  sources = [ "css/style_sheet_contents_fuzzer.cc" ]
+  sources = []
   deps = [ ":core" ]
   dict = "//third_party/blink/renderer/core/css/css.dict"
   seed_corpus = "//third_party/blink/web_tests/fast/css/resources"
@@ -1912,7 +1788,7 @@ blink_fuzzer_test("stylesheet_contents_fuzzer") {
 
 # Fuzzer for blink::CSSParserFastPaths
 blink_fuzzer_test("css_parser_fast_paths_fuzzer") {
-  sources = [ "css/parser/css_parser_fast_paths_fuzzer.cc" ]
+  sources = []
   deps = [ ":core" ]
   dict = "//third_party/blink/renderer/core/css/css.dict"
   libfuzzer_options = [ "max_len=128" ]
@@ -1921,8 +1797,6 @@ blink_fuzzer_test("css_parser_fast_paths_fuzzer") {
 # Fuzzer for blink::HTMLPreloadScanner.
 blink_fuzzer_test("html_preload_scanner_fuzzer") {
   sources = [
-    "html/parser/html_preload_scanner_fuzzer.cc",
-    "html/parser/text_resource_decoder_for_fuzzing.h",
   ]
   seed_corpus = "//third_party/blink/web_tests/fast/parser"
   deps = [
@@ -1946,9 +1820,6 @@ css_properties("make_css_proto") {
 
 blink_fuzzer_test("css_parser_proto_fuzzer") {
   sources = [
-    "css/parser/css_parser_proto_fuzzer.cc",
-    "css/parser/css_proto_converter.cc",
-    "css/parser/css_proto_converter.h",
   ]
   deps = [
     ":core",
@@ -1959,7 +1830,7 @@ blink_fuzzer_test("css_parser_proto_fuzzer") {
 }
 
 test("css_parser_fuzzer") {
-  sources = [ "css/parser/css_parser_fuzzer.cc" ]
+  sources = []
   deps = [
     ":core",
     "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
@@ -1992,7 +1863,7 @@ test("html_permission_element_fuzzer") {
 }
 
 test("inspector_ghost_rules_fuzzer") {
-  sources = [ "inspector/inspector_ghost_rules_fuzzer.cc" ]
+  sources = []
   deps = [
     ":core",
     ":testing",
@@ -2060,13 +1931,13 @@ action_foreach("element_locator_test_protobuf") {
 }
 
 blink_fuzzer_test("blink_html_tokenizer_fuzzer") {
-  sources = [ "html/parser/html_tokenizer_fuzzer.cc" ]
+  sources = []
   deps = [ ":core" ]
 }
 
 # Fuzzer for SVG path string parsing
 blink_fuzzer_test("svg_path_parser_fuzzer") {
-  sources = [ "svg/svg_path_parser_fuzzer.cc" ]
+  sources = []
   deps = [
     ":core",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -2077,7 +1948,7 @@ blink_fuzzer_test("svg_path_parser_fuzzer") {
 
 # Fuzzers for blink::PermissionsPolicyParser.
 blink_fuzzer_test("feature_policy_fuzzer") {
-  sources = [ "permissions_policy/feature_policy_fuzzer.cc" ]
+  sources = []
   deps = [
     "//testing/libfuzzer:libfuzzer_base_wrappers",
     "//third_party/blink/renderer/core",
@@ -2089,7 +1960,7 @@ blink_fuzzer_test("feature_policy_fuzzer") {
 }
 
 blink_fuzzer_test("permissions_policy_attr_fuzzer") {
-  sources = [ "permissions_policy/permissions_policy_attr_fuzzer.cc" ]
+  sources = []
   deps = [
     "//testing/libfuzzer:libfuzzer_base_wrappers",
     "//third_party/blink/renderer/core",
@@ -2101,7 +1972,7 @@ blink_fuzzer_test("permissions_policy_attr_fuzzer") {
 }
 
 blink_fuzzer_test("document_policy_fuzzer") {
-  sources = [ "permissions_policy/document_policy_fuzzer.cc" ]
+  sources = []
   deps = [
     "//testing/libfuzzer:libfuzzer_base_wrappers",
     "//third_party/blink/renderer/core",
@@ -2112,7 +1983,7 @@ blink_fuzzer_test("document_policy_fuzzer") {
 }
 
 blink_fuzzer_test("permissions_policy_fuzzer") {
-  sources = [ "permissions_policy/permissions_policy_fuzzer.cc" ]
+  sources = []
   deps = [
     "//testing/libfuzzer:libfuzzer_base_wrappers",
     "//third_party/blink/renderer/core",

@@ -57,8 +57,6 @@ source_set("ipc_common_sources") {
 
   if (is_win) {
     sources += [
-      "dxgi_helpers.cc",
-      "dxgi_helpers.h",
     ]
     libs = [
       "d3d11.lib",
@@ -110,10 +108,6 @@ source_set("ipc_common_sources") {
     sources += [
       "android/android_hardware_buffer_utils.cc",
       "android/android_hardware_buffer_utils.h",
-      "gpu_surface_lookup.cc",
-      "gpu_surface_lookup.h",
-      "gpu_surface_tracker.cc",
-      "gpu_surface_tracker.h",
     ]
     libs = [ "android" ]
     deps += [ "//ui/gl:surface_jni_headers" ]
@@ -602,8 +596,8 @@ mojom("interfaces") {
             cpp = "::CHROME_LUID"
           },
         ]
-        traits_headers = [ "luid_mojom_traits.h" ]
-        traits_sources = [ "luid_mojom_traits.cc" ]
+        traits_headers = []
+        traits_sources = []
         traits_public_deps = [
           ":mojom_traits",
           "//gpu/config",
@@ -618,7 +612,7 @@ mojom("interfaces") {
             cpp = "::CHROME_LUID"
           },
         ]
-        traits_headers = [ "luid_mojom_traits.h" ]
+        traits_headers = []
         traits_public_deps = []
       },
     ]
@@ -777,10 +771,6 @@ source_set("mojom_traits") {
 source_set("test_support") {
   testonly = true
   sources = [
-    "mock_command_buffer.cc",
-    "mock_command_buffer.h",
-    "mock_gpu_channel.cc",
-    "mock_gpu_channel.h",
   ]
   public_deps = [
     ":common",

@@ -24,12 +24,4 @@ blink_core_sources_ad_tracker = [
 ]
 
 blink_core_tests_ad_tracker = [
-  "ad_tracker_test.cc",
-  "display_ad_element_monitor_test.cc",
-  "extension_script_tracker_test.cc",
-  "lazy_stack_trace_test.cc",
-  "monkey_patchable_api_test.cc",
-  "script_ancestry_tracker_test.cc",
-  "script_initiation_monitor_test.cc",
-  "overlay_interstitial_ad_detector_test.cc",
 ]

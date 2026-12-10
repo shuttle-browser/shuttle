@@ -60,7 +60,7 @@ for (const u of ['chrome://newtab/', local, 'chrome://settings/',
   'chrome://settings/clearBrowserData', 'chrome://history/', 'chrome://history/syncedTabs',
   'chrome://extensions/', 'chrome://downloads/', 'chrome://flags/', 'chrome://version/',
   'chrome://chrome-urls/', 'chrome://settings/autofill', 'chrome://settings/security',
-  'chrome://settings/securityKeys', 'chrome://safe-browsing/',
+  'chrome://settings/securityKeys',  // chrome://safe-browsing is gone with safe_browsing_mode = 0 (fork 85)
   // Sweep 2 (dead loadTimeData keys / removed icons crash Dev builds):
   'chrome://settings/content', 'chrome://settings/content/all', 'chrome://settings/cookies',
   'chrome://settings/content/location', 'chrome://settings/content/notifications',

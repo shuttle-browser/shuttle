@@ -9,7 +9,7 @@ import("//testing/test.gni")
 # Used by linux-gcc-rel to ensure gcc doesn't choke on clang-only flags.
 if (!is_clang) {
   executable("empty_main") {
-    sources = [ "empty_main.cc" ]
+    sources = []
 
     # The bot should only check that an empty file builds fine with gcc.
     # There's no need to check that libc++ builds with a (possibly very old)

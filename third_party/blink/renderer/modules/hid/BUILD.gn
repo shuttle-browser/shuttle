@@ -20,7 +20,7 @@ blink_modules_sources("hid") {
 
 source_set("unit_tests") {
   testonly = true
-  sources = [ "hid_device_test.cc" ]
+  sources = []
 
   configs += [
     "//third_party/blink/renderer:config",

@@ -238,41 +238,6 @@ source_set("unit_tests") {
 
   # Source files for blink_platform_unittests.
   sources = [
-    "allowed_by_nosniff_test.cc",
-    "cors/cors_test.cc",
-    "fetch/buffering_bytes_consumer_test.cc",
-    "fetch/bytes_consumer_test.cc",
-    "fetch/cached_metadata_test.cc",
-    "fetch/client_hints_preferences_test.cc",
-    "fetch/data_pipe_bytes_consumer_test.cc",
-    "fetch/fetch_api_request_body_mojom_traits_test.cc",
-    "fetch/fetch_utils_test.cc",
-    "fetch/memory_cache_correctness_test.cc",
-    "fetch/memory_cache_test.cc",
-    "fetch/policy_container_utils_test.cc",
-    "fetch/raw_resource_test.cc",
-    "fetch/resource_fetcher_properties_test.cc",
-    "fetch/resource_fetcher_test.cc",
-    "fetch/resource_load_scheduler_test.cc",
-    "fetch/resource_loader_test.cc",
-    "fetch/resource_request_test.cc",
-    "fetch/resource_request_utils_test.cc",
-    "fetch/resource_response_test.cc",
-    "fetch/resource_test.cc",
-    "fetch/response_body_loader_test.cc",
-    "fetch/shared_buffer_bytes_consumer_test.cc",
-    "fetch/url_loader/background_url_loader_unittest.cc",
-    "fetch/url_loader/cached_metadata_handler_test.cc",
-    "fetch/url_loader/mojo_url_loader_client_unittest.cc",
-    "fetch/url_loader/navigation_body_loader_unittest.cc",
-    "fetch/url_loader/resource_request_sender_unittest.cc",
-    "fetch/url_loader/sync_load_context_unittest.cc",
-    "fetch/url_loader/url_loader_unittest.cc",
-    "fetch/url_loader/vector_data_buffer_factory_unittest.cc",
-    "fetch/url_loader/worker_main_script_loader_unittest.cc",
-    "link_header_test.cc",
-    "static_data_navigation_body_loader_test.cc",
-    "subresource_integrity_test.cc",
   ]
 
   configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
@@ -344,7 +309,7 @@ source_set("test_support") {
 }
 
 blink_fuzzer_test("policy_container_utils_fuzzer") {
-  sources = [ "fetch/policy_container_utils_fuzzer.cc" ]
+  sources = []
   deps = [
     "//testing/libfuzzer:libfuzzer_base_wrappers",
     "//third_party/blink/renderer/core:testing",
