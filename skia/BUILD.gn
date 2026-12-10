@@ -279,6 +279,7 @@ component("skia") {
     # Chrome sources.
     "config/SkUserConfig.h",
     "config/sk_ref_cnt_ext_debug.h",
+    "config/sk_ref_cnt_ext_release.h",
     "ext/SkDiscardableMemory_chrome.cc",
     "ext/SkDiscardableMemory_chrome.h",
     "ext/SkMemory_new_handler.cpp",

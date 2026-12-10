@@ -43,6 +43,7 @@ component("gin") {
     "per_context_data.h",
     "per_isolate_data.cc",
     "per_isolate_data.h",
+    "persistent.h",
     "public/context_holder.h",
     "public/cppgc.h",
     "public/debug.h",

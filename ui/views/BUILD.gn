@@ -693,6 +693,7 @@ component("views") {
 
   if (is_chromeos) {
     public += [
+      "highlight_border.h",
     ]
     sources += [
       "highlight_border.cc",

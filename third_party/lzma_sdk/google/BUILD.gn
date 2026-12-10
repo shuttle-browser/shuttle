@@ -49,9 +49,9 @@ fuzzer_test("seven_zip_reader_fuzzer") {
 }
 
 source_set("seven_zip_c_buf_stream") {
-  sources = []
+  sources = [ "seven_zip_c_buf_stream.c" ]
 
-  public = []
+  public = [ "seven_zip_c_buf_stream.h" ]
 
   deps = [ "//third_party/lzma_sdk" ]
 }

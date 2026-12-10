@@ -750,6 +750,7 @@ source_set("browser_sources") {
   if (enable_vr) {
     sources += [
       "xr_install_helper.h",
+      "xr_runtime_manager.h",
     ]
 
     public_deps += [

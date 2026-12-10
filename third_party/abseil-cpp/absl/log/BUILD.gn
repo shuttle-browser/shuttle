@@ -21,7 +21,7 @@ absl_source_set("absl_log") {
 # This header introduces CHECK macros that collides with chromium's macros.
 # Instead libraries should use ABSL_CHECK that provides the same functionality.
 absl_source_set("check") {
-  public = []
+  public = [ "check.h" ]
   deps = [
     "//third_party/abseil-cpp/absl/log/internal:check_impl",
     "//third_party/abseil-cpp/absl/log/internal:check_op",
@@ -189,7 +189,7 @@ absl_source_set("absl_vlog_is_on") {
 # This target is banned both for 1st party and 3rd party code, use ABSL_
 # prefixed macros and absl_vlog_is_on in third_party code instead.
 absl_source_set("vlog_is_on") {
-  public = []
+  public = [ "vlog_is_on.h" ]
   deps = [ ":absl_vlog_is_on" ]
 }
 

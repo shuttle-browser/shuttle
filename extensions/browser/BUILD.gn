@@ -578,6 +578,7 @@ source_set("browser_sources") {
     "state_store_test_observer.h",
     "suggest_permission_util.cc",
     "suggest_permission_util.h",
+    "supervised_extension_approval_result.h",
     "task_queue_util.cc",
     "task_queue_util.h",
     "ui_util.cc",
