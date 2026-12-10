@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Remove Chromium's test targets (and the files only they use) from the fork.
 
-Policy (sweep 2, user decision): tests are removed wholesale in SCOPE dirs; only the
+Policy (sweep 2, user decision; scope widened in fork 87): tests are removed wholesale in SCOPE dirs; only the
 `chrome` target has to build. Re-run after each upstream merge.
 
 Steps:
@@ -14,7 +14,9 @@ Steps:
      (grit/TS read undeclared inputs). Test-named C++ files no target references go too.
   4. BUILD.gn: remove the invocation blocks of D targets (`foo("name") { ... }`).
 
-Usage: scripts/prune-tests.py [--apply]
+Usage: scripts/prune-tests.py [--apply] [--scope DIR,DIR,...]
+  --scope replaces SCOPE (top-level dirs or deeper prefixes such as third_party/blink). Keep DEPS
+  checkouts and vendored third_party out of it: their BUILD.gn edits conflict at every roll.
 Then:  git add -A; scripts/fix-gn-refs.py --apply; scripts/gn-fix-loop.py --apply
 """
 import argparse, collections, json, os, re, shutil, subprocess, sys
@@ -23,7 +25,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import prune  # noqa: E402
 
 SRC = prune.SRC
-SCOPE = ("chrome", "components", "content", "extensions", "services", "ui", "device")
+# Chromium-owned in-tree dirs (fork 87 widened it from chrome..device). Not DEPS checkouts (v8, webrtc, dawn, ...:
+# untracked BUILD files are skipped anyway) and not vendored third_party (BUILD.gn edits conflict at every roll).
+SCOPE = ("chrome", "components", "content", "extensions", "services", "ui", "device", "base", "cc", "codelabs",
+         "crypto", "gpu", "ipc", "media", "mojo", "net", "sandbox", "sql", "url", "google_apis", "storage", "printing",
+         "gin", "skia", "dbus", "third_party/blink", "testing", "build", "tools")
 SCAN = "out/TestScan"
 TESTPATH = re.compile(
     r"(^|/)(test|tests|testing|test_support|testdata|test_data|fuzzers?|[a-z_]*fuzzer_corpus|corpus"
@@ -35,7 +41,8 @@ TESTPATH = re.compile(
     r"|(^|/)(fake|mock|test|scoped_test|stub|testing)_[^/]*$"
     r"|^(chrome|content|extensions|components|services)/test/")
 CXX = (".cc", ".mm", ".h")
-INVOKE = re.compile(r'^[ \t]*([A-Za-z_][\w.]*)\(\s*"([^"]+)"\s*\)\s*\{', re.M)
+# foo("name") { and target(_type_var, "name") {
+INVOKE = re.compile(r'^[ \t]*([A-Za-z_][\w.]*)\(\s*(?:[A-Za-z_][\w.]*\s*,\s*)?"([^"]+)"\s*\)\s*\{', re.M)
 
 
 def norm(label):
@@ -47,7 +54,7 @@ def label_dir(label):
 
 
 def in_scope(path):
-    return path.split("/")[0] in SCOPE
+    return any(path == d or path.startswith(d + "/") for d in SCOPE)
 
 
 def load_targets():
@@ -242,7 +249,11 @@ def strip_fuzzers(apply):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--scope", help="comma-separated dirs replacing the default SCOPE")
     a = ap.parse_args()
+    if a.scope:
+        global SCOPE
+        SCOPE = tuple(d.strip("/") for d in a.scope.split(",") if d.strip("/"))
     print("gn gen --ide=json ...", flush=True)
     tgt = load_targets()
     D, pinned = delete_set(tgt)
