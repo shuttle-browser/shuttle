@@ -69,8 +69,9 @@ def is_dead(ref, gn_file):
         return True
     if path in FLAGS_ONLY and (ref.startswith("//") or label):
         return (label or os.path.basename(path)) != "buildflags"
-    # a label into a dir whose BUILD.gn this change deleted is dead even if other files (README, OWNERS) remain
-    if (ref.startswith("//") or label) and path + "/BUILD.gn" in deleted and \
+    # an explicit label (`//dir:target`, `:target`) into a dir whose BUILD.gn this change deleted is dead even if
+    # other files remain; a bare `//dir` may be an include/import dir, so it stays (manual review if it is a dep)
+    if label and path + "/BUILD.gn" in deleted and \
             not os.path.exists(os.path.join(SRC, path, "BUILD.gn")):
         return True
     # a dir that lost files, has no BUILD.gn and no tracked files left (a label into a wholly removed dir); file-level
