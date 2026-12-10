@@ -29,7 +29,6 @@ if (is_win) {
     ]
 
     sources = [
-      "../app/chrome_dll_resource.h",
       "../common/chrome_icon_resources_win.h",
       "//base/compiler_specific.h",
       "//base/win/win_handle_types.h",
@@ -65,7 +64,6 @@ if (is_win) {
   source_set("primary_module") {
     sources = [
       "get_install_details_payload.cc",
-      "get_module_path.cc",
     ]
     deps = [ ":install_static_util" ]
   }
@@ -75,11 +73,9 @@ if (is_win) {
   # GetInstallDetailsPayload or GetModulePath.
   source_set("secondary_module") {
     public = [
-      "get_primary_module_path.h",
       "initialize_from_primary_module.h",
     ]
     sources = [
-      "get_primary_module_path.cc",
       "initialize_from_primary_module.cc",
     ]
     public_deps = [ "//base" ]

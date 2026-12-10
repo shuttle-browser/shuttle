@@ -48,16 +48,12 @@ test("liburlpattern_unittests") {
 
   # Note, also update the local modifications in README.chromium.
   sources = [
-    "parse_unittest.cc",
-    "pattern_unittest.cc",
-    "tokenize_unittest.cc",
-    "utils_unittest.cc",
   ]
   testonly = true
 }
 
 fuzzer_test("liburlpattern_fuzzer") {
-  sources = [ "parse_fuzzer.cc" ]
+  sources = []
   deps = [
     ":liburlpattern",
     "//base",

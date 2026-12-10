@@ -67,7 +67,6 @@ if (is_win) {
 
     deps = [
       "//base",
-      "//base/win:pe_image",
       "//crypto",
       "//services/tracing/public/cpp:perfetto_interning_index",
       "//third_party/perfetto:libperfetto",

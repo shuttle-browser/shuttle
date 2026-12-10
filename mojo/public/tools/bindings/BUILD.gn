@@ -273,7 +273,6 @@ group("tests") {
     "generators/mojom_rust_generator_unittest.py",
     "mojom_bindings_generator_unittest.py",
     "mojom_message_id_scrambling.gni",
-    "//third_party/markupsafe/",
   ]
   data += mojom_generator_sources
   data += jinja2_sources

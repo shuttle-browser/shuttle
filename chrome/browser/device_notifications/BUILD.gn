@@ -31,7 +31,6 @@ source_set("device_notifications") {
     } else {
       sources += [ "device_pinned_notification_renderer.h" ]
       public_deps += [
-        "//ash/constants",
         "//ui/message_center/public/cpp",
       ]
     }

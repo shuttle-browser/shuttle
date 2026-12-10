@@ -200,7 +200,7 @@ if (is_android) {
   }
 
   if (!defined(android_protoc_import_dirs)) {
-    android_protoc_import_dirs = [ "//third_party/protobuf/src" ]
+    android_protoc_import_dirs = []
   }
 
   if (!defined(android_protoc_import_files)) {

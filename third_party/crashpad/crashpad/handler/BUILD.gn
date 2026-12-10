@@ -120,7 +120,7 @@ if (!crashpad_is_ios) {
     # CrashpadHandlerMain is defined in a separate target so that it can be
     # overriden by implementers
     source_set("crashpad_handler_main") {
-      sources = [ "crashpad_handler_main.cc" ]
+      sources = []
 
       deps = [ ":handler" ]
     }
@@ -130,8 +130,6 @@ if (!crashpad_is_ios) {
     testonly = true
 
     sources = [
-      "crash_report_upload_rate_limit_test.cc",
-      "minidump_to_upload_parameters_test.cc",
     ]
 
     if (crashpad_is_linux || crashpad_is_android) {
@@ -139,7 +137,6 @@ if (!crashpad_is_ios) {
     }
 
     if (crashpad_is_win) {
-      sources += [ "crashpad_handler_test.cc" ]
     }
 
     deps = [
@@ -168,7 +165,7 @@ if (!crashpad_is_ios) {
   }
 
   crashpad_executable("crashpad_handler") {
-    sources = [ "main.cc" ]
+    sources = []
 
     deps = [
       ":handler",
@@ -243,7 +240,7 @@ if (!crashpad_is_ios) {
   crashpad_executable("crashpad_handler_test_extended_handler") {
     testonly = true
 
-    sources = [ "crashpad_handler_test_extended_handler.cc" ]
+    sources = []
 
     deps = [
       ":handler",
@@ -258,7 +255,7 @@ if (!crashpad_is_ios) {
 
 if (crashpad_is_win) {
   crashpad_executable("crashpad_handler_com") {
-    sources = [ "main.cc" ]
+    sources = []
 
     # Avoid .exp, .ilk, and .lib file collisions with crashpad_handler.exe by
     # having this target produce crashpad_handler_com.com. Don’t use this

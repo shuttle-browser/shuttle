@@ -6,12 +6,6 @@ import("//testing/test.gni")
 
 source_set("test_support") {
   sources = [
-    "test_connector_factory.cc",
-    "test_connector_factory.h",
-    "test_service.cc",
-    "test_service.h",
-    "test_service_manager.cc",
-    "test_service_manager.h",
   ]
 
   public_deps = [

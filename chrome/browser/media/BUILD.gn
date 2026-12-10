@@ -115,7 +115,6 @@ source_set("media") {
     ]
 
     if (enable_media_remoting_redirection) {
-      public += [ "redirection_connector.h" ]
       public_deps += [ "//chrome/services/redirection/public/mojom" ]
     }
   }
@@ -252,7 +251,6 @@ source_set("impl") {
 
     if (enable_media_remoting_redirection) {
       sources += [
-        "redirection_connector.cc",
         "redirection_remoting_source_bridge.cc",
         "redirection_remoting_source_bridge.h",
       ]

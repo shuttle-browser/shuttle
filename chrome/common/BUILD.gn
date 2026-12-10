@@ -301,7 +301,6 @@ static_library("common_lib") {
     assert(enable_extensions)
     public_deps += [ "//ash/keyboard/ui" ]
     deps += [
-      "//ash/constants",
       "//chrome/common/chromeos/extensions",
       "//chromeos/ash/components/logging",
     ]
@@ -391,7 +390,6 @@ static_library("common_lib") {
   }
 
   if (enable_bound_session_credentials) {
-    sources += [ "bound_session_request_throttled_handler.h" ]
   }
 }
 
@@ -439,7 +437,6 @@ static_library("non_code_constants") {
   }
 
   if (is_chromeos) {
-    deps += [ "//ash/constants" ]
   }
 }
 
@@ -497,7 +494,6 @@ static_library("url_constants") {
   ]
 
   if (is_chromeos) {
-    deps += [ "//ash/constants" ]
   }
 }
 
@@ -567,7 +563,6 @@ static_library("constants") {
     deps += [ "//chrome/install_static:install_static_util" ]
   }
   if (is_chromeos) {
-    deps += [ "//ash/constants" ]
   }
 
   if (enable_widevine && enable_library_cdms) {

@@ -315,7 +315,6 @@ static_library("renderer") {
     ]
 
     deps += [
-      "//ash/constants",
       "//ash/webui/file_manager:constants",
     ]
   }

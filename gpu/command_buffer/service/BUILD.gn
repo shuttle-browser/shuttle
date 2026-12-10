@@ -428,7 +428,6 @@ target(link_target_type, "gles2_sources") {
     ]
     if (is_chromeos) {
       deps += [
-        "//ash/constants",
         "//ui/gfx/linux:drm",
       ]
     }
@@ -557,8 +556,6 @@ target(link_target_type, "gles2_sources") {
 
     if (is_chromeos) {
       sources += [
-        "drm_modifiers_filter_dawn.cc",
-        "drm_modifiers_filter_dawn.h",
       ]
       deps += [ "//ui/gfx/linux:drm" ]
     }
@@ -571,29 +568,12 @@ target(link_target_type, "gles2_sources") {
       configs += [ "//build/config/compiler:optimize_max" ]
     }
     sources += [
-      "ahardwarebuffer_utils.cc",
-      "ahardwarebuffer_utils.h",
-      "image_reader_gl_owner.cc",
-      "image_reader_gl_owner.h",
-      "ref_counted_lock.cc",
-      "ref_counted_lock.h",
-      "shared_image/ahardwarebuffer_image_backing_factory.cc",
-      "shared_image/ahardwarebuffer_image_backing_factory.h",
-      "shared_image/android_image_backing.cc",
-      "shared_image/android_image_backing.h",
-      "shared_image/android_video_image_backing.cc",
-      "shared_image/android_video_image_backing.h",
       "shared_image/gl_texture_android_image_representation.cc",
       "shared_image/gl_texture_android_image_representation.h",
       "shared_image/gl_texture_passthrough_android_image_representation.cc",
       "shared_image/gl_texture_passthrough_android_image_representation.h",
       "shared_image/skia_vk_android_image_representation.cc",
       "shared_image/skia_vk_android_image_representation.h",
-      "shared_image/video_image_reader_image_backing.cc",
-      "shared_image/video_image_reader_image_backing.h",
-      "stream_texture_shared_image_interface.h",
-      "texture_owner.cc",
-      "texture_owner.h",
     ]
     if (skia_use_graphite_vulkan) {
       sources += [
@@ -607,8 +587,6 @@ target(link_target_type, "gles2_sources") {
 
     if (use_dawn) {
       sources += [
-        "shared_image/dawn_ahardwarebuffer_image_representation.cc",
-        "shared_image/dawn_ahardwarebuffer_image_representation.h",
       ]
     }
 
@@ -630,29 +608,6 @@ target(link_target_type, "gles2_sources") {
 
   if (is_win) {
     sources += [
-      "dxgi_shared_handle_manager.cc",
-      "dxgi_shared_handle_manager.h",
-      "shared_image/d3d11_image_same_adapter_copy_strategy.cc",
-      "shared_image/d3d11_image_same_adapter_copy_strategy.h",
-      "shared_image/d3d_access_object.h",
-      "shared_image/d3d_image_backing.cc",
-      "shared_image/d3d_image_backing.h",
-      "shared_image/d3d_image_backing_factory.cc",
-      "shared_image/d3d_image_backing_factory.h",
-      "shared_image/d3d_image_representation.cc",
-      "shared_image/d3d_image_representation.h",
-      "shared_image/d3d_image_utils.cc",
-      "shared_image/d3d_image_utils.h",
-      "shared_image/dcomp_image_backing_factory.cc",
-      "shared_image/dcomp_image_backing_factory.h",
-      "shared_image/dcomp_surface_image_backing.cc",
-      "shared_image/dcomp_surface_image_backing.h",
-      "shared_image/dcomp_surface_image_representation.cc",
-      "shared_image/dcomp_surface_image_representation.h",
-      "shared_image/dxgi_swap_chain_image_backing.cc",
-      "shared_image/dxgi_swap_chain_image_backing.h",
-      "shared_image/dxgi_swap_chain_image_representation.cc",
-      "shared_image/dxgi_swap_chain_image_representation.h",
     ]
     libs = [
       "d3d11.lib",
@@ -672,10 +627,6 @@ if (is_android) {
   static_library("android_texture_owner_test_support") {
     testonly = true
     sources = [
-      "mock_texture_owner.cc",
-      "mock_texture_owner.h",
-      "ref_counted_lock_for_test.cc",
-      "ref_counted_lock_for_test.h",
     ]
     deps = [
       ":gles2",
@@ -692,7 +643,7 @@ if (is_android) {
 if (is_android) {
   source_set("android_texture_owner_unittests") {
     testonly = true
-    sources = [ "image_reader_gl_owner_unittest.cc" ]
+    sources = []
 
     # For AImageReader_getFormat()
     libs = [ "mediandk" ]

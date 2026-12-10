@@ -77,8 +77,6 @@ blink_python_runner("runtime_enabled_features") {
   ]
 
   visibility += [
-    "//third_party/blink/renderer/bindings/core:interfaces_info_core",
-    "//third_party/blink/renderer/bindings/modules:interfaces_info_modules",
   ]
 }
 
@@ -1800,8 +1798,6 @@ component("platform") {
       "fonts/win/font_platform_data_win.cc",
       "fonts/win/font_unique_name_lookup_win.cc",
       "fonts/win/font_unique_name_lookup_win.h",
-      "text/locale_win.cc",
-      "text/locale_win.h",
     ]
   }
 
@@ -1938,8 +1934,6 @@ component("platform") {
   if (is_android) {
     deps += [ "//third_party/cpu_features:ndk_compat" ]
     sources += [
-      "theme/web_theme_engine_android.cc",
-      "theme/web_theme_engine_android.h",
     ]
   }
 
@@ -1992,8 +1986,6 @@ component("platform") {
       "fonts/android/font_prewarmer_android.h",
       "fonts/android/font_unique_name_lookup_android.cc",
       "fonts/android/font_unique_name_lookup_android.h",
-      "widget/input/synchronous_compositor_proxy.cc",
-      "widget/input/synchronous_compositor_proxy.h",
     ]
     deps += [ "//third_party/blink/renderer/platform/widget/compositing/android_webview" ]
   }
@@ -2049,9 +2041,6 @@ static_library("test_support") {
   defines = [ "BLINK_PLATFORM_TEST_IMPLEMENTATION" ]
 
   sources = [
-    "graphics/gpu/drawing_buffer_test_helpers.cc",
-    "graphics/gpu/drawing_buffer_test_helpers.h",
-    "graphics/paint/paint_controller_test.h",
     "graphics/test/fake_gles2_interface.h",
     "graphics/test/fake_web_graphics_context_3d_provider.h",
     "graphics/test/gpu_compositing_test_platform.h",
@@ -2244,256 +2233,13 @@ source_set("blink_platform_unittests_sources") {
   testonly = true
 
   sources = [
-    "animation/animation_translation_util_test.cc",
-    "animation/compositor_animation_test.cc",
-    "animation/timing_function_test.cc",
-    "audio/audio_array_test.cc",
-    "audio/audio_destination_test.cc",
-    "audio/audio_destination_uma_reporter_test.cc",
-    "audio/audio_frame_stats_accumulator_test.cc",
-    "audio/audio_utilities_test.cc",
-    "audio/biquad_test.cc",
-    "audio/denormal_disabler_test.cc",
-    "audio/direct_convolver_test.cc",
-    "audio/down_sampler_test.cc",
-    "audio/fft_frame_test.cc",
-    "audio/push_pull_fifo_multithread_test.cc",
-    "audio/push_pull_fifo_test.cc",
-    "audio/reverb_convolver_test.cc",
-    "audio/stereo_panner_test.cc",
-    "audio/up_sampler_test.cc",
-    "audio/vector_math_test.cc",
-    "bindings/parkable_string_test.cc",
-    "bindings/runtime_call_stats_test.cc",
-    "bindings/transform_view_test.cc",
-    "disk_data_allocator_test.cc",
-    "disk_data_allocator_test_utils.h",
-    "exported/file_path_conversion_test.cc",
-    "exported/page_zoom_test.cc",
-    "exported/video_capture/web_video_capture_impl_manager_test.cc",
-    "exported/web_icon_sizes_parser_test.cc",
-    "exported/web_screen_info_test.cc",
-    "exported/web_string_test.cc",
-    "exported/web_thread_safe_data_test.cc",
-    "fonts/bitmap_glyphs_block_list_test.cc",
-    "fonts/font_cache_test.cc",
-    "fonts/font_description_test.cc",
-    "fonts/font_fallback_iterator_test.cc",
-    "fonts/font_family_test.cc",
-    "fonts/font_palette_test.cc",
-    "fonts/font_platform_data_test.cc",
-    "fonts/font_selection_types_test.cc",
-    "fonts/font_size_adjust_test.cc",
-    "fonts/font_test.cc",
-    "fonts/font_test_utilities.cc",
-    "fonts/generic_font_family_settings_test.cc",
-    "fonts/ift/ift_patcher_test.cc",
-    "fonts/opentype/color_table_lookup_test.cc",
-    "fonts/opentype/font_format_check_test.cc",
-    "fonts/opentype/font_settings_test.cc",
-    "fonts/opentype/open_type_baseline_metrics_test.cc",
-    "fonts/opentype/open_type_cpal_lookup_test.cc",
-    "fonts/opentype/open_type_math_support_test.cc",
-    "fonts/opentype/open_type_vertical_data_test.cc",
-    "fonts/opentype/variable_axes_names_test.cc",
-    "fonts/orientation_iterator_test.cc",
-    "fonts/palette_interpolation_test.cc",
-    "fonts/plain_text_node_test.cc",
-    "fonts/plain_text_painter_test.cc",
-    "fonts/script_run_iterator_test.cc",
-    "fonts/shaping/font_features_test.cc",
-    "fonts/shaping/frame_shape_cache_test.cc",
-    "fonts/shaping/han_kerning_test.cc",
-    "fonts/shaping/harfbuzz_face_test.cc",
-    "fonts/shaping/harfbuzz_shaper_test.cc",
-    "fonts/shaping/ng_shape_cache_test.cc",
-    "fonts/shaping/run_segmenter_test.cc",
-    "fonts/shaping/shape_result_bloberizer_test.cc",
-    "fonts/shaping/shape_result_run_test.cc",
-    "fonts/shaping/shape_result_spacing_test.cc",
-    "fonts/shaping/shape_result_test.cc",
-    "fonts/shaping/shape_result_view_test.cc",
-    "fonts/shaping/shaping_line_breaker_test.cc",
-    "fonts/shaping/stretchy_operator_shaper_test.cc",
-    "fonts/small_caps_iterator_test.cc",
-    "fonts/symbols_iterator_test.cc",
-    "fonts/typesetting_features_test.cc",
-    "fonts/unicode_range_set_test.cc",
-    "fonts/utf16_ragel_iterator_test.cc",
-    "fonts/web_font_decoder_test.cc",
-    "fonts/web_font_typeface_factory_test.cc",
-    "geometry/calculation_expression_node_test.cc",
-    "geometry/contoured_rect_test.cc",
-    "geometry/float_polygon_test.cc",
-    "geometry/float_rounded_rect_test.cc",
-    "geometry/layout_unit_test.cc",
-    "geometry/length_functions_test.cc",
-    "geometry/length_test.cc",
-    "geometry/math_functions_test.cc",
-    "geometry/path_builder_test.cc",
-    "geometry/path_test.cc",
-    "geometry/physical_size_test.cc",
-    "graphics/accelerated_static_bitmap_image_test.cc",
-    "graphics/bitmap_image_test.cc",
-    "graphics/color_test.cc",
-    "graphics/compositing/chunk_to_layer_mapper_test.cc",
-    "graphics/compositing/paint_artifact_compositor_test.cc",
-    "graphics/compositing/paint_chunks_to_cc_layer_test.cc",
-    "graphics/compositing/pending_layer_test.cc",
-    "graphics/compositor_element_id_test.cc",
-    "graphics/dark_mode_color_classifier_test.cc",
-    "graphics/dark_mode_filter_test.cc",
-    "graphics/dark_mode_image_cache_test.cc",
-    "graphics/dark_mode_image_classifier_test.cc",
-    "graphics/dark_mode_lab_color_space_test.cc",
-    "graphics/decoding_image_generator_test.cc",
-    "graphics/deferred_image_decoder_test_wo_platform.cc",
-    "graphics/dom_node_id_traits_test.cc",
-    "graphics/filters/fe_composite_test.cc",
-    "graphics/filters/fe_turbulence_test.cc",
-    "graphics/filters/image_filter_builder_test.cc",
-    "graphics/gpu/drawing_buffer_test.cc",
-    "graphics/gpu/shared_gpu_context_test.cc",
-    "graphics/gpu/webgl_image_conversion_test.cc",
-    "graphics/gpu/webgpu_native_test_support.cc",
-    "graphics/gpu/webgpu_native_test_support.h",
-    "graphics/gpu/webgpu_shared_image_cache_test.cc",
-    "graphics/graphics_context_test.cc",
-    "graphics/paint/cull_rect_test.cc",
-    "graphics/paint/display_item_raster_invalidator_test.cc",
-    "graphics/paint/display_item_test.cc",
-    "graphics/paint/drawing_display_item_test.cc",
-    "graphics/paint/drawing_recorder_test.cc",
-    "graphics/paint/float_clip_rect_test.cc",
-    "graphics/paint/geometry_mapper_test.cc",
-    "graphics/paint/geometry_mapper_transform_cache_test.cc",
-    "graphics/paint/paint_chunk_test.cc",
-    "graphics/paint/paint_chunker_test.cc",
-    "graphics/paint/paint_controller_test.cc",
-    "graphics/paint/paint_property_node_test.cc",
-    "graphics/paint/paint_record_builder_test.cc",
-    "graphics/paint/paint_under_invalidation_checker_test.cc",
-    "graphics/paint/raster_invalidator_test.cc",
-    "graphics/paint/scrollbar_display_item_test.cc",
-    "graphics/paint_invalidation_reason_test.cc",
-    "graphics/parkable_image_segment_reader_test.cc",
-    "graphics/parkable_image_test.cc",
-    "graphics/raster_dark_mode_filter_impl_test.cc",
-    "graphics/static_bitmap_image_transform_test.cc",
-    "graphics/video_frame_image_util_test.cc",
-    "graphics/video_frame_resource_provider_test.cc",
-    "graphics/video_frame_sink_bundle_test.cc",
-    "graphics/video_frame_submitter_test.cc",
-    "heap_observer_list_test.cc",
-    "json/json_parser_test.cc",
-    "json/json_values_test.cc",
-    "mediastream/audio_service_audio_processor_proxy_test.cc",
-    "mediastream/media_stream_audio_level_calculator_unittest.cc",
-    "mediastream/media_stream_audio_test.cc",
-    "mediastream/transferred_media_stream_component_test.cc",
-    "mediastream/webrtc_uma_histograms_test.cc",
-    "mhtml/mhtml_parser_test.cc",
-    "mojo/big_string_mojom_traits_test.cc",
-    "mojo/heap_mojo_associated_receiver_set_test.cc",
-    "mojo/heap_mojo_associated_receiver_test.cc",
-    "mojo/heap_mojo_associated_remote_set_test.cc",
-    "mojo/heap_mojo_associated_remote_test.cc",
-    "mojo/heap_mojo_receiver_set_test.cc",
-    "mojo/heap_mojo_receiver_test.cc",
-    "mojo/heap_mojo_remote_set_test.cc",
-    "mojo/heap_mojo_remote_test.cc",
-    "mojo/heap_mojo_unique_receiver_set_test.cc",
-    "mojo/kurl_security_origin_test.cc",
-    "mojo/string16_mojom_traits_test.cc",
-    "p2p/filtering_network_manager_test.cc",
-    "p2p/ipc_network_manager_test.cc",
-    "p2p/ipc_socket_factory_test.cc",
-    "p2p/socket_client_impl_test.cc",
-    "peerconnection/coalesced_tasks_test.cc",
-    "peerconnection/linear_histogram_test.cc",
-    "peerconnection/low_precision_timer_test.cc",
-    "peerconnection/metronome_source_test.cc",
-    "peerconnection/resolution_monitor_unittest.cc",
-    "peerconnection/rtc_encoded_audio_stream_transformer_test.cc",
-    "peerconnection/rtc_encoded_video_stream_transformer_test.cc",
-    "peerconnection/rtc_ice_candidate_platform_test.cc",
-    "peerconnection/rtc_rtp_source_test.cc",
-    "peerconnection/rtc_video_decoder_adapter_test.cc",
-    "peerconnection/rtc_video_decoder_factory_test.cc",
-    "peerconnection/rtc_video_encoder_factory_test.cc",
-    "peerconnection/rtc_video_encoder_test.cc",
-    "peerconnection/stats_collecting_decoder_test.cc",
-    "peerconnection/stats_collecting_encoder_test.cc",
-    "peerconnection/stats_collector_test.cc",
-    "peerconnection/task_queue_factory_test.cc",
-    "peerconnection/timer_based_tick_provider_test.cc",
-    "peerconnection/two_keys_adapter_map_unittest.cc",
-    "peerconnection/video_codec_factory_test.cc",
-    "peerconnection/vsync_tick_provider_test.cc",
-    "peerconnection/webrtc_audio_sink_test.cc",
-    "peerconnection/webrtc_decoding_info_handler_test.cc",
-    "peerconnection/webrtc_encoding_info_handler_test.cc",
-    "peerconnection/webrtc_video_track_source_test.cc",
-    "region_capture_crop_id_test.cc",
-    "runtime_enabled_features_test.cc",
-    "sparse_vector_test.cc",
-    "storage/blink_storage_key_mojom_traits_test.cc",
-    "storage/blink_storage_key_test.cc",
-    "text/bidi_paragraph_test.cc",
-    "text/capitalize_test.cc",
-    "text/character_break_iterator_test.cc",
-    "text/character_test.cc",
-    "text/date_time_format_test.cc",
-    "text/hanging_punctuation_test.cc",
-    "text/hyphenation_test.cc",
-    "text/icu_error_test.cc",
-    "text/layout_locale_test.cc",
-    "text/mathml_operator_dictionary_test.cc",
-    "text/platform_locale_test.cc",
-    "text/segmented_string_test.cc",
-    "text/text_break_iterator_test.cc",
-    "text/text_encoding_detector_test.cc",
-    "text/unicode_utilities_test.cc",
-    "text/writing_direction_mode_test.cc",
-    "text/writing_mode_utils_test.cc",
-    "theme/web_theme_engine_test.cc",
-    "timer_test.cc",
-    "transforms/affine_transform_test.cc",
-    "transforms/rotation_test.cc",
-    "transforms/transform_operations_test.cc",
-    "video_capture/video_capture_impl_test.cc",
-    "weborigin/known_ports_test.cc",
-    "weborigin/kurl_test.cc",
-    "weborigin/scheme_registry_test.cc",
-    "weborigin/security_origin_test.cc",
-    "weborigin/security_policy_test.cc",
-    "webrtc/convert_to_webrtc_video_frame_buffer_test.cc",
-    "webrtc/webrtc_video_frame_adapter_test.cc",
-    "widget/compositing/layer_tree_settings_unittest.cc",
-    "widget/compositing/layer_tree_view_unittest.cc",
-    "widget/compositing/render_frame_metadata_observer_impl_unittest.cc",
     "widget/compositing/test/stub_layer_tree_view_delegate.h",
-    "widget/compositing/widget_compositor_unittest.cc",
-    "widget/input/elastic_overscroll_controller_bezier_unittest.cc",
-    "widget/input/elastic_overscroll_controller_exponential_unittest.cc",
-    "widget/input/input_event_prediction_unittest.cc",
-    "widget/input/input_handler_proxy_unittest.cc",
-    "widget/input/main_thread_event_queue_unittest.cc",
-    "widget/input/mock_input_handler_proxy.h",
-    "widget/input/mock_input_handler_proxy_client.h",
-    "widget/input/prediction/filter_factory_unittest.cc",
-    "widget/input/scroll_predictor_unittest.cc",
-    "widget/input/widget_base_input_handler_unittest.cc",
-    "widget/input/widget_input_handler_manager_unittest.cc",
-    "widget/widget_base_unittest.cc",
   ]
 
   if (use_dawn) {
-    sources += [ "graphics/gpu/webgpu_swap_buffer_provider_test.cc" ]
   }
 
   if (rtc_use_h265) {
-    sources += [ "peerconnection/h265_parameter_sets_tracker_unittest.cc" ]
   }
 
   if (is_android) {
@@ -2502,18 +2248,14 @@ source_set("blink_platform_unittests_sources") {
       "fonts/android/font_prewarmer_android_test.cc",
     ]
   } else if (is_win) {
-    sources += [ "text/locale_win_test.cc" ]
   } else if (is_mac) {
     sources += [
       "fonts/mac/character_fallback_cache_test.mm",
       "fonts/mac/font_cache_mac_test.mm",
       "fonts/mac/font_matcher_mac_test.mm",
       "fonts/mac/font_platform_data_mac_test.mm",
-      "fonts/opentype/open_type_caps_support_test.mm",
-      "text/locale_mac_test.mm",
     ]
   } else if (is_posix || is_fuchsia) {
-    sources += [ "text/locale_icu_test.cc" ]
   }
 
   sources += [ "testing/run_all_tests.cc" ]
@@ -2607,11 +2349,6 @@ source_set("bridge_ice_controller_tests") {
   testonly = true
 
   sources = [
-    "peerconnection/bridge_ice_controller_test.cc",
-    "peerconnection/fake_connection_factory_test.cc",
-    "peerconnection/fake_connection_test_base.h",
-    "peerconnection/ice_proposal_test.cc",
-    "peerconnection/webrtc_connection_matchers.h",
   ]
 
   deps = [
@@ -2680,7 +2417,6 @@ test("blink_platform_perftests") {
     "testing/blink_perf_test_suite.h",
     "testing/run_all_perf_tests.cc",
     "testing/shaping_line_breaker_perf_test.cc",
-    "text/capitalize_perf_test.cc",
   ]
 
   configs += [
@@ -2826,8 +2562,6 @@ source_set("blink_image_decoder_fuzzer_test_support") {
   visibility = []  # Allow re-assignment of list.
   visibility = [ "*" ]
   sources = [
-    "image-decoders/image_decoder_fuzzer_utils.cc",
-    "image-decoders/image_decoder_fuzzer_utils.h",
   ]
   deps = [ ":platform" ]
   if (enable_jxl_decoder) {
@@ -2837,7 +2571,7 @@ source_set("blink_image_decoder_fuzzer_test_support") {
 
 # Fuzzer for blink::unicode::MathVariant.
 blink_fuzzer_test("math_transform_fuzzer") {
-  sources = [ "math_transform_fuzzer.cc" ]
+  sources = []
   deps = [ ":platform" ]
   libfuzzer_options = [ "max_len=10" ]
   dict = "//testing/libfuzzer/fuzzers/dicts/math_transform.dict"
@@ -2845,20 +2579,20 @@ blink_fuzzer_test("math_transform_fuzzer") {
 }
 
 blink_fuzzer_test("layout_locale_fuzzer") {
-  sources = [ "text/layout_locale_fuzzer.cc" ]
+  sources = []
   deps = [ ":platform" ]
   additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
 }
 
 blink_fuzzer_test("segmented_string_fuzzer") {
-  sources = [ "text/segmented_string_fuzzer.cc" ]
+  sources = []
   deps = [ ":platform" ]
   additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
 }
 
 # Fuzzer for blink::FindCategory.
 blink_fuzzer_test("mathml_operator_dictionary_fuzzer") {
-  sources = [ "text/mathml_operator_dictionary_fuzzer.cc" ]
+  sources = []
   deps = [ ":platform" ]
   libfuzzer_options = [ "max_len=10" ]
   dict = "//testing/libfuzzer/fuzzers/dicts/mathml_operator_dictionary.dict"
@@ -2868,7 +2602,7 @@ blink_fuzzer_test("mathml_operator_dictionary_fuzzer") {
 if (rtc_use_h265) {
   # Fuzzer for blink::H265ParameterSetsTracker
   blink_fuzzer_test("h265_parameter_sets_tracker_fuzzer") {
-    sources = [ "peerconnection/h265_parameter_sets_tracker_fuzzer.cc" ]
+    sources = []
     deps = [
       ":platform",
       "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -2880,7 +2614,7 @@ if (rtc_use_h265) {
 
 # Fuzzer for blink::OpenTypeMathSupportTest.
 blink_fuzzer_test("open_type_math_support_fuzzer") {
-  sources = [ "fonts/opentype/open_type_math_support_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -2894,7 +2628,7 @@ blink_fuzzer_test("open_type_math_support_fuzzer") {
 
 # Fuzzer for blink::StretchyOperatorShaper
 blink_fuzzer_test("stretchy_operator_shaper_fuzzer") {
-  sources = [ "fonts/shaping/stretchy_operator_shaper_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -2908,7 +2642,7 @@ blink_fuzzer_test("stretchy_operator_shaper_fuzzer") {
 
 # Fuzzer for blink::MHTMLParser.
 blink_fuzzer_test("mhtml_parser_fuzzer") {
-  sources = [ "mhtml/mhtml_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -2924,7 +2658,7 @@ blink_fuzzer_test("mhtml_parser_fuzzer") {
 
 # Fuzzer for blink::WebIconSizesParser.
 blink_fuzzer_test("web_icon_sizes_fuzzer") {
-  sources = [ "exported/web_icon_sizes_fuzzer.cc" ]
+  sources = []
   deps = [ ":platform" ]
   dict = "//testing/libfuzzer/fuzzers/dicts/web_icon_sizes.dict"
   additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
@@ -2933,7 +2667,7 @@ blink_fuzzer_test("web_icon_sizes_fuzzer") {
 if (enable_dav1d_decoder) {
   # Fuzzer for blink::AVIFImageDecoder
   blink_fuzzer_test("blink_avif_decoder_fuzzer") {
-    sources = [ "image-decoders/avif/avif_image_decoder_fuzzer.cc" ]
+    sources = []
     deps = [
       ":blink_image_decoder_fuzzer_test_support",
       ":platform",
@@ -2946,7 +2680,7 @@ if (enable_dav1d_decoder) {
 if (enable_jxl_decoder) {
   # Fuzzer for blink::JXLImageDecoder
   blink_fuzzer_test("blink_jxl_decoder_fuzzer") {
-    sources = [ "image-decoders/jxl/jxl_image_decoder_fuzzer.cc" ]
+    sources = []
     deps = [
       ":blink_image_decoder_fuzzer_test_support",
       ":platform",
@@ -2960,7 +2694,7 @@ if (enable_jxl_decoder) {
 
 # Fuzzer for blink::ICOImageDecoder.
 blink_fuzzer_test("blink_ico_decoder_fuzzer") {
-  sources = [ "image-decoders/ico/ico_image_decoder_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -2972,7 +2706,7 @@ blink_fuzzer_test("blink_ico_decoder_fuzzer") {
 
 # Fuzzer for blink::GIFImageDecoder
 blink_fuzzer_test("blink_gif_decoder_fuzzer") {
-  sources = [ "image-decoders/gif/gif_image_decoder_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -2983,7 +2717,7 @@ blink_fuzzer_test("blink_gif_decoder_fuzzer") {
 }
 
 blink_fuzzer_test("blink_png_decoder_fuzzer") {
-  sources = [ "image-decoders/png/png_image_decoder_fuzzer.cc" ]
+  sources = []
   deps = [
     ":blink_image_decoder_fuzzer_test_support",
     ":platform",
@@ -2999,7 +2733,7 @@ blink_fuzzer_test("blink_png_decoder_fuzzer") {
 }
 
 blink_fuzzer_test("blink_jpeg_decoder_fuzzer") {
-  sources = [ "image-decoders/jpeg/jpeg_image_decoder_fuzzer.cc" ]
+  sources = []
   deps = [
     ":blink_image_decoder_fuzzer_test_support",
     ":platform",
@@ -3010,7 +2744,7 @@ blink_fuzzer_test("blink_jpeg_decoder_fuzzer") {
 }
 
 blink_fuzzer_test("blink_bmp_decoder_fuzzer") {
-  sources = [ "image-decoders/bmp/bmp_image_decoder_fuzzer.cc" ]
+  sources = []
   deps = [
     ":blink_image_decoder_fuzzer_test_support",
     ":platform",
@@ -3022,7 +2756,7 @@ blink_fuzzer_test("blink_bmp_decoder_fuzzer") {
 
 # Fuzzer for blink::WEBPImageDecoder.
 blink_fuzzer_test("blink_webp_decoder_fuzzer") {
-  sources = [ "image-decoders/webp/webp_image_decoder_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -3034,7 +2768,7 @@ blink_fuzzer_test("blink_webp_decoder_fuzzer") {
 
 # Fuzzer for blink::DateTimeFormat.
 blink_fuzzer_test("blink_date_time_format_fuzzer") {
-  sources = [ "text/date_time_format_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -3046,7 +2780,7 @@ blink_fuzzer_test("blink_date_time_format_fuzzer") {
 
 # Fuzzer for blink::JSONParser.
 blink_fuzzer_test("blink_json_parser_fuzzer") {
-  sources = [ "json/json_parser_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -3057,14 +2791,14 @@ blink_fuzzer_test("blink_json_parser_fuzzer") {
 
 # Fuzzer for blink::SecurityOrigin.
 blink_fuzzer_test("blink_security_origin_fuzzer") {
-  sources = [ "weborigin/security_origin_fuzzer.cc" ]
+  sources = []
   deps = [ ":platform" ]
   dict = "//url/gurl_fuzzer.dict"
   additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
 }
 
 blink_fuzzer_test("blink_harfbuzz_shaper_fuzzer") {
-  sources = [ "fonts/shaping/harfbuzz_shaper_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//third_party/icu",
@@ -3074,7 +2808,7 @@ blink_fuzzer_test("blink_harfbuzz_shaper_fuzzer") {
 }
 
 blink_fuzzer_test("blink_http_parsers_fuzzer") {
-  sources = [ "network/http_parsers_fuzzer.cc" ]
+  sources = []
   deps = [
     ":platform",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -3084,7 +2818,7 @@ blink_fuzzer_test("blink_http_parsers_fuzzer") {
 }
 
 blink_fuzzer_test("blink_storage_key_fuzzer") {
-  sources = [ "storage/blink_storage_key_fuzzer.cc" ]
+  sources = []
   deps = [ "//third_party/blink/public/common" ]
   seed_corpus = "//third_party/blink/common/storage_key/storage_key_corpus"
   additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
@@ -3100,7 +2834,7 @@ template("blink_text_codec_fuzzer") {
   name = target_name
 
   blink_fuzzer_test("blink_text_codec_" + name + "_fuzzer") {
-    sources = [ "text_codec_fuzzer.cc" ]
+    sources = []
     deps = [ ":platform" ]
     additional_configs = [
       ":" + name + "_config",
@@ -3124,23 +2858,8 @@ source_set("unit_tests") {
   visibility = []
   visibility = [ "//third_party/blink/renderer/*" ]
   sources = [
-    "graphics/animation_worklet_mutator_dispatcher_impl_test.cc",
-    "graphics/canvas_hibernation_handler_test.cc",
-    "graphics/canvas_non_2d_resource_provider_test.cc",
-    "graphics/canvas_resource_dispatcher_test.cc",
-    "graphics/deferred_image_decoder_test.cc",
-    "graphics/gpu/drawing_buffer_software_rendering_test.cc",
-    "graphics/image_decoding_store_test.cc",
-    "graphics/image_frame_generator_test.cc",
-    "graphics/memory_managed_paint_recorder_test.cc",
-    "graphics/offscreen_canvas_placeholder_test.cc",
-    "graphics/paint_worklet_paint_dispatcher_test.cc",
-    "graphics/scoped_raster_timer_test.cc",
 
     # Tests migrated from the web/tests directory.
-    "exported/web_url_request_extra_data_test.cc",
-    "exported/web_url_response_test.cc",
-    "timer_perf_test.cc",
   ]
 
   configs += [

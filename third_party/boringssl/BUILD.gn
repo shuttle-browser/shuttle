@@ -199,7 +199,6 @@ if (build_with_chromium) {
 
     # Test data in Chromium is complex. Swap out GetTestData with a
     # Chromium-specific implementation.
-    sources += [ "test_data_chromium.cc" ]
     defines = [ "BORINGSSL_CUSTOM_GET_TEST_DATA" ]
 
     deps = [
@@ -239,7 +238,6 @@ if (build_with_chromium) {
 
     # Chromium infrastructure does not support GTest, only the //base wrapper.
     sources -= [ "src/crypto/test/gtest_main.cc" ]
-    sources += [ "gtest_main_chromium.cc" ]
     deps += [ "//base/test:test_support" ]
 
     if (is_fuchsia) {
@@ -264,7 +262,6 @@ if (build_with_chromium) {
 
     # Chromium infrastructure does not support GTest, only the //base wrapper.
     sources -= [ "src/crypto/test/gtest_main.cc" ]
-    sources += [ "gtest_main_chromium.cc" ]
     deps += [ "//base/test:test_support" ]
   }
 
@@ -285,7 +282,6 @@ if (build_with_chromium) {
 
     # Chromium infrastructure does not support GTest, only the //base wrapper.
     sources -= [ "src/crypto/test/gtest_main.cc" ]
-    sources += [ "gtest_main_chromium.cc" ]
     deps += [ "//base/test:test_support" ]
   }
 

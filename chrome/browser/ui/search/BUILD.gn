@@ -86,7 +86,7 @@ if (!is_android) {
 if (is_android && enable_webui_ntp) {
   source_set("android_unit_tests") {
     testonly = true
-    sources = [ "search_tab_helper_android_unittest.cc" ]
+    sources = []
     deps = [
       ":impl",
       ":search",

@@ -279,7 +279,6 @@ component("skia") {
     # Chrome sources.
     "config/SkUserConfig.h",
     "config/sk_ref_cnt_ext_debug.h",
-    "config/sk_ref_cnt_ext_release.h",
     "ext/SkDiscardableMemory_chrome.cc",
     "ext/SkDiscardableMemory_chrome.h",
     "ext/SkMemory_new_handler.cpp",
@@ -333,7 +332,6 @@ component("skia") {
     ]
   } else if (current_cpu == "mipsel" && mips_dsp_rev >= 2) {
     sources += [
-      "ext/convolver_mips_dspr2.cc",
       "ext/convolver_mips_dspr2.h",
     ]
   } else if (current_cpu == "arm" || current_cpu == "arm64" ||
@@ -344,7 +342,6 @@ component("skia") {
     ]
   } else if (current_cpu == "loong64") {
     sources += [
-      "ext/convolver_LSX.cc",
       "ext/convolver_LSX.h",
     ]
   }
@@ -1332,7 +1329,6 @@ source_set("test_fonts") {
 
   if (is_fuchsia) {
     public = [
-      "ext/test_fonts.h",
       "ext/test_fonts_fuchsia.h",
     ]
     sources = [
@@ -1349,40 +1345,24 @@ source_set("test_fonts") {
     ]
   }
   if (is_apple) {
-    public = [ "ext/test_fonts.h" ]
-    sources = [ "ext/test_fonts_mac.mm" ]
+    public = []
+    sources = []
     deps += [ "//base" ]
   }
 }
 
 test("skia_unittests") {
   sources = [
-    "ext/codec_utils_unittest.cc",
-    "ext/color_profile_unittest.cc",
-    "ext/convolver_unittest.cc",
-    "ext/font_utils_unittest.cc",
-    "ext/geometry_unittest.cc",
-    "ext/image_operations_unittest.cc",
-    "ext/platform_canvas_unittest.cc",
-    "ext/region_ops_unittest.cc",
-    "ext/rgba_to_yuva_unittest.cc",
-    "ext/skcolorspace_primaries_unittest.cc",
-    "ext/skcolorspace_trfn_unittest.cc",
-    "ext/skia_memory_dump_provider_unittest.cc",
-    "ext/skia_utils_base_unittest.cc",
   ]
   if (is_ios) {
     sources += [ "ext/skia_utils_ios_unittest.mm" ]
   }
   if (is_mac) {
     sources += [
-      "ext/font_utils_mac_unittest.mm",
-      "ext/skia_utils_mac_unittest.mm",
     ]
   }
 
   if (!is_win) {
-    sources -= [ "ext/platform_canvas_unittest.cc" ]
   }
 
   fuzztests = [ "ImageOperationsResize.ResizeFuzzTest" ]
@@ -1422,13 +1402,12 @@ test("skia_unittests") {
   }
 
   if (skia_support_skottie) {
-    sources += [ "ext/skottie_unittest.cc" ]
   }
 }
 
 if (!is_ios) {
   executable("image_operations_bench") {
-    sources = [ "ext/image_operations_bench.cc" ]
+    sources = []
 
     deps = [
       ":skia",

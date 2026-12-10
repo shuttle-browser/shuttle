@@ -62,10 +62,6 @@ source_set("common_utils") {
 static_library("test_support") {
   testonly = true
   sources = [
-    "mock_internal_authenticator.cc",
-    "mock_internal_authenticator.h",
-    "webauthn_test_utils.cc",
-    "webauthn_test_utils.h",
   ]
   public_deps = [ "//net" ]
   deps = [

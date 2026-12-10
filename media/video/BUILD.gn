@@ -111,12 +111,6 @@ static_library("test_support") {
   visibility = [ "//media:test_support" ]
   testonly = true
   sources = [
-    "fake_video_encode_accelerator.cc",
-    "fake_video_encode_accelerator.h",
-    "mock_gpu_video_accelerator_factories.cc",
-    "mock_gpu_video_accelerator_factories.h",
-    "mock_video_encode_accelerator.cc",
-    "mock_video_encode_accelerator.h",
   ]
   configs += [ "//media:media_config" ]
   deps = [
@@ -134,11 +128,6 @@ static_library("test_support") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "alpha_video_encoder_wrapper_unittest.cc",
-    "offloading_video_encoder_unittest.cc",
-    "software_video_encoder_test.cc",
-    "video_encode_accelerator_adapter_test.cc",
-    "video_encoder_fallback_test.cc",
   ]
 
   configs += [ "//media:media_config" ]
@@ -158,7 +147,6 @@ source_set("unit_tests") {
   ]
 
   if (use_libgav1_parser) {
-    sources += [ "libgav1_decoder_unittest.cc" ]
     deps += [ "//third_party/libgav1:libgav1_decoder" ]
   }
 

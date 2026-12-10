@@ -155,7 +155,6 @@ iamf_tools_headers = [
   "src/iamf/cli/rendering_mix_presentation_finalizer.h",
   "src/iamf/cli/sample_processing_utils.h",
   "src/iamf/cli/sample_processor_base.h",
-  "src/iamf/cli/substream_frames.h",
   "src/iamf/cli/temporal_unit_view.h",
 
   # cli/codec
@@ -237,7 +236,6 @@ test("iamf_tools_lib_fuzz_tests") {
     "src",
     "src/iamf/cli/tests/portable",
     "//third_party/abseil-cpp",
-    "//third_party/opus/src",
   ]
   deps = [
     ":iamf_tools_lib",
@@ -267,7 +265,6 @@ static_library("iamf_tools_lib") {
   include_dirs = [
     "src",
     "//third_party/abseil-cpp",
-    "//third_party/opus/src",
   ]
   deps = [
     "//third_party/abseil-cpp:absl",

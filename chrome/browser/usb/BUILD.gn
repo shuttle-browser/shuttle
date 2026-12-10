@@ -145,7 +145,6 @@ source_set("impl") {
     } else {
       sources += [ "usb_pinned_notification.cc" ]
       deps += [
-        "//ash/constants",
         "//chromeos/ash/components/settings",
       ]
     }

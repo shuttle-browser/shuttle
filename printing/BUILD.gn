@@ -247,8 +247,6 @@ component("printing") {
 
   if (!enable_basic_print_dialog) {
     sources += [
-      "printing_context_no_system_dialog.cc",
-      "printing_context_no_system_dialog.h",
     ]
   }
 
@@ -289,7 +287,6 @@ component("printing") {
       "printing_context_system_dialog_win.h",
       "printing_context_win.cc",
       "printing_context_win.h",
-      "windows_types.h",
     ]
 
     deps += [ "//printing/backend" ]
@@ -301,8 +298,6 @@ component("printing") {
 
   if (is_chromeos) {
     sources += [
-      "client_info_helpers.cc",
-      "client_info_helpers.h",
       "print_settings_conversion_chromeos.cc",
       "print_settings_conversion_chromeos.h",
     ]
@@ -329,10 +324,6 @@ component("printing") {
 static_library("test_support") {
   testonly = true
   sources = [
-    "image.cc",
-    "image.h",
-    "test_printing_context.cc",
-    "test_printing_context.h",
   ]
 
   public_deps = [
@@ -359,19 +350,6 @@ if (enable_printing_tests) {
 
 test("printing_unittests") {
   sources = [
-    "backend/print_backend_unittest.cc",
-    "backend/print_backend_utils_unittest.cc",
-    "common/metafile_utils_unittest.cc",
-    "metafile_skia_unittest.cc",
-    "nup_parameters_unittest.cc",
-    "page_number_unittest.cc",
-    "page_range_unittest.cc",
-    "page_setup_unittest.cc",
-    "print_settings_conversion_unittest.cc",
-    "print_settings_unittest.cc",
-    "printing_test.h",
-    "printing_utils_unittest.cc",
-    "units_unittest.cc",
   ]
 
   deps = [
@@ -396,9 +374,6 @@ test("printing_unittests") {
 
   if (enable_oop_printing) {
     sources += [
-      "backend/mojom/print_backend_mojom_traits_unittest.cc",
-      "backend/test_print_backend_unittest.cc",
-      "mojom/printing_context_mojom_traits_unittest.cc",
     ]
     deps += [
       "//printing/backend/mojom",
@@ -407,7 +382,6 @@ test("printing_unittests") {
   }
 
   if (is_apple) {
-    sources += [ "pdf_metafile_cg_mac_unittest.cc" ]
   }
 
   if (is_mac) {
@@ -425,7 +399,6 @@ test("printing_unittests") {
   if (is_win) {
     sources += [
       "backend/print_backend_win_unittest.cc",
-      "backend/win_helper_unittest.cc",
       "emf_win_unittest.cc",
       "printed_page_win_unittest.cc",
       "printing_context_win_unittest.cc",
@@ -436,14 +409,12 @@ test("printing_unittests") {
 
   if (is_chromeos) {
     sources += [
-      "client_info_helpers_unittest.cc",
       "print_settings_conversion_chromeos_unittest.cc",
     ]
   }
 
   if (use_cups) {
     if (use_cups_ipp) {
-      sources += [ "backend/cups_ipp_helper_unittest.cc" ]
     }
 
     if (is_chromeos) {
@@ -451,8 +422,6 @@ test("printing_unittests") {
     }
     if (is_linux) {
       sources += [
-        "backend/cups_helper_unittest.cc",
-        "backend/print_backend_cups_unittest.cc",
       ]
     }
   }

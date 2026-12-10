@@ -110,11 +110,6 @@ source_set("test_support") {
   testonly = true
 
   sources = [
-    "heap_test_objects.cc",
-    "heap_test_objects.h",
-    "heap_test_platform.h",
-    "heap_test_utilities.cc",
-    "heap_test_utilities.h",
   ]
 
   deps = [

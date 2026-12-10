@@ -168,7 +168,7 @@ if (!is_android && !is_mac) {
     # Because the sources list varies so significantly per-platform, generally
     # each platform lists its own files rather than relying on filtering or
     # removing unused files.
-    sources = [ "app/chrome_exe_resource.h" ]
+    sources = []
     defines = []
     public_deps = []
     deps = [
@@ -293,7 +293,6 @@ if (!is_android && !is_mac) {
 
     if (is_linux || is_chromeos) {
       sources += [
-        "app/chrome_dll_resource.h",
         "app/chrome_main.cc",
         "app/chrome_main.h",
         "app/chrome_main_delegate.cc",
@@ -1328,7 +1327,6 @@ if (is_win) {
       "app/chrome_crash_reporter_client.cc",
       "app/chrome_crash_reporter_client.h",
       "app/chrome_crash_reporter_client_mac.mm",
-      "app/chrome_dll_resource.h",
       "app/chrome_main.cc",
       "app/chrome_main.h",
       "app/chrome_main_delegate.cc",
@@ -1679,7 +1677,6 @@ group("dependencies") {
 
   if (is_chromeos) {
     public_deps += [
-      "//ash/constants",
       "//chrome/browser/ash/boot_times_recorder",
       "//chrome/browser/ash/dbus",
       "//chrome/browser/ash/schedqos",

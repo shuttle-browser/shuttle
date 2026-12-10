@@ -41,8 +41,6 @@ mojom("interop_test_mojom") {
 source_set("interop_test_cpp") {
   testonly = true
   sources = [
-    "interop_test.cc",
-    "interop_test.h",
   ]
   deps = [
     ":interop_test_mojom",

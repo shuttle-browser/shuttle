@@ -4,8 +4,6 @@
 
 source_set("tld_cleanup") {
   sources = [
-    "tld_cleanup_util.cc",
-    "tld_cleanup_util.h",
   ]
   deps = [
     "//base",

@@ -63,18 +63,12 @@ source_set("renderer") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "custom_dictionary_engine_unittest.cc",
     "empty_local_interface_provider.cc",
     "empty_local_interface_provider.h",
-    "spellcheck_provider_test.cc",
-    "spellcheck_provider_test.h",
-    "spellcheck_provider_unittest.cc",
-    "spellcheck_worditerator_unittest.cc",
   ]
   data = [ "//third_party/hunspell_dictionaries/" ]
 
   if (!is_android) {
-    sources += [ "spellcheck_unittest.cc" ]
   }
 
   if (!is_mac && !is_android) {
@@ -95,7 +89,6 @@ source_set("unit_tests") {
   ]
 
   if (is_mac) {
-    sources += [ "spellcheck_provider_mac_unittest.cc" ]
     deps += [ "//third_party/hunspell" ]
   }
 

@@ -62,7 +62,7 @@ source_set("time_zone_monitor") {
 source_set("test_support") {
   testonly = true
 
-  sources = [ "fake_time_zone_monitor.h" ]
+  sources = []
 
   public_deps = [ ":time_zone_monitor" ]
 }

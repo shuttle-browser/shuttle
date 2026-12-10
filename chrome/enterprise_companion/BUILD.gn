@@ -93,8 +93,6 @@ source_set("base") {
     "enterprise_companion.h",
     "enterprise_companion_service.cc",
     "enterprise_companion_service.h",
-    "enterprise_companion_service_stub.cc",
-    "enterprise_companion_service_stub.h",
     "enterprise_companion_status.cc",
     "enterprise_companion_status.h",
     "event_logger.cc",

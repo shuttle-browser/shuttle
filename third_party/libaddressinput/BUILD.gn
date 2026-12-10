@@ -102,20 +102,6 @@ static_library("util") {
 # for validation rules.
 static_library("libaddressinput") {
   sources = [
-    "chromium/addressinput_util.cc",
-    "chromium/addressinput_util.h",
-    "chromium/chrome_address_validator.cc",
-    "chromium/chrome_address_validator.h",
-    "chromium/chrome_metadata_source.cc",
-    "chromium/chrome_metadata_source.h",
-    "chromium/chrome_storage_impl.cc",
-    "chromium/chrome_storage_impl.h",
-    "chromium/fallback_data_store.cc",
-    "chromium/fallback_data_store.h",
-    "chromium/storage_test_runner.h",
-    "chromium/string_compare.cc",
-    "chromium/trie.cc",
-    "chromium/trie.h",
     "src/cpp/src/address_input_helper.cc",
     "src/cpp/src/address_normalizer.cc",
     "src/cpp/src/address_problem.cc",
@@ -203,15 +189,6 @@ source_set("test_support") {
 
 test("libaddressinput_unittests") {
   sources = [
-    "chromium/addressinput_util_unittest.cc",
-    "chromium/chrome_address_validator_unittest.cc",
-    "chromium/chrome_metadata_source_unittest.cc",
-    "chromium/chrome_storage_impl_unittest.cc",
-    "chromium/fallback_data_store_unittest.cc",
-    "chromium/storage_test_runner.cc",
-    "chromium/storage_test_runner.h",
-    "chromium/string_compare_unittest.cc",
-    "chromium/trie_unittest.cc",
     "src/cpp/test/address_data_test.cc",
     "src/cpp/test/address_field_test.cc",
     "src/cpp/test/address_field_util_test.cc",

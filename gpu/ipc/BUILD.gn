@@ -8,13 +8,6 @@ component("gl_in_process_context") {
   testonly = true
 
   sources = [
-    "gl_in_process_context.cc",
-    "gl_in_process_context.h",
-    "gl_in_process_context_export.h",
-    "gpu_in_process_thread_service.cc",
-    "gpu_in_process_thread_service.h",
-    "in_process_command_buffer.cc",
-    "in_process_command_buffer.h",
   ]
 
   defines = [ "GL_IN_PROCESS_CONTEXT_IMPLEMENTATION" ]
@@ -50,10 +43,6 @@ component("gpu_thread_holder") {
   testonly = true
 
   sources = [
-    "in_process_gpu_thread_holder.cc",
-    "in_process_gpu_thread_holder.h",
-    "test_gpu_thread_holder.cc",
-    "test_gpu_thread_holder.h",
   ]
 
   defines = [ "IS_GPU_THREAD_HOLDER_IMPL" ]

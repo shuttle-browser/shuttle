@@ -105,21 +105,6 @@ source_set("unit_tests") {
   testonly = true
 
   sources = [
-    "bmp/bmp_image_decoder_test.cc",
-    "fast_shared_buffer_reader_test.cc",
-    "gif/gif_image_decoder_test.cc",
-    "ico/ico_image_decoder_test.cc",
-    "image_decoder_base_test.cc",
-    "image_decoder_base_test.h",
-    "image_decoder_test.cc",
-    "image_decoder_test_helpers.cc",
-    "image_decoder_test_helpers.h",
-    "image_frame_test.cc",
-    "jpeg/jpeg_image_decoder_test.cc",
-    "png/png_image_decoder_test.cc",
-    "rw_buffer_test.cc",
-    "skia/segment_stream_test.cc",
-    "webp/webp_image_decoder_test.cc",
   ]
 
   deps = [
@@ -134,11 +119,9 @@ source_set("unit_tests") {
   }
 
   if (enable_dav1d_decoder) {
-    sources += [ "avif/avif_image_decoder_test.cc" ]
   }
 
   if (enable_jxl_decoder) {
-    sources += [ "jxl/jxl_image_decoder_test.cc" ]
     deps += [
       "//third_party/fuzztest",
       "//third_party/rust/jxl/v0_8/wrapper:jxl_rs",

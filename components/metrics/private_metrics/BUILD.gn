@@ -58,7 +58,6 @@ static_library("private_metrics") {
     "//components/metrics/dwa/dwa_recorder_factory_impl.h",
     "//components/metrics/dwa/dwa_recorder_interface.cc",
     "//components/metrics/dwa/dwa_recorder_interface.h",
-    "private_metrics_pref_names.h",
   ]
   public_deps = [
     ":dwa_recorder",

@@ -1174,7 +1174,6 @@ if (!is_android) {
     ]
     if (is_chromeos) {
       deps += [
-        "//ash/constants",
         "//chrome/browser/ash/guest_os",
       ]
     }
@@ -1418,7 +1417,6 @@ if (!is_android) {
     ]
     if (is_chromeos) {
       deps += [
-        "//ash/constants",
         "//ash/webui/settings/public/constants",
       ]
     } else {
@@ -1607,7 +1605,7 @@ if (enable_webui_certificate_viewer) {
 }
 
 source_set("screen_capture_notification_ui_stub") {
-  sources = [ "screen_capture_notification_ui_stub.cc" ]
+  sources = []
   deps = [
     ":screen_capture_notification_ui",
     "//base",

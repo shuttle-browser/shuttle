@@ -37,7 +37,6 @@ source_set("flags") {
   ]
   if (is_chromeos) {
     deps += [
-      "//ash/constants",
       "//chrome/browser/ash/login/session",
       "//chrome/browser/ash/profiles",
       "//chrome/browser/ash/settings",

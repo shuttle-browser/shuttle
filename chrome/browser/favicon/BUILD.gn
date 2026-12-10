@@ -48,7 +48,6 @@ source_set("impl") {
     "//ui/resources",
   ]
   if (is_chromeos) {
-    deps += [ "//ash/constants" ]
   }
   if (is_mac || is_win || is_linux || is_chromeos) {
   }

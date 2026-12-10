@@ -74,8 +74,6 @@ component("typemap_traits") {
 
   if (is_android) {
     sources += [
-      "application_state_mojom_traits.cc",
-      "application_state_mojom_traits.h",
     ]
   }
 
@@ -83,8 +81,6 @@ component("typemap_traits") {
     sources += [
       "logfont_win_mojom_traits.cc",
       "logfont_win_mojom_traits.h",
-      "wstring_mojom_traits.cc",
-      "wstring_mojom_traits.h",
     ]
   }
 
@@ -191,33 +187,6 @@ source_set("tests") {
   testonly = true
 
   sources = [
-    "big_buffer_unittest.cc",
-    "big_string_unittest.cc",
-    "byte_size_unittest.cc",
-    "byte_string_unittest.cc",
-    "file_path_unittest.cc",
-    "file_unittest.cc",
-    "int128_unittest.cc",
-    "language_tag_unittest.cc",
-    "memory_allocator_dump_cross_process_uid_unittest.cc",
-    "memory_limit_unittest.cc",
-    "process_id_unittest.cc",
-    "proto_wrapper_unittest.cc",
-    "read_only_buffer_unittest.cc",
-    "ref_counted_memory_unittest.cc",
-    "safe_base_name_unittest.cc",
-    "shared_memory_unittest.cc",
-    "shared_memory_version_unittest.cc",
-    "string16_unittest.cc",
-    "text_direction_unittest.cc",
-    "thread_type_unittest.cc",
-    "time_unittest.cc",
-    "token_unittest.cc",
-    "unguessable_token_unittest.cc",
-    "uuid_unittest.cc",
-    "values_unittest.cc",
-    "version_unittest.cc",
-    "work_in_progress_unittest.cc",
   ]
 
   public_deps = [

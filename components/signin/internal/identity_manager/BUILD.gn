@@ -98,7 +98,6 @@ source_set("identity_manager") {
       "profile_oauth2_token_service_delegate_chromeos.h",
     ]
     deps += [
-      "//ash/constants",
       "//chromeos/ash/components/account_manager",
       "//components/account_manager_core",
     ]

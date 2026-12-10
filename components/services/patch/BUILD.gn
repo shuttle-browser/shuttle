@@ -14,7 +14,7 @@ source_set("lib") {
     "//third_party/puffin:libpuffpatch",
   ]
 
-  include_dirs = [ "//third_party/puffin/src/include" ]
+  include_dirs = []
 
   public_deps = [
     "//base",

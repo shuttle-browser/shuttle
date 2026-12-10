@@ -66,7 +66,6 @@ source_set("impl") {
 
   if (is_chromeos) {
     deps += [
-      "//ash",
       "//chrome/browser/ash/boca/on_task",
       "//chrome/browser/ui/ash/system_web_apps",
       "//chrome/browser/ui/chromeos/locked_state",

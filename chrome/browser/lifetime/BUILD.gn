@@ -110,7 +110,6 @@ source_set("impl") {
   if (is_chromeos) {
     sources += [ "application_lifetime_chromeos.cc" ]
     deps += [
-      "//ash/constants",
       "//chrome/browser/ash/boot_times_recorder",
       "//chrome/browser/ui/browser_window",
       "//chrome/browser/ui/tabs:tab_strip",

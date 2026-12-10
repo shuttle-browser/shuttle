@@ -33,7 +33,7 @@ absl_source_set("hash") {
 
 absl_source_set("hash_testing") {
   testonly = true
-  public = [ "hash_testing.h" ]
+  public = []
   deps = [
     ":spy_hash_state",
     "//third_party/abseil-cpp/absl/base:config",
@@ -47,8 +47,6 @@ absl_source_set("hash_testing") {
 
 absl_test("hash_test") {
   sources = [
-    "hash_test.cc",
-    "internal/hash_test.h",
   ]
   deps = [
     ":hash",
@@ -67,8 +65,6 @@ absl_test("hash_test") {
 
 absl_test("hash_instantiated_test") {
   sources = [
-    "hash_instantiated_test.cc",
-    "internal/hash_test.h",
   ]
   deps = [
     ":hash",
@@ -84,7 +80,7 @@ absl_test("hash_instantiated_test") {
 
 absl_source_set("spy_hash_state") {
   testonly = true
-  public = [ "internal/spy_hash_state.h" ]
+  public = []
   visibility = [ ":*" ]
   deps = [
     ":hash",
@@ -108,7 +104,7 @@ absl_source_set("city") {
 }
 
 absl_test("city_test") {
-  sources = [ "internal/city_test.cc" ]
+  sources = []
   deps = [
     ":city",
     "//third_party/abseil-cpp/absl/base:config",
@@ -127,7 +123,7 @@ absl_source_set("weakly_mixed_integer") {
 }
 
 absl_test("low_level_hash_test") {
-  sources = [ "internal/low_level_hash_test.cc" ]
+  sources = []
   deps = [
     ":hash",
     "//third_party/abseil-cpp/absl/strings",

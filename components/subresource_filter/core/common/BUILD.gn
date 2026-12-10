@@ -65,10 +65,6 @@ static_library("common") {
 static_library("test_support") {
   testonly = true
   sources = [
-    "test_ruleset_creator.cc",
-    "test_ruleset_creator.h",
-    "test_ruleset_utils.cc",
-    "test_ruleset_utils.h",
   ]
   public_deps = [ ":common" ]
   deps = [

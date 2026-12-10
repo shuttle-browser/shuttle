@@ -156,7 +156,6 @@ component("evdev") {
       "numberpad_metrics.h",
     ]
     deps += [
-      "//ash/constants",
       "//chromeos/ash/components/feature_usage",
     ]
     visibility += [

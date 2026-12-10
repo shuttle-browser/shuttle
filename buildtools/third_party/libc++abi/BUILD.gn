@@ -52,7 +52,6 @@ target(libcxxabi_target_type, "libc++abi") {
   # TODO(thakis): Switch to building with LIBCXXABI_NON_DEMANGLING_TERMINATE
   # defined instead.
   if (is_android) {
-    sources += [ "cxa_demangle_stub.cc" ]
   } else {
     sources += [ "//third_party/libc++abi/src/src/cxa_demangle.cpp" ]
   }

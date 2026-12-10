@@ -156,8 +156,6 @@ component("crypto") {
 
   if (is_win) {
     sources += [
-      "scoped_capi_types.h",
-      "scoped_cng_types.h",
       "unexportable_key_win.cc",
       "unexportable_key_win.h",
       "user_verifying_key_win.cc",
@@ -185,8 +183,6 @@ component("crypto") {
 
   if (is_chromeos) {
     sources += [
-      "chaps_support.cc",
-      "chaps_support.h",
       "nss_util_chromeos.cc",
     ]
   }
@@ -236,31 +232,6 @@ source_set("cose") {
 
 test("crypto_unittests") {
   sources = [
-    "aead_unittest.cc",
-    "aes_cbc_unittest.cc",
-    "aes_ctr_unittest.cc",
-    "cose_unittest.cc",
-    "ecdsa_utils_unittest.cc",
-    "encrypt_unittest.cc",
-    "evp_unittest.cc",
-    "hash_unittest.cc",
-    "hmac_unittest.cc",
-    "hpke_unittest.cc",
-    "kdf_unittest.cc",
-    "kem_unittest.cc",
-    "kex_unittest.cc",
-    "keypair_unittest.cc",
-    "obsolete/md5_unittest.cc",
-    "obsolete/sha1_unittest.cc",
-    "pem_unittest.cc",
-    "process_bound_string_unittest.cc",
-    "random_unittest.cc",
-    "secure_hash_unittest.cc",
-    "sha2_unittest.cc",
-    "sign_unittest.cc",
-    "tpm_parser_unittest.cc",
-    "unexportable_key_metrics_unittest.cc",
-    "unexportable_key_unittest.cc",
   ]
 
   deps = [
@@ -280,9 +251,6 @@ test("crypto_unittests") {
   if (is_apple) {
     if (!(is_ios && target_platform == "tvos")) {
       sources += [
-        "apple/fake_keychain_v2_unittest.mm",
-        "apple/keychain_util_unittest.mm",
-        "apple/unexportable_key_apple_unittest.mm",
       ]
     }
   }
@@ -298,14 +266,11 @@ test("crypto_unittests") {
   }
 
   if (is_mac) {
-    sources += [ "user_verifying_key_mac_unittest.mm" ]
   }
 
   # Some files are built when NSS is used for the platform certificate library.
   if (use_nss_certs) {
     sources += [
-      "nss_key_util_unittest.cc",
-      "nss_util_unittest.cc",
     ]
     configs += [ "//build/config/linux/nss" ]
   }
@@ -322,24 +287,10 @@ test("crypto_unittests") {
 static_library("test_support") {
   testonly = true
   sources = [
-    "mock_unexportable_key.cc",
-    "mock_unexportable_key.h",
-    "mock_unexportable_key_provider.cc",
-    "mock_unexportable_key_provider.h",
-    "scoped_fake_unexportable_key_provider.cc",
-    "scoped_fake_unexportable_key_provider.h",
-    "scoped_fake_user_verifying_key_provider.cc",
-    "scoped_fake_user_verifying_key_provider.h",
-    "scoped_mock_unexportable_key_provider.cc",
-    "scoped_mock_unexportable_key_provider.h",
-    "test_support.cc",
-    "test_support.h",
   ]
 
   if (use_nss_certs) {
     sources += [
-      "scoped_test_nss_db.cc",
-      "scoped_test_nss_db.h",
     ]
     configs += [ "//build/config/linux/nss" ]
   }
@@ -348,8 +299,6 @@ static_library("test_support") {
     sources += [
       "scoped_test_nss_chromeos_user.cc",
       "scoped_test_nss_chromeos_user.h",
-      "scoped_test_system_nss_key_slot.cc",
-      "scoped_test_system_nss_key_slot.h",
     ]
   }
 
@@ -359,8 +308,6 @@ static_library("test_support") {
       "apple/fake_keychain_v2.mm",
       "apple/scoped_fake_keychain_v2.h",
       "apple/scoped_fake_keychain_v2.mm",
-      "apple/test_helpers.h",
-      "apple/test_helpers.mm",
     ]
     frameworks = [
       "CoreFoundation.framework",

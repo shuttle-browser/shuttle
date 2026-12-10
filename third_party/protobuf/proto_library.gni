@@ -691,7 +691,6 @@ template("proto_library") {
     if (defined(invoker.import_dirs)) {
       _import_dirs += invoker.import_dirs
     }
-    _import_dirs += [ "//third_party/protobuf/src" ]
     foreach(_path, _import_dirs) {
       args += [ "--import-dir=" + rebase_path(_path, root_build_dir) ]
     }

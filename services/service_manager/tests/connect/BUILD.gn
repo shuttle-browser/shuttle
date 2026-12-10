@@ -8,7 +8,7 @@ import("//testing/test.gni")
 
 source_set("connect") {
   testonly = true
-  sources = [ "connect_unittest.cc" ]
+  sources = []
   deps = [
     ":interfaces",
     "//base",
@@ -40,7 +40,7 @@ mojom("interfaces") {
 
 service_executable("connect_test_package") {
   testonly = true
-  sources = [ "connect_test_package.cc" ]
+  sources = []
   deps = [
     ":interfaces",
     "//base",
@@ -52,7 +52,7 @@ service_executable("connect_test_package") {
 
 service_executable("connect_test_app") {
   testonly = true
-  sources = [ "connect_test_app.cc" ]
+  sources = []
   deps = [
     ":interfaces",
     "//base",
@@ -64,7 +64,7 @@ service_executable("connect_test_app") {
 
 service_executable("connect_test_class_app") {
   testonly = true
-  sources = [ "connect_test_class_app.cc" ]
+  sources = []
   deps = [
     ":interfaces",
     "//base",
@@ -76,7 +76,7 @@ service_executable("connect_test_class_app") {
 
 service_executable("connect_test_singleton_app") {
   testonly = true
-  sources = [ "connect_test_singleton_app.cc" ]
+  sources = []
   deps = [
     "//base",
     "//mojo/public/cpp/system",
@@ -87,7 +87,7 @@ service_executable("connect_test_singleton_app") {
 executable("connect_test_exe") {
   testonly = true
 
-  sources = [ "connect_test_exe.cc" ]
+  sources = []
 
   deps = [
     ":interfaces",

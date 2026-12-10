@@ -653,7 +653,6 @@ if (is_chromeos) {
     public = [ "exo_parts.h" ]
     sources = [ "exo_parts.cc" ]
     deps = [
-      "//ash/constants",
       "//base",
       "//chrome/browser/ash/exo",
       "//chromeos/ash/experiences/arc",
@@ -665,7 +664,6 @@ if (is_chromeos) {
     sources = [ "chrome_browser_interface_binders_webui_parts_chromeos.cc" ]
     deps = [
       ":chrome_browser_interface_binders_webui_parts",
-      "//ash/constants",
       "//ash/webui/annotator",
       "//ash/webui/annotator/mojom:annotator_mojo_bindings",
       "//ash/webui/boca_receiver_app_ui",
@@ -794,7 +792,6 @@ if (is_chromeos) {
     sources = [ "browser_process_platform_part_ash.cc" ]
     deps = [
       ":browser_process",
-      "//ash/constants",
       "//chrome/browser:browser_process_platform_part",
       "//chrome/browser/ash/app_list/search/essential_search",
       "//chrome/browser/ash/boot_times_recorder",

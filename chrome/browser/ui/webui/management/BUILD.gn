@@ -64,7 +64,6 @@ source_set("management") {
     sources += [ "management_ui_handler_chromeos.cc" ]
     public += [ "management_ui_handler_chromeos.h" ]
     deps += [
-      "//ash/constants",
       "//ash/strings",
       "//chrome/app:branded_strings",
       "//chrome/browser/ash/crostini",

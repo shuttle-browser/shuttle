@@ -1373,7 +1373,7 @@ template("ios_xctest_test") {
     _xctest_module_target = ":$_xctest_module_target_name"
 
     source_set(_xctest_module_target_name) {
-      sources = [ "//build/config/ios/xctest_shell.mm" ]
+      sources = []
 
       configs += [ "//build/config/ios:xctest_config" ]
     }

@@ -51,7 +51,6 @@ source_set("native_messaging") {
     "native_message_host.cc",
     "native_message_host.h",
     "native_message_port_dispatcher.h",
-    "native_messaging_channel.h",
   ]
 
   public_deps = [

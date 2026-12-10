@@ -5,8 +5,6 @@
 source_set("renderer_fuzzing") {
   testonly = true
   sources = [
-    "renderer_fuzzing.cc",
-    "renderer_fuzzing.h",
   ]
   deps = [
     "//base",

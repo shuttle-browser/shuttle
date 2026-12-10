@@ -1094,7 +1094,6 @@ source_set("extensions") {
     ]
 
     deps += [
-      "//ash/constants",
       "//ash/keyboard/ui:resources_grit_grit",
       "//ash/public/cpp",
       "//ash/webui/camera_app_ui",

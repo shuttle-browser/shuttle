@@ -8,7 +8,7 @@ if (is_android) {
 
 if (is_android) {
   java_cpp_enum("search_result_extractor_client_status_generated_enum") {
-    sources = [ "search_result_extractor_client_status.h" ]
+    sources = []
   }
 }
 
@@ -16,7 +16,6 @@ component("common") {
   defines = [ "IS_COMPONENTS_CONTINUOUS_SEARCH_COMMON_IMPL" ]
 
   sources = [
-    "search_result_extractor_client_status.h",
     "title_validator.cc",
     "title_validator.h",
   ]

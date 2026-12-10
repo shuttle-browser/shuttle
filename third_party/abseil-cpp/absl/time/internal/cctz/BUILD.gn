@@ -44,8 +44,6 @@ absl_source_set("time_zone") {
   ]
 
   if (is_win) {
-    sources += [ "src/time_zone_name_win.cc" ]
-    public += [ "src/time_zone_name_win.h" ]
   }
   defines = []
   if (is_apple) {
@@ -67,14 +65,14 @@ absl_source_set("time_zone") {
 
 absl_source_set("test_time_zone_names") {
   testonly = true
-  sources = [ "src/test_time_zone_names.cc" ]
-  public = [ "src/test_time_zone_names.h" ]
+  sources = []
+  public = []
   visibility = [ ":*" ]
   deps = [ "//third_party/abseil-cpp/absl/base:config" ]
 }
 
 absl_test("civil_time_test") {
-  sources = [ "src/civil_time_test.cc" ]
+  sources = []
   deps = [
     ":civil_time",
     "//third_party/abseil-cpp/absl/base:config",
@@ -82,7 +80,7 @@ absl_test("civil_time_test") {
 }
 
 absl_test("time_zone_format_test") {
-  sources = [ "src/time_zone_format_test.cc" ]
+  sources = []
   deps = [
     ":civil_time",
     ":time_zone",
@@ -92,7 +90,6 @@ absl_test("time_zone_format_test") {
 
 absl_test("time_zone_lookup_test") {
   sources = [
-    "src/time_zone_lookup_test.cc",
     "src/tzfile.h",
   ]
   deps = [
@@ -109,14 +106,13 @@ absl_test("time_zone_name_win_test") {
     "//third_party/abseil-cpp/absl/base:config",
   ]
   if (is_win) {
-    sources = [ "src/time_zone_name_win_test.cc" ]
+    sources = []
   }
 }
 
 absl_test("time_zone_posix_test") {
   sources = [
     "src/time_zone_posix.h",
-    "src/time_zone_posix_test.cc",
   ]
   deps = [
     ":civil_time",

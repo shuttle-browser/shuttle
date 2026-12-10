@@ -99,7 +99,6 @@ target("component", "cpp") {
       "perfetto/perfetto_tracing_backend.h",
       "perfetto/shared_memory.cc",
       "perfetto/shared_memory.h",
-      "perfetto/system_trace_writer.h",
       "perfetto/traced_value_proto_writer.cc",
       "perfetto/traced_value_proto_writer.h",
       "trace_startup.cc",

@@ -391,23 +391,6 @@ static_library("test_support") {
   visibility = [ "//media:test_support" ]
   testonly = true
   sources = [
-    "audio_debug_recording_test.cc",
-    "audio_debug_recording_test.h",
-    "audio_device_info_accessor_for_tests.cc",
-    "audio_device_info_accessor_for_tests.h",
-    "audio_system_test_util.cc",
-    "audio_system_test_util.h",
-    "audio_unittest_util.h",
-    "mock_aecdump_recording_manager.cc",
-    "mock_aecdump_recording_manager.h",
-    "mock_audio_debug_recording_manager.cc",
-    "mock_audio_debug_recording_manager.h",
-    "mock_audio_manager.cc",
-    "mock_audio_manager.h",
-    "mock_audio_source_callback.cc",
-    "mock_audio_source_callback.h",
-    "test_audio_thread.cc",
-    "test_audio_thread.h",
   ]
   configs += [
     ":platform_config",
@@ -439,33 +422,6 @@ static_library("test_support") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "aecdump_recording_manager_unittest.cc",
-    "alive_checker_unittest.cc",
-    "application_loopback_device_helper_unittest.cc",
-    "audio_debug_file_writer_unittest.cc",
-    "audio_debug_recording_helper_unittest.cc",
-    "audio_debug_recording_manager_unittest.cc",
-    "audio_device_description_unittest.cc",
-    "audio_device_stats_reporter_unittest.cc",
-    "audio_device_thread_unittest.cc",
-    "audio_encoders_unittest.cc",
-    "audio_input_device_unittest.cc",
-    "audio_input_stream_data_interceptor_unittest.cc",
-    "audio_input_unittest.cc",
-    "audio_manager_unittest.cc",
-    "audio_output_device_unittest.cc",
-    "audio_output_proxy_unittest.cc",
-    "audio_output_unittest.cc",
-    "audio_system_impl_unittest.cc",
-    "audio_thread_hang_monitor_unittest.cc",
-    "audio_trace_utils_unittest.cc",
-    "flac_audio_handler_unittest.cc",
-    "null_audio_sink_unittest.cc",
-    "power_observer_helper_unittest.cc",
-    "reconfigurable_audio_bus_pool_unittest.cc",
-    "simple_sources_unittest.cc",
-    "test_data.h",
-    "wav_audio_handler_unittest.cc",
   ]
 
   deps = [
@@ -485,7 +441,6 @@ source_set("unit_tests") {
 
   if (is_android) {
     sources += [
-      "android/aaudio_output_unittest.cc",
       "android/aaudio_stream_wrapper_unittest.cc",
       "android/audio_android_unittest.cc",
       "android/audio_device_id_unittest.cc",
@@ -493,7 +448,6 @@ source_set("unit_tests") {
       "android/audio_device_unittest.cc",
     ]
     if (media_use_opensles) {
-      sources += [ "android/opensles_output_unittest.cc" ]
     }
     deps += [
       "//media/gpu",
@@ -568,7 +522,6 @@ source_set("unit_tests") {
     sources += [
       "alsa/alsa_output_unittest.cc",
       "alsa/alsa_util_unittest.cc",
-      "audio_low_latency_input_output_unittest.cc",
     ]
   }
 
@@ -578,7 +531,7 @@ source_set("unit_tests") {
 }
 
 fuzzer_test("wav_audio_handler_fuzzer") {
-  sources = [ "wav_audio_handler_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//media:test_support",

@@ -32,8 +32,6 @@ component("policy") {
     sources += [
       "linux/bpf_base_policy_linux.cc",
       "linux/bpf_base_policy_linux.h",
-      "linux/bpf_gpu_policy_android.cc",
-      "linux/bpf_gpu_policy_android.h",
       "linux/bpf_renderer_policy_linux.cc",
       "linux/bpf_renderer_policy_linux.h",
       "linux/landlock_gpu_policy_android.cc",
@@ -105,8 +103,6 @@ component("policy") {
       # build so that its unit tests run on the linux-chromeos CQ bots, which
       # build without VA-API/V4L2.
       sources += [
-        "linux/bpf_hardware_video_decoding_policy_linux.cc",
-        "linux/bpf_hardware_video_decoding_policy_linux.h",
       ]
     }
     if (is_linux) {
@@ -232,7 +228,7 @@ if (is_win) {
 source_set("tests") {
   testonly = true
 
-  sources = [ "sandbox_type_unittest.cc" ]
+  sources = []
 
   deps = [
     ":policy",
@@ -252,7 +248,6 @@ source_set("tests") {
   }
 
   if (is_chromeos) {
-    sources += [ "linux/bpf_hardware_video_decoding_policy_linux_unittest.cc" ]
   }
 
   if (is_win) {

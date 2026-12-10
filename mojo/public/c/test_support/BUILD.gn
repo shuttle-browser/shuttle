@@ -8,7 +8,6 @@ static_library("test_support") {
   sources = [
     "../../tests/test_support_private.cc",
     "../../tests/test_support_private.h",
-    "test_support.h",
   ]
 
   deps = [ "//base:compiler_specific" ]

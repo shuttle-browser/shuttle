@@ -310,8 +310,6 @@ if (use_blink) {
   static_library("cablev2_test_util") {
     testonly = true
     sources = [
-      "cable/v2_test_util.cc",
-      "cable/v2_test_util.h",
     ]
     deps = [
       ":cablev2_authenticator",
@@ -331,12 +329,6 @@ if (use_blink) {
     testonly = true
 
     sources = [
-      "cable/cable_mock_bluetooth_adapter.cc",
-      "cable/cable_mock_bluetooth_adapter.h",
-      "mock_fido_device.cc",
-      "mock_fido_device.h",
-      "mock_fido_discovery_observer.cc",
-      "mock_fido_discovery_observer.h",
     ]
 
     deps = [
@@ -373,10 +365,6 @@ if (use_blink) {
     # Android doesn't compile. Linux requires udev.
     if (!is_linux_without_udev && !is_android) {
       sources += [
-        "fake_fido_discovery.cc",
-        "fake_fido_discovery.h",
-        "hid/fake_hid_impl_for_testing.cc",
-        "hid/fake_hid_impl_for_testing.h",
       ]
       deps += [ "//services/device/public/cpp/hid" ]
     }

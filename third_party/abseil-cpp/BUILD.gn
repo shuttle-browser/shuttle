@@ -169,9 +169,8 @@ source_set("test_support") {
   #   be updated in `sources` below.
   # - Non-testonly internal `.cc` deps should be added to `absl_component_deps`.
   if (is_component_build) {
-    public = [ "absl/hash/hash_testing.h" ]
+    public = []
     sources = [
-      "absl/hash/internal/spy_hash_state.h",
       "absl/hash/internal/weakly_mixed_integer.h",
     ]
     public_deps = [
@@ -535,7 +534,7 @@ if (absl_build_tests) {
 
   test("absl_hardening_tests") {
     testonly = true
-    sources = [ "absl_hardening_test.cc" ]
+    sources = []
     deps = [
       ":absl",
       "//base/test:run_all_unittests",

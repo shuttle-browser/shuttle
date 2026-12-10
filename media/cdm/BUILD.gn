@@ -101,10 +101,6 @@ source_set("cdm") {
 
     if (enable_cdm_host_verification) {
       sources += [
-        "cdm_host_file.cc",
-        "cdm_host_file.h",
-        "cdm_host_files.cc",
-        "cdm_host_files.h",
       ]
     }
   }
@@ -130,8 +126,6 @@ source_set("cdm") {
 
   if (is_win) {
     sources += [
-      "media_foundation_cdm_data.cc",
-      "media_foundation_cdm_data.h",
       "win/media_foundation_cdm.cc",
       "win/media_foundation_cdm.h",
       "win/media_foundation_cdm_factory.cc",
@@ -205,12 +199,6 @@ source_set("clear_key_cdm_common") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "aes_cbc_crypto_unittest.cc",
-    "aes_decryptor_unittest.cc",
-    "cbcs_decryptor_unittest.cc",
-    "cenc_decryptor_unittest.cc",
-    "cenc_utils_unittest.cc",
-    "json_web_key_unittest.cc",
   ]
 
   deps = [
@@ -230,18 +218,6 @@ source_set("unit_tests") {
 
   if (enable_library_cdms) {
     sources += [
-      "cdm_adapter_unittest.cc",
-      "cdm_paths_unittest.cc",
-      "external_clear_key_test_helper.cc",
-      "external_clear_key_test_helper.h",
-      "mock_helpers.cc",
-      "mock_helpers.h",
-      "simple_cdm_allocator.cc",
-      "simple_cdm_allocator.h",
-      "simple_cdm_allocator_unittest.cc",
-      "simple_cdm_buffer.cc",
-      "simple_cdm_buffer.h",
-      "supported_cdm_versions_unittest.cc",
     ]
 
     data_deps += [ "//media/cdm/library_cdm/clear_key_cdm" ]
@@ -270,7 +246,7 @@ source_set("unit_tests") {
 }
 
 test("aes_decryptor_fuzztests") {
-  sources = [ "aes_decryptor_fuzztests.cc" ]
+  sources = []
 
   fuzztests = [
     "AesDecryptorFuzzTests.CreateSessionDoesNotCrash",

@@ -372,7 +372,6 @@ static_library("safe_browsing") {
       }
       if (is_chromeos) {
         deps += [
-          "//ash/constants",
           "//chromeos/ash/components/browser_context_helper",
           "//chromeos/components/mgs",
         ]

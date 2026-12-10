@@ -49,7 +49,7 @@ source_set("in_process_patcher") {
     "//components/zucchini:zucchini_lib",
     "//third_party/puffin:libpuffpatch",
   ]
-  include_dirs = [ "//third_party/puffin/src/include" ]
+  include_dirs = []
 }
 
 source_set("unzip_impl") {
@@ -86,7 +86,7 @@ group("common_impl") {
 }
 
 static_library("update_client") {
-  include_dirs = [ "//third_party/puffin/src/include" ]
+  include_dirs = []
   sources = [
     "action_runner.cc",
     "action_runner.h",
@@ -151,7 +151,6 @@ static_library("update_client") {
     "task_traits.h",
     "task_update.cc",
     "task_update.h",
-    "timed_callback.h",
     "unpacker.cc",
     "unpacker.h",
     "unzipper.h",
@@ -201,8 +200,6 @@ static_library("update_client") {
     sources += [
       "background_downloader_win.cc",
       "background_downloader_win.h",
-      "delivery_optimization_downloader_win.cc",
-      "delivery_optimization_downloader_win.h",
     ]
   }
 }
