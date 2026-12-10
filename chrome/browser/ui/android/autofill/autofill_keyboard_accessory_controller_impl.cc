@@ -17,6 +17,7 @@
 #include "base/containers/to_vector.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
+#include "base/i18n/language_tag.h"
 #include "base/i18n/rtl.h"
 #include "base/memory/weak_ptr.h"
 #include "base/metrics/histogram_functions.h"
@@ -31,7 +32,6 @@
 #include "chrome/browser/autofill/ui/ui_util.h"
 #include "chrome/browser/keyboard_accessory/android/manual_filling_controller.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/android/autofill/at_memory_suggestion_controller.h"
 #include "chrome/browser/ui/android/autofill/autofill_keyboard_accessory_view.h"
 #include "chrome/browser/ui/autofill/autofill_popup_view.h"
 #include "chrome/browser/ui/autofill/autofill_suggestion_controller_utils.h"
@@ -282,8 +282,9 @@ struct AutofillAiSuggestionDetailsText {
   std::u16string primary_button_text;
 };
 
-std::u16string GetAutofillAiSuggestionTitle(const EntityInstance& entity,
-                                            std::string_view app_locale) {
+std::u16string GetAutofillAiSuggestionTitle(
+    const EntityInstance& entity,
+    const base::i18n::LanguageTag& app_locale) {
   const std::vector<EntityLabel> labels =
       GetLabelsForEntities({&entity},
                            /*attribute_types_to_ignore=*/{},
@@ -307,7 +308,7 @@ std::u16string GetAutofillAiSuggestionTitle(const EntityInstance& entity,
 [[nodiscard]] AutofillAiSuggestionDetailsText
 GetAutofillAiSuggestionDetailsText(
     const EntityInstance& entity,
-    std::string_view app_locale,
+    const base::i18n::LanguageTag& app_locale,
     const std::vector<EntityInstance::PersonalContextRecordTypePayload::Source>&
         sources) {
   CHECK(!sources.empty());
@@ -736,26 +737,28 @@ void AutofillKeyboardAccessoryControllerImpl::Show(
     std::vector<Suggestion> suggestions,
     AutofillSuggestionTriggerSource trigger_source,
     AutoselectFirstSuggestion autoselect_first_suggestion,
-    AutofillSuggestionsIgnoreFocusLoss ignore_focus_loss,
-    std::u16string search_bar_initial_value) {
+    AutofillSuggestionsIgnoreFocusLoss ignore_focus_loss) {
   if (!mouse_metrics_recorder_ && HasPointerAndHoverSupport()) {
     mouse_metrics_recorder_.emplace();
   }
-  // TODO(crbug.com/535486238): Plumb search_bar_initial_value through to the
-  // UI.
   SetSelectedSuggestionIndex(std::nullopt);
   ui_session_id_ = ui_session_id;
   suggestions_filling_product_ = GetFillingProductFromSuggestionTypes(
-      base::ToVector(suggestions, &Suggestion::type), trigger_source);
+      base::ToVector(suggestions, &Suggestion::type));
   if (auto* rwhv = web_contents_->GetRenderWidgetHostView();
       !rwhv || !rwhv->HasFocus()) {
     Hide(SuggestionHidingReason::kNoFrameHasFocus);
     return;
   }
 
+  // Showing suggestions can be posted asynchronously after the caller checked
+  // `CanShowAutofillUi()`, and `FindRenderFrameHostByToken()` resolves inactive
+  // (e.g. BFCached) frames via `ForEachRenderFrameHost()`. Enforce
+  // `rfh->IsActive()` before emplacing `popup_hide_helper_` so keyboard
+  // accessory UI from an inactive frame cannot appear over the active page.
   content::RenderFrameHost* rfh = FindRenderFrameHostByToken(
       *web_contents_, controller_common_.field_id.frame_token);
-  if (!rfh) {
+  if (!rfh || !rfh->IsActive()) {
     Hide(SuggestionHidingReason::kNoFrameHasFocus);
     return;
   }
@@ -833,10 +836,8 @@ void AutofillKeyboardAccessoryControllerImpl::Show(
             weak_ptr_factory_.GetWeakPtr()));
   }
 
-  if (!barrier_for_accepting_ || ShouldResetIdleBarrier(trigger_source_)) {
-    barrier_for_accepting_ = NextIdleBarrier::CreateNextIdleBarrierWithDelay(
-        kIgnoreEarlyClicksOnSuggestionsDuration);
-  }
+  barrier_for_accepting_ = NextIdleBarrier::CreateNextIdleBarrierWithDelay(
+      kIgnoreEarlyClicksOnSuggestionsDuration);
   // TODO(crbug.com/364165357): Use actually shown suggestions.
   delegate_->OnSuggestionsShown(suggestions_, /*metadata=*/{});
 

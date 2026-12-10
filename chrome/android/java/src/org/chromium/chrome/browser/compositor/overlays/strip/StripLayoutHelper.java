@@ -121,6 +121,8 @@ import org.chromium.chrome.browser.tabmodel.TabModelObserver;
 import org.chromium.chrome.browser.tabmodel.TabModelUtils;
 import org.chromium.chrome.browser.tabmodel.TabRemover;
 import org.chromium.chrome.browser.tasks.tab_management.GroupSharedState;
+import org.chromium.chrome.browser.tasks.tab_management.HoverCardView;
+import org.chromium.chrome.browser.tasks.tab_management.TabGroupHoverCardView;
 import org.chromium.chrome.browser.tasks.tab_management.TabGroupListBottomSheetCoordinator;
 import org.chromium.chrome.browser.tasks.tab_management.TabGroupListBottomSheetCoordinatorFactory;
 import org.chromium.chrome.browser.tasks.tab_management.TabHoverCardView;
@@ -144,6 +146,7 @@ import org.chromium.components.tab_group_sync.SavedTabGroup;
 import org.chromium.components.tab_group_sync.TabGroupSyncService;
 import org.chromium.components.tab_group_sync.TriggerSource;
 import org.chromium.components.tab_groups.TabGroupColorId;
+import org.chromium.components.tab_groups.TabGroupId;
 import org.chromium.components.tabs.TabAlert;
 import org.chromium.content_public.browser.LoadUrlParams;
 import org.chromium.ui.accessibility.AccessibilityState;
@@ -260,14 +263,14 @@ public class StripLayoutHelper
                 @Override
                 public void didMergeTabToGroup(Tab movedTab, boolean isDestinationTab) {
                     // TODO(crbug.com/375047646): Investigate kicking off animations here.
-                    Token tabGroupId = movedTab.getTabGroupId();
+                    Token tabGroupId = TabGroupId.toOptionalToken(movedTab.getTabGroupId());
                     assumeNonNull(tabGroupId);
                     updateGroupTextAndSharedState(tabGroupId);
                     onTabMergeToOrMoveOutOfGroup();
 
                     // Tab merging should not automatically expand a collapsed tab group. If the
                     // target group is collapsed, the tab being merged should also be collapsed.
-                    StripLayoutGroupTitle groupTitle = findGroupTitle(movedTab.getTabGroupId());
+                    StripLayoutGroupTitle groupTitle = findGroupTitle(tabGroupId);
                     if (groupTitle != null) {
                         updateTabCollapsed(
                                 findTabById(movedTab.getId()), groupTitle.isCollapsed(), false);
@@ -284,7 +287,8 @@ public class StripLayoutHelper
                     boolean removedHiddenLastTabInGroup =
                             oldTabGroupId.equals(groupIdToHide)
                                     && mModel != null
-                                    && !mModel.containsTabGroup(oldTabGroupId);
+                                    && !mModel.containsTabGroup(
+                                            TabGroupId.fromOptionalToken(oldTabGroupId));
 
                     // Skip if the rebuild will be handled elsewhere after reaching a "proper" tab
                     // state, such as confirming the group deletion.
@@ -304,7 +308,8 @@ public class StripLayoutHelper
                 @Override
                 public void didMoveWithinGroup(
                         Tab movedTab, int tabModelOldIndex, int tabModelNewIndex) {
-                    updateGroupAccessibilityDescription(findGroupTitle(movedTab.getTabGroupId()));
+                    updateGroupAccessibilityDescription(
+                            findGroupTitle(TabGroupId.toOptionalToken(movedTab.getTabGroupId())));
                 }
 
                 @Override
@@ -650,7 +655,9 @@ public class StripLayoutHelper
 
     // Tab hover state.
     private @Nullable StripLayoutTab mLastHoveredTab;
+    private @Nullable StripLayoutGroupTitle mLastHoveredGroupTitle;
     private @Nullable TabHoverCardView mTabHoverCardView;
+    private @Nullable TabGroupHoverCardView mTabGroupHoverCardView;
     private long mLastHoverCardExitTime;
 
     // Tab Group Sync.
@@ -891,9 +898,14 @@ public class StripLayoutHelper
     public void destroy() {
         mStripTabEventHandler.removeCallbacksAndMessages(null);
         mLastHoveredTab = null;
+        mLastHoveredGroupTitle = null;
         if (mTabHoverCardView != null) {
             mTabHoverCardView.destroy();
             mTabHoverCardView = null;
+        }
+        if (mTabGroupHoverCardView != null) {
+            mTabGroupHoverCardView.destroy();
+            mTabGroupHoverCardView = null;
         }
         if (mDataSharingService != null) {
             mDataSharingService.removeObserver(mDataSharingObserver);
@@ -1500,7 +1512,7 @@ public class StripLayoutHelper
                             // contains the group.
 
                             @Nullable StripLayoutGroupTitle groupTitle =
-                                    findGroupTitle(localTabGroupId.tabGroupId);
+                                    findGroupTitle(localTabGroupId.tabGroupId.getToken());
                             if (groupTitle == null) return;
 
                             updateSharedTabGroupIfNeeded(groupTitle);
@@ -1514,7 +1526,7 @@ public class StripLayoutHelper
                                     mCollaborationService.getGroupData(group.collaborationId);
                             StripLayoutGroupTitle groupTitle =
                                     StripLayoutUtils.findGroupTitle(
-                                            mStripGroupTitles, group.localId.tabGroupId);
+                                            mStripGroupTitles, group.localId.tabGroupId.getToken());
                             updateOrClearSharedState(groupData, groupTitle);
                         }
                     };
@@ -1874,7 +1886,7 @@ public class StripLayoutHelper
         if (selected) {
             bringActiveTabToVisibleArea(/* time= */ 0, /* animate= */ false);
         } else {
-            clearLastHoveredTab();
+            clearLastHoveredView();
             finishAnimations();
             // Further drag events go to the newly selected helper, so hide the indicator here.
             hideLinkDropIndicator();
@@ -1963,7 +1975,7 @@ public class StripLayoutHelper
      */
     public void willCloseTab(Tab tab) {
         if (tab == null) return;
-        updateGroupTextAndSharedState(tab.getTabGroupId());
+        updateGroupTextAndSharedState(TabGroupId.toOptionalToken(tab.getTabGroupId()));
         onWillCloseView(findTabById(tab.getId()));
     }
 
@@ -2038,7 +2050,8 @@ public class StripLayoutHelper
         finishAnimations();
         final boolean selected = TabModelUtils.getCurrentTabId(mModel) == id;
         tabCreated(time, id, selected, true, false);
-        updateGroupTextAndSharedState(mModel.getTabByIdChecked(id).getTabGroupId());
+        updateGroupTextAndSharedState(
+                TabGroupId.toOptionalToken(mModel.getTabByIdChecked(id).getTabGroupId()));
     }
 
     /**
@@ -2070,8 +2083,8 @@ public class StripLayoutHelper
             if (mTabUnderlineManager != null) {
                 mTabUnderlineManager.registerTab(tab);
             }
-            Token tabGroupId = tab.getTabGroupId();
-            updateGroupTextAndSharedState(tabGroupId);
+            TabGroupId tabGroupId = tab.getTabGroupId();
+            updateGroupTextAndSharedState(TabGroupId.toOptionalToken(tabGroupId));
             if (tabGroupId != null && mModel != null && mModel.getTabGroupCollapsed(tabGroupId)) {
                 if (selected) {
                     mModel.setTabGroupCollapsed(tabGroupId, /* isCollapsed= */ false);
@@ -2785,8 +2798,14 @@ public class StripLayoutHelper
      * @return Whether the item was successfully reordered.
      */
     public boolean moveSelectedStripView(boolean toLeft) {
+        if (mModel == null || !mTabStateInitialized) return false;
         @Nullable StripLayoutView focusedView = getKeyboardFocusedView();
-        if (focusedView == null) return false;
+        if (focusedView == null || focusedView.isDying()) return false;
+        if (focusedView instanceof StripLayoutTab stripTab) {
+            if (stripTab.getTabId() == Tab.INVALID_TAB_ID) return false;
+        } else if (!(focusedView instanceof StripLayoutGroupTitle)) {
+            return false;
+        }
         mReorderDelegate.reorderViewInDirection(
                 mTabDelegate, mStripViews, mStripGroupTitles, mStripTabs, focusedView, toLeft);
         return true;
@@ -2845,7 +2864,8 @@ public class StripLayoutHelper
         Token tabGroupId = groupTitle.getTabGroupId();
         if (shouldEnableGroupSharing()) {
             SavedTabGroup savedTabGroup =
-                    mTabGroupSyncService.getGroup(new LocalTabGroupId(tabGroupId));
+                    mTabGroupSyncService.getGroup(
+                            new LocalTabGroupId(TabGroupId.fromRawToken(tabGroupId)));
             if (savedTabGroup == null
                     || savedTabGroup.collaborationId == null
                     || mCollaborationService == null) {
@@ -2941,7 +2961,7 @@ public class StripLayoutHelper
 
             // If the tab is the last in a tab group, treat as a tab group reorder instead.
             Tab tab = assumeNonNull(getTabById(stripTab.getTabId()));
-            Token groupId = tab.getTabGroupId();
+            TabGroupId groupId = tab.getTabGroupId();
 
             // Ignore multi-selected tabs for now.
             // TODO(crbug.com/552582355): Prevent multi-select from clobbering groups.
@@ -2950,7 +2970,7 @@ public class StripLayoutHelper
                             && mModel.getMultiSelectedTabsCount() > 1;
 
             if (groupId != null && mModel.getTabCountForGroup(groupId) == 1 && !isMultiSelected) {
-                interactingView = assertNonNull(findGroupTitle(groupId));
+                interactingView = assertNonNull(findGroupTitle(groupId.getToken()));
             }
         }
 
@@ -2973,13 +2993,15 @@ public class StripLayoutHelper
      * @param isTrailingButtonHovered Whether a trailing button was hovered.
      */
     public void onHoverEnter(float x, float y, boolean isTrailingButtonHovered) {
-        StripLayoutTab hoveredTab = getTabAtPosition(x);
+        StripLayoutView hoveredView = getViewAtPositionX(x, /* includeGroupTitles= */ true);
 
-        // Hovered into a tab on the strip.
-        if (hoveredTab != null && !isTrailingButtonHovered) {
-            updateLastHoveredTab(hoveredTab);
+        // Hovered into a tab or group title on the strip.
+        if (hoveredView != null && !isTrailingButtonHovered) {
+            updateLastHoveredView(hoveredView);
             // Check whether the close button on the hovered tab is being hovered on.
-            StripLayoutTabDelegate.updateTabCloseHoverState(hoveredTab, x, y);
+            if (hoveredView instanceof StripLayoutTab hoveredTab) {
+                StripLayoutTabDelegate.updateTabCloseHoverState(hoveredTab, x, y);
+            }
         } else {
             // Check whether the new tab or tab search button is being hovered.
             updateCompositorButtonHoverState(x, y, isTrailingButtonHovered);
@@ -2998,16 +3020,17 @@ public class StripLayoutHelper
         // Check whether the new tab or tab search button is being hovered.
         updateCompositorButtonHoverState(x, y, isTrailingButtonHovered);
 
-        StripLayoutTab hoveredTab = getTabAtPosition(x);
-        // Hovered into a non-tab region within the strip.
-        if (hoveredTab == null || isTrailingButtonHovered) {
-            clearLastHoveredTab();
-        } else if (hoveredTab == mLastHoveredTab) {
-            if (!StripLayoutTabDelegate.updateTabCloseHoverState(hoveredTab, x, y)) return;
+        StripLayoutView hoveredView = getViewAtPositionX(x, /* includeGroupTitles= */ true);
+        // Hovered into a non-tab/non-group-title region within the strip.
+        if (hoveredView == null || isTrailingButtonHovered) {
+            clearLastHoveredView();
+        } else if (hoveredView == mLastHoveredTab) {
+            if (!StripLayoutTabDelegate.updateTabCloseHoverState(mLastHoveredTab, x, y)) return;
+        } else if (hoveredView == mLastHoveredGroupTitle) {
+            return;
         } else {
-            // Hovered from one tab to another tab on the strip.
-            clearLastHoveredTab();
-            updateLastHoveredTab(hoveredTab);
+            // Hovered from one strip view to another on the strip.
+            updateLastHoveredView(hoveredView);
         }
         mUpdateHost.requestUpdate();
     }
@@ -3015,7 +3038,7 @@ public class StripLayoutHelper
     /** Called on hover exit event. */
     public void onHoverExit(boolean inTabStrip) {
         // TODO(crbug.com/419015257): Use inTabStrip to delay resize on tab close from mouse.
-        clearLastHoveredTab();
+        clearLastHoveredView();
 
         // Clear tab strip button hover state.
         clearCompositorButtonHoverStateIfNotClicked();
@@ -3057,9 +3080,9 @@ public class StripLayoutHelper
         mUpdateHost.requestUpdate();
     }
 
-    /** Clears the tab hover state and requests a UI update if a tab was being hovered. */
-    protected void clearTabHoverState() {
-        if (clearLastHoveredTab()) {
+    /** Clears the hover state and requests a UI update if a strip view was being hovered. */
+    protected void clearHoverState() {
+        if (clearLastHoveredView()) {
             mUpdateHost.requestUpdate();
         }
     }
@@ -3100,12 +3123,24 @@ public class StripLayoutHelper
         mTabHoverCardView = tabHoverCardView;
         // If onHoverEnter was already processed before this method call, show card now.
         if (mLastHoveredTab != null && !mTabHoverCardView.isShown()) {
-            showTabHoverCardView(/* isDelayedCall= */ false);
+            showHoverCardView(/* isDelayedCall= */ false);
+        }
+    }
+
+    void setTabGroupHoverCardView(TabGroupHoverCardView tabGroupHoverCardView) {
+        mTabGroupHoverCardView = tabGroupHoverCardView;
+        // If onHoverEnter was already processed before this method call, show card now.
+        if (mLastHoveredGroupTitle != null && !mTabGroupHoverCardView.isShown()) {
+            showHoverCardView(/* isDelayedCall= */ false);
         }
     }
 
     @Nullable TabHoverCardView getTabHoverCardViewForTesting() {
         return mTabHoverCardView;
+    }
+
+    @Nullable TabGroupHoverCardView getTabGroupHoverCardViewForTesting() {
+        return mTabGroupHoverCardView;
     }
 
     void setLastHoveredTabForTesting(StripLayoutTab tab) {
@@ -3115,6 +3150,10 @@ public class StripLayoutHelper
 
     @Nullable StripLayoutTab getLastHoveredTab() {
         return mLastHoveredTab;
+    }
+
+    @Nullable StripLayoutGroupTitle getLastHoveredGroupTitleForTesting() {
+        return mLastHoveredGroupTitle;
     }
 
     void setTabGroupContextMenuCoordinatorForTesting(
@@ -3136,12 +3175,15 @@ public class StripLayoutHelper
         ResettersForTesting.register(() -> mTabStripContextMenuCoordinator = null);
     }
 
-    private boolean clearLastHoveredTab() {
-        if (mLastHoveredTab == null) {
+    private boolean clearLastHoveredView() {
+        if (mLastHoveredTab == null && mLastHoveredGroupTitle == null) {
             return false;
         }
-        mTabDelegate.setIsTabHovered(mLastHoveredTab, false);
-        mLastHoveredTab = null;
+        if (mLastHoveredTab != null) {
+            mTabDelegate.setIsTabHovered(mLastHoveredTab, false);
+            mLastHoveredTab = null;
+        }
+        mLastHoveredGroupTitle = null;
         // Hide hover card view.
         mStripTabEventHandler.removeMessages(MESSAGE_HOVER_CARD);
         // Hover card view can be null if hover event was processed before view inflation completes.
@@ -3151,12 +3193,20 @@ public class StripLayoutHelper
             }
             mTabHoverCardView.hide();
         }
+        if (mTabGroupHoverCardView != null) {
+            if (mTabGroupHoverCardView.isShown()) {
+                mLastHoverCardExitTime = SystemClock.uptimeMillis();
+            }
+            mTabGroupHoverCardView.hide();
+        }
         return true;
     }
 
     @VisibleForTesting
-    void updateLastHoveredTab(StripLayoutTab hoveredTab) {
-        if (hoveredTab == null) return;
+    void updateLastHoveredView(@Nullable StripLayoutView hoveredView) {
+        if (hoveredView == null) return;
+
+        clearLastHoveredView();
 
         // Do nothing if attempting to update the hover state of a tab while a tab strip animation
         // is running. This is to avoid applying the tab hover state during animations triggered for
@@ -3166,19 +3216,28 @@ public class StripLayoutHelper
 
         // Do nothing if hovering into a drawn tab that is for example, hidden behind the model
         // selector button.
-        if (isViewCompletelyHidden(hoveredTab)) return;
+        if (isViewCompletelyHidden(hoveredView)) return;
 
-        mLastHoveredTab = hoveredTab;
-        mTabDelegate.setIsTabHovered(hoveredTab, true);
+        float width;
+        if (hoveredView instanceof StripLayoutTab hoveredTab) {
+            mLastHoveredTab = hoveredTab;
+            mTabDelegate.setIsTabHovered(hoveredTab, true);
+            width = hoveredTab.getWidth();
+        } else if (hoveredView instanceof StripLayoutGroupTitle hoveredGroupTitle) {
+            mLastHoveredGroupTitle = hoveredGroupTitle;
+            width = hoveredGroupTitle.getPaddedWidth();
+        } else {
+            return;
+        }
 
-        // Show the tab hover card.
+        // Show the hover card.
         // Just in case, cancel the previous delayed hover card event.
         mStripTabEventHandler.removeMessages(MESSAGE_HOVER_CARD);
         if (shouldShowHoverCardImmediately()) {
-            showTabHoverCardView(/* isDelayedCall= */ false);
+            showHoverCardView(/* isDelayedCall= */ false);
         } else {
             mStripTabEventHandler.sendEmptyMessageDelayed(
-                    MESSAGE_HOVER_CARD, getHoverCardDelay(mLastHoveredTab.getWidth()));
+                    MESSAGE_HOVER_CARD, getHoverCardDelay(width));
         }
     }
 
@@ -3196,12 +3255,23 @@ public class StripLayoutHelper
 
     @VisibleForTesting
     int getHoverCardDelay(float tabWidth) {
-        return TabHoverCardView.getHoverCardDelay(
+        return HoverCardView.getHoverCardDelay(
                 tabWidth, StripLayoutUtils.getMinTabWidthDp(), MAX_TAB_WIDTH_DP);
     }
 
-    private void showTabHoverCardView(boolean isDelayedCall) {
-        if (mLastHoveredTab == null || isActiveTab(mLastHoveredTab.getTabId())) {
+    private void showHoverCardView(boolean isDelayedCall) {
+        // Don't allow the hovercard to show when any context menu is already showing.
+        if (isViewContextMenuShowing()) return;
+
+        if (mLastHoveredTab != null) {
+            showTabHoverCardView(mLastHoveredTab, isDelayedCall);
+        } else if (mLastHoveredGroupTitle != null) {
+            showTabGroupHoverCardView(mLastHoveredGroupTitle);
+        }
+    }
+
+    private void showTabHoverCardView(StripLayoutTab hoveredTab, boolean isDelayedCall) {
+        if (isActiveTab(hoveredTab.getTabId())) {
             return;
         }
         // TODO(crbug.com/396683827): If there are no calls with unexpectedly null
@@ -3214,19 +3284,34 @@ public class StripLayoutHelper
 
         if (mModel == null) return;
 
-        // Don't allow the hovercard to show when any context menu is already showing.
-        if (isViewContextMenuShowing()) return;
-
-        int hoveredTabIndex = findIndexForTab(mLastHoveredTab.getTabId());
+        int hoveredTabIndex = findIndexForTab(hoveredTab.getTabId());
         float[] position =
                 StripLayoutUtils.getHoverCardPosition(
                         mTabHoverCardView,
-                        isActiveTab(mLastHoveredTab.getTabId()),
-                        mLastHoveredTab.getDrawX(),
-                        mLastHoveredTab.getWidth(),
+                        isActiveTab(hoveredTab.getTabId()),
+                        hoveredTab.getDrawX(),
+                        hoveredTab.getWidth(),
                         mHeight,
                         mTopPadding);
         mTabHoverCardView.show(mModel.getTabAt(hoveredTabIndex), position[0], position[1]);
+    }
+
+    private void showTabGroupHoverCardView(StripLayoutGroupTitle hoveredGroupTitle) {
+        if (mTabGroupHoverCardView == null) {
+            return;
+        }
+        if (!mTabGroupHoverCardView.bindData(hoveredGroupTitle.getTabGroupId())) {
+            return;
+        }
+        float[] position =
+                StripLayoutUtils.getHoverCardPosition(
+                        mTabGroupHoverCardView,
+                        /* isActiveTab= */ true,
+                        hoveredGroupTitle.getPaddedX(),
+                        hoveredGroupTitle.getPaddedWidth(),
+                        mHeight,
+                        mTopPadding);
+        mTabGroupHoverCardView.show(position[0], position[1]);
     }
 
     private Animator getViewWidthAnimator(StripLayoutView view, float targetWidth, int duration) {
@@ -3294,7 +3379,7 @@ public class StripLayoutHelper
      */
     public void click(long time, float x, float y, int buttons, int modifiers) {
         StripLayoutView clickedView = determineClickedView(x, y, buttons);
-        clearLastHoveredTab();
+        clearLastHoveredView();
         if (clickedView == null) {
             if (MotionEventUtils.isSecondaryClick(buttons)) {
                 // A right click on empty strip space or the new tab button (where
@@ -3557,10 +3642,11 @@ public class StripLayoutHelper
         if (groupTitle == null || mModel == null) return;
 
         Token tabGroupId = groupTitle.getTabGroupId();
-        boolean isCollapsed = mModel.getTabGroupCollapsed(tabGroupId);
+        boolean isCollapsed = mModel.getTabGroupCollapsed(TabGroupId.fromRawToken(tabGroupId));
         assert isCollapsed == groupTitle.isCollapsed();
 
-        mModel.setTabGroupCollapsed(tabGroupId, !isCollapsed, /* animate= */ true);
+        mModel.setTabGroupCollapsed(
+                TabGroupId.fromRawToken(tabGroupId), !isCollapsed, /* animate= */ true);
     }
 
     @Nullable Long takeLastNtbInteractionTimeMs() {
@@ -3610,7 +3696,7 @@ public class StripLayoutHelper
 
         int tabId = tab.getTabId();
         Tab realTab = assumeNonNull(getTabById(tabId));
-        Token tabGroupId = realTab.getTabGroupId();
+        Token tabGroupId = TabGroupId.toOptionalToken(realTab.getTabGroupId());
 
         // Set mouse tab closure state.
         if (MotionEventUtils.isPrimaryButton(motionEventButtonState)
@@ -3768,7 +3854,7 @@ public class StripLayoutHelper
                         // ended. This is to prevent the hover state from sticking after an action
                         // on the strip, including and not limited to tab closure and tab
                         // reordering.
-                        clearTabHoverState();
+                        clearHoverState();
                     }
                 });
         mRunningAnimator.start();
@@ -3961,7 +4047,10 @@ public class StripLayoutHelper
 
         // 2. Retrieve the grouped tabs and get the tabs description.
         List<Tab> relatedTabs =
-                mModel == null ? List.of() : mModel.getTabsInGroup(groupTitle.getTabGroupId());
+                mModel == null
+                        ? List.of()
+                        : mModel.getTabsInGroup(
+                                TabGroupId.fromOptionalToken(groupTitle.getTabGroupId()));
         int relatedTabsCount = relatedTabs.size();
         String groupDetails;
         if (relatedTabsCount > 0) {
@@ -4107,7 +4196,10 @@ public class StripLayoutHelper
         // tabs are collapsed, open a ntp.
         if (isCollapsed && mModel != null) {
             Tab activeTab = getTabById(getActiveTabId());
-            if (activeTab != null && groupTitle.getTabGroupId().equals(activeTab.getTabGroupId())) {
+            if (activeTab != null
+                    && groupTitle
+                            .getTabGroupId()
+                            .equals(TabGroupId.toOptionalToken(activeTab.getTabGroupId()))) {
                 List<Tab> excludedTabs = mModel.getTabsInGroup(activeTab.getTabGroupId());
                 Tab nextTab =
                         NextTabSelectionUtil.findNearbyNotClosingTab(
@@ -4115,7 +4207,7 @@ public class StripLayoutHelper
 
                 boolean tabSelected = false;
                 if (nextTab != null) {
-                    Token nextGroupId = nextTab.getTabGroupId();
+                    TabGroupId nextGroupId = nextTab.getTabGroupId();
                     if (nextGroupId == null || !mModel.getTabGroupCollapsed(nextGroupId)) {
                         TabModelUtils.setIndex(mModel, mModel.indexOf(nextTab));
                         tabSelected = true;
@@ -4141,7 +4233,7 @@ public class StripLayoutHelper
             return;
         }
         Tab tab = getTabById(activeTab.getTabId());
-        Token tabGroupId = tab != null ? tab.getTabGroupId() : null;
+        TabGroupId tabGroupId = tab != null ? tab.getTabGroupId() : null;
         if (tabGroupId != null && mModel.getTabGroupCollapsed(tabGroupId)) {
             mModel.setTabGroupCollapsed(tabGroupId, /* isCollapsed= */ false);
             bringActiveTabToVisibleArea(LayoutManagerImpl.time(), /* animate= */ true);
@@ -4203,7 +4295,7 @@ public class StripLayoutHelper
 
     private void updateGroupTitleTint(StripLayoutGroupTitle groupTitle) {
         if (mModel == null) return;
-        int colorId = mModel.getTabGroupColor(groupTitle.getTabGroupId());
+        int colorId = mModel.getTabGroupColor(TabGroupId.fromRawToken(groupTitle.getTabGroupId()));
         // If the color is invalid, temporarily assign a default placeholder color.
         if (colorId == TabGroupColorUtils.INVALID_COLOR_ID) colorId = TabGroupColorId.GREY;
         updateGroupTitleTint(groupTitle, colorId);
@@ -4225,7 +4317,8 @@ public class StripLayoutHelper
     private void updateGroupTextAndSharedState(@Nullable StripLayoutGroupTitle groupTitle) {
         if (groupTitle == null
                 || mModel == null
-                || !mModel.containsTabGroup(groupTitle.getTabGroupId())) {
+                || !mModel.containsTabGroup(
+                        TabGroupId.fromOptionalToken(groupTitle.getTabGroupId()))) {
             return;
         }
         updateGroupTextAndSharedStateUnchecked(groupTitle);
@@ -4249,7 +4342,7 @@ public class StripLayoutHelper
         // 1. Update indicator text and width.
         String titleText =
                 TabGroupTitleUtils.getDisplayableTitle(
-                        mContext, mModel, groupTitle.getTabGroupId());
+                        mContext, mModel, TabGroupId.fromOptionalToken(groupTitle.getTabGroupId()));
         int widthPx = mLayerTitleCache.getTitleWidth(mIncognito, titleText);
         float widthDp = widthPx / mContext.getResources().getDisplayMetrics().density;
         float oldWidth = groupTitle.getWidth();
@@ -4277,7 +4370,7 @@ public class StripLayoutHelper
 
     @VisibleForTesting
     @Contract("!null -> !null")
-    @Nullable StripLayoutGroupTitle findGroupTitle(@Nullable Token tabGroupId) {
+    public @Nullable StripLayoutGroupTitle findGroupTitle(@Nullable Token tabGroupId) {
         return StripLayoutUtils.findGroupTitle(mStripGroupTitles, tabGroupId);
     }
 
@@ -4362,16 +4455,22 @@ public class StripLayoutHelper
     private int getTabGroupCount() {
         if (mModel == null) return 0;
 
-        Set<Token> groupIds = new HashSet<>();
+        Set<TabGroupId> groupIds = new HashSet<>();
 
         for (int i = 0; i < mStripTabs.length; ++i) {
             final StripLayoutTab stripTab = mStripTabs[i];
             final Tab tab = mModel.getTabByIdChecked(stripTab.getTabId());
-            if (mModel.isTabInTabGroup(tab)) groupIds.add(tab.getTabGroupId());
+            if (mModel.isTabInTabGroup(tab)) {
+                TabGroupId groupId = tab.getTabGroupId();
+                if (groupId != null) {
+                    groupIds.add(groupId);
+                }
+            }
         }
 
         Token tabGroupIdToHide = mGroupIdToHideSupplier.get();
-        if (tabGroupIdToHide != null && !groupIds.contains(tabGroupIdToHide)) {
+        if (tabGroupIdToHide != null
+                && !groupIds.contains(TabGroupId.fromRawToken(tabGroupIdToHide))) {
             // Rebuilding tab strip with a group ID to hide without a matching Tab.
             // TODO(crbug.com/443337907): When we migrate the close button flow to the new closure
             //  flow, we should be able to assert that this should be unreachable, rather than just
@@ -4419,7 +4518,8 @@ public class StripLayoutHelper
         // If we have tab group to hide due to running tab group delete dialog, then skip the tab
         // group when rebuilding StripViews.
         if (mGroupIdToHideSupplier.get() != null) {
-            if (mModel.containsTabGroup(mGroupIdToHideSupplier.get())) {
+            if (mModel.containsTabGroup(
+                    TabGroupId.fromOptionalToken(mGroupIdToHideSupplier.get()))) {
                 if (numGroups > 0) numGroups--;
             } else {
                 assert false : "Rebuilding tab strip with a nonexistent group ID to hide.";
@@ -4440,7 +4540,7 @@ public class StripLayoutHelper
         // First view will be tab group title if first tab is grouped.
         Tab firstTab = assumeNonNull(getTabById(mStripTabs[0].getTabId()));
         if (mModel.isTabInTabGroup(firstTab)) {
-            Token tabGroupId = firstTab.getTabGroupId();
+            Token tabGroupId = TabGroupId.toOptionalToken(firstTab.getTabGroupId());
             assert tabGroupId != null;
             StripLayoutGroupTitle groupTitle = findOrCreateGroupTitle(tabGroupId);
             seenGroupIds.add(tabGroupId);
@@ -4459,11 +4559,12 @@ public class StripLayoutHelper
 
             Tab currTab = assumeNonNull(getTabById(stripTab.getTabId()));
             Tab nextTab = assumeNonNull(getTabById(mStripTabs[i + 1].getTabId()));
-            Token nextTabGroupId = nextTab.getTabGroupId();
+            Token nextTabGroupId = TabGroupId.toOptionalToken(nextTab.getTabGroupId());
             boolean nextTabInGroup = mModel.isTabInTabGroup(nextTab);
             boolean areRelatedTabs =
                     nextTabInGroup
-                            ? assumeNonNull(nextTabGroupId).equals(currTab.getTabGroupId())
+                            ? assumeNonNull(nextTabGroupId)
+                                    .equals(TabGroupId.toOptionalToken(currTab.getTabGroupId()))
                             : false;
             if (nextTabInGroup && !areRelatedTabs) {
                 assumeNonNull(nextTabGroupId);
@@ -4499,7 +4600,9 @@ public class StripLayoutHelper
         if (mStripGroupTitles.length != oldGroupCount) {
             for (int i = 0; i < mStripGroupTitles.length; ++i) {
                 final StripLayoutGroupTitle groupTitle = mStripGroupTitles[i];
-                boolean isCollapsed = mModel.getTabGroupCollapsed(groupTitle.getTabGroupId());
+                boolean isCollapsed =
+                        mModel.getTabGroupCollapsed(
+                                TabGroupId.fromRawToken(groupTitle.getTabGroupId()));
                 updateTabGroupCollapsed(groupTitle, isCollapsed, false);
             }
             finishAnimationsAndCloseDyingTabs();
@@ -5149,7 +5252,8 @@ public class StripLayoutHelper
         Tab tab = getTabById(id);
         if (tab == null) return Color.TRANSPARENT;
 
-        StripLayoutGroupTitle groupTitle = findGroupTitle(tab.getTabGroupId());
+        StripLayoutGroupTitle groupTitle =
+                findGroupTitle(TabGroupId.toOptionalToken(tab.getTabGroupId()));
         if (groupTitle == null) return Color.TRANSPARENT;
 
         return groupTitle.getTint();
@@ -5167,7 +5271,9 @@ public class StripLayoutHelper
         if (tab == null
                 || mModel == null
                 || !mModel.isTabInTabGroup(tab)
-                || assumeNonNull(tab.getTabGroupId()).equals(mGroupIdToHideSupplier.get())) {
+                || assumeNonNull(tab.getTabGroupId())
+                        .getToken()
+                        .equals(mGroupIdToHideSupplier.get())) {
             return false;
         }
 
@@ -5261,7 +5367,7 @@ public class StripLayoutHelper
             // Skip invalid tabs or the active tab when showing updates.
             if (tab == null || stripTab == null || (isActiveTab(tabId) && hasUpdate)) continue;
 
-            Token tabGroupId = tab.getTabGroupId();
+            Token tabGroupId = TabGroupId.toOptionalToken(tab.getTabGroupId());
             final StripLayoutGroupTitle groupTitle = findGroupTitle(tabGroupId);
 
             // Show bubble and iph on group title if collapsed, otherwise show iph on the updated
@@ -5317,7 +5423,7 @@ public class StripLayoutHelper
                     mUpdateHost.requestUpdate();
                     break;
                 case MESSAGE_HOVER_CARD:
-                    showTabHoverCardView(/* isDelayedCall= */ true);
+                    showHoverCardView(/* isDelayedCall= */ true);
                     mUpdateHost.requestUpdate();
                     break;
                 default:
@@ -5409,9 +5515,14 @@ public class StripLayoutHelper
      */
     @VisibleForTesting
     boolean isViewCompletelyHidden(StripLayoutView view) {
+        if (!view.isVisible()) return true;
+        if (view instanceof StripLayoutGroupTitle groupTitle) {
+            // TODO(crbug.com/520018084): Unify unpinned visible bound checks for group titles.
+            return groupTitle.getPaddedX() + groupTitle.getPaddedWidth() <= getVisibleLeftBound()
+                    || groupTitle.getPaddedX() >= getVisibleRightBound();
+        }
         boolean isPinned = (view instanceof StripLayoutTab tab) && tab.getIsPinned();
-        return !view.isVisible()
-                || isViewCompletelyHiddenAt(view.getDrawX(), view.getWidth(), isPinned);
+        return isViewCompletelyHiddenAt(view.getDrawX(), view.getWidth(), isPinned);
     }
 
     /**
@@ -5899,7 +6010,7 @@ public class StripLayoutHelper
                 next instanceof StripLayoutTab nextStripTab
                         ? mModel.getTabById(nextStripTab.getTabId())
                         : null;
-        Token groupId = nextTab != null ? nextTab.getTabGroupId() : null;
+        TabGroupId groupId = nextTab != null ? nextTab.getTabGroupId() : null;
         int indexInGroup =
                 nextTab != null && groupId != null ? mModel.getIndexOfTabInGroup(nextTab) : 0;
 
@@ -6028,7 +6139,9 @@ public class StripLayoutHelper
             tab = mModel.getTabById(stripTab.getTabId());
         } else {
             List<Tab> tabsInGroup =
-                    mModel.getTabsInGroup(((StripLayoutGroupTitle) next).getTabGroupId());
+                    mModel.getTabsInGroup(
+                            TabGroupId.fromOptionalToken(
+                                    ((StripLayoutGroupTitle) next).getTabGroupId()));
             tab = tabsInGroup.isEmpty() ? null : tabsInGroup.get(0);
         }
         int index = mModel.indexOf(tab);

@@ -1677,6 +1677,33 @@ TEST_F(HttpCacheSimpleGetTest, LoadSkipCacheValidationVaryStar) {
   EXPECT_EQ(1, cache.disk_cache()->create_count());
 }
 
+// Vary: Authorization forces revalidation since it's not actually evaluable
+// at the cache layer.
+// See crbug.com/578657348.
+TEST_F(HttpCacheSimpleGetTest, LoadSkipCacheValidationVaryAuth) {
+  MockHttpCache cache;
+
+  // Write to the cache.
+  ScopedMockTransaction transaction(kSimpleGET_Transaction);
+  transaction.response_headers =
+      "Cache-Control: max-age=10000\n"
+      "Vary: Authorization\n";
+  RunTransactionTest(cache.http_cache(), transaction);
+
+  // Attempt to read from the cache... we will still load it from network,
+  // since we can't check vary; and even if LOAD_SKIP_CACHE_VALIDATION is
+  // set.
+  transaction.load_flags |= LOAD_SKIP_CACHE_VALIDATION;
+  LoadTimingInfo load_timing_info;
+  RunTransactionTestAndGetTiming(cache.http_cache(), transaction,
+                                 NetLogWithSource::Make(NetLogSourceType::NONE),
+                                 &load_timing_info);
+
+  EXPECT_EQ(2, cache.network_layer()->transaction_count());
+  EXPECT_EQ(1, cache.disk_cache()->open_count());
+  EXPECT_EQ(1, cache.disk_cache()->create_count());
+}
+
 // Tests that was_cached was set properly on a failure, even if the cached
 // response wasn't returned.
 TEST_F(HttpCacheSimpleGetTest, CacheSignalFailure) {
@@ -10344,6 +10371,160 @@ TEST_F(HttpCacheRangeGetTest, InvalidResponse2) {
   EXPECT_FALSE(cache.OpenBackendEntry(request.CacheKey(), &entry));
 }
 
+// Tests that we reject a 206 response with Content-Length: 0 because a
+// valid Content-Range always spans at least one byte.
+TEST_F(HttpCacheRangeGetTest, InvalidResponseZeroContentLength) {
+  MockHttpCache cache;
+  std::string headers;
+
+  ScopedMockTransaction transaction(kRangeGET_TransactionOK);
+  transaction.handler = MockTransactionHandler();
+  transaction.response_headers =
+      "Last-Modified: Sat, 18 Apr 2007 01:10:43 GMT\n"
+      "ETag: \"foo\"\n"
+      "Accept-Ranges: bytes\n"
+      "Content-Range: bytes 40-49/80\n"
+      "Content-Length: 0\n";
+  transaction.data = "";
+  RunTransactionTestWithResponse(cache.http_cache(), transaction, &headers);
+
+  std::string expected(transaction.status);
+  expected.append("\n");
+  expected.append(transaction.response_headers);
+  EXPECT_EQ(expected, headers);
+
+  EXPECT_EQ(1, cache.network_layer()->transaction_count());
+  EXPECT_EQ(0, cache.disk_cache()->open_count());
+  EXPECT_EQ(1, cache.disk_cache()->create_count());
+
+  // Verify that we don't have a cached entry.
+  disk_cache::Entry* entry;
+  MockHttpRequest request(transaction);
+  EXPECT_FALSE(cache.OpenBackendEntry(request.CacheKey(), &entry));
+}
+
+// Tests that a 206 response with Content-Length: 0 for an uncached leading
+// range of a sparse entry is rejected and causes an unconditional retry.
+TEST_F(HttpCacheRangeGetTest, InvalidResponseZeroContentLengthCachedContent) {
+  MockHttpCache cache;
+  std::string headers;
+
+  // Write to the cache (70-79).
+  ScopedMockTransaction transaction(kRangeGET_TransactionOK);
+  transaction.request_headers = "Range: bytes = 70-79\r\n" EXTRA_HEADER;
+  transaction.data = "rg: 70-79 ";
+  RunTransactionTestWithResponse(cache.http_cache(), transaction, &headers);
+  Verify206Response(headers, 70, 79);
+
+  // Issue a full request. The cache asks for bytes=0-69 with If-Range; return
+  // a 206 with Content-Length: 0. The cache should reject it, doom the sparse
+  // entry, and retry without Range.
+  transaction.request_headers = EXTRA_HEADER;
+  transaction.data = "Not a range";
+  int request_count = 0;
+  transaction.handler = base::BindLambdaForTesting(
+      [&](const HttpRequestInfo* request, std::string* response_status,
+          std::string* response_headers, std::string* response_data) {
+        if (++request_count == 1) {
+          EXPECT_EQ("bytes=0-69", request->extra_headers.GetHeaderView(
+                                      HttpRequestHeaders::kRange));
+          EXPECT_EQ("\"foo\"", request->extra_headers.GetHeaderView(
+                                   HttpRequestHeaders::kIfRange));
+          *response_status = "HTTP/1.1 206 Partial Content";
+          *response_headers =
+              "Last-Modified: Sat, 18 Apr 2007 01:10:43 GMT\n"
+              "ETag: \"foo\"\n"
+              "Accept-Ranges: bytes\n"
+              "Content-Range: bytes 0-69/80\n"
+              "Content-Length: 0\n";
+          *response_data = "";
+        } else {
+          EXPECT_FALSE(
+              request->extra_headers.HasHeader(HttpRequestHeaders::kRange));
+          EXPECT_FALSE(
+              request->extra_headers.HasHeader(HttpRequestHeaders::kIfRange));
+          *response_status = "HTTP/1.1 200 OK";
+          *response_headers = "Date: Wed, 28 Nov 2007 09:40:09 GMT\n";
+          *response_data = "Not a range";
+        }
+      });
+  RunTransactionTestWithResponse(cache.http_cache(), transaction, &headers);
+
+  EXPECT_EQ(0U, headers.find("HTTP/1.1 200 OK\n"));
+  EXPECT_EQ(2, request_count);
+  EXPECT_EQ(3, cache.network_layer()->transaction_count());
+  EXPECT_EQ(1, cache.disk_cache()->open_count());
+  EXPECT_EQ(1, cache.disk_cache()->create_count());
+
+  // The entry should have been doomed. The retry is issued with `mode_ == NONE`
+  // so doesn't get written to the cache.
+  disk_cache::Entry* entry;
+  MockHttpRequest request(transaction);
+  EXPECT_FALSE(cache.OpenBackendEntry(request.CacheKey(), &entry));
+}
+
+// Tests that a 206 response with Content-Length: 0 to the 1-byte probe for a
+// truncated 200 OK entry is rejected and causes an unconditional retry.
+TEST_F(HttpCacheRangeGetTest, InvalidResponseZeroContentLengthTruncatedEntry) {
+  MockHttpCache cache;
+  ScopedMockTransaction transaction(kRangeGET_TransactionOK);
+
+  std::string raw_headers(
+      "HTTP/1.1 200 OK\n"
+      "Last-Modified: Sat, 18 Apr 2007 01:10:43 GMT\n"
+      "ETag: \"foo\"\n"
+      "Accept-Ranges: bytes\n"
+      "Content-Length: 80\n");
+  CreateTruncatedEntry(raw_headers, &cache);
+
+  // Issue a full request. The cache sends a 1-byte probe (bytes=20-20) with
+  // If-Range; return a 206 with Content-Length: 0. The cache should reject it,
+  // doom the truncated entry, and retry without Range.
+  std::string headers;
+  transaction.request_headers = EXTRA_HEADER;
+  transaction.data = "Not a range";
+  int request_count = 0;
+  transaction.handler = base::BindLambdaForTesting(
+      [&](const HttpRequestInfo* request, std::string* response_status,
+          std::string* response_headers, std::string* response_data) {
+        if (++request_count == 1) {
+          EXPECT_EQ("bytes=20-20", request->extra_headers.GetHeaderView(
+                                       HttpRequestHeaders::kRange));
+          EXPECT_EQ("\"foo\"", request->extra_headers.GetHeaderView(
+                                   HttpRequestHeaders::kIfRange));
+          *response_status = "HTTP/1.1 206 Partial Content";
+          *response_headers =
+              "Last-Modified: Sat, 18 Apr 2007 01:10:43 GMT\n"
+              "ETag: \"foo\"\n"
+              "Accept-Ranges: bytes\n"
+              "Content-Range: bytes 20-20/80\n"
+              "Content-Length: 0\n";
+          *response_data = "";
+        } else {
+          EXPECT_FALSE(
+              request->extra_headers.HasHeader(HttpRequestHeaders::kRange));
+          EXPECT_FALSE(
+              request->extra_headers.HasHeader(HttpRequestHeaders::kIfRange));
+          *response_status = "HTTP/1.1 200 OK";
+          *response_headers = "Date: Wed, 28 Nov 2007 09:40:09 GMT\n";
+          *response_data = "Not a range";
+        }
+      });
+  RunTransactionTestWithResponse(cache.http_cache(), transaction, &headers);
+
+  EXPECT_EQ(0U, headers.find("HTTP/1.1 200 OK\n"));
+  EXPECT_EQ(2, request_count);
+  EXPECT_EQ(2, cache.network_layer()->transaction_count());
+  EXPECT_EQ(1, cache.disk_cache()->open_count());
+  EXPECT_EQ(1, cache.disk_cache()->create_count());
+
+  // The entry should have been doomed. The retry is issued with `mode_ == NONE`
+  // so doesn't get written to the cache.
+  disk_cache::Entry* entry;
+  MockHttpRequest request(transaction);
+  EXPECT_FALSE(cache.OpenBackendEntry(request.CacheKey(), &entry));
+}
+
 // Tests that if a server tells us conflicting information about a resource we
 // drop the entry.
 TEST_F(HttpCacheRangeGetTest, InvalidResponse3) {
@@ -18504,6 +18685,43 @@ TEST_F(HttpCacheTest, SetMaxBytesZeroAfterInit) {
   // Internally converts to 1 to avoid confusion with the special 0 value that
   // means "pick a default".
   EXPECT_EQ(base::ByteSize(1), backend->GetMaxBytesForTesting());
+}
+
+TEST_F(HttpCacheTest, ReadReleasesBufferOnSyncCompletion) {
+  MockHttpCache cache;
+  MockHttpCache::SetTestMode(TEST_MODE_SYNC_ALL);
+  base::ScopedClosureRunner reset_mode(
+      base::BindOnce(&MockHttpCache::SetTestMode, 0));
+
+  ScopedMockTransaction transaction(kSimpleGET_Transaction);
+  transaction.test_mode = TEST_MODE_SYNC_ALL;
+
+  // Verify both an uncached network read and a subsequent cache hit release
+  // `read_buf_` when `Read()` completes synchronously.
+  for (int i = 0; i < 2; ++i) {
+    MockHttpRequest request(transaction);
+    std::unique_ptr<HttpTransaction> trans = cache.CreateTransaction();
+    ASSERT_TRUE(trans);
+
+    TestCompletionCallback callback;
+    int rv = trans->Start(&request, callback.callback(), NetLogWithSource());
+    rv = callback.GetResult(rv);
+    ASSERT_THAT(rv, IsOk());
+
+    auto buf = base::MakeRefCounted<IOBufferWithSize>(256);
+    rv = trans->Read(buf.get(), buf->size(), callback.callback());
+    ASSERT_GT(rv, 0);
+    EXPECT_TRUE(buf->HasOneRef());
+
+    // Drain to EOF so the first pass commits the entry to the cache.
+    while (rv > 0) {
+      rv = trans->Read(buf.get(), buf->size(), callback.callback());
+      ASSERT_NE(rv, ERR_IO_PENDING);
+      EXPECT_TRUE(buf->HasOneRef());
+    }
+    EXPECT_EQ(0, rv);
+  }
+  EXPECT_EQ(1, cache.network_layer()->transaction_count());
 }
 
 }  // namespace net

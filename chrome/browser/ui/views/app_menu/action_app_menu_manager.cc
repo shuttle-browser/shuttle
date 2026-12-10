@@ -45,7 +45,7 @@
 #include "chrome/browser/lifetime/scheduled_restart_manager.h"
 #endif
 #if BUILDFLAG(IS_CHROMEOS)
-#include "chromeos/strings/grit/chromeos_strings.h"
+#include "chromeos/resources/grit/chromeos_strings.h"
 #include "chromeos/ui/frame/desks/move_to_desks_menu_delegate.h"
 #include "chromeos/ui/frame/desks/move_to_desks_menu_model.h"
 #include "content/public/browser/navigation_controller.h"
@@ -66,6 +66,7 @@
 #include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
 #include "chrome/browser/ui/profiles/profile_view_utils.h"
 #include "chrome/browser/ui/tabs/features.h"
+#include "chrome/browser/ui/tabs/remote_tabs_menu_util.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/toolbar/app_menu_icon_controller.h"
 #include "chrome/browser/ui/toolbar/app_menu_model.h"
@@ -94,6 +95,7 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
+#include "components/autofill/core/common/autofill_payments_features.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/common/bookmark_bar_visibility_state.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
@@ -771,6 +773,14 @@ void ActionAppMenuManager::AddYourChromeActions(actions::ActionItem* root) {
                         {.element_id = AppMenuModel::kIdentityDocsMenuItem})
                     .AddAction(kActionShowTravel,
                                {.element_id = AppMenuModel::kTravelMenuItem});
+                if (base::FeatureList::IsEnabled(
+                        autofill::features::
+                            kAutofillEnableOffersAndLoyaltyCardsSettings)) {
+                  sub.AddAction(
+                      kActionShowOffersAndLoyaltyCards,
+                      {.element_id =
+                           AppMenuModel::kOffersAndLoyaltyCardsMenuItem});
+                }
               },
               {.element_id = AppMenuModel::kPasswordAndAutofillMenuItem});
         }
@@ -784,14 +794,19 @@ void ActionAppMenuManager::AddYourChromeActions(actions::ActionItem* root) {
               /*build_submenu=*/std::nullopt,
               {.element_id = AppMenuModel::kHistoryMenuItem});
 
-          section.AddDynamicSubmenu(
-              kActionOtherDeviceTabsSubmenu,
-              base::BindRepeating(
-                  &RecentTabsDynamicMenu::BuildOtherDeviceTabsActions,
-                  recent_tabs_menu_->GetWeakPtr()),
-              /*build_submenu=*/std::nullopt,
-              {.element_id = AppMenuModel::kOtherDeviceTabsMenuItem,
-               .is_submenu = true});
+          // Omit the entry when ineligible so it is hidden rather than shown
+          // empty/disabled.
+          if (remote_tabs_menu_util::ShouldShowOtherDeviceTabsMenuItem(
+                  profile)) {
+            section.AddDynamicSubmenu(
+                kActionOtherDeviceTabsSubmenu,
+                base::BindRepeating(
+                    &RecentTabsDynamicMenu::BuildOtherDeviceTabsActions,
+                    recent_tabs_menu_->GetWeakPtr()),
+                /*build_submenu=*/std::nullopt,
+                {.element_id = AppMenuModel::kOtherDeviceTabsMenuItem,
+                 .is_submenu = true});
+          }
         }
 
         section.AddAction(kActionShowDownloadsPage,
@@ -1006,13 +1021,18 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
 
         section.AddAction(kActionShowTranslate);
 
-        section.AddSubmenu(kActionFindAndEditSubmenu, [](AppMenuBuilder& sub) {
-          sub.AddAction(kActionFind)
-              .AddDivider()
-              .AddAction(actions::kActionCut)
-              .AddAction(actions::kActionCopy)
-              .AddAction(actions::kActionPaste);
-        });
+        const bool chro_menu_search_enabled =
+            base::FeatureList::IsEnabled(features::kChroMenuSearch);
+        if (!chro_menu_search_enabled) {
+          section.AddSubmenu(kActionFindAndEditSubmenu,
+                             [](AppMenuBuilder& sub) {
+                               sub.AddAction(kActionFind)
+                                   .AddDivider()
+                                   .AddAction(actions::kActionCut)
+                                   .AddAction(actions::kActionCopy)
+                                   .AddAction(actions::kActionPaste);
+                             });
+        }
 
         const int save_and_share_string_id =
             media_router::MediaRouterEnabled(profile)
@@ -1111,7 +1131,16 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
 
         section.AddSubmenu(
             kActionDeveloperSubmenu,
-            [this](AppMenuBuilder& sub) {
+            [this, chro_menu_search_enabled](AppMenuBuilder& sub) {
+              if (chro_menu_search_enabled) {
+                sub.AddAction(kActionFind)
+                    .AddDivider()
+                    .AddAction(actions::kActionCut)
+                    .AddAction(actions::kActionCopy)
+                    .AddAction(actions::kActionPaste)
+                    .AddDivider()
+                    .AddHeader(IDS_APP_MENU_MORE_TOOLS_HEADER);
+              }
 #if BUILDFLAG(IS_CHROMEOS)
               const bool is_tablet_mode =
                   display::Screen::Get()->InTabletMode();
@@ -1200,7 +1229,12 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
                 }
               }
             },
-            {.element_id = AppMenuModel::kMoreToolsMenuItem});
+            {.text_override =
+                 chro_menu_search_enabled
+                     ? std::make_optional(l10n_util::GetStringUTF16(
+                           IDS_FIND_EDIT_AND_MORE_TOOLS_MENU))
+                     : std::nullopt,
+             .element_id = AppMenuModel::kMoreToolsMenuItem});
       });
 }
 

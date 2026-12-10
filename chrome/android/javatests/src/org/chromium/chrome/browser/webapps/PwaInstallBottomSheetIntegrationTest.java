@@ -22,6 +22,7 @@ import android.graphics.Color;
 import androidx.core.widget.NestedScrollView;
 import androidx.test.filters.SmallTest;
 
+import org.jni_zero.JniUniquePtr;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -31,7 +32,6 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
 import org.chromium.base.test.util.Batch;
-import org.chromium.base.test.util.DisableIf;
 import org.chromium.base.test.util.Feature;
 import org.chromium.chrome.test.ChromeJUnit4ClassRunner;
 import org.chromium.chrome.test.transit.ChromeTransitTestRules;
@@ -45,7 +45,6 @@ import org.chromium.components.webapps.R;
 import org.chromium.components.webapps.bottomsheet.PwaBottomSheetController;
 import org.chromium.components.webapps.bottomsheet.PwaBottomSheetControllerJni;
 import org.chromium.components.webapps.bottomsheet.PwaBottomSheetControllerProvider;
-import org.chromium.ui.base.DeviceFormFactor;
 
 /** Integration tests for PWA Install bottom sheet UI and vertical scroll offset. */
 @RunWith(ChromeJUnit4ClassRunner.class)
@@ -87,7 +86,7 @@ public class PwaInstallBottomSheetIntegrationTest {
                     icon.eraseColor(Color.BLUE);
 
                     controller.requestBottomSheetInstaller(
-                            /* nativePwaBottomSheetController= */ 1L,
+                            JniUniquePtr.createForTesting(1L),
                             mActivityTestRule.getActivity().getWindowAndroid(),
                             mActivityTestRule.getActivity().getCurrentWebContents(),
                             icon,
@@ -109,37 +108,39 @@ public class PwaInstallBottomSheetIntegrationTest {
         onView(withText("Test App")).check(matches(isDisplayed()));
         onView(withText("https://example.com")).check(matches(isDisplayed()));
         onView(withId(R.id.button_install)).check(matches(isDisplayed()));
-        onView(withId(R.id.drag_handlebar)).check(matches(isDisplayed()));
+        onView(withId(org.chromium.components.browser_ui.bottomsheet.R.id.handlebar))
+                .check(matches(isDisplayed()));
     }
 
     @Test
     @SmallTest
     @Feature({"Webapps"})
-    // TODO(crbug.com/576314978): Re-enable.
-    @DisableIf.Device(DeviceFormFactor.TABLET_OR_DESKTOP)
     public void testVerticalScrollOffset() {
         showPwaInstallBottomSheet();
 
-        BottomSheetContent content = mBottomSheetController.getCurrentSheetContent();
+        BottomSheetContent content =
+                runOnUiThreadBlocking(() -> mBottomSheetController.getCurrentSheetContent());
         assertNotNull(content);
 
         // Initially, the vertical scroll offset should be 0.
-        assertEquals(0, content.getVerticalScrollOffset());
+        assertEquals(0, getVerticalScrollOffset(content));
 
         NestedScrollView scrollView = content.getContentView().findViewById(R.id.scroll_view);
         assertNotNull(scrollView);
 
-        // Add padding to create scrollable headroom and scroll the NestedScrollView.
+        // Lock the NestedScrollView height before adding padding so wrap_content does not expand
+        // the view height on Tablet/Desktop layout passes and clamp scrollY back to 0.
         runOnUiThreadBlocking(
                 () -> {
+                    scrollView.getLayoutParams().height = scrollView.getMeasuredHeight();
                     scrollView.setPadding(0, 0, 0, 500);
                     scrollView.setScrollY(50);
                 });
-        assertEquals(50, content.getVerticalScrollOffset());
+        assertEquals(50, getVerticalScrollOffset(content));
 
         // Scroll back to top.
         runOnUiThreadBlocking(() -> scrollView.setScrollY(0));
-        assertEquals(0, content.getVerticalScrollOffset());
+        assertEquals(0, getVerticalScrollOffset(content));
     }
 
     @Test
@@ -152,8 +153,13 @@ public class PwaInstallBottomSheetIntegrationTest {
         assertNotNull(content);
 
         assertTrue(content.swipeToDismissEnabled());
+        assertTrue(content.showHandlebar());
         assertEquals(
                 R.string.pwa_install_bottom_sheet_accessibility,
                 content.getSheetFullHeightAccessibilityStringId());
+    }
+
+    private static int getVerticalScrollOffset(BottomSheetContent content) {
+        return runOnUiThreadBlocking(content::getVerticalScrollOffset);
     }
 }

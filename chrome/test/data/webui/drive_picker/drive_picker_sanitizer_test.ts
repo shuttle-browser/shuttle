@@ -15,6 +15,7 @@ suite('DrivePickerSanitizerTest', function() {
     RESOURCE_KEY: 'resourceKey',
     THUMBNAIL_URL: 'thumbnailUrl',
     ICON_URL: 'iconUrl',
+    DURATION: 'duration',
   };
   const allowedTypes = new Set(['document', 'file', 'photo', 'video']);
 
@@ -266,6 +267,91 @@ suite('DrivePickerSanitizerTest', function() {
     }
   });
 
+  test('StripsInvisibleCharactersFromName', function() {
+    const names = [
+      // C0 and C1 controls.
+      're\u0001po\trt\n.pdf\u007f',
+      're\u0080port\u009f.pdf',
+      // Tag characters.
+      'report\u{E0001}\u{E0041}\u{E007F}.pdf',
+      // Zero-width characters.
+      're\u200Bpo\u200Crt\u200D.\u2060pdf\uFEFF',
+      // BiDi controls.
+      '\u202Are\u202Bpo\u202Crt\u202D.pdf\u202E',
+      '\u2066re\u2067po\u2068rt\u2069.pdf',
+      're\u200Epo\u200Frt\u061C.pdf',
+      // Variation selectors.
+      're\uFE00port\uFE0F.pdf\u{E0100}',
+      // Line and paragraph separators, soft hyphen.
+      'report\u2028.\u2029pdf',
+      're\u00ADport.pdf',
+    ];
+
+    for (const name of names) {
+      const doc = {
+        id: 'valid-id',
+        mimeType: 'application/pdf',
+        name,
+        type: 'document',
+        sizeBytes: 100,
+      };
+      const sanitized = DrivePickerSanitizer.sanitizeDocument(
+          doc as Record<string, unknown>, pickerKeys, null, allowedTypes);
+      assertEquals('report.pdf', sanitized.name, JSON.stringify(name));
+    }
+  });
+
+  test('KeepsVisibleNonAsciiName', function() {
+    const names = [
+      '\u62A5\u544A \u8CC7\u6599.pdf',
+      'R\u00E9sum\u00E9 d\u2019\u00E9t\u00E9.pdf',
+      '\u062A\u0642\u0631\u064A\u0631.pdf',
+      'Report \u{1F600}.pdf',
+    ];
+
+    for (const name of names) {
+      const doc = {
+        id: 'valid-id',
+        mimeType: 'application/pdf',
+        name,
+        type: 'document',
+        sizeBytes: 100,
+      };
+      const sanitized = DrivePickerSanitizer.sanitizeDocument(
+          doc as Record<string, unknown>, pickerKeys, null, allowedTypes);
+      assertEquals(name, sanitized.name);
+    }
+  });
+
+  test('ThrowsOnNameWithOnlyInvisibleOrWhitespaceCharacters', function() {
+    const names = [
+      '\u200B\u202E\u{E0041}\n',
+      '   ',
+      '\u200B ',
+      '\u00A0\u3000',
+    ];
+
+    for (const name of names) {
+      const doc = {
+        id: 'valid-id',
+        mimeType: 'application/pdf',
+        name,
+        type: 'document',
+        sizeBytes: 100,
+      };
+
+      try {
+        DrivePickerSanitizer.sanitizeDocument(
+            doc as Record<string, unknown>, pickerKeys, null, allowedTypes);
+        assertTrue(false, `Should have thrown for ${JSON.stringify(name)}`);
+      } catch (e) {
+        assertTrue(e instanceof Error);
+        assertEquals(
+            String(SanitizationError.INVALID_FILE_METADATA), e.message);
+      }
+    }
+  });
+
   test('SanitizesInvalidResourceKey', function() {
     const doc = {
       id: 'valid-id',
@@ -280,6 +366,44 @@ suite('DrivePickerSanitizerTest', function() {
         doc as Record<string, unknown>, pickerKeys, null, allowedTypes);
 
     assertEquals(null, sanitized.resourceKey);
+  });
+
+  test('SanitizesVideoDurationSec', function() {
+    const validDoc = {
+      id: 'valid-video',
+      mimeType: 'video/mp4',
+      name: 'clip.mp4',
+      type: 'video',
+      sizeBytes: 1024,
+      duration: 3660.5,
+    };
+    assertEquals(
+        3660.5,
+        DrivePickerSanitizer
+            .sanitizeDocument(
+                validDoc as Record<string, unknown>, pickerKeys, null,
+                allowedTypes)
+            .videoDurationSec);
+
+    const zeroDoc = {...validDoc, duration: 0};
+    assertEquals(
+        0,
+        DrivePickerSanitizer
+            .sanitizeDocument(
+                zeroDoc as Record<string, unknown>, pickerKeys, null,
+                allowedTypes)
+            .videoDurationSec);
+
+    for (const invalid of [-1, Number.NaN, Number.POSITIVE_INFINITY, '60']) {
+      const invalidDoc = {...validDoc, duration: invalid};
+      assertEquals(
+          null,
+          DrivePickerSanitizer
+              .sanitizeDocument(
+                  invalidDoc as Record<string, unknown>, pickerKeys, null,
+                  allowedTypes)
+              .videoDurationSec);
+    }
   });
 
   test('SanitizeThumbnailUrlHelper_ValidUrls', function() {

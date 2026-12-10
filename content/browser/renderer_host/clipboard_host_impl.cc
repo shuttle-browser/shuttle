@@ -7,9 +7,11 @@
 #include <algorithm>
 #include <memory>
 #include <set>
+#include <string_view>
 #include <utility>
 
 #include "base/containers/fixed_flat_set.h"
+#include "base/containers/flat_set.h"
 #include "base/files/file_path.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
@@ -19,7 +21,6 @@
 #include "base/notreached.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/pickle.h"
-#include "base/stl_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
@@ -59,6 +60,7 @@
 #include "ui/base/clipboard/clipboard_metadata.h"
 #include "ui/base/clipboard/clipboard_monitor.h"
 #include "ui/base/clipboard/clipboard_observer.h"
+#include "ui/base/clipboard/clipboard_url_info.h"
 #include "ui/base/clipboard/custom_data_helper.h"
 #include "ui/base/clipboard/file_info.h"
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
@@ -751,7 +753,11 @@ void ClipboardHostImpl::OnReadPngWithText(
 
 void ClipboardHostImpl::ReadFiles(ui::ClipboardBuffer clipboard_buffer,
                                   ReadFilesCallback callback) {
-  if (!IsPasteAllowed()) {
+  // File paste and ChildProcessSecurityPolicy file read grants only apply to
+  // the standard copy/paste clipboard. Selection buffers (such as X11 PRIMARY
+  // on Linux) only support plain-text paste and must not grant file access.
+  if (!IsPasteAllowed() ||
+      clipboard_buffer != ui::ClipboardBuffer::kCopyPaste) {
     std::move(callback).Run(blink::mojom::ClipboardFiles::New());
     return;
   }
@@ -972,14 +978,38 @@ void ClipboardHostImpl::WriteBookmark(const std::string& url,
   }
 
   GURL gurl(url);
+  // An invalid URL is never written, and spec() below CHECKs on one
+  // (crbug.com/495504337).
+  if (!gurl.is_valid()) {
+    return;
+  }
   // Drop file:// URLs so a renderer cannot place a local path on the clipboard
   // via WriteBookmark and read it back via ReadFiles().
   if (gurl.SchemeIsFile()) {
     return;
   }
 
-  clipboard_writer_->WriteURL(
-      ui::ClipboardUrlInfo{.url = std::move(gurl), .title = title});
+  // ClipboardPasteData has no field for a bookmark, so the policy check,
+  // content scanning and reporting see the URL and title as the plain text
+  // they amount to. The bookmark itself is bound to the result callback, which
+  // writes it only if the policy allows it.
+  ClipboardPasteData data;
+  data.text = base::UTF8ToUTF16(gurl.spec());
+  if (!title.empty()) {
+    data.text = base::StrCat({data.text, u"\n", title});
+  }
+  ++pending_writes_;
+  GetContentClient()->browser()->IsClipboardCopyAllowedByPolicy(
+      context_->CreateClipboardEndpoint(),
+      {
+          .size = data.size(),
+          .format_type = ui::ClipboardFormatType::PlainTextType(),
+      },
+      data,
+      base::BindOnce(
+          &ClipboardHostImpl::OnCopyBookmarkAllowedResult,
+          weak_ptr_factory_.GetWeakPtr(),
+          ui::ClipboardUrlInfo{.url = std::move(gurl), .title = title}));
 }
 
 void ClipboardHostImpl::WriteImage(const SkBitmap& bitmap) {
@@ -1255,6 +1285,28 @@ void ClipboardHostImpl::OnCopyHtmlAllowedResult(
   }
 }
 
+void ClipboardHostImpl::OnCopyBookmarkAllowedResult(
+    const ui::ClipboardUrlInfo& url_info,
+    const ui::ClipboardFormatType& data_type,
+    const ClipboardPasteData& data,
+    std::optional<std::u16string> replacement_data) {
+  CHECK_GT(pending_writes_, 0);
+  --pending_writes_;
+
+  context_->AddSourceDataToClipboardWriter(*clipboard_writer_);
+
+  if (replacement_data) {
+    clipboard_writer_->WriteText(std::move(*replacement_data));
+  } else if (!data.empty()) {
+    // The policy hands back the data it was given when it allows the copy, and
+    // none when it blocks the copy without a replacement.
+    clipboard_writer_->WriteURL(url_info);
+  }
+  if (pending_commit_write_) {
+    CommitWrite();
+  }
+}
+
 void ClipboardHostImpl::OnCopyAllowedResult(
     const ui::ClipboardFormatType& data_type,
     const ClipboardPasteData& data,
@@ -1353,13 +1405,17 @@ void ClipboardHostImpl::OnReadAvailableTypesForUpdate(
 
   // Static list of allowed standard MIME types
   // https://w3c.github.io/clipboard-apis/#mandatory-data-types-x
-  auto filtered_types = base::STLSetIntersection<std::vector<std::u16string>>(
-      base::flat_set<std::u16string>{
+  static constexpr auto kAllowedTypes =
+      base::MakeFixedFlatSet<std::u16string_view>({
           ui::kMimeTypePng16,
           ui::kMimeTypeHtml16,
           ui::kMimeTypePlainText16,
-      },
-      base::flat_set<std::u16string>(std::move(types)));
+      });
+  std::erase_if(types, [](const std::u16string& type) {
+    return !kAllowedTypes.contains(type);
+  });
+  std::vector<std::u16string> filtered_types =
+      base::flat_set<std::u16string>(std::move(types)).extract();
 
   clipboard_listener_->OnClipboardDataChanged(
       filtered_types, last_change_id_.emplace(change_id));

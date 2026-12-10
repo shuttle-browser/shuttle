@@ -70,6 +70,10 @@ struct GeminiContainerUIState {
 // Current view mode of the Gemini UI (e.g. floaty or live).
 @property(nonatomic, readonly) ios::provider::GeminiViewMode viewMode;
 
+// View mode when `processingStatus` was last updated.
+@property(nonatomic, readonly)
+    ios::provider::GeminiViewMode lastProcessingStatusUpdateViewMode;
+
 // Whether the zero-state suggestion chips are suppressed (e.g. while the
 // personalization notice is shown or for an entry point that suppresses chips
 // until a new chat is started). Restored to NO by `reset`.

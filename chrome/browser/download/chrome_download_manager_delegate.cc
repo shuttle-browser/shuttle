@@ -188,6 +188,11 @@
 #endif  // BUILDFLAG(ENTERPRISE_CLOUD_CONTENT_ANALYSIS)
 #endif  // BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION)
 
+#if BUILDFLAG(ENTERPRISE_CLOUD_CONTENT_ANALYSIS) && \
+    BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+#include "chrome/browser/enterprise/connectors/reporting/extension_actor_tracker.h"
+#endif
+
 using content::BrowserThread;
 using content::DownloadManager;
 using download::DownloadItem;
@@ -1526,7 +1531,7 @@ bool ChromeDownloadManagerDelegate::IsMostRecentDownloadItemAtFilePath(
       profile->GetOriginalProfile()->GetAllOffTheRecordProfiles();
   profiles_to_check.push_back(profile->GetOriginalProfile());
 
-  std::vector<raw_ptr<DownloadItem, VectorExperimental>> all_downloads;
+  std::vector<raw_ptr<DownloadItem, DanglingUntriaged>> all_downloads;
   for (auto* profile_to_check : profiles_to_check) {
     content::DownloadManager* manager = profile_to_check->GetDownloadManager();
     if (manager) {
@@ -2376,7 +2381,8 @@ void ChromeDownloadManagerDelegate::OnDownloadTargetDetermined(
     auto* web_contents = content::DownloadItemUtils::GetWebContents(item);
     gfx::NativeWindow native_window =
         web_contents ? web_contents->GetTopLevelNativeWindow() : nullptr;
-    if (native_window && item) {
+    if (item && (native_window ||
+                 (web_contents && TabAndroid::FromWebContents(web_contents)))) {
       InsecureDownloadDialogBridge::GetInstance()->CreateDialog(
           item, item->GetFileNameToReportUser(), native_window,
           base::BindOnce(HandleInsecureDownloadInfoBarResult, item,
@@ -2575,6 +2581,14 @@ void ChromeDownloadManagerDelegate::CheckDownloadAllowed(
   }
 #endif
 
+#if BUILDFLAG(ENTERPRISE_CLOUD_CONTENT_ANALYSIS) && \
+    BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+  // Save the extension acting on the tab now, for `AttachExtraInfo()`.
+  enterprise_connectors::ExtensionActorTracker::RecordPendingDownload(
+      web_contents, url, content_initiated,
+      from_download_cross_origin_redirect);
+#endif
+
   CanDownloadCallback cb = base::BindOnce(
       &ChromeDownloadManagerDelegate::OnCheckDownloadAllowedComplete,
       weak_ptr_factory_.GetWeakPtr(), std::move(check_download_allowed_cb));
@@ -2598,30 +2612,37 @@ std::unique_ptr<download::DownloadItemRenameHandler>
 ChromeDownloadManagerDelegate::GetRenameHandlerForDownload(
     download::DownloadItem* download_item) {
 #if BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
+  // Check if this download requires obfuscation and is destined for a non-local
+  // virtual path (e.g. OneDrive or Google Drive). Checking this before
+  // `SkyvaultRenameHandler` ensures staged virtual filesystem downloads are
+  // relocated out of the temporary directory to their intended target path.
+  const auto* obfuscation_data =
+      static_cast<const enterprise_obfuscation::DownloadObfuscationData*>(
+          download_item->GetUserData(
+              enterprise_obfuscation::DownloadObfuscationData::kUserDataKey));
+  const bool has_original_target_path =
+      obfuscation_data && !obfuscation_data->original_target_path.empty();
+  if (has_original_target_path || ShouldObfuscateDownload(download_item)) {
+    const base::FilePath& target_path =
+        has_original_target_path ? obfuscation_data->original_target_path
+                                 : download_item->GetTargetFilePath();
+    if (enterprise_obfuscation::IsVirtualFilesystem(target_path)) {
+      std::unique_ptr<download::DownloadItemRenameHandler> obfuscation_handler =
+          enterprise_obfuscation::ObfuscationRenameHandler::CreateIfNeeded(
+              download_item);
+      if (obfuscation_handler) {
+        return obfuscation_handler;
+      }
+    }
+  }
+#endif  // BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
+
   auto skyvault_handler = policy::SkyvaultRenameHandler::CreateIfNeeded(
       CHECK_DEREF(g_browser_process->local_state()), download_item);
   if (skyvault_handler) {
     return skyvault_handler;
   }
-
-#if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
-  // Check if this download requires obfuscation and is destined for a non-local
-  // virtual path (e.g. OneDrive).
-  if (ShouldObfuscateDownload(download_item)) {
-    auto* obfuscation_data =
-        static_cast<enterprise_obfuscation::DownloadObfuscationData*>(
-            download_item->GetUserData(
-                enterprise_obfuscation::DownloadObfuscationData::kUserDataKey));
-    const base::FilePath& target_path =
-        (obfuscation_data && !obfuscation_data->original_target_path.empty())
-            ? obfuscation_data->original_target_path
-            : download_item->GetTargetFilePath();
-    if (enterprise_obfuscation::IsVirtualFilesystem(target_path)) {
-      return enterprise_obfuscation::ObfuscationRenameHandler::CreateIfNeeded(
-          download_item);
-    }
-  }
-#endif  // BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
 #endif  // BUILDFLAG(IS_CHROMEOS)
 
   return nullptr;
@@ -2691,6 +2712,12 @@ void ChromeDownloadManagerDelegate::AttachExtraInfo(
     DownloadItemWebAppData::CreateAndAttachToItem(
         item, web_app::AppBrowserController::From(browser)->app_id());
   }
+
+#if BUILDFLAG(ENTERPRISE_CLOUD_CONTENT_ANALYSIS) && \
+    BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+  // Attach the extension that `CheckDownloadAllowed()` saved for this download.
+  enterprise_connectors::ExtensionActorTracker::TagDownload(item);
+#endif
 }
 #endif  // !BUILDFLAG(IS_ANDROID)
 

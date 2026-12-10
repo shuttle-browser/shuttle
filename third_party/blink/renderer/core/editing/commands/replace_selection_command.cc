@@ -26,6 +26,7 @@
 
 #include "third_party/blink/renderer/core/editing/commands/replace_selection_command.h"
 
+#include "base/no_destructor.h"
 #include "third_party/blink/renderer/core/css/css_property_names.h"
 #include "third_party/blink/renderer/core/css/css_property_value_set.h"
 #include "third_party/blink/renderer/core/css/css_style_declaration.h"
@@ -78,7 +79,6 @@
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
-#include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
@@ -181,6 +181,10 @@ ReplacementFragment::ReplacementFragment(Document* document,
     : document_(document), fragment_(fragment) {
   if (!document_)
     return;
+  if (RuntimeEnabledFeatures::EditingCommandAbortOnDocumentChangeEnabled() &&
+      fragment_) {
+    CHECK_EQ(&fragment_->GetDocument(), document_);
+  }
   if (!fragment_ || !fragment_->HasChildren())
     return;
 
@@ -537,7 +541,12 @@ ReplaceSelectionCommand::ReplaceSelectionCommand(
       moving_paragraph_(options & kMovingParagraph),
       password_echo_behavior_(password_echo_behavior),
       input_type_(input_type),
-      sanitize_fragment_(options & kSanitizeFragment) {}
+      sanitize_fragment_(options & kSanitizeFragment) {
+  if (RuntimeEnabledFeatures::EditingCommandAbortOnDocumentChangeEnabled() &&
+      fragment) {
+    CHECK_EQ(&fragment->GetDocument(), &document);
+  }
+}
 
 String ReplaceSelectionCommand::TextDataForInputEvent() const {
   // As per spec https://www.w3.org/TR/input-events-1/#overview
@@ -936,59 +945,57 @@ void ReplaceSelectionCommand::RemoveRedundantStylesAndKeepStyleSpanInline(
 
 static bool IsProhibitedParagraphChild(const AtomicString& name) {
   // https://dvcs.w3.org/hg/editing/raw-file/57abe6d3cb60/editing.html#prohibited-paragraph-child
-  DEFINE_STATIC_LOCAL(
-      HashSet<AtomicString>, elements,
-      ({
-          html_names::kAddressTag.LocalName(),
-          html_names::kArticleTag.LocalName(),
-          html_names::kAsideTag.LocalName(),
-          html_names::kBlockquoteTag.LocalName(),
-          html_names::kCaptionTag.LocalName(),
-          html_names::kCenterTag.LocalName(),
-          html_names::kColTag.LocalName(),
-          html_names::kColgroupTag.LocalName(),
-          html_names::kDdTag.LocalName(),
-          html_names::kDetailsTag.LocalName(),
-          html_names::kDirTag.LocalName(),
-          html_names::kDivTag.LocalName(),
-          html_names::kDlTag.LocalName(),
-          html_names::kDtTag.LocalName(),
-          html_names::kFieldsetTag.LocalName(),
-          html_names::kFigcaptionTag.LocalName(),
-          html_names::kFigureTag.LocalName(),
-          html_names::kFooterTag.LocalName(),
-          html_names::kFormTag.LocalName(),
-          html_names::kH1Tag.LocalName(),
-          html_names::kH2Tag.LocalName(),
-          html_names::kH3Tag.LocalName(),
-          html_names::kH4Tag.LocalName(),
-          html_names::kH5Tag.LocalName(),
-          html_names::kH6Tag.LocalName(),
-          html_names::kHeaderTag.LocalName(),
-          html_names::kHgroupTag.LocalName(),
-          html_names::kHrTag.LocalName(),
-          html_names::kLiTag.LocalName(),
-          html_names::kListingTag.LocalName(),
-          html_names::kMainTag.LocalName(),  // Missing in the specification.
-          html_names::kMenuTag.LocalName(),
-          html_names::kNavTag.LocalName(),
-          html_names::kOlTag.LocalName(),
-          html_names::kPTag.LocalName(),
-          html_names::kPlaintextTag.LocalName(),
-          html_names::kPreTag.LocalName(),
-          html_names::kSectionTag.LocalName(),
-          html_names::kSummaryTag.LocalName(),
-          html_names::kTableTag.LocalName(),
-          html_names::kTbodyTag.LocalName(),
-          html_names::kTdTag.LocalName(),
-          html_names::kTfootTag.LocalName(),
-          html_names::kThTag.LocalName(),
-          html_names::kTheadTag.LocalName(),
-          html_names::kTrTag.LocalName(),
-          html_names::kUlTag.LocalName(),
-          html_names::kXmpTag.LocalName(),
-      }));
-  return elements.Contains(name);
+  static base::NoDestructor<HashSet<AtomicString>> elements({
+      html_names::kAddressTag.LocalName(),
+      html_names::kArticleTag.LocalName(),
+      html_names::kAsideTag.LocalName(),
+      html_names::kBlockquoteTag.LocalName(),
+      html_names::kCaptionTag.LocalName(),
+      html_names::kCenterTag.LocalName(),
+      html_names::kColTag.LocalName(),
+      html_names::kColgroupTag.LocalName(),
+      html_names::kDdTag.LocalName(),
+      html_names::kDetailsTag.LocalName(),
+      html_names::kDirTag.LocalName(),
+      html_names::kDivTag.LocalName(),
+      html_names::kDlTag.LocalName(),
+      html_names::kDtTag.LocalName(),
+      html_names::kFieldsetTag.LocalName(),
+      html_names::kFigcaptionTag.LocalName(),
+      html_names::kFigureTag.LocalName(),
+      html_names::kFooterTag.LocalName(),
+      html_names::kFormTag.LocalName(),
+      html_names::kH1Tag.LocalName(),
+      html_names::kH2Tag.LocalName(),
+      html_names::kH3Tag.LocalName(),
+      html_names::kH4Tag.LocalName(),
+      html_names::kH5Tag.LocalName(),
+      html_names::kH6Tag.LocalName(),
+      html_names::kHeaderTag.LocalName(),
+      html_names::kHgroupTag.LocalName(),
+      html_names::kHrTag.LocalName(),
+      html_names::kLiTag.LocalName(),
+      html_names::kListingTag.LocalName(),
+      html_names::kMainTag.LocalName(),  // Missing in the specification.
+      html_names::kMenuTag.LocalName(),
+      html_names::kNavTag.LocalName(),
+      html_names::kOlTag.LocalName(),
+      html_names::kPTag.LocalName(),
+      html_names::kPlaintextTag.LocalName(),
+      html_names::kPreTag.LocalName(),
+      html_names::kSectionTag.LocalName(),
+      html_names::kSummaryTag.LocalName(),
+      html_names::kTableTag.LocalName(),
+      html_names::kTbodyTag.LocalName(),
+      html_names::kTdTag.LocalName(),
+      html_names::kTfootTag.LocalName(),
+      html_names::kThTag.LocalName(),
+      html_names::kTheadTag.LocalName(),
+      html_names::kTrTag.LocalName(),
+      html_names::kUlTag.LocalName(),
+      html_names::kXmpTag.LocalName(),
+  });
+  return elements->Contains(name);
 }
 
 bool ReplacementFragment::HasBlockLevelContent() const {
@@ -1354,6 +1361,38 @@ ElementToSplitToAvoidPastingIntoInlineElementsWithStyle(
   return To<HTMLElement>(HighestEnclosingNodeOfType(
       insertion_pos, IsInlineHTMLElementWithStyle, kCannotCrossEditingBoundary,
       containing_block));
+}
+
+// Returns the sole list item within |node|, which is either a list item or a
+// chain of single-child lists ending in exactly one list item. Returns null
+// if |node| contains no list item or more than one.
+static HTMLElement* SoleListItemOf(Node* node) {
+  while (IsHtmlListElement(node)) {
+    auto* list = DynamicTo<ContainerNode>(node);
+    node = (list && list->HasOneChild()) ? node->firstChild() : nullptr;
+  }
+  return IsListItemTag(node) ? To<HTMLElement>(node) : nullptr;
+}
+
+// A list item that is itself the editable root cannot gain sibling items in
+// its parent list, so a pasted single-item list must merge into such an empty
+// item instead of nesting inside it. crbug.com/41103797.
+static HTMLElement* SoleListItemToMergeIntoRootListItem(Node* inserted,
+                                                        Element* block_start) {
+  if (!RuntimeEnabledFeatures::EditingPasteListIntoRootListItemEnabled()) {
+    return nullptr;
+  }
+  if (!IsListItemTag(block_start) || !block_start->parentNode() ||
+      IsEditable(*block_start->parentNode())) {
+    return nullptr;
+  }
+  if (block_start->firstChild() &&
+      !(block_start->firstChild() == block_start->lastChild() &&
+        IsA<HTMLBRElement>(block_start->firstChild()))) {
+    return nullptr;
+  }
+  HTMLElement* item = SoleListItemOf(inserted);
+  return item && item->firstChild() ? item : nullptr;
 }
 
 void ReplaceSelectionCommand::SetUpStyle(const VisibleSelection& selection) {
@@ -1732,6 +1771,17 @@ void ReplaceSelectionCommand::DoApply(EditingState* editing_state) {
   // 5) Add spaces for smart replace.
   // 6) Select the replacement if requested, and match style if requested.
 
+  Element* block_start = EnclosingBlock(insertion_pos.AnchorNode());
+
+  if (HTMLElement* sole_item = SoleListItemToMergeIntoRootListItem(
+          fragment.FirstChild(), block_start)) {
+    while (fragment.FirstChild() != sole_item) {
+      fragment.RemoveNodePreservingChildren(
+          To<ContainerNode>(fragment.FirstChild()));
+    }
+    fragment.RemoveNodePreservingChildren(sole_item);
+  }
+
   InsertedNodes inserted_nodes;
   inserted_nodes.SetRefNode(fragment.FirstChild());
   DCHECK(inserted_nodes.RefNode());
@@ -1739,7 +1789,6 @@ void ReplaceSelectionCommand::DoApply(EditingState* editing_state) {
 
   fragment.RemoveNode(inserted_nodes.RefNode());
 
-  Element* block_start = EnclosingBlock(insertion_pos.AnchorNode());
   if ((IsHtmlListElement(inserted_nodes.RefNode()) ||
        IsListItemTag(inserted_nodes.RefNode()) ||
        (IsHtmlListElement(inserted_nodes.RefNode()->firstChild()))) &&

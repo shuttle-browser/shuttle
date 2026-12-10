@@ -69,7 +69,6 @@
 #include "components/contextual_tasks/public/contextual_tasks_service.h"
 #include "components/contextual_tasks/public/features.h"
 #include "components/feature_engagement/public/feature_constants.h"
-#include "components/lens/lens_features.h"
 #include "components/omnibox/browser/aim_eligibility_service.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
@@ -207,20 +206,7 @@ class FakeContextualTasksEligibilityManager
   }
 
   bool IsSidePanelAvailable() const override {
-    if (!contextual_tasks::IsContextualTasksUIEnabled()) {
-      return false;
-    }
-
-    if (base::FeatureList::IsEnabled(
-            contextual_tasks::kContextualTasksForceEntryPointEligibility)) {
-      return true;
-    }
-
-    if (mock_identity_eligible_) {
-      return true;
-    }
-
-    return lens::features::IsLensSidePanelUnificationAllowSignedOut();
+    return contextual_tasks::IsContextualTasksUIEnabled();
   }
 
  protected:
@@ -529,7 +515,11 @@ class ContextualTasksEphemeralButtonInteractiveTestMixin
 #endif
     this->host_resolver()->AddRule("*", "127.0.0.1");
     ASSERT_TRUE(this->embedded_test_server()->Start());
-    this->browser()->GetWindow()->SetBounds(gfx::Rect(0, 0, 1280, 800));
+    ui_test_utils::SetAndWaitForBounds(*this->browser(),
+                                       gfx::Rect(0, 0, 1280, 800));
+    BrowserView::GetBrowserViewForBrowser(this->browser())
+        ->GetWidget()
+        ->LayoutRootViewIfNecessary();
     if (auto* pinned_actions = ToolbarButtonProvider::From(this->browser())
                                    ->GetPinnedToolbarActions()) {
       if (auto* container = views::AsViewClass<PinnedToolbarActionsContainer>(
@@ -1827,7 +1817,10 @@ class ContextualTasksEphemeralButtonCobrowseDisabledInteractiveTest
     ContextualTasksButtonInteractiveTestBase::SetUpOnMainThread();
     host_resolver()->AddRule("*", "127.0.0.1");
     ASSERT_TRUE(embedded_test_server()->Start());
-    browser()->GetWindow()->SetBounds(gfx::Rect(0, 0, 1280, 800));
+    ui_test_utils::SetAndWaitForBounds(*browser(), gfx::Rect(0, 0, 1280, 800));
+    BrowserView::GetBrowserViewForBrowser(browser())
+        ->GetWidget()
+        ->LayoutRootViewIfNecessary();
     if (auto* pinned_actions =
             ToolbarButtonProvider::From(browser())->GetPinnedToolbarActions()) {
       if (auto* container = views::AsViewClass<PinnedToolbarActionsContainer>(

@@ -110,7 +110,7 @@ gfx::Insets ChromeLayoutProvider::GetInsetsMetric(int metric) const {
       // with other items.
       return gfx::Insets::VH(0, 12);
     case INSETS_ACTION_APP_MENU_BLOCK_ENTRY_BUTTON:
-      return gfx::Insets::VH(11, 6);
+      return gfx::Insets::VH(11, 2);
     default:
       return LayoutProvider::GetInsetsMetric(metric);
   }
@@ -292,10 +292,15 @@ int ChromeLayoutProvider::GetDistanceMetric(int metric) const {
     case DISTANCE_ACTION_APP_MENU_HEADER_VERTICAL_MARGIN:
     case DISTANCE_ACTION_APP_MENU_BLOCK_ROW_SPACING:
     case DISTANCE_ACTION_APP_MENU_SEARCH_SEPARATOR_BOTTOM_MARGIN:
+    case DISTANCE_ACTION_APP_MENU_SEARCH_ICON_TEXT_SPACING:
     case DISTANCE_ACTION_APP_MENU_SEARCH_BLOCK_MARGIN:
       return 8;
     case DISTANCE_ACTION_APP_MENU_BLOCK_ENTRY_BETWEEN_CHILD_SPACING:
       return 1;
+    case DISTANCE_ACTION_APP_MENU_SECONDARY_TITLE_VERTICAL_SPACING:
+      return 2;
+    case DISTANCE_ACTION_APP_MENU_SEARCH_ICON_LABEL_SPACING:
+      return 20;
     case DISTANCE_ACTION_APP_MENU_MAX_WIDTH:
       return 800;
     case DISTANCE_ACTION_APP_MENU_DYNAMIC_SUBMENU_MAX_WIDTH:

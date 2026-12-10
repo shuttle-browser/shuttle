@@ -115,6 +115,7 @@ import org.chromium.chrome.browser.tabmodel.TabModelObserver;
 import org.chromium.chrome.browser.tabmodel.TabModelSelector;
 import org.chromium.chrome.browser.tabmodel.TabModelSelectorTabObserver;
 import org.chromium.chrome.browser.tabstrip.StripVisibilityState;
+import org.chromium.chrome.browser.tabwindow.TabWindowManager;
 import org.chromium.chrome.browser.tasks.tab_management.TabUiThemeUtil;
 import org.chromium.chrome.browser.toolbar.ToolbarManager;
 import org.chromium.chrome.browser.toolbar.top.ToolbarControlContainer;
@@ -175,6 +176,7 @@ public class StripLayoutHelperManagerTest {
     @Mock private MultiInstanceOrchestrator mMultiInstanceOrchestrator;
     @Mock private DragAndDropDelegate mDragDropDelegate;
     @Mock private TabModelSelector mTabModelSelector;
+    @Mock private TabWindowManager mTabWindowManager;
     @Mock private TabCreatorManager mTabCreatorManager;
     @Mock private TabModel mStandardTabModel;
     @Mock private Profile mProfile;
@@ -224,6 +226,7 @@ public class StripLayoutHelperManagerTest {
     private Activity mActivity;
     private ToolbarControlContainer mControlContainer;
     private ViewStub mTabHoverCardViewStub;
+    private ViewStub mTabGroupHoverCardViewStub;
     private SettableMonotonicObservableSupplier<TabModelStartupInfo> mTabModelStartupInfoSupplier;
     private SettableNonNullObservableSupplier<Integer> mTabStripHeightSupplier;
     private int mToolbarPrimaryColor;
@@ -269,6 +272,7 @@ public class StripLayoutHelperManagerTest {
 
         mControlContainer = new ToolbarControlContainer(mActivity, null);
         mTabHoverCardViewStub = new ViewStub(mActivity);
+        mTabGroupHoverCardViewStub = new ViewStub(mActivity);
         when(mToolbarManager.getStatusBarColorController()).thenReturn(mStatusBarColorController);
         when(mDesktopWindowStateManager.isInUnfocusedDesktopWindow()).thenReturn(false);
         when(mWindowAndroid.getActivity()).thenReturn(new WeakReference<>(mActivity));
@@ -325,6 +329,7 @@ public class StripLayoutHelperManagerTest {
                         mDragDropDelegate,
                         mControlContainer,
                         mTabHoverCardViewStub,
+                        mTabGroupHoverCardViewStub,
                         mTabContentManagerSupplier,
                         mBrowserControlStateProvider,
                         mWindowAndroid,
@@ -346,7 +351,8 @@ public class StripLayoutHelperManagerTest {
                         mTabObscuringHandler,
                         /* canActivateTabLayoutToggleMenuSupplier= */ null,
                         mMenuOrKeyboardActionController,
-                        /* activityCreationUptimeMs= */ 0L);
+                        /* activityCreationUptimeMs= */ 0L,
+                        () -> mTabWindowManager);
         ShadowLooper.idleMainLooper();
         mStripLayoutHelperManager.setTabStripTreeProviderForTesting(mTabStripTreeProvider);
         mStripLayoutHelperManager.setTabModelSelector(mTabModelSelector, mTabCreatorManager);
@@ -1593,6 +1599,11 @@ public class StripLayoutHelperManagerTest {
         ProfileManager.setLastUsedProfileForTesting(mProfile);
         verify(mNtbWebUiCoordinatorJniMock).init(any(), eq(mProfile), eq(123L));
         verify(mNtbWebUiCoordinatorJniMock, never()).setTabModel(any(), anyInt());
+        // The prewarmed WebUI starts loading only once the WebContents is attached to the window.
+        InOrder loadOrder = Mockito.inOrder(mNtbWebUiCoordinatorJniMock, mWebContents);
+        loadOrder.verify(mNtbWebUiCoordinatorJniMock).init(any(), eq(mProfile), eq(123L));
+        loadOrder.verify(mWebContents).setDelegates(any(), any(), any(), any(), any());
+        loadOrder.verify(mNtbWebUiCoordinatorJniMock).startLoad(mNtbWebUiNativePtr);
         assertEquals(0, mControlContainer.getChildCount());
 
         initializeTest();
@@ -1609,6 +1620,29 @@ public class StripLayoutHelperManagerTest {
         assertNull(mStripLayoutHelperManager.getNtbWebUiNativePtr());
         assertEquals(0, mControlContainer.getChildCount());
         assertFalse(AccessibilityState.getListeners().contains(coordinator));
+    }
+
+    @Test
+    public void testSetProfileOnSceneLayer_NativeNewTabButton() {
+        // initializeTest() in beforeTest() already set the TabModelSelector with the WebUI new tab
+        // button disabled.
+        assertNull(mStripLayoutHelperManager.getNtbWebUiNativePtr());
+        verify(mTabStripTreeProvider).setProfile(mProfile);
+    }
+
+    @Test
+    @EnableFeatures({
+        ChromeFeatureList.ANDROID_NEW_TAB_BUTTON_TABSTRIP_WEB_UI,
+        ChromeFeatureList.ANDROID_OPEN_INCOGNITO_AS_WINDOW
+    })
+    public void testSetProfileOnSceneLayer_NotCalledWithNtbWebUi() {
+        mStripLayoutHelperManager.destroy();
+        IncognitoUtils.setShouldOpenIncognitoAsWindowForTesting(true);
+        clearInvocations(mTabStripTreeProvider);
+        initializeTest();
+
+        assertEquals(mNtbWebUiNativePtr, mStripLayoutHelperManager.getNtbWebUiNativePtr());
+        verify(mTabStripTreeProvider, never()).setProfile(any());
     }
 
     @Test
@@ -1746,5 +1780,24 @@ public class StripLayoutHelperManagerTest {
                     TabCreationState.LIVE_IN_FOREGROUND,
                     /* markedForSelection= */ true);
         }
+    }
+
+    @Test
+    public void testOnTitleAndFaviconUpdated_DispatchesSplitCacheUpdates() {
+        Tab tab = mock(Tab.class);
+        when(tab.getId()).thenReturn(1);
+        when(tab.isIncognito()).thenReturn(false);
+        when(mLayerTitleCache.getUpdatedTitleOnly(eq(tab), any())).thenReturn("Updated Title");
+
+        TabModelSelectorTabObserver observer =
+                mStripLayoutHelperManager.getTabModelSelectorTabObserverForTesting();
+        observer.onTitleUpdated(tab);
+        verify(mLayerTitleCache).getUpdatedTitleOnly(eq(tab), any());
+        verify(mLayerTitleCache, never()).getUpdatedTitle(any(), any());
+        verify(mLayerTitleCache, never()).updateFavicon(any(), any());
+
+        observer.onFaviconUpdated(tab, null, null);
+        verify(mLayerTitleCache).updateFavicon(eq(tab), any());
+        verify(mLayerTitleCache, never()).getUpdatedTitle(any(), any());
     }
 }

@@ -209,6 +209,7 @@ class DriverFactoryUnittest(unittest.TestCase):
         avd_config=None,
         enabled_emulator_window=False,
         ports=[],
+        form_factor=android.FormFactor.PHONE,
       )
 
     fake_driver = mock.MagicMock()
@@ -273,6 +274,7 @@ class DriverFactoryUnittest(unittest.TestCase):
         avd_config=None,
         enabled_emulator_window=False,
         ports=[],
+        form_factor=android.FormFactor.PHONE,
       )
 
     fake_driver = mock.MagicMock()

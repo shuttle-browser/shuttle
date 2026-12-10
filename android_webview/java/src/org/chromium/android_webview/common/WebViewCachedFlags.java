@@ -55,6 +55,13 @@ public class WebViewCachedFlags {
     private static final String CACHED_ENABLED_FLAGS_PREF = "CachedFlagsEnabled";
     private static final String CACHED_DISABLED_FLAGS_PREF = "CachedFlagsDisabled";
     private static final String CACHED_PARAMS_PREF = "CachedParams";
+
+    /**
+     * The delay param of AwFeatures.WEBVIEW_LOWER_WARM_UP_PROCESS_PRIORITY. Defaults to 10 seconds.
+     * 0 lowers the warm-up renderer right away. A negative value disables lowering.
+     */
+    public static final String LOWER_PRIORITY_DELAY_MS_PARAM = "lower_priority_delay_ms";
+
     private static final String CACHED_FLAGS_EXIST_HISTOGRAM_NAME =
             "Android.WebView.CachedFlagsExist";
 
@@ -116,9 +123,8 @@ public class WebViewCachedFlags {
                     Map.entry(AwFeatures.WEBVIEW_EARLY_TRACING_INIT, DefaultState.DISABLED),
                     Map.entry(AwFeatures.WEBVIEW_BACKGROUND_TRACING_INIT, DefaultState.DISABLED),
                     Map.entry(AwFeatures.WEBVIEW_EARLY_STARTUP_TRACING, DefaultState.DISABLED),
-                    Map.entry(AwFeatures.WEBVIEW_REDUCED_SEED_EXPIRATION, DefaultState.DISABLED),
-                    Map.entry(
-                            AwFeatures.WEBVIEW_REDUCED_SEED_REQUEST_PERIOD, DefaultState.DISABLED),
+                    Map.entry(AwFeatures.WEBVIEW_REDUCED_SEED_EXPIRATION, DefaultState.ENABLED),
+                    Map.entry(AwFeatures.WEBVIEW_REDUCED_SEED_REQUEST_PERIOD, DefaultState.ENABLED),
                     Map.entry(
                             TracingServiceFeatures.ENABLE_PERFETTO_SYSTEM_TRACING,
                             DefaultState.DISABLED),
@@ -158,9 +164,18 @@ public class WebViewCachedFlags {
                             DefaultState.DISABLED),
                     Map.entry(AwFeatures.WEBVIEW_CROSS_ORIGIN_ALLOWLIST_API, DefaultState.ENABLED),
                     Map.entry(AwFeatures.WEBVIEW_INIT_IN_CONSTRUCTOR, DefaultState.DISABLED),
-                    Map.entry(AwFeatures.WEBVIEW_RELAX_DATA_DIR_LOCKING, DefaultState.DISABLED));
+                    Map.entry(AwFeatures.WEBVIEW_RELAX_DATA_DIR_LOCKING, DefaultState.DISABLED),
+                    Map.entry(AwFeatures.WEBVIEW_WEB_GRAPHICS_SWITCH_ENABLED, DefaultState.ENABLED),
+                    Map.entry(
+                            AwFeatures.WEBVIEW_LOWER_WARM_UP_PROCESS_PRIORITY,
+                            DefaultState.DISABLED));
 
-    private static final Map<String, String> PARAM_DEFINITIONS = Map.of();
+    private static final Map<String, String> PARAM_DEFINITIONS =
+            Map.ofEntries(
+                    param(
+                            AwFeatures.WEBVIEW_LOWER_WARM_UP_PROCESS_PRIORITY,
+                            LOWER_PRIORITY_DELAY_MS_PARAM,
+                            "10000"));
 
     /**
      * Initializes the singleton instance and reads the cached values from prefs. This method must
@@ -214,9 +229,7 @@ public class WebViewCachedFlags {
         }
     }
 
-    /**
-     * @return the singleton instance of this class.
-     */
+    /** Returns the singleton instance of this class. */
     public static WebViewCachedFlags get() {
         synchronized (sLock) {
             if (sInstance == null) {

@@ -775,12 +775,19 @@ UIImage* SendButtonImage(BOOL highlighted,
 
 - (void)setUIInputState:(ComposeboxUIInputState*)state {
   BOOL activeToolChanged = (_state.activeTool != state.activeTool);
+  // Attachments can change without the tool changing, e.g. when an image is
+  // attached in regular search.
+  BOOL hasAttachmentsChanged = (_state.hasAttachments != state.hasAttachments);
+  // A tool's hint depends on where its query goes, which can change without
+  // the tool changing.
+  BOOL fulfillmentChanged = (_state.willFulfillInAIM != state.willFulfillInAIM);
   BOOL uiConfigChanged = (_state.uiConfig != state.uiConfig);
 
   _state = state;
 
   // Trigger updates conditionally
-  if (activeToolChanged || uiConfigChanged) {
+  if (activeToolChanged || hasAttachmentsChanged || fulfillmentChanged ||
+      uiConfigChanged) {
     [self updatePlaceholderText];
   }
 

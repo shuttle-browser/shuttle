@@ -11,8 +11,12 @@
 #include <utility>
 #include <vector>
 
+#include "base/check.h"
+#include "base/check_op.h"
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback.h"
+#include "base/location.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
@@ -35,12 +39,16 @@
 #include "third_party/skia/include/core/SkRect.h"
 #include "third_party/skia/include/core/SkSamplingOptions.h"
 #include "ui/accessibility/ax_enums.mojom.h"
+#include "ui/base/accelerators/accelerator.h"
 #include "ui/base/cursor/cursor.h"
 #include "ui/base/cursor/mojom/cursor_type.mojom-shared.h"
+#include "ui/base/interaction/element_identifier.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/models/image_model.h"
+#include "ui/base/ui_base_types.h"
+#include "ui/color/color_provider_key.h"
 #include "ui/display/display.h"
 #include "ui/display/screen.h"
 #include "ui/events/event.h"
@@ -55,11 +63,16 @@
 #include "ui/gfx/geometry/vector2d.h"
 #include "ui/gfx/image/image_skia.h"
 #include "ui/gfx/paint_vector_icon.h"
+#include "ui/gfx/text_constants.h"
 #include "ui/views/accessibility/view_accessibility.h"
+#include "ui/views/background.h"
+#include "ui/views/border.h"
+#include "ui/views/controls/button/md_text_button.h"
 #include "ui/views/controls/image_view.h"
 #include "ui/views/controls/label.h"
 #include "ui/views/layout/box_layout.h"
 #include "ui/views/view.h"
+#include "ui/views/view_class_properties.h"
 #include "ui/views/view_utils.h"
 #include "ui/views/widget/widget.h"
 
@@ -84,6 +97,8 @@ using RegionCaptureSource =
 constexpr SkColor kSlateBaseColor = SkColorSetRGB(0x18, 0x1C, 0x22);
 constexpr SkColor kChromnientSlateScrim = SkColorSetA(kSlateBaseColor, 165);
 constexpr SkColor kToastBackgroundColor = SkColorSetA(kSlateBaseColor, 220);
+constexpr SkColor kToastForegroundColor = SkColorSetRGB(0xEE, 0xF0, 0xF9);
+constexpr SkColor kToastBorderColor = SkColorSetA(SK_ColorWHITE, 40);
 
 constexpr float kSelectionRectStrokeWidth = 2.5f;
 constexpr int kSelectionStrokeOutset = 4;
@@ -94,6 +109,8 @@ constexpr float kGlifGradientWashAlpha = 0.18f;
 constexpr int kMinSelectionSize = 10;
 
 struct IntersectingSlice {
+  // The screenshot that `phys_rect_in_screenshot` is relative to.
+  SkBitmap screenshot;
   gfx::Rect dip_intersection;
   gfx::Rect phys_rect_in_screenshot;
   float scale = 1.0f;
@@ -167,8 +184,7 @@ std::pair<gfx::Rect, float> CalculateActiveBoundsAndScale(
   return {active_dip_bounds, output_scale};
 }
 
-void DrawSlicesToCanvas(const SkBitmap& screenshot,
-                        base::span<const IntersectingSlice> slices,
+void DrawSlicesToCanvas(base::span<const IntersectingSlice> slices,
                         const gfx::Rect& active_dip_bounds,
                         float output_scale,
                         SkBitmap& output) {
@@ -182,7 +198,7 @@ void DrawSlicesToCanvas(const SkBitmap& screenshot,
 
   for (const auto& item : slices) {
     SkBitmap piece;
-    if (!screenshot.extractSubset(
+    if (!item.screenshot.extractSubset(
             &piece, gfx::RectToSkIRect(item.phys_rect_in_screenshot))) {
       continue;
     }
@@ -280,7 +296,6 @@ class InstructionToastChipView : public views::View {
     layout->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kCenter);
 
-    constexpr SkColor kForegroundColor = SkColorSetRGB(0xEE, 0xF0, 0xF9);
     constexpr int kIconSize = 20;
 
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -291,12 +306,12 @@ class InstructionToastChipView : public views::View {
 
     auto icon_view = std::make_unique<views::ImageView>();
     icon_view->SetImage(
-        ui::ImageModel::FromVectorIcon(icon, kForegroundColor, kIconSize));
+        ui::ImageModel::FromVectorIcon(icon, kToastForegroundColor, kIconSize));
     AddChildView(std::move(icon_view));
 
     auto label = std::make_unique<views::Label>(l10n_util::GetStringUTF16(
         IDS_LENS_OVERLAY_INITIAL_TOAST_MESSAGE_SIMPLIFIED));
-    label->SetEnabledColor(kForegroundColor);
+    label->SetEnabledColor(kToastForegroundColor);
     label->SetAutoColorReadabilityEnabled(false);
     label->SetSubpixelRenderingEnabled(false);
     AddChildView(std::move(label));
@@ -327,7 +342,7 @@ class InstructionToastChipView : public views::View {
     cc::PaintFlags border_flags;
     border_flags.setStyle(cc::PaintFlags::kStroke_Style);
     border_flags.setStrokeWidth(1.0f);
-    border_flags.setColor(SkColorSetA(SK_ColorWHITE, 40));
+    border_flags.setColor(kToastBorderColor);
     border_flags.setAntiAlias(true);
     canvas->DrawRoundRect(border_rect, border_rect.height() * 0.5f,
                           border_flags);
@@ -411,6 +426,96 @@ END_METADATA
 
 }  // namespace
 
+DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(OmniboxEverywhereRegionSelectOverlay,
+                                      kShareScreenButtonElementId);
+
+// The contents of the overlay widget on a display that has to be shared before
+// a region of it can be selected. There is no screenshot to show, so this dims
+// the desktop and shows a bubble with a button that asks to share the display.
+// Only the button responds to clicks.
+// TODO(crbug.com/575410002): Replace this placeholder with the design from UX,
+// including keyboard focus traversal to the share button on unshared displays.
+class RegionSelectAccessView : public views::View {
+  METADATA_HEADER(RegionSelectAccessView, views::View)
+
+ public:
+  explicit RegionSelectAccessView(
+      OmniboxEverywhereRegionSelectOverlay& coordinator)
+      : coordinator_(coordinator) {
+    SetBackground(views::CreateSolidBackground(kChromnientSlateScrim));
+    GetViewAccessibility().SetRole(ax::mojom::Role::kRegion);
+    GetViewAccessibility().SetName(l10n_util::GetStringUTF16(
+        IDS_OMNIBOX_EVERYWHERE_REGION_SELECT_ACCESSIBLE_NAME));
+    AddAccelerator(ui::Accelerator(ui::VKEY_ESCAPE, ui::EF_NONE));
+
+    // Centers the bubble on the display.
+    auto* layout = SetLayoutManager(std::make_unique<views::BoxLayout>(
+        views::BoxLayout::Orientation::kVertical));
+    layout->set_main_axis_alignment(
+        views::BoxLayout::MainAxisAlignment::kCenter);
+    layout->set_cross_axis_alignment(
+        views::BoxLayout::CrossAxisAlignment::kCenter);
+
+    constexpr int kBubbleCornerRadius = 16;
+    auto* bubble = AddChildView(std::make_unique<views::View>());
+    auto* bubble_layout =
+        bubble->SetLayoutManager(std::make_unique<views::BoxLayout>(
+            views::BoxLayout::Orientation::kVertical, gfx::Insets::VH(16, 24),
+            /*between_child_spacing=*/12));
+    bubble_layout->set_cross_axis_alignment(
+        views::BoxLayout::CrossAxisAlignment::kCenter);
+    bubble->SetBackground(views::CreateRoundedRectBackground(
+        kToastBackgroundColor, kBubbleCornerRadius));
+    bubble->SetBorder(views::CreateRoundedRectBorder(
+        /*thickness=*/1, kBubbleCornerRadius, kToastBorderColor));
+
+    auto* label = bubble->AddChildView(
+        std::make_unique<views::Label>(l10n_util::GetStringUTF16(
+            IDS_OMNIBOX_EVERYWHERE_REGION_SELECT_SHARE_SCREEN_MESSAGE)));
+    label->SetEnabledColor(kToastForegroundColor);
+    label->SetAutoColorReadabilityEnabled(false);
+    label->SetSubpixelRenderingEnabled(false);
+    label->SetMultiLine(true);
+    label->SetHorizontalAlignment(gfx::ALIGN_CENTER);
+
+    auto* share_button =
+        bubble->AddChildView(std::make_unique<views::MdTextButton>(
+            base::BindRepeating(&RegionSelectAccessView::OnShareButtonClicked,
+                                base::Unretained(this)),
+            l10n_util::GetStringUTF16(
+                IDS_OMNIBOX_EVERYWHERE_REGION_SELECT_SHARE_SCREEN_BUTTON)));
+    share_button->SetProperty(
+        views::kElementIdentifierKey,
+        OmniboxEverywhereRegionSelectOverlay::kShareScreenButtonElementId);
+    share_button->SetStyle(ui::ButtonStyle::kProminent);
+    share_button->GetViewAccessibility().SetDescription(*label);
+  }
+
+  RegionSelectAccessView(const RegionSelectAccessView&) = delete;
+  RegionSelectAccessView& operator=(const RegionSelectAccessView&) = delete;
+  ~RegionSelectAccessView() override = default;
+
+  bool AcceleratorPressed(const ui::Accelerator& accelerator) override {
+    if (accelerator.key_code() == ui::VKEY_ESCAPE) {
+      // This closes the widget, which destroys `this`.
+      coordinator_->OnDragCancelled();
+      return true;
+    }
+    return false;
+  }
+
+ private:
+  void OnShareButtonClicked() {
+    // This closes the widget, which destroys `this`.
+    coordinator_->OnShareDisplayRequested();
+  }
+
+  const raw_ref<OmniboxEverywhereRegionSelectOverlay> coordinator_;
+};
+
+BEGIN_METADATA(RegionSelectAccessView)
+END_METADATA
+
 class RegionSelectOverlayView : public views::View {
   METADATA_HEADER(RegionSelectOverlayView, views::View)
 
@@ -451,7 +556,11 @@ class RegionSelectOverlayView : public views::View {
   // widget's display origin would drift further from true cursor position.
   gfx::Point GetScreenPointForEvent(const ui::LocatedEvent& event) const {
 #if BUILDFLAG(IS_WIN)
-    if (!GetLocalBounds().Contains(event.location())) {
+    // A confined selection stays on `display_`, so keep the point in its scale.
+    // Converting it with a neighbor monitor's scale would distort the clipped
+    // rect on mixed-DPI setups.
+    if (!coordinator_->confine_selection_to_display() &&
+        !GetLocalBounds().Contains(event.location())) {
       if (const auto* screen_win = display::win::GetScreenWin();
           screen_win && display::Screen::Get() == screen_win) {
         const gfx::PointF phys_pt =
@@ -475,12 +584,6 @@ class RegionSelectOverlayView : public views::View {
     }
   }
 
-  void ClearBitmaps() {
-    is_dragging_ = false;
-    bitmap_.reset();
-    image_ = gfx::ImageSkia();
-  }
-
   void SetGlobalSelectionRect(const gfx::Rect& global_rect) {
     gfx::Rect new_rect;
     if (!global_rect.IsEmpty()) {
@@ -501,6 +604,8 @@ class RegionSelectOverlayView : public views::View {
   ui::Cursor GetCursor(const ui::MouseEvent& event) override {
     return ui::Cursor(ui::mojom::CursorType::kCross);
   }
+
+  int64_t display_id() const { return display_.id(); }
 
   const SkBitmap& bitmap_for_testing() const { return bitmap_; }
 
@@ -582,7 +687,7 @@ class RegionSelectOverlayView : public views::View {
       }
       coordinator_->OnDragStarted();
       coordinator_->OnDragUpdated(
-          gfx::Rect(drag_start_screen_, gfx::Size(0, 0)));
+          display_id(), gfx::Rect(drag_start_screen_, gfx::Size(0, 0)));
       return true;
     }
     return views::View::OnMousePressed(event);
@@ -590,7 +695,7 @@ class RegionSelectOverlayView : public views::View {
 
   bool OnMouseDragged(const ui::MouseEvent& event) override {
     if (is_dragging_) {
-      coordinator_->OnDragUpdated(GetGlobalSelectionRect(event));
+      coordinator_->OnDragUpdated(display_id(), GetGlobalSelectionRect(event));
       return true;
     }
     return views::View::OnMouseDragged(event);
@@ -599,7 +704,8 @@ class RegionSelectOverlayView : public views::View {
   void OnMouseReleased(const ui::MouseEvent& event) override {
     if (is_dragging_ && event.IsLeftMouseButton()) {
       is_dragging_ = false;
-      coordinator_->OnDragCompleted(GetGlobalSelectionRect(event));
+      coordinator_->OnDragCompleted(display_id(),
+                                    GetGlobalSelectionRect(event));
     }
   }
 
@@ -630,12 +736,13 @@ class RegionSelectOverlayView : public views::View {
         }
         coordinator_->OnDragStarted();
         coordinator_->OnDragUpdated(
-            gfx::Rect(drag_start_screen_, gfx::Size(0, 0)));
+            display_id(), gfx::Rect(drag_start_screen_, gfx::Size(0, 0)));
         event->SetHandled();
         break;
       case ui::EventType::kGestureScrollUpdate:
         if (is_dragging_) {
-          coordinator_->OnDragUpdated(GetGlobalSelectionRect(*event));
+          coordinator_->OnDragUpdated(display_id(),
+                                      GetGlobalSelectionRect(*event));
           event->SetHandled();
         }
         break;
@@ -643,7 +750,8 @@ class RegionSelectOverlayView : public views::View {
       case ui::EventType::kGestureEnd:
         if (is_dragging_) {
           is_dragging_ = false;
-          coordinator_->OnDragCompleted(GetGlobalSelectionRect(*event));
+          coordinator_->OnDragCompleted(display_id(),
+                                        GetGlobalSelectionRect(*event));
           event->SetHandled();
         }
         break;
@@ -798,37 +906,43 @@ OmniboxEverywhereRegionSelectOverlay::Create(const SkBitmap& screenshot,
                                              const RegionCaptureSource& source,
                                              CompleteCallback callback,
                                              gfx::NativeWindow context) {
-  auto overlay = base::WrapUnique(
-      new OmniboxEverywhereRegionSelectOverlay(std::move(callback)));
+  CHECK(callback);
+  auto overlay = base::WrapUnique(new OmniboxEverywhereRegionSelectOverlay(
+      base::BindOnce(
+          [](CompleteCallback callback,
+             const RegionSelectDisplaysResult& result) {
+            std::move(callback).Run(result.bitmap);
+          },
+          std::move(callback)),
+      /*confine_selection_to_display=*/false));
   overlay->Initialize(screenshot, source, context);
   return overlay;
 }
 
+// static
+std::unique_ptr<OmniboxEverywhereRegionSelectOverlay>
+OmniboxEverywhereRegionSelectOverlay::CreateForDisplays(
+    const RegionSelectDisplaysParams& params,
+    RegionSelectDisplaysCallback callback,
+    gfx::NativeWindow context) {
+  CHECK(callback);
+  auto overlay = base::WrapUnique(new OmniboxEverywhereRegionSelectOverlay(
+      std::move(callback), /*confine_selection_to_display=*/true));
+  overlay->InitializeForDisplays(params, context);
+  return overlay;
+}
+
 OmniboxEverywhereRegionSelectOverlay::OmniboxEverywhereRegionSelectOverlay(
-    CompleteCallback callback)
-    : callback_(std::move(callback)) {}
+    RegionSelectDisplaysCallback callback,
+    bool confine_selection_to_display)
+    : callback_(std::move(callback)),
+      confine_selection_to_display_(confine_selection_to_display) {}
 
 OmniboxEverywhereRegionSelectOverlay::~OmniboxEverywhereRegionSelectOverlay() {
   auto callback = std::move(callback_);
-  widget_observations_.RemoveAllObservations();
-  for (auto& widget : widgets_) {
-    if (widget) {
-      if (auto* overlay_view = views::AsViewClass<RegionSelectOverlayView>(
-              widget->GetContentsView())) {
-        overlay_view->ClearBitmaps();
-      }
-      // Not reachable from a Widget close notification, so the widget can be
-      // torn down synchronously here.
-      if (!widget->IsClosed()) {
-        widget->CloseNow();
-      }
-    }
-  }
-  widgets_.clear();
-  screenshot_.reset();
-  display_slices_.clear();
+  ResetWidgets();
   if (callback) {
-    std::move(callback).Run(SkBitmap());
+    std::move(callback).Run({});
   }
 }
 
@@ -885,9 +999,7 @@ void OmniboxEverywhereRegionSelectOverlay::Initialize(
   std::vector<display::Display> target_displays =
       GetTargetDisplaysForSource(source);
   if (target_displays.empty() || screenshot.drawsNothing()) {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, base::BindOnce(&OmniboxEverywhereRegionSelectOverlay::Finish,
-                                  weak_factory_.GetWeakPtr(), SkBitmap()));
+    PostEmptyFinish();
     return;
   }
 
@@ -897,18 +1009,9 @@ void OmniboxEverywhereRegionSelectOverlay::Initialize(
   const gfx::Rect screenshot_bounds(0, 0, screenshot.width(),
                                     screenshot.height());
 
-  screenshot_ = screenshot;
-  screenshot_.setImmutable();
-  display_slices_.clear();
-
-  // Determine which display should be active/focused (display nearest cursor).
-  auto* screen = display::Screen::Get();
-  int64_t active_display_id =
-      screen
-          ? screen->GetDisplayNearestPoint(screen->GetCursorScreenPoint()).id()
-          : target_displays[0].id();
-
-  views::Widget* active_widget = nullptr;
+  // Every slice refers to the same pixels, those of the one screenshot.
+  SkBitmap shared_screenshot = screenshot;
+  shared_screenshot.setImmutable();
 
   for (const auto& display : target_displays) {
     gfx::Rect sub_rect;
@@ -918,22 +1021,86 @@ void OmniboxEverywhereRegionSelectOverlay::Initialize(
       const gfx::Rect physical_bounds = GetDisplayPhysicalBounds(display);
       sub_rect = physical_bounds - virtual_origin.OffsetFromOrigin();
     }
-    display_slices_.push_back({display, sub_rect});
+    display_slices_.push_back({display, shared_screenshot, sub_rect});
+  }
+  CreateWidgets(context);
+}
 
-    gfx::Rect crop_rect = gfx::IntersectRects(sub_rect, screenshot_bounds);
+void OmniboxEverywhereRegionSelectOverlay::InitializeForDisplays(
+    const RegionSelectDisplaysParams& params,
+    gfx::NativeWindow context) {
+  auto* screen = display::Screen::Get();
+  if (!screen) {
+    PostEmptyFinish();
+    return;
+  }
+
+  // Going through the connected displays leaves out the screenshots of
+  // displays that are no longer connected.
+  std::vector<display::Display> access_displays;
+  for (const auto& display : screen->GetAllDisplays()) {
+    const auto it = params.screenshots.find(display.id());
+    if (it == params.screenshots.end() || it->second.drawsNothing()) {
+      access_displays.push_back(display);
+      continue;
+    }
+    SkBitmap screenshot = it->second;
+    screenshot.setImmutable();
+    const gfx::Rect screenshot_bounds = gfx::SkIRectToRect(screenshot.bounds());
+    display_slices_.push_back(
+        {display, std::move(screenshot), screenshot_bounds});
+  }
+
+  // The bubbles are only shown next to a screenshot, so there is nothing to
+  // show without one.
+  if (display_slices_.empty()) {
+    PostEmptyFinish();
+    return;
+  }
+  if (!access_displays.empty()) {
+    CreateAccessWidgets(access_displays, context);
+  }
+  CreateWidgets(context);
+}
+
+void OmniboxEverywhereRegionSelectOverlay::PostEmptyFinish() {
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE,
+      base::BindOnce(&OmniboxEverywhereRegionSelectOverlay::Finish,
+                     weak_factory_.GetWeakPtr(), RegionSelectDisplaysResult{}));
+}
+
+void OmniboxEverywhereRegionSelectOverlay::CreateWidgets(
+    gfx::NativeWindow context) {
+  CHECK(!display_slices_.empty());
+
+  // Determine which display should be active/focused (display nearest cursor).
+  auto* screen = display::Screen::Get();
+  int64_t active_display_id =
+      screen
+          ? screen->GetDisplayNearestPoint(screen->GetCursorScreenPoint()).id()
+          : display_slices_[0].display.id();
+
+  views::Widget* active_widget = nullptr;
+
+  for (const auto& slice : display_slices_) {
+    const gfx::Rect crop_rect =
+        gfx::IntersectRects(slice.sub_rect_in_screenshot,
+                            gfx::SkIRectToRect(slice.screenshot.bounds()));
 
     SkBitmap display_bitmap;
     if (!crop_rect.IsEmpty()) {
-      screenshot.extractSubset(
-          &display_bitmap,
-          SkIRect::MakeXYWH(crop_rect.x(), crop_rect.y(), crop_rect.width(),
-                            crop_rect.height()));
+      slice.screenshot.extractSubset(&display_bitmap,
+                                     gfx::RectToSkIRect(crop_rect));
     }
 
     std::unique_ptr<views::Widget> widget =
-        CreateWidgetForDisplay(display, display_bitmap, context);
+        CreateWidgetForDisplay(slice.display,
+                               std::make_unique<RegionSelectOverlayView>(
+                                   *this, display_bitmap, slice.display),
+                               context);
 
-    if (display.id() == active_display_id) {
+    if (slice.display.id() == active_display_id) {
       active_widget = widget.get();
     }
 
@@ -962,10 +1129,27 @@ void OmniboxEverywhereRegionSelectOverlay::Initialize(
   }
 }
 
+void OmniboxEverywhereRegionSelectOverlay::CreateAccessWidgets(
+    const std::vector<display::Display>& displays,
+    gfx::NativeWindow context) {
+  for (const auto& display : displays) {
+    std::unique_ptr<views::Widget> widget = CreateWidgetForDisplay(
+        display, std::make_unique<RegionSelectAccessView>(*this), context);
+    // The bubble uses hardcoded dark colors, so force dark mode on the widget
+    // to keep `MdTextButton`'s ink-drop and focus ring legible in OS light
+    // mode.
+    widget->SetColorModeOverride(ui::ColorProviderKey::ColorMode::kDark);
+    // Only a widget that shows a screenshot is activated, which
+    // `CreateWidgets()` does.
+    widget->ShowInactive();
+    access_widgets_.push_back(std::move(widget));
+  }
+}
+
 std::unique_ptr<views::Widget>
 OmniboxEverywhereRegionSelectOverlay::CreateWidgetForDisplay(
     const display::Display& display,
-    const SkBitmap& display_bitmap,
+    std::unique_ptr<views::View> contents_view,
     gfx::NativeWindow context) {
   views::Widget::InitParams params(
       views::Widget::InitParams::CLIENT_OWNS_WIDGET,
@@ -992,15 +1176,15 @@ OmniboxEverywhereRegionSelectOverlay::CreateWidgetForDisplay(
   widget->SetActivationIndependence(true);
   widget->SetCanAppearInExistingFullscreenSpaces(true);
 #endif
-  widget_observations_.AddObservation(widget.get());
+  widget->MakeCloseSynchronous(base::BindOnce(
+      &OmniboxEverywhereRegionSelectOverlay::OnWidgetCloseRequested,
+      weak_factory_.GetWeakPtr()));
 
 #if defined(USE_AURA)
   wm::SetWindowVisibilityAnimationTransition(widget->GetNativeView(),
                                              wm::ANIMATE_NONE);
 #endif
 
-  auto contents_view =
-      std::make_unique<RegionSelectOverlayView>(*this, display_bitmap, display);
   widget->SetContentsView(std::move(contents_view));
 
   return widget;
@@ -1018,36 +1202,71 @@ void OmniboxEverywhereRegionSelectOverlay::OnDragStarted() {
 }
 
 void OmniboxEverywhereRegionSelectOverlay::OnDragUpdated(
+    int64_t source_display_id,
     const gfx::Rect& global_selection_rect) {
+  const gfx::Rect selection_rect =
+      MaybeConfineSelection(source_display_id, global_selection_rect);
   for (const auto& widget : widgets_) {
     if (widget) {
       if (auto* overlay_view = views::AsViewClass<RegionSelectOverlayView>(
               widget->GetContentsView())) {
-        overlay_view->SetGlobalSelectionRect(global_selection_rect);
+        const gfx::Rect rect_for_view =
+            confine_selection_to_display_ &&
+                    overlay_view->display_id() != source_display_id
+                ? gfx::Rect()
+                : selection_rect;
+        overlay_view->SetGlobalSelectionRect(rect_for_view);
       }
     }
   }
 }
 
 void OmniboxEverywhereRegionSelectOverlay::OnDragCompleted(
+    int64_t source_display_id,
     const gfx::Rect& global_selection_rect) {
-  Finish(CropGlobalSelection(global_selection_rect));
+  const gfx::Rect selection_rect =
+      MaybeConfineSelection(source_display_id, global_selection_rect);
+  SkBitmap cropped = CropGlobalSelection(source_display_id, selection_rect);
+  if (cropped.empty()) {
+    Finish({});
+    return;
+  }
+  Finish({.outcome = RegionSelectDisplaysResult::Outcome::kSelected,
+          .bitmap = std::move(cropped)});
 }
 
 void OmniboxEverywhereRegionSelectOverlay::OnDragCancelled() {
-  Finish(SkBitmap());
+  Finish({});
+}
+
+gfx::Rect OmniboxEverywhereRegionSelectOverlay::MaybeConfineSelection(
+    int64_t source_display_id,
+    const gfx::Rect& global_selection_rect) const {
+  if (!confine_selection_to_display_) {
+    return global_selection_rect;
+  }
+  const auto it = std::ranges::find(
+      display_slices_, source_display_id,
+      [](const DisplaySliceInfo& slice) { return slice.display.id(); });
+  // Every view reports the id of a display in `display_slices_`.
+  CHECK(it != display_slices_.end());
+  return gfx::IntersectRects(global_selection_rect, it->display.bounds());
 }
 
 SkBitmap OmniboxEverywhereRegionSelectOverlay::CropGlobalSelection(
+    int64_t source_display_id,
     const gfx::Rect& global_selection_rect) const {
-  if (screenshot_.drawsNothing() || global_selection_rect.IsEmpty()) {
+  if (global_selection_rect.IsEmpty()) {
     return SkBitmap();
   }
 
   std::vector<IntersectingSlice> intersecting;
-  const gfx::Rect screenshot_bounds = gfx::SkIRectToRect(screenshot_.bounds());
 
   for (const auto& slice : display_slices_) {
+    if (confine_selection_to_display_ &&
+        slice.display.id() != source_display_id) {
+      continue;
+    }
     // Find the intersection of the selection with the display.
     // Skip if no intersection.
     // Otherwise, map into physical bounds and union with the rest of the
@@ -1061,7 +1280,7 @@ SkBitmap OmniboxEverywhereRegionSelectOverlay::CropGlobalSelection(
     gfx::Rect phys_crop = MapDipToPhysicalBounds(
         inter_dip, slice.display.bounds(), slice.sub_rect_in_screenshot);
     phys_crop.Intersect(slice.sub_rect_in_screenshot);
-    phys_crop.Intersect(screenshot_bounds);
+    phys_crop.Intersect(gfx::SkIRectToRect(slice.screenshot.bounds()));
     if (phys_crop.IsEmpty()) {
       continue;
     }
@@ -1072,7 +1291,8 @@ SkBitmap OmniboxEverywhereRegionSelectOverlay::CropGlobalSelection(
                  static_cast<float>(slice.sub_rect_in_screenshot.height()) /
                      slice.display.bounds().height());
 
-    intersecting.push_back({inter_dip, phys_crop, slice_scale});
+    intersecting.push_back(
+        {slice.screenshot, inter_dip, phys_crop, slice_scale});
   }
 
   const auto [active_dip_bounds, output_scale] =
@@ -1083,7 +1303,7 @@ SkBitmap OmniboxEverywhereRegionSelectOverlay::CropGlobalSelection(
   }
 
   if (intersecting.size() == 1) {
-    return ExtractCompactSubset(screenshot_,
+    return ExtractCompactSubset(intersecting[0].screenshot,
                                 intersecting[0].phys_rect_in_screenshot);
   }
 
@@ -1094,58 +1314,53 @@ SkBitmap OmniboxEverywhereRegionSelectOverlay::CropGlobalSelection(
 
   SkBitmap output;
   if (!output.tryAllocPixels(
-          screenshot_.info().makeWH(out_width, out_height))) {
+          intersecting[0].screenshot.info().makeWH(out_width, out_height))) {
     return SkBitmap();
   }
 
-  DrawSlicesToCanvas(screenshot_, intersecting, active_dip_bounds, output_scale,
-                     output);
+  DrawSlicesToCanvas(intersecting, active_dip_bounds, output_scale, output);
 
   output.setImmutable();
   return output;
 }
 
 void OmniboxEverywhereRegionSelectOverlay::Finish(
-    const SkBitmap& result_bitmap) {
+    const RegionSelectDisplaysResult& result) {
   if (!callback_) {
     return;
   }
   auto callback = std::move(callback_);
+  ResetWidgets();
+  std::move(callback).Run(result);
+}
 
-  widget_observations_.RemoveAllObservations();
+void OmniboxEverywhereRegionSelectOverlay::OnShareDisplayRequested() {
+  Finish(
+      {.outcome = RegionSelectDisplaysResult::Outcome::kShareDisplayRequested});
+}
 
-  for (auto& widget : widgets_) {
-    if (widget) {
-      if (auto* overlay_view = views::AsViewClass<RegionSelectOverlayView>(
-              widget->GetContentsView())) {
-        overlay_view->ClearBitmaps();
-      }
-      if (!widget->IsClosed()) {
-        // Hide before closing so this fullscreen overlay skips any platform
-        // close animation and prevents paint flashes.
-        widget->Hide();
-        // This may be running inside a Widget close notification, where the
-        // Widget forbids synchronous destruction, so close asynchronously.
-        widget->Close();
-      }
-    }
-  }
-
-  screenshot_.reset();
+void OmniboxEverywhereRegionSelectOverlay::ResetWidgets() {
+  weak_factory_.InvalidateWeakPtrs();
+  auto hide_widgets =
+      [](const std::vector<std::unique_ptr<views::Widget>>& widgets) {
+        for (const auto& widget : widgets) {
+          if (widget && !widget->IsClosed()) {
+            // Hide before destroying so this fullscreen overlay skips any
+            // platform close animation and prevents paint flashes.
+            widget->Hide();
+          }
+        }
+      };
+  hide_widgets(widgets_);
+  hide_widgets(access_widgets_);
+  widgets_.clear();
+  access_widgets_.clear();
   display_slices_.clear();
-
-  std::move(callback).Run(result_bitmap);
 }
 
-// Closing or destroying any widget cancels the selection overlay in unison.
-void OmniboxEverywhereRegionSelectOverlay::OnWidgetClosing(
-    views::Widget* widget) {
-  Finish(SkBitmap());
-}
-
-void OmniboxEverywhereRegionSelectOverlay::OnWidgetDestroying(
-    views::Widget* widget) {
-  Finish(SkBitmap());
+void OmniboxEverywhereRegionSelectOverlay::OnWidgetCloseRequested(
+    views::Widget::ClosedReason reason) {
+  Finish({});
 }
 
 }  // namespace omnibox_everywhere

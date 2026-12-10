@@ -97,10 +97,10 @@
 #include "chrome/browser/ui/webui/settings/settings_security_key_handler.h"
 #include "chrome/browser/ui/webui/settings/settings_startup_pages_handler.h"
 #include "chrome/browser/ui/webui/settings/settings_telemetry_handler.h"
+#include "chrome/browser/ui/webui/settings/settings_utils.h"
 #include "chrome/browser/ui/webui/settings/shared_settings_localized_strings_provider.h"
 #include "chrome/browser/ui/webui/settings/site_settings_handler.h"
 #include "chrome/browser/ui/webui/theme_source.h"
-#include "chrome/browser/universal_optout/universal_optout_service_factory.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/pref_names.h"
@@ -110,12 +110,12 @@
 #include "chrome/grit/settings_resources_map.h"
 #include "components/account_manager_core/account_manager_facade.h"
 #include "components/autofill/content/browser/content_autofill_client.h"
-#include "components/autofill/core/browser/at_memory/at_memory_enablement_util.h"
 #include "components/autofill/core/browser/data_manager/payments/payments_data_manager.h"
+#include "components/autofill/core/browser/data_manager/personal_data_manager.h"
 #include "components/autofill/core/browser/integrators/personal_context/personal_context_autofill_util.h"
-#include "components/autofill/core/browser/payments/bnpl_manager.h"
-#include "components/autofill/core/browser/payments/payments_autofill_client.h"
 #include "components/autofill/core/browser/permissions/autofill_ai/autofill_ai_permission_util.h"
+#include "components/autofill/core/browser/permissions/device_reauth_util.h"
+#include "components/autofill/core/browser/studies/autofill_experiments.h"
 #include "components/autofill/core/common/autofill_features.h"
 #include "components/autofill/core/common/autofill_payments_features.h"
 #include "components/browsing_data/core/features.h"
@@ -147,9 +147,7 @@
 #include "components/strings/grit/components_strings.h"
 #include "components/subscription_eligibility/subscription_eligibility_service.h"
 #include "components/sync/base/features.h"
-#include "components/universal_optout/features.h"
-#include "components/universal_optout/prefs.h"
-#include "components/universal_optout/universal_optout_service.h"
+#include "components/wallet/core/browser/walletable_permission_utils.h"
 #include "content/public/browser/isolated_web_apps_policy.h"
 #include "content/public/browser/url_data_source.h"
 #include "content/public/browser/web_contents.h"
@@ -163,7 +161,6 @@
 #include "services/network/public/cpp/features.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/public_buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/base/interaction/element_identifier.h"
 #include "ui/webui/tracked_element/tracked_element_handler_document_singleton.h"
 #include "ui/webui/webui_util.h"
@@ -271,8 +268,6 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 #if BUILDFLAG(IS_CHROMEOS)
   AddSettingsPageUIHandler(std::make_unique<LanguagesHandler>(profile));
 #endif  // BUILDFLAG(IS_CHROMEOS)
-  html_source->AddBoolean("axTreeFixingEnabled", base::FeatureList::IsEnabled(
-                                                     features::kAXTreeFixing));
 
   AddSettingsPageUIHandler(std::make_unique<AccessibilityMainHandler>());
   AddSettingsPageUIHandler(std::make_unique<BrowserLifetimeHandler>());
@@ -458,20 +453,6 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   html_source->AddBoolean("downloadBubblePartialViewControlledByPref",
                           download_bubble_controlled_by_pref);
 
-  html_source->AddBoolean(
-      "shouldShowPayOverTimeSettings",
-      autofill::ContentAutofillClient::FromWebContents(web_ui->GetWebContents())
-          ->GetPaymentsAutofillClient()
-          ->GetPaymentsDataManager()
-          .ShouldShowBnplSettings());
-
-  html_source->AddBoolean(
-      "shoppingIntegrationEnabled",
-      base::FeatureList::IsEnabled(
-          autofill::features::kAutofillAmbientAutofill) ||
-          base::FeatureList::IsEnabled(
-              autofill::features::kAutofillAiWalletShopping));
-
   AddSettingsPageUIHandler(std::make_unique<AboutHandler>(profile));
   AddSettingsPageUIHandler(std::make_unique<ResetSettingsHandler>(profile));
 
@@ -507,7 +488,7 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   html_source->AddResourcePaths(kSettingsSharedResources);
 #endif
 
-  AddLocalizedStrings(html_source, profile, web_ui->GetWebContents());
+  AddLocalizedStrings(html_source, profile);
   AddSecurityData(html_source);
 
   ManagedUIHandler::Initialize(web_ui, html_source);
@@ -567,6 +548,44 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
           network::features::kLocalNetworkAccessChecks) &&
           !network::features::kLocalNetworkAccessChecksWarn.Get());
 
+  // Autofill
+  const auto& autofill_client =
+      *autofill::ContentAutofillClient::FromWebContents(
+          web_ui->GetWebContents());
+  const autofill::PaymentsDataManager& payments_data =
+      autofill_client.GetPersonalDataManager().payments_data_manager();
+
+  html_source->AddBoolean("migrationEnabled", false);
+  html_source->AddBoolean("showIbansSettings",
+                          autofill::ShouldShowIbanOnSettingsPage(
+                              payments_data.GetCountryCodeForExperimentGroup(),
+                              profile->GetPrefs()));
+  html_source->AddBoolean("deviceAuthAvailable",
+                          autofill::SupportsDeviceReauth(autofill_client));
+  html_source->AddBoolean("cvcStorageAvailable", true);
+
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_CHROMEOS)
+  // The feature is already launched on Windows, Mac and ChromeOS.
+  constexpr bool kIsMandatoryReauthFeatureFlagEnabled = true;
+#else
+  constexpr bool kIsMandatoryReauthFeatureFlagEnabled = false;
+#endif
+  html_source->AddBoolean("mandatoryReauthFeatureFlagEnabled",
+                          kIsMandatoryReauthFeatureFlagEnabled);
+
+  html_source->AddBoolean(
+      "emailVerificationProtocolEnabled",
+      base::FeatureList::IsEnabled(features::kEmailVerificationProtocol));
+  // The Gmail OTP filling opt-in is shared by Actor OTP filling and Autofill
+  // Gmail OTP suggestions. Show it when either feature is enabled so that the
+  // two features don't depend on each other for launch.
+  html_source->AddBoolean(
+      "autofillGmailOtpFillingEnabled",
+      base::FeatureList::IsEnabled(
+          features::kGlicActorAutofillOneTimePassword) ||
+          base::FeatureList::IsEnabled(
+              autofill::features::kAutofillShowGmailOtpSuggestions));
+
   html_source->AddBoolean(
       "autofillEnableWalletBranding",
       base::FeatureList::IsEnabled(
@@ -587,12 +606,68 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
       base::FeatureList::IsEnabled(
           autofill::features::kAutofillEnableWalletDisclosureNoticePublicPass));
 
+  html_source->AddBoolean(
+      "userEligibleForAutofillAi",
+      autofill::MayPerformAutofillAiAction(autofill_client,
+                                           autofill::AutofillAiAction::kOptIn));
+  // TODO(crbug.com/515356902): Check enable/disable eligibility per entity
+  // type, similar to how it is done on Clank. See crrev.com/c/7847781
+  html_source->AddBoolean(
+      "canEnableOrDisableAutofillAi",
+      autofill::MayPerformAutofillAiAction(
+          autofill_client, autofill::AutofillAiAction::kEnableOrDisable));
+  html_source->AddBoolean(
+      "isAutofillAiWalletPassBranding2026Enabled",
+      base::FeatureList::IsEnabled(
+          autofill::features::kAutofillAiWalletPassBranding2026));
+  html_source->AddBoolean(
+      "isAutofillRegionalizedPrivatePassesUxRefineEnabled",
+      base::FeatureList::IsEnabled(
+          autofill::features::kAutofillRegionalizedPrivatePassesUxRefine));
+  html_source->AddBoolean(
+      "mustShowEquallyWeightedButtonsForPrivatePasses",
+      autofill::MustShowEquallyWeightedButtonsForPrivatePasses(
+          autofill_client.GetIdentityManager()));
+  html_source->AddBoolean(
+      "isWalletServerStorageEnabled",
+      base::FeatureList::IsEnabled(syncer::kSyncWalletFlightReservations) ||
+          base::FeatureList::IsEnabled(
+              syncer::kSyncWalletVehicleRegistrations));
+  html_source->AddBoolean(
+      "AutofillSettingsEnterprisePolicyEnabled",
+      base::FeatureList::IsEnabled(
+          autofill::features::kAutofillEnableAutofillSettingsEnterprisePolicy));
+  html_source->AddBoolean(
+      "isUserEligibleForWalletablePassDetection",
+      wallet::IsEligibleForWalletablePassDetection(
+          autofill_client.GetIdentityManager(),
+          wallet::GeoIpCountryCode(
+              autofill_client.GetVariationConfigCountryCode().value())));
+  html_source->AddBoolean("autofillAiReauthOnViewingSensitiveDataEnabled",
+                          base::FeatureList::IsEnabled(
+                              autofill::features::kAutofillAiReauthRequired));
+  html_source->AddBoolean("shouldShowPayOverTimeSettings",
+                          payments_data.ShouldShowBnplSettings());
+  html_source->AddBoolean(
+      "shoppingIntegrationEnabled",
+      base::FeatureList::IsEnabled(
+          autofill::features::kAutofillAmbientAutofill) ||
+          base::FeatureList::IsEnabled(
+              autofill::features::kAutofillAiWalletShopping));
+  html_source->AddBoolean(
+      "offersAndLoyaltyCardsSettingsEnabled",
+      base::FeatureList::IsEnabled(
+          autofill::features::kAutofillEnableOffersAndLoyaltyCardsSettings));
+
   html_source->AddBoolean("enableInlineCueMenuContentSetting",
                           glic::GetGlicProviderSpec(profile).SupportsFeature(
                               glic::GlicFeature::kSelectionInlineCue));
   html_source->AddBoolean("enableQuickAnswersSelectionSuggestions",
                           base::FeatureList::IsEnabled(
                               features::kQuickAnswersSelectionSuggestions));
+  html_source->AddBoolean(
+      "enableGlicSelectionOverlayPromptBox",
+      base::FeatureList::IsEnabled(features::kGlicSelectionOverlayPromptBox));
 
   // AI
   auto glic_enablement = glic::GlicEnabling::EnablementForProfile(profile);
@@ -620,9 +695,6 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
       "showGeicDevicePolicyToggle",
       glic::GetGlicProviderSpec(profile).CanSwitchBetweenGeminiProviders());
 
-  const auto& autofill_client =
-      *autofill::ContentAutofillClient::FromWebContents(
-          web_ui->GetWebContents());
   html_source->AddBoolean(
       "showAutofillAiControl",
       autofill::MayPerformAutofillAiAction(
@@ -631,7 +703,8 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   auto* dictation_keyed_service =
       dictation::DictationKeyedService::Get(profile);
   bool show_dictation_control =
-      dictation_keyed_service && dictation_keyed_service->IsEnabledAndReady();
+      dictation_keyed_service &&
+      dictation_keyed_service->ShouldShowSettingsPage();
 
   std::pair<const std::string_view, bool> optimization_guide_features[] = {
       {"showComposeControl", compose_visible},
@@ -695,13 +768,13 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   html_source->AddBoolean("showAiPageAiFeatureSection",
                           show_ai_features_section);
 
-  html_source->AddBoolean("replaceSyncPromosWithSignInPromos",
-                          syncer::IsReplaceSyncPromosWithSignInPromosEnabled());
-
+  bool show_batch_upload_promo =
+      SyncServiceFactory::GetForProfile(profile) != nullptr;
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  html_source->AddBoolean("unoPhase2FollowUp", base::FeatureList::IsEnabled(
-                                                   syncer::kUnoPhase2FollowUp));
+  show_batch_upload_promo &=
+      base::FeatureList::IsEnabled(syncer::kUnoPhase2FollowUp);
 #endif
+  html_source->AddBoolean("showBatchUploadPromo", show_batch_upload_promo);
 
   html_source->AddBoolean(
       "searchSettingsUpdate",
@@ -721,37 +794,14 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   html_source->AddBoolean("showSuggestionsFromGeminiSettings",
                           autofill::ShouldShowPersonalContextAutofillSetting(
                               autofill_client, eligibility_service));
-  html_source->AddBoolean(
-      "isAtMemoryEnabled",
-      autofill::MayPerformAtMemoryAction(
-          autofill::AtMemoryAction::kShowAtMemoryInSettings, autofill_client));
-
-  html_source->AddBoolean(
-      "isAtMemoryTriggerCustomizationAllowed",
-      autofill::MayPerformAtMemoryAction(
-          autofill::AtMemoryAction::kAllowCustomizeAtMemoryShortcut,
-          autofill_client));
-
-  html_source->AddBoolean("isAtMemoryDoubleCtrlEnabled",
-                          base::FeatureList::IsEnabled(
-                              autofill::features::kAutofillAtMemoryDoubleCtrl));
 
   html_source->AddString(
       "webuiRefresh2026",
       features::IsWebuiRefresh2026Enabled() ? "webui-refresh-2026" : "");
 
-  universal_optout::UniversalOptOutService* universal_optout_service =
-      universal_optout::UniversalOptOutServiceFactory::GetForProfile(profile);
   html_source->AddBoolean(
       "showUniversalOptOutSettings",
-      base::FeatureList::IsEnabled(
-          universal_optout::features::kUniversalOptOut) &&
-          base::FeatureList::IsEnabled(
-              universal_optout::features::kUniversalOptOutSettings) &&
-          (profile->GetPrefs()->GetBoolean(
-               universal_optout::prefs::kUniversalOptOutEnabled) ||
-           (universal_optout_service &&
-            universal_optout_service->IsEligible())));
+      settings_utils::ShouldShowUniversalOptOutSettings(profile));
 
   ui::TrackedElementHandlerDocumentSingleton::Register(
       this, std::vector<ui::ElementIdentifier>{

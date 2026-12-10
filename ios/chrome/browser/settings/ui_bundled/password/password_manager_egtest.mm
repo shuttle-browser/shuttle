@@ -27,12 +27,12 @@
 #import "ios/chrome/browser/passwords/model/password_manager_app_interface.h"
 #import "ios/chrome/browser/policy/model/policy_earl_grey_utils.h"
 #import "ios/chrome/browser/settings/manage_sync/public/manage_sync_settings_constants.h"
+#import "ios/chrome/browser/settings/password/public/passwords_table_view_constants.h"
 #import "ios/chrome/browser/settings/ui_bundled/password/password_details/password_details_table_view_constants.h"
 #import "ios/chrome/browser/settings/ui_bundled/password/password_manager_egtest_utils.h"
 #import "ios/chrome/browser/settings/ui_bundled/password/password_settings/password_settings_constants.h"
 #import "ios/chrome/browser/settings/ui_bundled/password/password_settings_app_interface.h"
 #import "ios/chrome/browser/settings/ui_bundled/password/passwords_in_other_apps/passwords_in_other_apps_app_interface.h"
-#import "ios/chrome/browser/settings/ui_bundled/password/passwords_table_view_constants.h"
 #import "ios/chrome/browser/settings/ui_bundled/password/reauthentication/local_reauthentication_constants.h"
 #import "ios/chrome/browser/settings/ui_bundled/password/widget_promo_instructions/widget_promo_instructions_constants.h"
 #import "ios/chrome/browser/settings/ui_bundled/settings_root_table_constants.h"
@@ -2300,9 +2300,17 @@ TAG_SMOKE_TEST(PasswordManagerAddTestCase, testAddNewPasswordCredential);
       waitForUIElementToAppearWithMatcher:TurnOnPasswordsInOtherAppsButton()];
 }
 
-// Tests that the "Turn on AutoFill…" button becomes enabled when tapped, and
+// Tests that the "Turn on AutoFill…" button becomes disabled when tapped, and
 // gets re-enabled after a 10 seconds delay.
 - (void)testTapsOnTurnOnPasswordsInOtherAppsItem {
+  // Fakes the system prompt outcome so that the re-enabling delay starts right
+  // away instead of depending on the system's response time.
+  EarlGreyScopedBlockSwizzler turnOnRequestSwizzler(
+      @"ASSettingsHelper",
+      @"requestToTurnOnCredentialProviderExtensionWithCompletionHandler:",
+      [PasswordsInOtherAppsAppInterface
+          swizzleTurnOnCredentialProviderExtensionRequestWithResult:NO]);
+
   OpenPasswordManager();
   OpenSettingsSubmenu();
 

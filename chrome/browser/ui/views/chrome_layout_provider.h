@@ -236,6 +236,9 @@ enum ChromeDistanceMetric {
   DISTANCE_ACTION_APP_MENU_FOOTER_SEPARATOR_BOTTOM_MARGIN,
   // Bottom margin for the separator in the Action App Menu search bar.
   DISTANCE_ACTION_APP_MENU_SEARCH_SEPARATOR_BOTTOM_MARGIN,
+  // Horizontal spacing between the search icon and the text in the Action App
+  // Menu search bar.
+  DISTANCE_ACTION_APP_MENU_SEARCH_ICON_TEXT_SPACING,
   // Extra top margin for the block section when it follows the Action App Menu
   // search bar.
   DISTANCE_ACTION_APP_MENU_SEARCH_BLOCK_MARGIN,
@@ -252,6 +255,12 @@ enum ChromeDistanceMetric {
   DISTANCE_ACTION_APP_MENU_CONTAINER_VERTICAL_PADDING,
   // Top margin added below a notification header in the App Menu.
   DISTANCE_ACTION_APP_MENU_NOTIFICATION_MARGIN,
+  // Vertical spacing between the primary and secondary title in a two-line
+  // Action App Menu item row.
+  DISTANCE_ACTION_APP_MENU_SECONDARY_TITLE_VERTICAL_SPACING,
+  // Horizontal spacing between the leading icon and title in Action App Menu
+  // search result rows.
+  DISTANCE_ACTION_APP_MENU_SEARCH_ICON_LABEL_SPACING,
   // Maximum width for the Action App Menu.
   DISTANCE_ACTION_APP_MENU_MAX_WIDTH,
   // Maximum width for Action App Menu submenus containing user/web content

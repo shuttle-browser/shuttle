@@ -11,17 +11,24 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "base/apple/scoped_objc_class_swizzler.h"
 #include "base/functional/callback_helpers.h"
 #include "base/no_destructor.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/test/bind.h"
+#include "base/test/metrics/histogram_tester.h"
+#include "base/test/scoped_feature_list.h"
 #include "base/test/task_environment.h"
 #include "base/test/test_future.h"
+#include "base/time/time.h"
 #include "content/browser/media/capture/native_screen_capture_picker.h"
 #include "content/public/browser/desktop_capture.h"
 #include "content/public/test/browser_task_environment.h"
+#include "media/base/media_switches.h"
 #include "media/capture/video/mac/test/screen_capture_kit_test_helper.h"
 #include "media/capture/video/video_capture_device.h"
 #include "testing/gmock/include/gmock/gmock.h"
@@ -269,6 +276,17 @@ namespace {
 constexpr int kTestFrameWidth = 100;
 constexpr int kTestFrameHeight = 100;
 constexpr base::TimeDelta kScreenshotFadeOutDelay = base::Milliseconds(250);
+constexpr base::TimeDelta kTestIdleTimeout = base::Minutes(30);
+
+base::test::ScopedFeatureList CreateSessionCacheFeatureList(
+    std::string_view max_idle_timeout) {
+  base::test::ScopedFeatureList feature_list;
+  feature_list.InitAndEnableFeatureWithParameters(
+      media::kMacNativeScreenCapturePickerSessionCache,
+      {{media::kMacNativeScreenCapturePickerSessionCacheMaxIdleTimeout.name,
+        std::string(max_idle_timeout)}});
+  return feature_list;
+}
 
 }  // namespace
 
@@ -302,6 +320,7 @@ class NativeScreenCapturePickerMacTest : public testing::Test {
   }
 
   void TearDown() override {
+    devices_.clear();
     picker_.reset();
     picker_swizzler_.reset();
     ns_running_app_swizzler_.reset();
@@ -359,14 +378,44 @@ class NativeScreenCapturePickerMacTest : public testing::Test {
     }
   }
 
+  // Simulates the stream-created callback that ScreenCaptureKitDeviceMac
+  // posts back to the picker after it creates an SCStream.
+  void RegisterStream(DesktopMediaID::Id session_id, SCStream* stream) {
+    if (@available(macOS 14.0, *)) {
+      NativeScreenCapturePickerMac::GetInstance()->UpdateStreamMap(session_id,
+                                                                   stream);
+    }
+  }
+
+  // Creates a device for `session_id`, as production does before any stream
+  // exists, then registers a fake stream for it.
   SCStream* CreateAndRegisterFakeStream(DesktopMediaID::Id session_id) {
     if (@available(macOS 14.0, *)) {
+      devices_.push_back(picker_->CreateDevice(
+          DesktopMediaID(DesktopMediaID::TYPE_WINDOW, session_id)));
       SCStream* fake_stream = (SCStream*)[[FakeSCStreamForPicker alloc] init];
-      NativeScreenCapturePickerMac::GetInstance()->UpdateStreamMap(session_id,
-                                                                   fake_stream);
+      RegisterStream(session_id, fake_stream);
       return fake_stream;
     }
     return nil;
+  }
+
+  // Delivers a screen lock event through the public observer interface.
+  void LockScreen() {
+    if (@available(macOS 14.0, *)) {
+      static_cast<ScreenlockObserver*>(
+          NativeScreenCapturePickerMac::GetInstance())
+          ->OnScreenLocked();
+    }
+  }
+
+  // Returns whether the picker still holds any state for `session_id`.
+  bool HasSession(DesktopMediaID::Id session_id) {
+    if (@available(macOS 14.0, *)) {
+      return NativeScreenCapturePickerMac::GetInstance()->sessions_.contains(
+          session_id);
+    }
+    return false;
   }
 
   void TriggerCancel() {
@@ -374,6 +423,15 @@ class NativeScreenCapturePickerMacTest : public testing::Test {
       [g_fake_picker.observer
           contentSharingPicker:(SCContentSharingPicker*)g_fake_picker
             didCancelForStream:nil];
+    }
+  }
+
+  void TriggerError(NSInteger error_code = -3801) {
+    if (@available(macOS 14.0, *)) {
+      NSError* error = [NSError errorWithDomain:@"com.apple.ScreenCaptureKit"
+                                           code:error_code
+                                       userInfo:nil];
+      [g_fake_picker.observer contentSharingPickerStartDidFailWithError:error];
     }
   }
 
@@ -417,8 +475,18 @@ class NativeScreenCapturePickerMacTest : public testing::Test {
   }
 
  protected:
+  explicit NativeScreenCapturePickerMacTest(
+      base::test::ScopedFeatureList feature_list)
+      : feature_list_(std::move(feature_list)),
+        task_environment_(base::test::TaskEnvironment::TimeSource::MOCK_TIME) {}
+
+  // Declared before `task_environment_` so feature overrides are installed
+  // before background threads start and torn down after they stop.
+  base::test::ScopedFeatureList feature_list_;
   content::BrowserTaskEnvironment task_environment_;
   std::unique_ptr<NativeScreenCapturePicker> picker_;
+  // Devices created by CreateAndRegisterFakeStream().
+  std::vector<std::unique_ptr<media::VideoCaptureDevice>> devices_;
   std::unique_ptr<base::apple::ScopedObjCClassSwizzler> picker_swizzler_;
   std::unique_ptr<base::apple::ScopedObjCClassSwizzler>
       ns_running_app_swizzler_;
@@ -853,6 +921,686 @@ TEST_F(NativeScreenCapturePickerMacTest, OpenExcludesHiddenWindows) {
 
     [hidden_window close];
     [visible_window close];
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       CloseImmediatelyReleasesStreamReference) {
+  if (@available(macOS 14.0, *)) {
+    DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_WINDOW);
+    DesktopMediaID device_id(DesktopMediaID::TYPE_WINDOW, session_id);
+
+    __weak SCStream* weak_stream = nil;
+    @autoreleasepool {
+      SCStream* fake_stream = CreateAndRegisterFakeStream(session_id);
+      weak_stream = fake_stream;
+      ASSERT_NE(weak_stream, nil);
+      picker_->Close(device_id);
+    }
+    // The SCStream reference should be released immediately on Close()
+    // without waiting for the 60-second filter cleanup timer.
+    EXPECT_EQ(weak_stream, nil);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       OnScreenLockedClearsCachedSessionsImmediately) {
+  if (@available(macOS 15.2, *)) {
+    const CGWindowID kWindowId = 101;
+    const std::string kExpectedBundleId = "com.example.app";
+    GetBundleMap()[kWindowId] = kExpectedBundleId;
+
+    DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_WINDOW, kWindowId);
+    DesktopMediaID device_id(DesktopMediaID::TYPE_WINDOW, session_id);
+    auto device = picker_->CreateDevice(device_id);
+    picker_->Close(device_id);
+
+    // Before the 60-second timer expires, the session is still cached.
+    ASSERT_NO_FATAL_FAILURE(
+        VerifyApplicationAudioCaptureId(session_id, kExpectedBundleId));
+
+    // Locking the screen should immediately clear cached sessions without
+    // waiting for the 60-second timer.
+    LockScreen();
+    ASSERT_NO_FATAL_FAILURE(
+        VerifyApplicationAudioCaptureId(session_id, std::nullopt));
+    EXPECT_FALSE(g_fake_picker.active);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       LateStreamCallbackAfterCloseDoesNotRetainStream) {
+  if (@available(macOS 14.0, *)) {
+    DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_WINDOW);
+    DesktopMediaID device_id(DesktopMediaID::TYPE_WINDOW, session_id);
+    auto device = picker_->CreateDevice(device_id);
+    picker_->Close(device_id);
+
+    __weak SCStream* weak_stream = nil;
+    @autoreleasepool {
+      SCStream* fake_stream = (SCStream*)[[FakeSCStreamForPicker alloc] init];
+      weak_stream = fake_stream;
+      // The device's stream-created callback is posted, so it can arrive
+      // after Close(). It must not register the stream at that point.
+      RegisterStream(session_id, fake_stream);
+    }
+    EXPECT_EQ(weak_stream, nil);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       CloseAfterScreenLockDoesNotScheduleCleanup) {
+  if (@available(macOS 14.0, *)) {
+    DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_WINDOW);
+    DesktopMediaID device_id(DesktopMediaID::TYPE_WINDOW, session_id);
+    auto device = picker_->CreateDevice(device_id);
+
+    // In production, VideoCaptureManager's Close() reaches the picker after
+    // the picker has already handled the lock.
+    LockScreen();
+    const size_t pending_tasks =
+        task_environment_.GetPendingMainThreadTaskCount();
+    picker_->Close(device_id);
+
+    // Close() must not recreate the purged session and start a new 60-second
+    // cleanup timer for it.
+    EXPECT_EQ(task_environment_.GetPendingMainThreadTaskCount(), pending_tasks);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       OnScreenLockedClearsStateBeforeRunningCancelCallback) {
+  if (@available(macOS 14.0, *)) {
+    bool reopened = false;
+    picker_->Open(DesktopMediaID::TYPE_WINDOW, base::DoNothing(),
+                  base::DoNothing(), base::BindLambdaForTesting([&]() {
+                    // A cancel callback may start a new request right away.
+                    picker_->Open(
+                        DesktopMediaID::TYPE_WINDOW,
+                        base::BindLambdaForTesting(
+                            [&](DesktopMediaID::Id) { reopened = true; }),
+                        base::DoNothing(), base::DoNothing(), base::DoNothing(),
+                        base::DoNothing());
+                  }),
+                  base::DoNothing(), base::DoNothing());
+    ASSERT_TRUE(g_fake_picker.active);
+
+    LockScreen();
+
+    // The picker opened from the cancel callback must survive the lock
+    // handler's cleanup.
+    EXPECT_TRUE(reopened);
+    EXPECT_TRUE(g_fake_picker.active);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       ClosingOtherSessionKeepsPendingPickerActive) {
+  if (@available(macOS 14.0, *)) {
+    DesktopMediaID::Id first_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_WINDOW);
+    DesktopMediaID first_device_id(DesktopMediaID::TYPE_WINDOW, first_id);
+    auto device = picker_->CreateDevice(first_device_id);
+
+    // Open a second picker and leave it waiting for the user.
+    picker_->Open(DesktopMediaID::TYPE_WINDOW, base::DoNothing(),
+                  base::DoNothing(), base::DoNothing(), base::DoNothing(),
+                  base::DoNothing());
+    ASSERT_TRUE(g_fake_picker.active);
+
+    // Closing the first session leaves no active sources, but the second
+    // picker is still waiting for a choice and must stay up.
+    picker_->Close(first_device_id);
+    EXPECT_TRUE(g_fake_picker.active);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       CreateDeviceAfterScreenLockReturnsNull) {
+  if (@available(macOS 14.0, *)) {
+    DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_WINDOW);
+    DesktopMediaID device_id(DesktopMediaID::TYPE_WINDOW, session_id);
+
+    // The lock and the launcher's Close() can both reach the picker before
+    // the in-flight device launch calls CreateDevice().
+    LockScreen();
+    picker_->Close(device_id);
+    auto device = picker_->CreateDevice(device_id);
+
+    // CreateDevice() must not bring the session back, mark the source active,
+    // or turn the picker back on while the screen is locked.
+    EXPECT_FALSE(device);
+    EXPECT_FALSE(g_fake_picker.active);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RetainSessionForScreenshotsUnknownIdReturnsFalse) {
+  if (@available(macOS 14.0, *)) {
+    constexpr DesktopMediaID::Id kUnknownSessionId = 999;
+    EXPECT_FALSE(
+        NativeScreenCapturePickerMac::GetInstance()
+            ->RetainSessionForScreenshots(kUnknownSessionId, kTestIdleTimeout));
+
+    // A rejected call must not leave a session behind for the unknown id.
+    EXPECT_FALSE(HasSession(kUnknownSessionId));
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RetainSessionForScreenshotsWithoutFilterReturnsFalse) {
+  if (@available(macOS 14.0, *)) {
+    // Open the picker without selecting anything, so that the session exists
+    // but has no content filter yet.
+    DesktopMediaID::Id session_id = 0;
+    picker_->Open(DesktopMediaID::TYPE_SCREEN,
+                  base::BindLambdaForTesting(
+                      [&](DesktopMediaID::Id id) { session_id = id; }),
+                  base::DoNothing(), base::DoNothing(), base::DoNothing(),
+                  base::DoNothing());
+    ASSERT_TRUE(HasSession(session_id));
+
+    EXPECT_FALSE(
+        NativeScreenCapturePickerMac::GetInstance()
+            ->RetainSessionForScreenshots(session_id, kTestIdleTimeout));
+
+    // No idle timer was started, so the pending picker request keeps its
+    // session.
+    task_environment_.FastForwardBy(kTestIdleTimeout);
+    EXPECT_TRUE(HasSession(session_id));
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RetainSessionForScreenshotsRejectsNonPositiveIdleTimeout) {
+  if (@available(macOS 14.0, *)) {
+    const DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    NativeScreenCapturePickerMac* picker_mac =
+        NativeScreenCapturePickerMac::GetInstance();
+
+    EXPECT_FALSE(
+        picker_mac->RetainSessionForScreenshots(session_id, base::TimeDelta()));
+    EXPECT_FALSE(
+        picker_mac->RetainSessionForScreenshots(session_id, -kTestIdleTimeout));
+
+    // The rejected calls leave the session as it was, so it can still be
+    // retained.
+    EXPECT_TRUE(
+        picker_mac->RetainSessionForScreenshots(session_id, kTestIdleTimeout));
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RetainedSessionIsReleasedAfterIdleTimeout) {
+  if (@available(macOS 14.0, *)) {
+    const DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    ASSERT_TRUE(
+        NativeScreenCapturePickerMac::GetInstance()
+            ->RetainSessionForScreenshots(session_id, kTestIdleTimeout));
+
+    task_environment_.FastForwardBy(kTestIdleTimeout - base::Seconds(1));
+    EXPECT_TRUE(HasSession(session_id));
+    EXPECT_TRUE(g_fake_picker.active);
+
+    task_environment_.FastForwardBy(base::Seconds(1));
+    EXPECT_FALSE(HasSession(session_id));
+    EXPECT_FALSE(g_fake_picker.active);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RetainedSessionExpirationKeepsPickerActiveDuringLiveCapture) {
+  if (@available(macOS 14.0, *)) {
+    const DesktopMediaID::Id live_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    const DesktopMediaID live_device_id(DesktopMediaID::TYPE_SCREEN, live_id);
+    auto live_device = picker_->CreateDevice(live_device_id);
+    ASSERT_TRUE(live_device);
+
+    const DesktopMediaID::Id retained_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    ASSERT_TRUE(
+        NativeScreenCapturePickerMac::GetInstance()
+            ->RetainSessionForScreenshots(retained_id, kTestIdleTimeout));
+
+    task_environment_.FastForwardBy(kTestIdleTimeout);
+    EXPECT_FALSE(HasSession(retained_id));
+    EXPECT_TRUE(HasSession(live_id));
+    EXPECT_TRUE(g_fake_picker.active);
+
+    picker_->Close(live_device_id);
+    EXPECT_FALSE(g_fake_picker.active);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RetainSessionForScreenshotsRejectsActiveDevice) {
+  if (@available(macOS 14.0, *)) {
+    const DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    const DesktopMediaID device_id(DesktopMediaID::TYPE_SCREEN, session_id);
+    auto device = picker_->CreateDevice(device_id);
+    ASSERT_TRUE(device);
+
+    EXPECT_FALSE(
+        NativeScreenCapturePickerMac::GetInstance()
+            ->RetainSessionForScreenshots(session_id, kTestIdleTimeout));
+
+    // No idle timer was started, so the live capture keeps its session and
+    // leaves the picker active.
+    task_environment_.FastForwardBy(kTestIdleTimeout);
+    EXPECT_TRUE(HasSession(session_id));
+    EXPECT_TRUE(g_fake_picker.active);
+
+    picker_->Close(device_id);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       CreateDeviceReturnsNullForRetainedSession) {
+  if (@available(macOS 14.0, *)) {
+    const DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    ASSERT_TRUE(
+        NativeScreenCapturePickerMac::GetInstance()
+            ->RetainSessionForScreenshots(session_id, kTestIdleTimeout));
+
+    const DesktopMediaID device_id(DesktopMediaID::TYPE_SCREEN, session_id);
+    EXPECT_FALSE(picker_->CreateDevice(device_id));
+
+    // The rejected `CreateDevice()` must not stop the idle timer or mark the
+    // session active.
+    task_environment_.FastForwardBy(kTestIdleTimeout - base::Seconds(1));
+    EXPECT_TRUE(HasSession(session_id));
+    EXPECT_TRUE(g_fake_picker.active);
+
+    task_environment_.FastForwardBy(base::Seconds(1));
+    EXPECT_FALSE(HasSession(session_id));
+    EXPECT_FALSE(g_fake_picker.active);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RetainSessionForScreenshotsClampsIdleTimeout) {
+  if (@available(macOS 14.0, *)) {
+    const base::TimeDelta default_max_idle_timeout =
+        media::kMacNativeScreenCapturePickerSessionCacheMaxIdleTimeout
+            .default_value;
+    const DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    ASSERT_TRUE(NativeScreenCapturePickerMac::GetInstance()
+                    ->RetainSessionForScreenshots(
+                        session_id, default_max_idle_timeout + base::Hours(1)));
+
+    task_environment_.FastForwardBy(default_max_idle_timeout -
+                                    base::Seconds(1));
+    EXPECT_TRUE(HasSession(session_id));
+    EXPECT_TRUE(g_fake_picker.active);
+
+    // The session is released at the default maximum, not at the longer
+    // timeout that was requested.
+    task_environment_.FastForwardBy(base::Seconds(1));
+    EXPECT_FALSE(HasSession(session_id));
+    EXPECT_FALSE(g_fake_picker.active);
+  }
+}
+
+struct MaxIdleTimeoutParamTestCase {
+  std::string_view name;
+  std::string_view param_value;
+  base::TimeDelta requested_timeout;
+  base::TimeDelta expected_timeout;
+};
+
+class NativeScreenCapturePickerMacMaxIdleTimeoutTest
+    : public testing::WithParamInterface<MaxIdleTimeoutParamTestCase>,
+      public NativeScreenCapturePickerMacTest {
+ public:
+  NativeScreenCapturePickerMacMaxIdleTimeoutTest()
+      : NativeScreenCapturePickerMacTest(
+            CreateSessionCacheFeatureList(GetParam().param_value)) {}
+};
+
+TEST_P(NativeScreenCapturePickerMacMaxIdleTimeoutTest,
+       RetainSessionForScreenshotsUsesConfiguredMaxIdleTimeout) {
+  if (@available(macOS 14.0, *)) {
+    const MaxIdleTimeoutParamTestCase& test_case = GetParam();
+    const DesktopMediaID::Id session_id =
+        OpenPickerAndSelect(DesktopMediaID::TYPE_SCREEN);
+    ASSERT_TRUE(NativeScreenCapturePickerMac::GetInstance()
+                    ->RetainSessionForScreenshots(session_id,
+                                                  test_case.requested_timeout));
+
+    task_environment_.FastForwardBy(test_case.expected_timeout -
+                                    base::Seconds(1));
+    EXPECT_TRUE(HasSession(session_id));
+    EXPECT_TRUE(g_fake_picker.active);
+
+    task_environment_.FastForwardBy(base::Seconds(1));
+    EXPECT_FALSE(HasSession(session_id));
+    EXPECT_FALSE(g_fake_picker.active);
+  }
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    All,
+    NativeScreenCapturePickerMacMaxIdleTimeoutTest,
+    testing::Values(
+        MaxIdleTimeoutParamTestCase{
+            .name = "ShorterThanDefault",
+            .param_value = "2h",
+            .requested_timeout = base::Hours(4),
+            .expected_timeout = base::Hours(2),
+        },
+        MaxIdleTimeoutParamTestCase{
+            .name = "LongerThanDefaultClamped",
+            .param_value = "12h",
+            .requested_timeout = base::Hours(13),
+            .expected_timeout = base::Hours(12),
+        },
+        MaxIdleTimeoutParamTestCase{
+            .name = "LongerThanDefaultNotClamped",
+            .param_value = "12h",
+            .requested_timeout = base::Hours(10),
+            .expected_timeout = base::Hours(10),
+        },
+        MaxIdleTimeoutParamTestCase{
+            .name = "ZeroFallsBackToDefault",
+            .param_value = "0s",
+            .requested_timeout = base::Hours(9),
+            .expected_timeout = base::Hours(8),
+        },
+        MaxIdleTimeoutParamTestCase{
+            .name = "NegativeFallsBackToDefault",
+            .param_value = "-1m",
+            .requested_timeout = base::Hours(9),
+            .expected_timeout = base::Hours(8),
+        },
+        MaxIdleTimeoutParamTestCase{
+            .name = "InfiniteFallsBackToDefault",
+            .param_value = "inf",
+            .requested_timeout = base::Hours(9),
+            .expected_timeout = base::Hours(8),
+        }),
+    [](const testing::TestParamInfo<MaxIdleTimeoutParamTestCase>& info) {
+      return std::string(info.param.name);
+    });
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RecordsSelectedOutcomeAndTimeWithoutDoubleCountingOnClose) {
+  if (@available(macOS 14.0, *)) {
+    base::HistogramTester histogram_tester;
+    DesktopMediaID::Id session_id = 0;
+    base::RunLoop select_run_loop;
+    picker_->Open(DesktopMediaID::TYPE_SCREEN, base::DoNothing(),
+                  base::BindLambdaForTesting([&](Source source) {
+                    session_id = source.id;
+                    select_run_loop.Quit();
+                  }),
+                  base::DoNothing(), base::DoNothing(), base::DoNothing());
+
+    // While pending, Opened is logged without OutcomeRecorded.
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 0);
+
+    task_environment_.FastForwardBy(base::Seconds(3));
+    TriggerUpdate();
+    select_run_loop.Run();
+
+    // Updating the active stream's content filter and later closing the session
+    // must not emit additional request outcomes.
+    SCStream* fake_stream = CreateAndRegisterFakeStream(session_id);
+    TriggerUpdate(/*window_id=*/std::nullopt, /*display_id=*/std::nullopt,
+                  fake_stream);
+    base::RunLoop fence_run_loop;
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, fence_run_loop.QuitClosure());
+    fence_run_loop.Run();
+
+    picker_->Close(DesktopMediaID(DesktopMediaID::TYPE_SCREEN, session_id));
+
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Screen",
+        SCContentSharingPickerRequestOutcome::kSelected, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Screen."
+        "Selected",
+        base::Seconds(3), 1);
+    histogram_tester.ExpectTotalCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Screen."
+        "ClosedBeforeResponse",
+        0);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest, RecordsCancelledByUserOutcomeAndTime) {
+  if (@available(macOS 14.0, *)) {
+    base::HistogramTester histogram_tester;
+    DesktopMediaID::Id session_id = 0;
+    base::RunLoop cancel_run_loop;
+    picker_->Open(DesktopMediaID::TYPE_WINDOW,
+                  base::BindLambdaForTesting(
+                      [&](DesktopMediaID::Id id) { session_id = id; }),
+                  base::DoNothing(), cancel_run_loop.QuitClosure(),
+                  base::DoNothing(), base::DoNothing());
+
+    task_environment_.FastForwardBy(base::Seconds(5));
+    TriggerCancel();
+    cancel_run_loop.Run();
+
+    picker_->Close(DesktopMediaID(DesktopMediaID::TYPE_WINDOW, session_id));
+
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Window",
+        SCContentSharingPickerRequestOutcome::kCancelledByUser, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Window."
+        "CancelledByUser",
+        base::Seconds(5), 1);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest, RecordsFailedWithErrorOutcomeAndTime) {
+  if (@available(macOS 14.0, *)) {
+    base::HistogramTester histogram_tester;
+    base::RunLoop error_run_loop;
+    picker_->Open(DesktopMediaID::TYPE_SCREEN, base::DoNothing(),
+                  base::DoNothing(), base::DoNothing(),
+                  error_run_loop.QuitClosure(), base::DoNothing());
+
+    task_environment_.FastForwardBy(base::Milliseconds(200));
+    TriggerError();
+    error_run_loop.Run();
+
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Screen",
+        SCContentSharingPickerRequestOutcome::kFailedWithError, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Screen."
+        "FailedWithError",
+        base::Milliseconds(200), 1);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RecordsClosedBeforeResponseOutcomeAndTimeWhenPickerHangs) {
+  if (@available(macOS 14.0, *)) {
+    base::HistogramTester histogram_tester;
+    DesktopMediaID::Id session_id = 0;
+    picker_->Open(DesktopMediaID::TYPE_WINDOW,
+                  base::BindLambdaForTesting(
+                      [&](DesktopMediaID::Id id) { session_id = id; }),
+                  base::DoNothing(), base::DoNothing(), base::DoNothing(),
+                  base::DoNothing());
+
+    // Simulate a silent OS picker drop where the user closes the tab at the
+    // end of a 20-minute meeting without ever receiving an observer callback.
+    task_environment_.FastForwardBy(base::Minutes(20));
+    const DesktopMediaID device_id(DesktopMediaID::TYPE_WINDOW, session_id);
+    picker_->Close(device_id);
+
+    // Redundant Close() and picker destruction after closing must not emit a
+    // second outcome.
+    picker_->Close(device_id);
+    picker_.reset();
+
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Window",
+        SCContentSharingPickerRequestOutcome::kClosedBeforeResponse, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Window."
+        "ClosedBeforeResponse",
+        base::Minutes(20), 1);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RecordsRejectedAlreadyPendingOutcomeAndAgeOfPendingRequest) {
+  if (@available(macOS 14.0, *)) {
+    base::HistogramTester histogram_tester;
+    DesktopMediaID::Id first_id = 0;
+    picker_->Open(DesktopMediaID::TYPE_SCREEN,
+                  base::BindLambdaForTesting(
+                      [&](DesktopMediaID::Id id) { first_id = id; }),
+                  base::DoNothing(), base::DoNothing(), base::DoNothing(),
+                  base::DoNothing());
+
+    task_environment_.FastForwardBy(base::Seconds(12));
+
+    bool second_error_called = false;
+    picker_->Open(
+        DesktopMediaID::TYPE_WINDOW, base::DoNothing(), base::DoNothing(),
+        base::DoNothing(),
+        base::BindLambdaForTesting([&]() { second_error_called = true; }),
+        base::DoNothing());
+    EXPECT_TRUE(second_error_called);
+
+    // The rejected Window request immediately logs both Opened and
+    // OutcomeRecorded, while the still-pending Screen request only has Opened.
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 0);
+
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Window",
+        SCContentSharingPickerRequestOutcome::kRejectedAlreadyPending, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Window."
+        "RejectedAlreadyPending",
+        base::Seconds(12), 1);
+
+    // The original pending request continues tracking its own total wait time.
+    task_environment_.FastForwardBy(base::Seconds(8));
+    picker_->Close(DesktopMediaID(DesktopMediaID::TYPE_SCREEN, first_id));
+
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Screen",
+        SCContentSharingPickerRequestOutcome::kClosedBeforeResponse, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Screen."
+        "ClosedBeforeResponse",
+        base::Seconds(20), 1);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RecordsScreenLockedBeforeResponseOutcomeAndTime) {
+  if (@available(macOS 14.0, *)) {
+    base::HistogramTester histogram_tester;
+    picker_->Open(DesktopMediaID::TYPE_SCREEN, base::DoNothing(),
+                  base::DoNothing(), base::DoNothing(), base::DoNothing(),
+                  base::DoNothing());
+
+    task_environment_.FastForwardBy(base::Seconds(7));
+    LockScreen();
+
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Screen",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Screen",
+        SCContentSharingPickerRequestOutcome::kScreenLockedBeforeResponse, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Screen."
+        "ScreenLockedBeforeResponse",
+        base::Seconds(7), 1);
+  }
+}
+
+TEST_F(NativeScreenCapturePickerMacTest,
+       RecordsDestroyedBeforeResponseOutcomeAndTime) {
+  if (@available(macOS 14.0, *)) {
+    base::HistogramTester histogram_tester;
+    picker_->Open(DesktopMediaID::TYPE_WINDOW, base::DoNothing(),
+                  base::DoNothing(), base::DoNothing(), base::DoNothing(),
+                  base::DoNothing());
+
+    task_environment_.FastForwardBy(base::Seconds(45));
+    picker_.reset();
+
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOpened, 1);
+    histogram_tester.ExpectBucketCount(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.Window",
+        SCContentSharingPickerRequestTracking::kOutcomeRecorded, 1);
+    histogram_tester.ExpectUniqueSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.Window",
+        SCContentSharingPickerRequestOutcome::kDestroyedBeforeResponse, 1);
+    histogram_tester.ExpectUniqueTimeSample(
+        "Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.Window."
+        "DestroyedBeforeResponse",
+        base::Seconds(45), 1);
   }
 }
 

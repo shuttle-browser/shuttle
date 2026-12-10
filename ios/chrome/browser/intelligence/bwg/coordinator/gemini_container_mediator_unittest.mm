@@ -14,8 +14,8 @@
 #import "base/functional/callback_helpers.h"
 #import "base/strings/sys_string_conversions.h"
 #import "base/test/metrics/histogram_tester.h"
+#import "base/test/metrics/user_action_tester.h"
 #import "base/test/scoped_feature_list.h"
-#import "components/actor/core/task_source_info.h"
 #import "components/autofill/core/common/autofill_debug_features.h"
 #import "components/autofill/core/common/autofill_features.h"
 #import "components/feature_engagement/public/event_constants.h"
@@ -34,11 +34,13 @@
 #import "ios/chrome/browser/feature_engagement/model/tracker_factory.h"
 #import "ios/chrome/browser/fullscreen/public/fullscreen_metrics.h"
 #import "ios/chrome/browser/fullscreen/ui_bundled/test/test_fullscreen_controller.h"
-#import "ios/chrome/browser/intelligence/actor/public/actor_task_lifecycle_observer.h"
 #import "ios/chrome/browser/intelligence/actor/public/actor_types.h"
 #import "ios/chrome/browser/intelligence/actor/ui/actuation_worklog_view_data.h"
+#import "ios/chrome/browser/intelligence/bwg/coordinator/gemini_actor_task_store.h"
+#import "ios/chrome/browser/intelligence/bwg/coordinator/gemini_actor_task_store_manager.h"
 #import "ios/chrome/browser/intelligence/bwg/coordinator/gemini_container_mediator_delegate.h"
 #import "ios/chrome/browser/intelligence/bwg/coordinator/gemini_container_mediator_event_handler.h"
+#import "ios/chrome/browser/intelligence/bwg/coordinator/gemini_container_snackbar_manager.h"
 #import "ios/chrome/browser/intelligence/bwg/metrics/gemini_metrics.h"
 #import "ios/chrome/browser/intelligence/bwg/metrics/gemini_session_metrics_manager.h"
 #import "ios/chrome/browser/intelligence/bwg/model/gemini_configuration.h"
@@ -94,9 +96,10 @@
 #import "ui/base/l10n/l10n_util.h"
 #import "url/gurl.h"
 
-@interface GeminiContainerMediator (Testing) <ActorTaskLifecycleObserver,
-                                              IdentityManagerObserving,
-                                              IncognitoStateObserver>
+@interface GeminiContainerMediator (Testing) <
+    GeminiActorTaskStoreManagerObserver,
+    IdentityManagerObserving,
+    IncognitoStateObserver>
 - (void)cancelPageContextGeneration;
 - (void)setActuationActive:(BOOL)actuationActive;
 - (void)propagatePageContext:(GeminiPageContext*)pageContext;
@@ -171,8 +174,7 @@ NSString* const kAutoSubmitPrompt = @"Explain this page";
 @interface FakeGeminiContainerMediatorDelegate
     : NSObject <GeminiContainerMediatorDelegate>
 @property(nonatomic, weak) FakeGeminiContainerConsumer* consumer;
-@property(nonatomic, readonly) std::vector<actor::ActorTaskId> startedTaskIDs;
-@property(nonatomic, readonly) std::vector<actor::ActorTaskId> stoppedTaskIDs;
+@property(nonatomic, readonly) BOOL taskStopped;
 @property(nonatomic, weak, readonly) id<ActorTaskDataSource> startedDataSource;
 @property(nonatomic, weak, readonly) id<ActorTaskActionHandler>
     startedActionHandler;
@@ -189,18 +191,17 @@ NSString* const kAutoSubmitPrompt = @"Explain this page";
 }
 
 - (void)geminiContainerMediator:(GeminiContainerMediator*)mediator
-    didStartActuationTaskWithID:(actor::ActorTaskId)taskID
-                     dataSource:(id<ActorTaskDataSource>)dataSource
-                  actionHandler:(id<ActorTaskActionHandler>)actionHandler {
-  _startedTaskIDs.push_back(taskID);
+    didStartActuationTaskWithDataSource:(id<ActorTaskDataSource>)dataSource
+                          actionHandler:
+                              (id<ActorTaskActionHandler>)actionHandler {
   _startedDataSource = dataSource;
   _startedActionHandler = actionHandler;
   _actuationActiveOnStart = _consumer.isActuationActive;
 }
 
-- (void)geminiContainerMediator:(GeminiContainerMediator*)mediator
-     didStopActuationTaskWithID:(actor::ActorTaskId)taskID {
-  _stoppedTaskIDs.push_back(taskID);
+- (void)geminiContainerMediatorDidStopActuationTask:
+    (GeminiContainerMediator*)mediator {
+  _taskStopped = YES;
   _actuationActiveOnStop = _consumer.isActuationActive;
 }
 @end
@@ -371,11 +372,12 @@ class GeminiContainerMediatorTest : public PlatformTest {
         OptimizationGuideServiceFactory::GetDefaultFactory());
     builder.AddTestingFactory(
         feature_engagement::TrackerFactory::GetInstance(),
-        base::BindOnce(&GeminiContainerMediatorTest::CreateMockTracker));
+        base::BindOnce(
+            &std::make_unique<feature_engagement::test::MockTracker>));
     builder.AddTestingFactory(
         IdentityManagerFactory::GetInstance(),
-        base::BindRepeating(IdentityTestEnvironmentBrowserStateAdaptor::
-                                BuildIdentityManagerForTests));
+        base::BindOnce(&IdentityTestEnvironmentBrowserStateAdaptor::
+                           BuildIdentityManagerForTests));
     profile_ = std::move(builder).Build();
 
     gemini::test::SetUpEligibleAccount(profile_.get());
@@ -421,10 +423,6 @@ class GeminiContainerMediatorTest : public PlatformTest {
     [mediator_ disconnect];
     scene_state_ = nil;
     PlatformTest::TearDown();
-  }
-
-  static std::unique_ptr<KeyedService> CreateMockTracker(ProfileIOS* context) {
-    return std::make_unique<feature_engagement::test::MockTracker>();
   }
 
   web::FakeWebState* AppendActiveWebState() {
@@ -752,6 +750,53 @@ TEST_F(GeminiContainerMediatorTest,
               testing::Optional(ios::provider::GeminiDormantReason::kUserStop));
 }
 
+// Tests that an immediate `kDormant` status in Live mode is forwarded to the
+// event handler even if `kDormant` was the last status before switching modes.
+TEST_F(GeminiContainerMediatorTest,
+       TestDidUpdateProcessingStatusDormantForwardedAfterModeSwitchToLive) {
+  [mediator_ didSwitchToMode:ios::provider::GeminiViewMode::kFloaty];
+  [mediator_
+      didUpdateProcessingStatus:ios::provider::GeminiClientMode::kDormant
+                  dormantReason:ios::provider::GeminiDormantReason::kUnknown
+                          error:nil
+                      errorCode:ios::provider::GeminiErrorCode::kNone
+                      sessionID:kTestSessionID
+                 conversationID:kTestConversationID];
+
+  delegate_.last_processing_status_changed_.reset();
+  delegate_.last_dormant_reason_changed_.reset();
+
+  // Switch to Live mode and immediately receive `kDormant` (e.g., Live startup
+  // failure before reaching `kListening`).
+  [mediator_ didSwitchToMode:ios::provider::GeminiViewMode::kLive];
+  [mediator_
+      didUpdateProcessingStatus:ios::provider::GeminiClientMode::kDormant
+                  dormantReason:ios::provider::GeminiDormantReason::kServerPause
+                          error:nil
+                      errorCode:ios::provider::GeminiErrorCode::kNone
+                      sessionID:kTestSessionID
+                 conversationID:kTestConversationID];
+
+  EXPECT_THAT(delegate_.last_processing_status_changed_,
+              testing::Optional(ios::provider::GeminiClientMode::kDormant));
+  EXPECT_THAT(
+      delegate_.last_dormant_reason_changed_,
+      testing::Optional(ios::provider::GeminiDormantReason::kServerPause));
+
+  // A subsequent `kDormant` in the same mode is deduplicated and ignored.
+  delegate_.last_processing_status_changed_.reset();
+  delegate_.last_dormant_reason_changed_.reset();
+  [mediator_
+      didUpdateProcessingStatus:ios::provider::GeminiClientMode::kDormant
+                  dormantReason:ios::provider::GeminiDormantReason::kServerPause
+                          error:nil
+                      errorCode:ios::provider::GeminiErrorCode::kNone
+                      sessionID:kTestSessionID
+                 conversationID:kTestConversationID];
+  EXPECT_FALSE(delegate_.last_processing_status_changed_.has_value());
+  EXPECT_FALSE(delegate_.last_dormant_reason_changed_.has_value());
+}
+
 // Tests that the mediator handles a null delegate gracefully without crashing.
 TEST_F(GeminiContainerMediatorTest, TestNullDelegate) {
   GeminiContainerMediator* null_delegate_mediator =
@@ -791,6 +836,7 @@ TEST_F(GeminiContainerMediatorTest,
   scoped_feature_list.InitWithFeatures(
       {kAssistantContainer, kIOSGeminiBottomSheetMigration}, {});
   base::HistogramTester histogram_tester;
+  base::UserActionTester user_action_tester;
 
   AppendActiveWebState();
   [mediator_ didPresentContainer];
@@ -806,6 +852,8 @@ TEST_F(GeminiContainerMediatorTest,
   [mediator_ disconnect];
 
   histogram_tester.ExpectUniqueSample(kSessionTabSwitchCountHistogram, 1, 1);
+  EXPECT_EQ(1, user_action_tester.GetActionCount(
+                   "MobileGeminiFloatyExpandedToDismissed"));
 }
 
 // Tests that the mediator correctly notifies the delegate when the user barges
@@ -1126,11 +1174,13 @@ TEST_F(GeminiContainerMediatorTest,
   scoped_feature_list.InitWithFeatures(
       {kAssistantContainer, kIOSGeminiBottomSheetMigration}, {});
 
+  AppendActiveWebState();
   FakeGeminiContainerConsumer* consumer =
       [[FakeGeminiContainerConsumer alloc] init];
+  mediator_.consumer = consumer;
+  [mediator_ didPresentContainer];
   // Seed a non-default value so an unexpected update is detectable.
   consumer.worklogDisplayMode = ActuationWorklogDisplayModeExpanded;
-  mediator_.consumer = consumer;
 
   [mediator_ assistantContainer:nil
                 didChangeDetent:AssistantContainerDetent::kMinimized];
@@ -1146,17 +1196,19 @@ TEST_F(GeminiContainerMediatorTest,
 }
 
 // Tests that while actuating, the minimized detent shows only the header, the
-// medium detent shows the compact worklog and the large detent shows the full
-// timeline.
+// medium detent shows the compact worklog and the large detent shows the
+// header above the conversation.
 TEST_F(GeminiContainerMediatorTest,
        TestDidChangeDetentUpdatesWorklogDisplayModeWhileActuating) {
   base::test::ScopedFeatureList scoped_feature_list;
   scoped_feature_list.InitWithFeatures(
       {kAssistantContainer, kIOSGeminiBottomSheetMigration}, {});
 
+  AppendActiveWebState();
   FakeGeminiContainerConsumer* consumer =
       [[FakeGeminiContainerConsumer alloc] init];
   mediator_.consumer = consumer;
+  [mediator_ didPresentContainer];
 
   [mediator_ setActuationActive:YES];
   EXPECT_EQ(ActuationWorklogDisplayModeCompact, consumer.worklogDisplayMode);
@@ -1385,36 +1437,17 @@ TEST_F(GeminiContainerMediatorTest, TestGeminiActuationTaskNotifiesDelegate) {
   delegate.consumer = consumer;
   mediator_.delegate = delegate;
 
-  const actor::TaskSourceInfo source(actor::TaskSourceInfo::Client::kGlic,
-                                     std::nullopt);
-  [mediator_ actorServiceDidStartTaskWithID:kTaskId sourceInfo:source];
-  EXPECT_EQ(std::vector<actor::ActorTaskId>{kTaskId}, delegate.startedTaskIDs);
-  EXPECT_TRUE(delegate.startedDataSource);
-  EXPECT_TRUE(delegate.startedActionHandler);
+  GeminiActorTaskStore* store =
+      [[GeminiActorTaskStore alloc] initWithTaskID:kTaskId
+                                      actorService:nullptr];
+  [mediator_ actorTaskStoreManager:nil didCreateStore:store];
+  EXPECT_EQ(delegate.startedDataSource, store);
+  EXPECT_EQ(delegate.startedActionHandler, store);
   EXPECT_TRUE(delegate.actuationActiveOnStart);
 
-  [mediator_ actorServiceDidStopTaskWithID:kTaskId
-                                sourceInfo:source
-                                finalState:actor::ActorTaskState::kFinished];
-  EXPECT_EQ(std::vector<actor::ActorTaskId>{kTaskId}, delegate.stoppedTaskIDs);
+  [mediator_ actorTaskStoreManager:nil didDisconnectStore:store];
+  EXPECT_TRUE(delegate.taskStopped);
   EXPECT_FALSE(delegate.actuationActiveOnStop);
-}
-
-// Tests that non-Gemini actuation tasks are not forwarded to the delegate.
-TEST_F(GeminiContainerMediatorTest, TestNonGeminiActuationTaskIgnored) {
-  FakeGeminiContainerMediatorDelegate* delegate =
-      [[FakeGeminiContainerMediatorDelegate alloc] init];
-  mediator_.delegate = delegate;
-
-  const actor::TaskSourceInfo source(actor::TaskSourceInfo::Client::kTtc,
-                                     std::nullopt);
-  [mediator_ actorServiceDidStartTaskWithID:kTaskId sourceInfo:source];
-  [mediator_ actorServiceDidStopTaskWithID:kTaskId
-                                sourceInfo:source
-                                finalState:actor::ActorTaskState::kFinished];
-
-  EXPECT_TRUE(delegate.startedTaskIDs.empty());
-  EXPECT_TRUE(delegate.stoppedTaskIDs.empty());
 }
 
 // Tests that the reported actuation height drives the medium detent height and
@@ -2768,7 +2801,7 @@ TEST_F(GeminiContainerMediatorTest,
   base::test::ScopedFeatureList scoped_feature_list;
   scoped_feature_list.InitWithFeatures(
       {kAssistantContainer, kIOSGeminiBottomSheetMigration},
-      {kFullscreenRefactoring});
+      {kFullscreenRefactoring, kChromeNextIa});
 
   TestFullscreenController* fullscreen_controller =
       TestFullscreenController::FromBrowser(browser_.get());
@@ -2831,6 +2864,39 @@ TEST_F(GeminiContainerMediatorTest,
                       sessionID:@"session"
                  conversationID:@"conv"];
   EXPECT_OCMOCK_VERIFY(strict_fullscreen_handler);
+}
+
+// Tests that `assistantContainer:didChangeDetent:` does not record collapse
+// metrics before `didPresentContainer` initializes the view mode, and records
+// them once presented.
+TEST_F(GeminiContainerMediatorTest,
+       TestDidChangeDetentDoesNotRecordMetricsBeforePresentation) {
+  base::test::ScopedFeatureList scoped_feature_list;
+  scoped_feature_list.InitWithFeatures(
+      {kAssistantContainer, kIOSGeminiBottomSheetMigration}, {});
+  base::UserActionTester user_action_tester;
+
+  // Before `didPresentContainer`, `viewMode` is `kUnknown`. Layout-driven
+  // detent callbacks at `kMinimized` should not record collapse metrics.
+  [mediator_ assistantContainer:nil
+                didChangeDetent:AssistantContainerDetent::kMinimized];
+  EXPECT_EQ(0, user_action_tester.GetActionCount(
+                   "MobileGeminiFloatyExpandedToCollapsed"));
+
+  AppendActiveWebState();
+  [mediator_ didPresentContainer];
+
+  [mediator_ assistantContainer:nil
+                didChangeDetent:AssistantContainerDetent::kMedium];
+  EXPECT_EQ(0, user_action_tester.GetActionCount(
+                   "MobileGeminiFloatyCollapsedToExpanded"));
+
+  // After `didPresentContainer` initializes `viewMode`, minimizing records the
+  // collapse metric.
+  [mediator_ assistantContainer:nil
+                didChangeDetent:AssistantContainerDetent::kMinimized];
+  EXPECT_EQ(1, user_action_tester.GetActionCount(
+                   "MobileGeminiFloatyExpandedToCollapsed"));
 }
 
 // Tests that `prepareForPresentation` defers presenting the container for an
@@ -3142,7 +3208,7 @@ TEST_F(GeminiContainerMediatorTest,
   base::test::ScopedFeatureList scoped_feature_list;
   scoped_feature_list.InitWithFeatures(
       {kAssistantContainer, kIOSGeminiBottomSheetMigration},
-      {kFullscreenRefactoring});
+      {kFullscreenRefactoring, kChromeNextIa});
 
   TestFullscreenController* fullscreen_controller =
       TestFullscreenController::FromBrowser(browser_.get());
@@ -3393,6 +3459,64 @@ TEST_F(GeminiContainerMediatorTest,
       kFloatyViewStateTransitionHistogram,
       IOSGeminiViewStateTransition::kCollapsedToExpanded, 1);
   histogram_tester.ExpectTotalCount(kFloatyTimeMinimizedHistogram, 0);
+}
+
+// Tests that `config.shouldShowAccountSnackbar` is disabled for the SDK when
+// `IsIOSGeminiBottomSheetMigrationEnabled()` is true.
+TEST_F(GeminiContainerMediatorTest,
+       TestMigrationAccountSnackbarConfigurationDisabledForSDK) {
+  base::test::ScopedFeatureList scoped_feature_list;
+  scoped_feature_list.InitWithFeatures(
+      {kAssistantContainer, kIOSGeminiBottomSheetMigration,
+       kAppSwitcherAISummarization, kPageActionMenu},
+      {});
+
+  AppendActiveWebState();
+
+  GeminiStartupState* startup_state = [[GeminiStartupState alloc]
+      initWithEntryPoint:gemini::EntryPoint::AppSwitcherAISummarization];
+  startup_state.isMismatchedAccount = YES;
+
+  GeminiConfiguration* config =
+      [mediator_ createGeminiConfigurationForActiveWebState:startup_state
+                                                pageContext:nil];
+  EXPECT_FALSE(config.shouldShowAccountSnackbar);
+}
+
+// Tests that when `IsIOSGeminiBottomSheetMigrationEnabled()` is true,
+// `didPresentContainer` and `updateWithStartupState:` delegate mismatched
+// account snackbars to `snackbarManager` instead of calling the SDK API.
+TEST_F(GeminiContainerMediatorTest,
+       TestMigrationAccountSnackbarDelegatedToSnackbarManager) {
+  base::test::ScopedFeatureList scoped_feature_list;
+  scoped_feature_list.InitWithFeatures(
+      {kAssistantContainer, kIOSGeminiBottomSheetMigration,
+       kAppSwitcherAISummarization, kPageActionMenu},
+      {});
+
+  id mock_snackbar_manager =
+      OCMClassMock([GeminiContainerSnackbarManager class]);
+  mediator_.snackbarManager = mock_snackbar_manager;
+
+  GeminiStartupState* startup_state = [[GeminiStartupState alloc]
+      initWithEntryPoint:gemini::EntryPoint::AppSwitcherAISummarization];
+  startup_state.isMismatchedAccount = YES;
+  mediator_.startupState = startup_state;
+
+  OCMExpect([mock_snackbar_manager
+      showSnackbarIfAccountMismatchedForStartupState:startup_state]);
+  [mediator_ didPresentContainer];
+  EXPECT_OCMOCK_VERIFY(mock_snackbar_manager);
+
+  OCMExpect([mock_container_handler_
+      animateAssistantContainerToDetent:AssistantContainerDetent::kMedium]);
+  OCMExpect([mock_snackbar_manager
+      showSnackbarIfAccountMismatchedForStartupState:startup_state]);
+  [mediator_ updateWithStartupState:startup_state];
+
+  EXPECT_FALSE(ios::provider::WasShowAccountSnackbarCalled());
+  EXPECT_OCMOCK_VERIFY(mock_snackbar_manager);
+  EXPECT_OCMOCK_VERIFY(mock_container_handler_);
 }
 
 }  // namespace

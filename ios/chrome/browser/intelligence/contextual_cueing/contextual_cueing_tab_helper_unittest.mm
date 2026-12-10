@@ -105,14 +105,14 @@ namespace contextual_cueing {
 
 namespace {
 
-std::unique_ptr<KeyedService> BuildFakeGeminiService(ProfileIOS* profile) {
+std::unique_ptr<KeyedService> BuildFakeGeminiService(ProfileIOS& profile) {
   auto fake_service = std::make_unique<FakeGeminiService>();
   fake_service->SetIsEligible(true);
   return fake_service;
 }
 
 std::unique_ptr<KeyedService> BuildTestInProcessClassificationService(
-    ProfileIOS* profile) {
+    ProfileIOS& profile) {
   static base::NoDestructor<
       optimization_guide::TestOptimizationGuideModelProvider>
       test_model_provider;
@@ -177,7 +177,7 @@ class FakeOnDevicePageClassificationService
 };
 
 std::unique_ptr<KeyedService> BuildTestPageClassificationService(
-    ProfileIOS* profile) {
+    ProfileIOS& profile) {
   InProcessCategoryClassificationService* in_process_service =
       InProcessCategoryClassificationServiceFactory::GetForProfile(profile);
   return std::make_unique<FakeOnDevicePageClassificationService>(
@@ -232,11 +232,6 @@ class FakePageClassificationService : public PageClassificationService {
   PageClassificationResult canned_result_;
 };
 
-std::unique_ptr<KeyedService> BuildFakePageClassificationService(
-    ProfileIOS* profile) {
-  return std::make_unique<FakePageClassificationService>();
-}
-
 class TestOptimizationGuideService : public FakeOptimizationGuideService {
  public:
   using FakeOptimizationGuideService::FakeOptimizationGuideService;
@@ -273,12 +268,12 @@ class TestOptimizationGuideService : public FakeOptimizationGuideService {
 };
 
 std::unique_ptr<KeyedService> CreateFakeOptimizationGuideService(
-    ProfileIOS* profile) {
+    ProfileIOS& profile) {
   return std::make_unique<TestOptimizationGuideService>(
-      profile->GetProtoDatabaseProvider(), profile->GetStatePath(),
-      profile->IsOffTheRecord(), "en",
+      profile.GetProtoDatabaseProvider(), profile.GetStatePath(),
+      profile.IsOffTheRecord(), "en",
       base::WeakPtr<optimization_guide::OptimizationGuideStore>(),
-      profile->GetPrefs(), nullptr, nullptr,
+      profile.GetPrefs(), nullptr, nullptr,
       IdentityManagerFactory::GetForProfile(profile));
 }
 
@@ -350,7 +345,7 @@ optimization_guide::proto::ContextualCueingResponse CreateTestCueResponse(
   return response;
 }
 
-std::unique_ptr<KeyedService> CreateTestTracker(ProfileIOS* context) {
+std::unique_ptr<KeyedService> CreateTestTracker(ProfileIOS& context) {
   auto tracker = std::make_unique<
       testing::NiceMock<feature_engagement::test::MockTracker>>();
   ON_CALL(*tracker, WouldTriggerHelpUI(testing::Ref(
@@ -381,30 +376,30 @@ class ContextualCueingTabHelperTest : public PlatformTest {
 
     TestProfileIOS::Builder builder;
     builder.AddTestingFactory(feature_engagement::TrackerFactory::GetInstance(),
-                              base::BindRepeating(&CreateTestTracker));
+                              base::BindOnce(&CreateTestTracker));
     builder.AddTestingFactory(GeminiServiceFactory::GetInstance(),
-                              base::BindRepeating(&BuildFakeGeminiService));
+                              base::BindOnce(&BuildFakeGeminiService));
     builder.AddTestingFactory(
         InProcessCategoryClassificationServiceFactory::GetInstance(),
-        base::BindRepeating(&BuildTestInProcessClassificationService));
+        base::BindOnce(&BuildTestInProcessClassificationService));
     builder.AddTestingFactory(
         OnDevicePageClassificationServiceFactory::GetInstance(),
-        base::BindRepeating(&BuildTestPageClassificationService));
+        base::BindOnce(&BuildTestPageClassificationService));
     builder.AddTestingFactory(
         PageClassificationServiceFactory::GetInstance(),
-        base::BindRepeating(&BuildFakePageClassificationService));
+        base::BindOnce(&std::make_unique<FakePageClassificationService>));
     builder.AddTestingFactory(
         ContextualCueingCapTrackerServiceFactory::GetInstance(),
         ContextualCueingCapTrackerServiceFactory::GetDefaultFactory());
     builder.AddTestingFactory(
         OptimizationGuideServiceFactory::GetInstance(),
-        base::BindRepeating(&CreateFakeOptimizationGuideService));
+        base::BindOnce(&CreateFakeOptimizationGuideService));
     builder.AddTestingFactory(SyncServiceFactory::GetInstance(),
-                              base::BindRepeating(&CreateTestSyncService));
+                              base::BindOnce(&CreateTestSyncService));
     builder.AddTestingFactory(
         IdentityManagerFactory::GetInstance(),
-        base::BindRepeating(&IdentityTestEnvironmentBrowserStateAdaptor::
-                                BuildIdentityManagerForTests));
+        base::BindOnce(&IdentityTestEnvironmentBrowserStateAdaptor::
+                           BuildIdentityManagerForTests));
     builder.AddTestingFactory(ios::HistoryServiceFactory::GetInstance(),
                               ios::HistoryServiceFactory::GetDefaultFactory());
     AddTestingFactories(builder);
@@ -625,10 +620,10 @@ TEST_F(ContextualCueingTabHelperTest,
   // Use a separate profile because `SetUp()` eagerly creates the services.
   TestProfileIOS::Builder builder;
   builder.AddTestingFactory(GeminiServiceFactory::GetInstance(),
-                            base::BindRepeating(&BuildFakeGeminiService));
+                            base::BindOnce(&BuildFakeGeminiService));
   builder.AddTestingFactory(
       InProcessCategoryClassificationServiceFactory::GetInstance(),
-      base::BindRepeating(&BuildTestInProcessClassificationService));
+      base::BindOnce(&BuildTestInProcessClassificationService));
   std::unique_ptr<TestProfileIOS> profile = std::move(builder).Build();
   web::FakeWebState web_state;
   web_state.SetBrowserState(profile.get());
@@ -2906,9 +2901,8 @@ class ContextualCueingTabHelperPrivateInsightsTest
   }
 
   void AddTestingFactories(TestProfileIOS::Builder& builder) override {
-    builder.AddTestingFactory(
-        PrivateInsightsServiceFactory::GetInstance(),
-        base::BindRepeating(&BuildMockPrivateInsightsService));
+    builder.AddTestingFactory(PrivateInsightsServiceFactory::GetInstance(),
+                              base::BindOnce(&BuildMockPrivateInsightsService));
   }
 
   // Simulates a committed navigation of `web_state_` to `url`.

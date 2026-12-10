@@ -8,7 +8,9 @@
 #include <string_view>
 
 #include "base/callback_list.h"
+#include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
+#include "chrome/browser/ui/browser_element_identifiers.h"
 #include "ui/base/interaction/element_identifier.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/views/layout/box_layout_view.h"
@@ -19,12 +21,9 @@ class AppMenuSearchBarView : public views::BoxLayoutView {
   METADATA_HEADER(AppMenuSearchBarView, views::BoxLayoutView)
 
  public:
-  // The icon occupying the leading slot.
-  enum class LeadingIcon { kSearch, kBack };
-
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kSearchFieldElementId);
+  static constexpr ui::ElementIdentifier kSearchFieldElementId =
+      kAppMenuSearchFieldElementId;
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kSearchIconElementId);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kBackButtonElementId);
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kClearButtonElementId);
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kSeparatorElementId);
 
@@ -33,16 +32,13 @@ class AppMenuSearchBarView : public views::BoxLayoutView {
   AppMenuSearchBarView& operator=(const AppMenuSearchBarView&) = delete;
   ~AppMenuSearchBarView() override;
 
-  void SetLeadingIcon(LeadingIcon icon);
-
   std::u16string_view GetText() const;
   void SetText(std::u16string_view text);
-  [[nodiscard]] base::CallbackListSubscription AddTextChangedCallback(
-      views::PropertyChangedCallback callback);
-
-  // Runs `callback` when the back button is pressed, before the query is
-  // cleared.
-  [[nodiscard]] base::CallbackListSubscription AddBackPressedCallback(
+  bool was_focused() const;
+  bool was_focused_by_pointer() const;
+  // Runs `callback` once per change of the query, after the change is
+  // complete.
+  [[nodiscard]] base::CallbackListSubscription AddQueryChangedCallback(
       base::RepeatingClosure callback);
 
  private:

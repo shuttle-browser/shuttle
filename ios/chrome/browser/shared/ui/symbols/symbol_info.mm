@@ -15,6 +15,8 @@ SymbolInfo InfoForSymbol(Symbol symbol) {
 
       // Branded symbols.
 #if BUILDFLAG(IOS_USE_BRANDED_ASSETS)
+    case SymbolCheckmarkLoop:
+      return {@"checkmark_loop", SymbolType::kCustom};
     case SymbolGeminiBrandedLogo:
       return {@"gemini_logo", SymbolType::kCustom};
     case SymbolGeminiFull:
@@ -173,6 +175,8 @@ SymbolInfo InfoForSymbol(Symbol symbol) {
       return {@"laptopcomputer_and_phone", SymbolType::kCustom};
     case SymbolSafetyCheck:
       return {@"checkermark_shield", SymbolType::kCustom};
+    case SymbolScheduleAuto:
+      return {@"schedule_auto", SymbolType::kCustom};
     case SymbolSharedDrives:
       return {@"shared_drives", SymbolType::kCustom};
     case SymbolSquareNumber:
@@ -277,8 +281,6 @@ SymbolInfo InfoForSymbol(Symbol symbol) {
       return {@"cart", SymbolType::kSystem};
     case SymbolChartBarXAxis:
       return {@"chart.bar.xaxis", SymbolType::kSystem};
-    case SymbolChartLineDowntrendXYAxis:
-      return {@"chart.line.downtrend.xyaxis", SymbolType::kSystem};
     case SymbolCheckmark:
       return {@"checkmark", SymbolType::kSystem};
     case SymbolCheckmarkCircle:
@@ -369,6 +371,8 @@ SymbolInfo InfoForSymbol(Symbol symbol) {
       return {@"ellipsis.circle", SymbolType::kSystem};
     case SymbolEllipsisCircleFill:
       return {@"ellipsis.circle.fill", SymbolType::kSystem};
+    case SymbolEllipsisMessage:
+      return {@"ellipsis.message", SymbolType::kSystem};
     case SymbolEllipsisRectangle:
       return {@"ellipsis.rectangle", SymbolType::kSystem};
     case SymbolEnvelope:

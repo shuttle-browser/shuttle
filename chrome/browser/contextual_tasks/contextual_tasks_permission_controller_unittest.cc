@@ -12,7 +12,6 @@
 #include "base/test/scoped_feature_list.h"
 #include "base/test/task_environment.h"
 #include "base/time/time.h"
-#include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/content_settings/page_specific_content_settings_delegate.h"
 #include "chrome/browser/contextual_tasks/contextual_tasks_location_bar.h"
 #include "chrome/browser/contextual_tasks/mock_contextual_tasks_panel_controller.h"
@@ -26,6 +25,7 @@
 #include "chrome/browser/ui/views/permissions/chip/permission_dashboard_controller.h"
 #include "chrome/browser/ui/views/permissions/chip/webui_permission_chip.h"
 #include "chrome/browser/ui/views/permissions/chip/webui_permission_dashboard.h"
+#include "chrome/browser/ui/views/permissions/permission_prompt_style.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/test/base/chrome_render_view_host_test_harness.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
@@ -38,6 +38,7 @@
 #include "components/permissions/request_type.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "components/permissions/test/mock_permission_request.h"
+#include "components/vector_icons/vector_icons.h"
 #include "content/public/test/navigation_simulator.h"
 #include "testing/gmock/include/gmock/gmock.h"
 #include "testing/gtest/include/gtest/gtest.h"
@@ -163,7 +164,9 @@ TEST_F(ContextualTasksPermissionControllerTest, GetStateReflectsChipChanges) {
 
   auto* request_chip = dashboard->request_chip();
   const gfx::VectorIcon& icon =
-      features::IsRoundedIconsEnabled() ? kPhotoCameraIcon : kCameraOldIcon;
+      features::IsRoundedIconsEnabled()
+          ? vector_icons::kVideocamIcon
+          : vector_icons::kVideocamChromeRefreshOldIcon;
   request_chip->SetVisible(true);
   request_chip->SetChipIcon(icon);
   request_chip->SetMessage(u"Use your camera?");
@@ -178,7 +181,7 @@ TEST_F(ContextualTasksPermissionControllerTest, GetStateReflectsChipChanges) {
   ASSERT_TRUE(state);
   ASSERT_TRUE(state->request_chip);
   EXPECT_TRUE(state->request_chip->is_visible);
-  EXPECT_EQ(state->request_chip->icon_name, icon.name);
+  EXPECT_EQ(state->request_chip->icon_name, "webui-toolbar-shared:videocam");
   EXPECT_EQ(state->request_chip->message, u"Use your camera?");
   EXPECT_EQ(state->request_chip->tooltip, u"Camera tooltip");
   EXPECT_EQ(state->request_chip->theme,
@@ -534,9 +537,10 @@ TEST_F(ContextualTasksPermissionControllerTest,
   WebUIPermissionChip* indicator_chip = dashboard->indicator_chip();
   dashboard->SetVisible(true);
 
-  // Showing a request chip and setting its theme in the same synchronous turn
-  // coalesces into a single impression when `PushStateToWebUINow()` runs.
+  // Showing a request chip and setting its prompt style in the same synchronous
+  // turn coalesces into a single impression when `PushStateToWebUINow()` runs.
   request_chip->SetVisible(true);
+  request_chip->SetPermissionPromptStyle(PermissionPromptStyle::kQuietChip);
   request_chip->SetTheme(PermissionChipTheme::kLowVisibility);
   task_environment()->RunUntilIdle();
   histogram_tester.ExpectBucketCount(
@@ -557,6 +561,7 @@ TEST_F(ContextualTasksPermissionControllerTest,
   request_chip->SetVisible(false);
   task_environment()->RunUntilIdle();
   request_chip->SetVisible(true);
+  request_chip->SetPermissionPromptStyle(PermissionPromptStyle::kChip);
   request_chip->SetTheme(PermissionChipTheme::kNormalVisibility);
   task_environment()->RunUntilIdle();
   histogram_tester.ExpectBucketCount(
@@ -1067,11 +1072,25 @@ TEST_F(ContextualTasksPermissionControllerTest,
       location_bar->GetContentSettingBubbleModelDelegate();
   ASSERT_NE(delegate, nullptr);
 
-  EXPECT_CALL(
-      mock_panel_controller(),
-      OpenUrlInNewTab(GURL("https://support.google.com/chrome/answer/3220216")))
+  EXPECT_TRUE(BrowserContentSettingBubbleModelDelegate::GetLearnMoreUrl(
+                  ContentSettingsType::MEDIASTREAM_MIC)
+                  .is_empty());
+  EXPECT_FALSE(BrowserContentSettingBubbleModelDelegate::GetLearnMoreUrl(
+                   ContentSettingsType::ADS)
+                   .is_empty());
+  EXPECT_FALSE(BrowserContentSettingBubbleModelDelegate::GetLearnMoreUrl(
+                   ContentSettingsType::MIXEDSCRIPT)
+                   .is_empty());
+
+  const GURL notifications_help_url =
+      BrowserContentSettingBubbleModelDelegate::GetLearnMoreUrl(
+          ContentSettingsType::NOTIFICATIONS);
+  EXPECT_EQ(notifications_help_url,
+            GURL("https://support.google.com/chrome/answer/3220216"));
+  EXPECT_CALL(mock_panel_controller(), OpenUrlInNewTab(notifications_help_url))
       .Times(1);
   delegate->ShowLearnMorePage(ContentSettingsType::NOTIFICATIONS);
+  delegate->ShowLearnMorePage(ContentSettingsType::MEDIASTREAM_MIC);
 }
 
 TEST_F(ContextualTasksPermissionControllerTest,
@@ -1113,6 +1132,210 @@ TEST_F(ContextualTasksPermissionControllerTest,
 
   EXPECT_EQ(captured_announcement, expected_announcement);
   EXPECT_EQ(captured_announcement.find(address_bar_hint), std::u16string::npos);
+}
+
+TEST_F(ContextualTasksPermissionControllerTest,
+       RequestChipMetricsUsePromptStyleAndExcludeConfirmations) {
+  base::HistogramTester histogram_tester;
+  WebUIPermissionDashboard* dashboard =
+      controller()->GetLocationBarForTesting()->permission_dashboard();
+  WebUIPermissionChip* request_chip = dashboard->request_chip();
+  dashboard->SetVisible(true);
+
+  int click_callback_count = 0;
+  request_chip->SetPressedCallback(base::BindLambdaForTesting(
+      [&click_callback_count](bool) { ++click_callback_count; }));
+
+  // 1. Loud request prompt (`kChip`, `kNormalVisibility`) records one loud
+  // request impression.
+  request_chip->SetPermissionPromptStyle(PermissionPromptStyle::kChip);
+  request_chip->SetTheme(PermissionChipTheme::kNormalVisibility);
+  request_chip->SetUserDecision(std::nullopt);
+  request_chip->SetVisible(true);
+  task_environment()->RunUntilIdle();
+  histogram_tester.ExpectBucketCount(
+      "ContextualTasks.PermissionChip.Impression",
+      ContextualTasksPermissionChipType::kPermissionRequest, 1);
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Impression",
+                                    1);
+
+  // 2. Auto-collapsing the loud prompt flips `theme` to `kLowVisibility` while
+  // keeping `prompt_style == kChip`. It must not emit a quiet-chip impression,
+  // and clicking the collapsed chip must record `kPermissionRequest`.
+  request_chip->SetTheme(PermissionChipTheme::kLowVisibility);
+  task_environment()->RunUntilIdle();
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Impression",
+                                    1);
+
+  controller()->OnChipClicked(
+      toolbar_ui_api::mojom::LhsChipIdentifier::kPermissionRequest,
+      /*is_mouse_interaction=*/true, request_chip->state_token());
+  EXPECT_EQ(click_callback_count, 1);
+  histogram_tester.ExpectBucketCount(
+      "ContextualTasks.PermissionChip.Click",
+      ContextualTasksPermissionChipType::kPermissionRequest, 1);
+  histogram_tester.ExpectBucketCount(
+      "ContextualTasks.PermissionChip.Click",
+      ContextualTasksPermissionChipType::kQuietPermissionRequest, 0);
+
+  // 3. Denying the request transitions the chip to a confirmation chip
+  // (`user_decision == DENIED`, `theme == kLowVisibility`). Neither the
+  // confirmation state push nor clicking the confirmation chip may record
+  // request impressions or clicks, while the Page Info callback still runs.
+  request_chip->SetUserDecision(permissions::PermissionAction::DENIED);
+  task_environment()->RunUntilIdle();
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Impression",
+                                    1);
+
+  controller()->OnChipClicked(
+      toolbar_ui_api::mojom::LhsChipIdentifier::kPermissionRequest,
+      /*is_mouse_interaction=*/true, request_chip->state_token());
+  EXPECT_EQ(click_callback_count, 2);
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Click", 1);
+
+  // 4. Starting a new quiet request immediately after confirmation (even
+  // without hiding first) records a quiet request impression, and granting it
+  // (`theme == kNormalVisibility`) does not emit a loud request impression.
+  request_chip->SetUserDecision(std::nullopt);
+  request_chip->SetPermissionPromptStyle(PermissionPromptStyle::kQuietChip);
+  request_chip->SetTheme(PermissionChipTheme::kLowVisibility);
+  task_environment()->RunUntilIdle();
+  histogram_tester.ExpectBucketCount(
+      "ContextualTasks.PermissionChip.Impression",
+      ContextualTasksPermissionChipType::kQuietPermissionRequest, 1);
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Impression",
+                                    2);
+
+  request_chip->SetUserDecision(permissions::PermissionAction::GRANTED);
+  request_chip->SetTheme(PermissionChipTheme::kNormalVisibility);
+  task_environment()->RunUntilIdle();
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Impression",
+                                    2);
+}
+
+TEST_F(ContextualTasksPermissionControllerTest,
+       OnChipClickedWithoutPressedCallbackDoesNotRecordClickHistogram) {
+  base::HistogramTester histogram_tester;
+  WebUIPermissionDashboard* dashboard =
+      controller()->GetLocationBarForTesting()->permission_dashboard();
+  WebUIPermissionChip* request_chip = dashboard->request_chip();
+  WebUIPermissionChip* indicator_chip = dashboard->indicator_chip();
+
+  request_chip->SetVisible(true);
+  request_chip->SetPermissionPromptStyle(PermissionPromptStyle::kChip);
+  request_chip->SetPressedCallback(base::NullCallback());
+  EXPECT_FALSE(request_chip->has_pressed_callback());
+
+  // `OnClickedIfCurrent()` preserves its token-match return value contract even
+  // when no callback is registered, while `OnChipClicked()` skips recording a
+  // click metric for no-op clicks.
+  EXPECT_FALSE(request_chip->OnClickedIfCurrent(
+      /*is_pointer_interaction=*/true, request_chip->state_token() - 1));
+  EXPECT_TRUE(request_chip->OnClickedIfCurrent(
+      /*is_pointer_interaction=*/true, request_chip->state_token()));
+
+  controller()->OnChipClicked(
+      toolbar_ui_api::mojom::LhsChipIdentifier::kPermissionRequest,
+      /*is_mouse_interaction=*/true, request_chip->state_token());
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Click", 0);
+
+  // If a callback clears itself when invoked, the click that invoked it still
+  // records once, and a subsequent click without a callback does not record.
+  indicator_chip->SetVisible(true);
+  indicator_chip->SetTheme(PermissionChipTheme::kInUseActivityIndicator);
+  indicator_chip->SetPressedCallback(base::BindLambdaForTesting(
+      [indicator_chip](bool) { indicator_chip->SetPressedCallback({}); }));
+  EXPECT_TRUE(indicator_chip->has_pressed_callback());
+
+  controller()->OnChipClicked(
+      toolbar_ui_api::mojom::LhsChipIdentifier::kPermissionIndicator,
+      /*is_mouse_interaction=*/true, indicator_chip->state_token());
+  histogram_tester.ExpectBucketCount(
+      "ContextualTasks.PermissionChip.Click",
+      ContextualTasksPermissionChipType::kInUseActivityIndicator, 1);
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Click", 1);
+
+  EXPECT_FALSE(indicator_chip->has_pressed_callback());
+  controller()->OnChipClicked(
+      toolbar_ui_api::mojom::LhsChipIdentifier::kPermissionIndicator,
+      /*is_mouse_interaction=*/true, indicator_chip->state_token());
+  histogram_tester.ExpectTotalCount("ContextualTasks.PermissionChip.Click", 1);
+}
+
+TEST_F(ContextualTasksPermissionControllerTest,
+       CompletePendingCollapseAnimationsSettlesCollapsingChipsOnly) {
+  const GURL url("https://example.com");
+  ContextualTasksLocationBar* location_bar =
+      controller()->GetLocationBarForTesting();
+  ASSERT_TRUE(location_bar);
+  WebUIPermissionDashboard* dashboard = location_bar->permission_dashboard();
+  WebUIPermissionChip* request_chip = dashboard->request_chip();
+  WebUIPermissionChip* indicator_chip = dashboard->indicator_chip();
+  PermissionDashboardController* dashboard_controller =
+      location_bar->GetPermissionDashboardController();
+
+  NavigateAndCommit(url);
+  content_settings::PageSpecificContentSettings::CreateForWebContents(
+      web_contents(),
+      std::make_unique<PageSpecificContentSettingsDelegate>(web_contents()));
+  content_settings::PageSpecificContentSettings* pscs =
+      content_settings::PageSpecificContentSettings::GetForFrame(
+          web_contents()->GetPrimaryMainFrame());
+  ASSERT_TRUE(pscs);
+  pscs->OnMediaStreamPermissionSet(
+      url, {content_settings::PageSpecificContentSettings::kMicrophoneAccessed,
+            content_settings::PageSpecificContentSettings::kMicrophoneBlocked});
+
+  // While the indicator chip is animating expand (`!should_collapse`), binding
+  // a new toolbar observer must leave the expand animation intact so the fresh
+  // WebUI chip still plays its expand transition (and `is_verbose()` remains
+  // false until `OnChipExpandAnimationEnded()` fires).
+  ASSERT_TRUE(indicator_chip->GetVisible());
+  ASSERT_TRUE(indicator_chip->IsAnimating());
+  ASSERT_FALSE(indicator_chip->IsFullyCollapsed());
+  controller()->CompletePendingCollapseAnimations();
+  EXPECT_TRUE(indicator_chip->IsAnimating());
+  EXPECT_FALSE(indicator_chip->IsFullyCollapsed());
+  EXPECT_FALSE(dashboard_controller->is_verbose());
+
+  // Finish the expand and start the collapse animation, then simulate a WebUI
+  // bind mid-collapse: `CompletePendingCollapseAnimations()` must settle the
+  // collapse, clear `is_verbose()`, and mark the verbose indicator displayed.
+  controller()->OnChipExpandAnimationEnded(
+      toolbar_ui_api::mojom::LhsChipIdentifier::kPermissionIndicator);
+  EXPECT_TRUE(dashboard_controller->is_verbose());
+  dashboard_controller->get_collapse_timer_for_testing().FireNow();
+  ASSERT_TRUE(indicator_chip->IsAnimating());
+  EXPECT_TRUE(dashboard_controller->is_verbose());
+
+  controller()->CompletePendingCollapseAnimations();
+  EXPECT_FALSE(indicator_chip->IsAnimating());
+  EXPECT_TRUE(indicator_chip->IsFullyCollapsed());
+  EXPECT_FALSE(dashboard_controller->is_verbose());
+
+  // Re-triggering the same blocked-mic indicator after hiding must stay
+  // collapsed rather than re-expanding, confirming `OnCollapseAnimationEnded()`
+  // marked the verbose indicator as already displayed for this origin.
+  pscs->OnMediaStreamPermissionSet(url, {});
+  pscs->OnMediaStreamPermissionSet(
+      url, {content_settings::PageSpecificContentSettings::kMicrophoneAccessed,
+            content_settings::PageSpecificContentSettings::kMicrophoneBlocked});
+  EXPECT_TRUE(indicator_chip->GetVisible());
+  EXPECT_FALSE(indicator_chip->IsAnimating());
+  EXPECT_TRUE(indicator_chip->IsFullyCollapsed());
+  EXPECT_FALSE(dashboard_controller->is_verbose());
+
+  // A request chip mid-collapse is likewise settled synchronously.
+  request_chip->SetVisible(true);
+  request_chip->AnimateExpand(base::Milliseconds(350));
+  controller()->OnChipExpandAnimationEnded(
+      toolbar_ui_api::mojom::LhsChipIdentifier::kPermissionRequest);
+  request_chip->AnimateCollapse(base::Milliseconds(250));
+  ASSERT_TRUE(request_chip->IsAnimating());
+
+  controller()->CompletePendingCollapseAnimations();
+  EXPECT_FALSE(request_chip->IsAnimating());
+  EXPECT_TRUE(request_chip->IsFullyCollapsed());
 }
 
 }  // namespace contextual_tasks

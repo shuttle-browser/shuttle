@@ -34,13 +34,13 @@
 
 namespace {
 
-std::unique_ptr<KeyedService> BuildFakeGeminiService(ProfileIOS* profile) {
+std::unique_ptr<KeyedService> BuildFakeGeminiService(ProfileIOS& profile) {
   auto fake_service = std::make_unique<FakeGeminiService>();
   fake_service->SetIsEligible(true);
   return fake_service;
 }
 
-std::unique_ptr<KeyedService> CreateTestTracker(ProfileIOS* context) {
+std::unique_ptr<KeyedService> CreateTestTracker(ProfileIOS& context) {
   auto tracker = std::make_unique<feature_engagement::test::MockTracker>();
   ON_CALL(*tracker, ShouldTriggerHelpUI(testing::_))
       .WillByDefault(testing::Return(true));
@@ -57,11 +57,11 @@ class ContextualCueInfobarBannerOverlayMediatorTest : public PlatformTest {
 
     TestProfileIOS::Builder builder;
     builder.AddTestingFactory(GeminiServiceFactory::GetInstance(),
-                              base::BindRepeating(&BuildFakeGeminiService));
+                              base::BindOnce(&BuildFakeGeminiService));
     builder.AddTestingFactory(feature_engagement::TrackerFactory::GetInstance(),
-                              base::BindRepeating(&CreateTestTracker));
+                              base::BindOnce(&CreateTestTracker));
     builder.AddTestingFactory(SyncServiceFactory::GetInstance(),
-                              base::BindRepeating(&CreateTestSyncService));
+                              base::BindOnce(&CreateTestSyncService));
     profile_ = std::move(builder).Build();
 
     auto* sync_service = static_cast<syncer::TestSyncService*>(

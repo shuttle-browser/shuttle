@@ -5,6 +5,7 @@
 #include "content/browser/worker_host/shared_worker_service_impl.h"
 
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -12,11 +13,15 @@
 #include "base/containers/flat_set.h"
 #include "base/containers/queue.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback.h"
+#include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
 #include "base/run_loop.h"
 #include "base/scoped_observation.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/test/bind.h"
 #include "base/test/metrics/histogram_tester.h"
 #include "base/test/run_until.h"
 #include "base/test/scoped_feature_list.h"
@@ -37,6 +42,7 @@
 #include "content/public/test/mock_render_process_host.h"
 #include "content/public/test/navigation_simulator.h"
 #include "content/public/test/test_browser_context.h"
+#include "content/public/test/test_content_browser_client.h"
 #include "content/public/test/test_utils.h"
 #include "content/test/fake_network_url_loader_factory.h"
 #include "content/test/render_document_feature.h"
@@ -46,6 +52,8 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/test_support/test_utils.h"
+#include "net/cookies/site_for_cookies.h"
+#include "net/storage_access_api/status.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_features_bitset.h"
@@ -55,8 +63,10 @@
 #include "testing/gtest/include/gtest/gtest.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/messaging/message_port_channel.h"
+#include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/worker/shared_worker_info.mojom.h"
 #include "url/origin.h"
+#include "url/url_constants.h"
 #include "url/url_util.h"
 
 using blink::MessagePortChannel;
@@ -67,17 +77,12 @@ namespace {
 
 using ::testing::ElementsAre;
 
-void ConnectToSharedWorkerWithContextType(
-    mojo::Remote<blink::mojom::SharedWorkerConnector> connector,
+blink::mojom::SharedWorkerInfoPtr MakeSharedWorkerInfo(
     const GURL& url,
-    const std::string& name,
-    blink::mojom::SharedWorkerCreationContextType creation_context_type,
-    MockSharedWorkerClient* client,
-    MessagePortChannel* local_port,
-    bool flush_connector = true) {
+    const std::string& name) {
   auto options = blink::mojom::WorkerOptions::New();
   options->name = name;
-  blink::mojom::SharedWorkerInfoPtr info(blink::mojom::SharedWorkerInfo::New(
+  return blink::mojom::SharedWorkerInfo::New(
       url, std::move(options),
       std::vector<network::mojom::ContentSecurityPolicyPtr>(),
       blink::mojom::FetchClientSettingsObject::New(
@@ -90,7 +95,18 @@ void ConnectToSharedWorkerWithContextType(
           GURL(), blink::mojom::InsecureRequestsPolicy::kDoNotUpgrade),
       /*outside_settings_reporter=*/mojo::NullRemote(),
       blink::mojom::SharedWorkerSameSiteCookies::kAll,
-      /*extended_lifetime=*/false, network::PermissionsPolicyFeaturesBitset()));
+      /*extended_lifetime=*/false, network::PermissionsPolicyFeaturesBitset());
+}
+
+void ConnectToSharedWorkerWithContextType(
+    mojo::Remote<blink::mojom::SharedWorkerConnector> connector,
+    const GURL& url,
+    const std::string& name,
+    blink::mojom::SharedWorkerCreationContextType creation_context_type,
+    MockSharedWorkerClient* client,
+    MessagePortChannel* local_port,
+    bool flush_connector = true) {
+  blink::mojom::SharedWorkerInfoPtr info = MakeSharedWorkerInfo(url, name);
 
   blink::MessagePortDescriptorPair pipe;
   *local_port = MessagePortChannel(pipe.TakePort0());
@@ -118,6 +134,44 @@ void ConnectToSharedWorker(
       blink::mojom::SharedWorkerCreationContextType::kSecure, client,
       local_port, flush_connector);
 }
+
+class CallbackAllowSharedWorkerBrowserClient : public TestContentBrowserClient {
+ public:
+  explicit CallbackAllowSharedWorkerBrowserClient(
+      base::RepeatingClosure on_allow_shared_worker,
+      bool allow_result = true)
+      : on_allow_shared_worker_(std::move(on_allow_shared_worker)),
+        allow_result_(allow_result) {}
+
+  void set_on_allow_shared_worker(
+      base::RepeatingClosure on_allow_shared_worker) {
+    on_allow_shared_worker_ = std::move(on_allow_shared_worker);
+  }
+
+  int call_count() const { return call_count_; }
+
+  bool AllowSharedWorker(
+      const GURL& worker_url,
+      const net::SiteForCookies& site_for_cookies,
+      const std::optional<url::Origin>& top_frame_origin,
+      const std::string& name,
+      const blink::StorageKey& storage_key,
+      const blink::mojom::SharedWorkerSameSiteCookies same_site_cookies,
+      BrowserContext* context,
+      int render_process_id,
+      int render_frame_id) override {
+    ++call_count_;
+    if (on_allow_shared_worker_) {
+      on_allow_shared_worker_.Run();
+    }
+    return allow_result_;
+  }
+
+ private:
+  base::RepeatingClosure on_allow_shared_worker_;
+  bool allow_result_ = true;
+  int call_count_ = 0;
+};
 
 }  // namespace
 
@@ -207,6 +261,11 @@ class SharedWorkerServiceImplTest : public RenderViewHostImplTestHarness {
         SiteInstanceImpl::Create(browser_context_.get())));
     web_contents->NavigateAndCommit(url);
     return web_contents;
+  }
+
+  base::WeakPtr<SharedWorkerServiceImpl> GetServiceWeakPtr(
+      SharedWorkerServiceImpl* service) {
+    return service->weak_factory_.GetWeakPtr();
   }
 
  protected:
@@ -376,6 +435,87 @@ TEST_F(SharedWorkerServiceImplTest, BasicTest) {
   // Tear down the worker host.
   worker_host->OnContextClosed();
   base::RunLoop().RunUntilIdle();
+}
+
+// Tests for the Storage Access API status that is sent to the renderer when a
+// shared worker is started. Workers created via
+// `StorageAccessHandle.SharedWorker()` pass a `storage_key_override` and must
+// be started with `kAccessViaAPI`, so that `WorkerFetchContext` marks their
+// subresource requests as eligible to use the storage-access grant.
+class SharedWorkerServiceImplStorageAccessApiStatusTest
+    : public SharedWorkerServiceImplTest {
+ protected:
+  // Connects to a new shared worker from a main frame, optionally with a
+  // first-party `storage_key_override`, and returns the
+  // `storage_access_api_status` the browser sent in CreateSharedWorker().
+  std::optional<net::StorageAccessApiStatus>
+  ConnectAndGetStorageAccessApiStatus(bool use_storage_key_override) {
+    std::unique_ptr<TestWebContents> web_contents =
+        CreateWebContents(GURL("https://example.com/"));
+    TestRenderFrameHost* render_frame_host =
+        web_contents->GetPrimaryMainFrame();
+    MockRenderProcessHost* renderer_host = render_frame_host->GetProcess();
+    const int process_id = renderer_host->GetDeprecatedID();
+    renderer_host->OverrideBinderForTesting(
+        blink::mojom::SharedWorkerFactory::Name_,
+        base::BindRepeating(
+            &SharedWorkerServiceImplTest::BindSharedWorkerFactory,
+            base::Unretained(this), process_id));
+
+    // `SharedWorkerServiceImpl::ConnectToWorker()` requires the override to be
+    // the first-party version of the creator's storage key.
+    std::optional<blink::StorageKey> storage_key_override;
+    if (use_storage_key_override) {
+      storage_key_override = blink::StorageKey::CreateFirstParty(
+          render_frame_host->GetStorageKey().origin());
+    }
+
+    // Call ConnectToWorker() directly, since the SharedWorkerConnectorImpl
+    // factory that takes a `storage_key_override` is restricted to
+    // StorageAccessHandle.
+    MockSharedWorkerClient client;
+    mojo::PendingRemote<blink::mojom::SharedWorkerClient> client_remote;
+    client.Bind(client_remote.InitWithNewPipeAndPassReceiver());
+    blink::MessagePortDescriptorPair pipe;
+    MessagePortChannel local_port(pipe.TakePort0());
+    const GURL kUrl("https://example.com/w.js");
+    static_cast<SharedWorkerServiceImpl*>(
+        browser_context_->GetDefaultStoragePartition()
+            ->GetSharedWorkerService())
+        ->ConnectToWorker(
+            render_frame_host->GetGlobalId(),
+            MakeSharedWorkerInfo(kUrl, "name"), std::move(client_remote),
+            blink::mojom::SharedWorkerCreationContextType::kSecure,
+            MessagePortChannel(pipe.TakePort1()),
+            /*blob_url_loader_factory=*/nullptr, storage_key_override);
+
+    mojo::PendingReceiver<blink::mojom::SharedWorkerFactory> factory_receiver;
+    std::tie(factory_receiver, std::ignore) = WaitForFactoryReceiver();
+    MockSharedWorkerFactory factory(std::move(factory_receiver));
+    EXPECT_TRUE(base::test::RunUntil(
+        [&] { return factory.last_storage_access_api_status().has_value(); }));
+
+    mojo::Remote<blink::mojom::SharedWorkerHost> worker_host;
+    mojo::PendingReceiver<blink::mojom::SharedWorker> worker_receiver;
+    EXPECT_TRUE(factory.CheckReceivedCreateSharedWorker(
+        kUrl, "name", std::vector<network::mojom::ContentSecurityPolicyPtr>(),
+        &worker_host, &worker_receiver));
+    return factory.last_storage_access_api_status();
+  }
+};
+
+TEST_F(SharedWorkerServiceImplStorageAccessApiStatusTest,
+       NoStorageKeyOverride) {
+  EXPECT_EQ(ConnectAndGetStorageAccessApiStatus(
+                /*use_storage_key_override=*/false),
+            net::StorageAccessApiStatus::kNone);
+}
+
+TEST_F(SharedWorkerServiceImplStorageAccessApiStatusTest,
+       WithStorageKeyOverride) {
+  EXPECT_EQ(ConnectAndGetStorageAccessApiStatus(
+                /*use_storage_key_override=*/true),
+            net::StorageAccessApiStatus::kAccessViaAPI);
 }
 
 // Tests that the shared worker will not be started if the hosting web contents
@@ -2303,6 +2443,73 @@ TEST_F(SharedWorkerServiceImplTest,
 }
 
 TEST_F(SharedWorkerServiceImplTest,
+       CrossOriginSharedWorkerPermissionsPolicyUsesCreatorOrigin) {
+  base::test::ScopedFeatureList feature_list(
+      blink::features::kPermissionsPolicyForSharedWorkers);
+
+  class AllowCrossOriginSharedWorkerBrowserClient
+      : public TestContentBrowserClient {
+   public:
+    bool DoesSchemeAllowCrossOriginSharedWorker(
+        const std::string& scheme) override {
+      return scheme == url::kHttpsScheme;
+    }
+  };
+  AllowCrossOriginSharedWorkerBrowserClient browser_client;
+  ScopedContentBrowserClientSetting browser_client_setting(&browser_client);
+
+  const GURL kUrl("https://example.com/");
+  const GURL kCrossOriginWorkerUrl("https://other.example/w.js");
+
+  std::unique_ptr<TestWebContents> web_contents = CreateWebContents(kUrl);
+  TestRenderFrameHost* render_frame_host = web_contents->GetPrimaryMainFrame();
+
+  // Navigate with `Permissions-Policy: hid=(self)`.
+  network::ParsedPermissionsPolicy header_policy(1);
+  header_policy[0].feature = network::mojom::PermissionsPolicyFeature::kHid;
+  header_policy[0].self_if_matches = url::Origin::Create(kUrl);
+  auto navigation_simulator =
+      NavigationSimulator::CreateRendererInitiated(kUrl, render_frame_host);
+  navigation_simulator->SetPermissionsPolicyHeader(header_policy);
+  navigation_simulator->Commit();
+  render_frame_host = web_contents->GetPrimaryMainFrame();
+
+  // Because the cross-origin shared worker runs in the creator's origin
+  // (`storage_key.origin()`), delegating `kHid` must be allowed without
+  // triggering SWH_INVALID_PERMISSIONS_POLICY.
+  mojo::Remote<blink::mojom::SharedWorkerConnector> connector =
+      MakeSharedWorkerConnector(*render_frame_host);
+
+  network::PermissionsPolicyFeaturesBitset valid_policy;
+  valid_policy.Add(network::mojom::PermissionsPolicyFeature::kHid);
+
+  auto options = blink::mojom::WorkerOptions::New();
+  options->name = "name";
+  auto policies = blink::mojom::PolicyContainerPolicies::New();
+  policies->referrer_policy = network::mojom::ReferrerPolicy::kDefault;
+  blink::mojom::SharedWorkerInfoPtr info = blink::mojom::SharedWorkerInfo::New(
+      kCrossOriginWorkerUrl, std::move(options),
+      std::vector<network::mojom::ContentSecurityPolicyPtr>(),
+      blink::mojom::FetchClientSettingsObject::New(
+          std::move(policies), GURL(),
+          blink::mojom::InsecureRequestsPolicy::kDoNotUpgrade),
+      /*outside_settings_reporter=*/mojo::NullRemote(),
+      blink::mojom::SharedWorkerSameSiteCookies::kAll,
+      /*extended_lifetime=*/false, valid_policy);
+
+  blink::MessagePortDescriptorPair pipe;
+  mojo::PendingRemote<blink::mojom::SharedWorkerClient> client_proxy;
+  std::ignore = client_proxy.InitWithNewPipeAndPassReceiver();
+
+  mojo::test::BadMessageObserver bad_message_observer;
+  connector->Connect(std::move(info), std::move(client_proxy),
+                     blink::mojom::SharedWorkerCreationContextType::kSecure,
+                     pipe.TakePort1(), mojo::NullRemote());
+  connector.FlushForTesting();
+  EXPECT_FALSE(bad_message_observer.got_bad_message());
+}
+
+TEST_F(SharedWorkerServiceImplTest,
        PermissionsPolicyMismatchOnExistingSharedWorker) {
   base::test::ScopedFeatureList scoped_feature_list(
       blink::features::kPermissionsPolicyForSharedWorkers);
@@ -2435,6 +2642,253 @@ TEST_F(SharedWorkerServiceImplTest, ConnectorResetOnCrossDocumentNavigation) {
   EXPECT_TRUE(factorys_receivers_.empty());
   EXPECT_FALSE(queued_client.CheckReceivedOnCreated());
   EXPECT_FALSE(client.CheckReceivedOnCreated());
+}
+
+TEST_F(SharedWorkerServiceImplTest, AllowSharedWorkerDestroysRenderFrameHost) {
+  CallbackAllowSharedWorkerBrowserClient browser_client(base::DoNothing());
+  ScopedContentBrowserClientSetting browser_client_setting(&browser_client);
+
+  const GURL kPageUrl("https://example.com/");
+  const GURL kExistingWorkerUrl("https://example.com/existing.js");
+  const GURL kNewWorkerUrl("https://example.com/new.js");
+
+  // 1. Normal path: when the frame remains alive across AllowSharedWorker(),
+  // connecting to a shared worker succeeds and starts the worker.
+  std::unique_ptr<TestWebContents> web_contents_1 = CreateWebContents(kPageUrl);
+  MockSharedWorkerClient client_1;
+  MessagePortChannel local_port_1;
+  ConnectToSharedWorker(
+      MakeSharedWorkerConnector(*web_contents_1->GetPrimaryMainFrame()),
+      kExistingWorkerUrl, "name", &client_1, &local_port_1);
+  ASSERT_EQ(browser_client.call_count(), 1);
+
+  mojo::PendingReceiver<blink::mojom::SharedWorkerFactory> factory_receiver;
+  std::tie(factory_receiver, std::ignore) = WaitForFactoryReceiver();
+  MockSharedWorkerFactory factory(std::move(factory_receiver));
+  base::RunLoop().RunUntilIdle();
+
+  mojo::Remote<blink::mojom::SharedWorkerHost> worker_host;
+  mojo::PendingReceiver<blink::mojom::SharedWorker> worker_receiver;
+  ASSERT_TRUE(factory.CheckReceivedCreateSharedWorker(
+      kExistingWorkerUrl, "name",
+      std::vector<network::mojom::ContentSecurityPolicyPtr>(), &worker_host,
+      &worker_receiver));
+  MockSharedWorker worker(std::move(worker_receiver));
+  base::RunLoop().RunUntilIdle();
+
+  EXPECT_TRUE(worker.CheckReceivedConnect(nullptr, nullptr));
+  EXPECT_TRUE(client_1.CheckReceivedOnCreated());
+  ASSERT_TRUE(factorys_receivers_.empty());
+
+  // 2. Detaching and destroying a subframe inside AllowSharedWorker() fails
+  // cleanly without creating a worker.
+  {
+    std::unique_ptr<TestWebContents> subframe_contents =
+        CreateWebContents(kPageUrl);
+    TestRenderFrameHost* subframe = static_cast<TestRenderFrameHost*>(
+        RenderFrameHostTester::For(subframe_contents->GetPrimaryMainFrame())
+            ->AppendChild("subframe"));
+    subframe = static_cast<TestRenderFrameHost*>(
+        NavigationSimulator::NavigateAndCommitFromDocument(kPageUrl, subframe));
+    ASSERT_TRUE(subframe);
+
+    browser_client.set_on_allow_shared_worker(base::BindLambdaForTesting([&]() {
+      RenderFrameHostTester::For(subframe)->Detach();
+      subframe = nullptr;
+    }));
+    MockSharedWorkerClient subframe_client;
+    MessagePortChannel subframe_port;
+    ConnectToSharedWorker(MakeSharedWorkerConnector(*subframe), kNewWorkerUrl,
+                          "subframe_worker", &subframe_client, &subframe_port);
+    browser_client.set_on_allow_shared_worker(base::DoNothing());
+    ASSERT_EQ(browser_client.call_count(), 2);
+    ASSERT_EQ(subframe, nullptr);
+    EXPECT_TRUE(base::test::RunUntil(
+        [&]() { return subframe_client.CheckReceivedOnScriptLoadFailed(); }));
+    EXPECT_FALSE(subframe_client.CheckReceivedOnCreated());
+    EXPECT_TRUE(factorys_receivers_.empty());
+  }
+
+  // 3. Destroying the requesting WebContents during AllowSharedWorker() while
+  // connecting to an existing worker fails cleanly without adding the client.
+  std::unique_ptr<TestWebContents> web_contents_2 = CreateWebContents(kPageUrl);
+  browser_client.set_on_allow_shared_worker(
+      base::BindLambdaForTesting([&]() { web_contents_2.reset(); }));
+  MockSharedWorkerClient client_2;
+  MessagePortChannel local_port_2;
+  ConnectToSharedWorker(
+      MakeSharedWorkerConnector(*web_contents_2->GetPrimaryMainFrame()),
+      kExistingWorkerUrl, "name", &client_2, &local_port_2);
+  browser_client.set_on_allow_shared_worker(base::DoNothing());
+  ASSERT_EQ(browser_client.call_count(), 3);
+  ASSERT_EQ(web_contents_2, nullptr);
+  base::RunLoop().RunUntilIdle();
+  EXPECT_TRUE(base::test::RunUntil(
+      [&]() { return client_2.CheckReceivedOnScriptLoadFailed(); }));
+  EXPECT_FALSE(client_2.CheckReceivedOnCreated());
+  EXPECT_TRUE(worker.CheckNotReceivedConnect());
+  EXPECT_TRUE(factorys_receivers_.empty());
+
+  // 4. Destroying the requesting WebContents during AllowSharedWorker() while
+  // creating a new worker fails cleanly without creating a worker.
+  std::unique_ptr<TestWebContents> web_contents_3 = CreateWebContents(kPageUrl);
+  browser_client.set_on_allow_shared_worker(
+      base::BindLambdaForTesting([&]() { web_contents_3.reset(); }));
+  MockSharedWorkerClient client_3;
+  MessagePortChannel local_port_3;
+  ConnectToSharedWorker(
+      MakeSharedWorkerConnector(*web_contents_3->GetPrimaryMainFrame()),
+      kNewWorkerUrl, "name", &client_3, &local_port_3);
+  browser_client.set_on_allow_shared_worker(base::DoNothing());
+  ASSERT_EQ(browser_client.call_count(), 4);
+  ASSERT_EQ(web_contents_3, nullptr);
+  base::RunLoop().RunUntilIdle();
+  EXPECT_TRUE(base::test::RunUntil(
+      [&]() { return client_3.CheckReceivedOnScriptLoadFailed(); }));
+  EXPECT_FALSE(client_3.CheckReceivedOnCreated());
+  EXPECT_TRUE(factorys_receivers_.empty());
+
+  client_1.Close();
+  base::RunLoop().RunUntilIdle();
+  EXPECT_TRUE(worker.CheckReceivedTerminate());
+}
+
+TEST_F(SharedWorkerServiceImplTest, AllowSharedWorkerCrossDocumentNavigation) {
+  base::test::ScopedFeatureList feature_list;
+  InitAndEnableRenderDocumentFeature(
+      &feature_list,
+      GetRenderDocumentLevelName(RenderDocumentLevel::kCrashedFrame));
+
+  // Use same-origin cross-document URLs so the same RenderFrameHostImpl is
+  // reused even when origin-keyed process isolation is enabled, while its
+  // DocumentAssociatedData and WeakDocumentPtr are invalidated at commit.
+  const GURL kUrlA("https://a.example.com/page1");
+  const GURL kUrlB("https://a.example.com/page2");
+  const GURL kWorkerUrlA("https://a.example.com/w.js");
+
+  std::unique_ptr<TestWebContents> web_contents = CreateWebContents(kUrlA);
+  web_contents->GetController().GetBackForwardCache().DisableForTesting(
+      BackForwardCache::TEST_REQUIRES_NO_CACHING);
+
+  TestRenderFrameHost* rfh = web_contents->GetPrimaryMainFrame();
+  const GlobalRenderFrameHostId rfh_id = rfh->GetGlobalId();
+  DisableProactiveBrowsingInstanceSwapFor(rfh);
+
+  CallbackAllowSharedWorkerBrowserClient browser_client(
+      base::BindLambdaForTesting([&]() {
+        NavigationSimulator::NavigateAndCommitFromDocument(kUrlB, rfh);
+      }));
+  ScopedContentBrowserClientSetting browser_client_setting(&browser_client);
+
+  MockSharedWorkerClient client;
+  MessagePortChannel local_port;
+  ConnectToSharedWorker(MakeSharedWorkerConnector(*rfh), kWorkerUrlA, "name",
+                        &client, &local_port);
+  browser_client.set_on_allow_shared_worker(base::DoNothing());
+
+  ASSERT_EQ(browser_client.call_count(), 1);
+  ASSERT_EQ(web_contents->GetPrimaryMainFrame(), rfh);
+  ASSERT_EQ(rfh->GetGlobalId(), rfh_id);
+  ASSERT_EQ(rfh->GetLastCommittedURL(), kUrlB);
+  EXPECT_TRUE(base::test::RunUntil(
+      [&]() { return client.CheckReceivedOnScriptLoadFailed(); }));
+  EXPECT_FALSE(client.CheckReceivedOnCreated());
+  EXPECT_TRUE(factorys_receivers_.empty());
+}
+
+TEST_F(SharedWorkerServiceImplTest, AllowSharedWorkerDestroysService) {
+  const GURL kPageUrl("https://example.com/");
+  const GURL kWorkerUrl("https://example.com/w.js");
+
+  for (bool allow_result : {true, false}) {
+    SCOPED_TRACE(allow_result);
+    auto local_browser_context = std::make_unique<TestBrowserContext>();
+    std::unique_ptr<TestWebContents> web_contents(TestWebContents::Create(
+        local_browser_context.get(),
+        SiteInstanceImpl::Create(local_browser_context.get())));
+    web_contents->NavigateAndCommit(kPageUrl);
+
+    auto* service = static_cast<SharedWorkerServiceImpl*>(
+        local_browser_context->GetDefaultStoragePartition()
+            ->GetSharedWorkerService());
+    base::WeakPtr<SharedWorkerServiceImpl> weak_service =
+        GetServiceWeakPtr(service);
+    ASSERT_TRUE(weak_service);
+
+    CallbackAllowSharedWorkerBrowserClient browser_client(
+        base::BindLambdaForTesting([&]() {
+          web_contents.reset();
+          local_browser_context.reset();
+        }),
+        allow_result);
+    ScopedContentBrowserClientSetting browser_client_setting(&browser_client);
+
+    MockSharedWorkerClient client;
+    MessagePortChannel local_port;
+    ConnectToSharedWorker(
+        MakeSharedWorkerConnector(*web_contents->GetPrimaryMainFrame()),
+        kWorkerUrl, "name", &client, &local_port);
+    browser_client.set_on_allow_shared_worker(base::DoNothing());
+
+    ASSERT_EQ(browser_client.call_count(), 1);
+    ASSERT_EQ(web_contents, nullptr);
+    ASSERT_EQ(local_browser_context, nullptr);
+    ASSERT_FALSE(weak_service);
+    EXPECT_TRUE(base::test::RunUntil(
+        [&]() { return client.CheckReceivedOnScriptLoadFailed(); }));
+    EXPECT_FALSE(client.CheckReceivedOnCreated());
+    EXPECT_TRUE(factorys_receivers_.empty());
+  }
+}
+
+TEST_F(SharedWorkerServiceImplTest,
+       AllowSharedWorkerStorageKeyOverrideByValue) {
+  const GURL kPageUrl("https://example.com/");
+  const GURL kWorkerUrl("https://example.com/w.js");
+
+  std::unique_ptr<TestWebContents> web_contents = CreateWebContents(kPageUrl);
+  TestRenderFrameHost* render_frame_host = web_contents->GetPrimaryMainFrame();
+  MockRenderProcessHost* renderer_host = render_frame_host->GetProcess();
+  const int process_id = renderer_host->GetDeprecatedID();
+  renderer_host->OverrideBinderForTesting(
+      blink::mojom::SharedWorkerFactory::Name_,
+      base::BindRepeating(&SharedWorkerServiceImplTest::BindSharedWorkerFactory,
+                          base::Unretained(this), process_id));
+
+  auto storage_key_override =
+      std::make_unique<std::optional<blink::StorageKey>>(
+          blink::StorageKey::CreateFirstParty(
+              render_frame_host->GetStorageKey().origin()));
+
+  CallbackAllowSharedWorkerBrowserClient browser_client(
+      base::BindLambdaForTesting([&]() { storage_key_override.reset(); }));
+  ScopedContentBrowserClientSetting browser_client_setting(&browser_client);
+
+  MockSharedWorkerClient client;
+  mojo::PendingRemote<blink::mojom::SharedWorkerClient> client_remote;
+  client.Bind(client_remote.InitWithNewPipeAndPassReceiver());
+  blink::MessagePortDescriptorPair pipe;
+  MessagePortChannel local_port(pipe.TakePort0());
+  static_cast<SharedWorkerServiceImpl*>(
+      browser_context_->GetDefaultStoragePartition()->GetSharedWorkerService())
+      ->ConnectToWorker(
+          render_frame_host->GetGlobalId(),
+          MakeSharedWorkerInfo(kWorkerUrl, "name"), std::move(client_remote),
+          blink::mojom::SharedWorkerCreationContextType::kSecure,
+          MessagePortChannel(pipe.TakePort1()),
+          /*blob_url_loader_factory=*/nullptr, *storage_key_override);
+  browser_client.set_on_allow_shared_worker(base::DoNothing());
+
+  ASSERT_EQ(browser_client.call_count(), 1);
+  ASSERT_EQ(storage_key_override, nullptr);
+
+  mojo::PendingReceiver<blink::mojom::SharedWorkerFactory> factory_receiver;
+  std::tie(factory_receiver, std::ignore) = WaitForFactoryReceiver();
+  MockSharedWorkerFactory factory(std::move(factory_receiver));
+  EXPECT_TRUE(base::test::RunUntil(
+      [&]() { return factory.last_storage_access_api_status().has_value(); }));
+  EXPECT_EQ(factory.last_storage_access_api_status(),
+            net::StorageAccessApiStatus::kAccessViaAPI);
 }
 
 }  // namespace content

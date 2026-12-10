@@ -31,7 +31,6 @@ source_set("ui") {
     "//base",
     "//base:i18n",
     "//ios/chrome/app/strings",
-    "//ios/chrome/browser/composebox/coordinator:constants",
     "//ios/chrome/browser/composebox/public:animation",
     "//ios/chrome/browser/composebox/public:attachment_options",
     "//ios/chrome/browser/composebox/public:constants",
@@ -59,6 +58,7 @@ source_set("ui") {
     "//ios/chrome/common/ui/util",
     "//ios/public/provider/chrome/browser/glow_effect:glow_effect_api",
     "//ios/web/public",
+    "//third_party/omnibox_proto",
     "//ui/base",
   ]
   public_deps = [
@@ -110,6 +110,7 @@ source_set("state") {
   deps = [
     ":ui_util",
     "//base",
+    "//components/strings",
     "//ios/chrome/app/strings",
     "//ios/chrome/browser/composebox/coordinator:constants",
     "//ios/chrome/browser/composebox/menu/coordinator:shared_tab",
@@ -137,6 +138,7 @@ source_set("unit_tests") {
     ":ui",
     "//base",
     "//base/test:test_support",
+    "//components/strings",
     "//ios/chrome/app/strings",
     "//ios/chrome/browser/composebox/public:entrypoint",
     "//ios/chrome/browser/composebox/public:input_item_source",

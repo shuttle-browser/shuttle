@@ -43,6 +43,7 @@ export interface SanitizedDriveFile {
   resourceKey: string|null;
   thumbnailUrl: Url|null;
   iconUrl: Url|null;
+  videoDurationSec: number|null;
 }
 
 /**
@@ -73,6 +74,7 @@ export class DrivePickerSanitizer {
         SIZE_BYTES: string,
         RESOURCE_KEY: string,
         ICON_URL: string,
+        DURATION: string,
       },
       thumbnailUrl: string|null,
       allowedTypes: Set<string>): SanitizedDriveFile {
@@ -83,6 +85,7 @@ export class DrivePickerSanitizer {
     const sizeBytes = doc[pickerKeys.SIZE_BYTES];
     const resourceKey = doc[pickerKeys.RESOURCE_KEY];
     const iconUrl = doc[pickerKeys.ICON_URL];
+    const rawDuration = doc[pickerKeys.DURATION];
 
     if (!this.isValidId(id)) {
       throw new Error(String(SanitizationError.INVALID_FILE_ID));
@@ -91,6 +94,20 @@ export class DrivePickerSanitizer {
     if (typeof mimeType !== 'string' || typeof name !== 'string') {
       throw new Error(String(SanitizationError.INVALID_FILE_METADATA));
     }
+
+    // LINT.IfChange(SanitizeDriveFileName)
+    // Strip invisible/non-printing Unicode categories: controls (Cc), format
+    // characters (Cf), line/paragraph breaks (Zl, Zp), and default-ignorable
+    // code points (UAX #44; covers zero-width chars, BiDi controls, tags, and
+    // variation selectors). Uses standard ICU-backed property escapes matching
+    // `IsInvisibleCodePoint` and `u_isUWhiteSpace` in
+    // `chrome/browser/ui/views/drive_picker_host/drive_picker_sanitizer.cc`.
+    const sanitizedName = name.replace(
+        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu, '');
+    if (!/[^\p{White_Space}]/u.test(sanitizedName)) {
+      throw new Error(String(SanitizationError.INVALID_FILE_METADATA));
+    }
+    // LINT.ThenChange(//chrome/browser/ui/views/drive_picker_host/drive_picker_sanitizer.cc:SanitizeDriveFileName)
 
     if (typeof type !== 'string' || !allowedTypes.has(type)) {
       throw new Error(String(SanitizationError.UNSUPPORTED_FILE_TYPE));
@@ -111,7 +128,7 @@ export class DrivePickerSanitizer {
     return {
       id,
       mimeType: mimeType,
-      name,
+      name: sanitizedName,
       type,
       sizeBytes: sizeBytesBigInt,
       resourceKey: this.isValidId(resourceKey) ? resourceKey : null,
@@ -120,6 +137,10 @@ export class DrivePickerSanitizer {
           this.sanitizeThumbnailUrl(thumbnailUrl) :
           null,
       iconUrl: this.sanitizeIconUrl(iconUrl),
+      videoDurationSec: typeof rawDuration === 'number' &&
+              Number.isFinite(rawDuration) && rawDuration >= 0 ?
+          rawDuration :
+          null,
     };
   }
 

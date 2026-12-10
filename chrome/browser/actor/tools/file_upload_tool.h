@@ -6,6 +6,7 @@
 #define CHROME_BROWSER_ACTOR_TOOLS_FILE_UPLOAD_TOOL_H_
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include <memory>
 #include <optional>
@@ -32,7 +33,10 @@ class ActorSurface;
 class ActorTask;
 
 // Tool responsible for intercepting file chooser dialogs and injecting
-// authorized files into page file inputs during actor task execution.
+// authorized files into page file inputs during actor task execution. While
+// kGlicActorFileUploadToolCredentialedHostsOnly is enabled, only https URLs on
+// the hosts listed in kGlicActorFileUploadToolCredentialedHosts pass
+// validation.
 //
 // Invoking the tool:
 //   1. downloads each source URL into memory. Redirects are not followed and
@@ -56,11 +60,11 @@ class FileUploadTool : public Tool {
   ~FileUploadTool() override;
 
   // Tool:
-  void Validate(ToolCallback callback) override;
+  void Validate(DeprecatedToolCallback callback) override;
   mojom::ActionResultPtr TimeOfUseValidation(
       const optimization_guide::proto::AnnotatedPageContent* last_observation)
       override;
-  void Invoke(ToolCallback callback) override;
+  void Invoke(DeprecatedToolCallback callback) override;
   void Cancel() override;
   std::string DebugString() const override;
   GURL JournalURL() const override;
@@ -69,7 +73,7 @@ class FileUploadTool : public Tool {
       ObservationDelayController::PageStabilityConfig page_stability_config)
       override;
   void UpdateTaskBeforeInvoke(ActorTask& task,
-                              ToolCallback callback) const override;
+                              DeprecatedToolCallback callback) const override;
   ActorSurfaceHandle GetTargetActorSurface() const override;
 
  private:
@@ -86,7 +90,14 @@ class FileUploadTool : public Tool {
   };
 
   void StartDownloads();
+  // Calls OnDownloadFailed() once more than `max_file_size` bytes of
+  // `files_[index]` have been received.
+  void OnDownloadProgress(size_t index, size_t max_file_size, uint64_t current);
   void OnDownloadComplete(size_t index, std::optional<std::string> body);
+  // Fails the invocation as soon as any download fails, since the action can no
+  // longer succeed. The other downloads are cancelled rather than waited for,
+  // and the contents downloaded so far are released.
+  void OnDownloadFailed();
   void OnAllDownloadsComplete();
 
   // Registers `files` in memory, installs the file picker interceptor for the
@@ -101,14 +112,13 @@ class FileUploadTool : public Tool {
   PageTarget target_;
   std::vector<FileUploadSource> files_;
 
-  ToolCallback invoke_callback_;
+  DeprecatedToolCallback invoke_callback_;
 
   // Download state. `downloaded_contents_` is indexed in parallel with
   // `files_`.
   std::vector<std::unique_ptr<network::SimpleURLLoader>> loaders_;
   std::vector<std::optional<std::string>> downloaded_contents_;
   size_t pending_downloads_ = 0;
-  bool download_failed_ = false;
 
   base::WeakPtrFactory<FileUploadTool> weak_ptr_factory_{this};
 };

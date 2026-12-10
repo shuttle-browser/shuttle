@@ -61,7 +61,6 @@
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
@@ -109,6 +108,7 @@
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/views/color_provider_browser_helper.h"
+#include "chrome/browser/ui/waap/window_creation.h"
 #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
 #include "chrome/browser/web_applications/web_app_helpers.h"
 #include "chrome/common/channel_info.h"
@@ -169,9 +169,6 @@ GetPendingWebAuthRequests() {
       [[NSMutableDictionary alloc] init];
   return g_pending_requests;
 }
-
-// Returns true if the profile requires signin before being used.
-bool IsProfileSignedOut(const base::FilePath& profile_path);
 
 // Starts a web authentication session request.
 void BeginHandlingWebAuthenticationSessionRequestWithProfile(
@@ -280,7 +277,8 @@ void AttemptSessionRestore(Profile* profile) {
     return;
   }
   CHECK(!profile->IsGuestSession(), base::NotFatalUntil::M163);
-  CHECK(!IsProfileSignedOut(profile->GetPath()), base::NotFatalUntil::M163);
+  CHECK(!profiles::IsProfileLocked(profile->GetPath()),
+        base::NotFatalUntil::M163);
   SessionService* sessionService =
       SessionServiceFactory::GetForProfileForSessionRestore(profile);
   if (sessionService &&
@@ -318,14 +316,6 @@ void RecordLastRunAppBundlePath() {
       base::apple::NSToCFPtrCast(app_mode::kLastRunAppBundlePathPrefsKey),
       app_bundle_path_cfstring.get(),
       base::SysUTF8ToCFStringRef(base::apple::BaseBundleID()).get());
-}
-
-bool IsProfileSignedOut(const base::FilePath& profile_path) {
-  ProfileAttributesEntry* entry =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile_path);
-  return entry && entry->IsSigninRequired();
 }
 
 void ConfigureNSAppForKioskMode() {
@@ -583,6 +573,10 @@ Profile* GetLastProfileMac() {
 // called without any initialized Profile.
 - (BOOL)isProfileReady;
 
+// Replays `-applicationDidFinishLaunching:` if AppKit delivered it while the
+// Enterprise startup dialog was showing.
+- (void)enterpriseStartupDialogClosed;
+
 // Reset `_keepAlive` if Chrome is running in hidden mode, recreating it when
 // Chrome is no longer hidden.
 - (void)resetKeepAliveWhileHidden;
@@ -717,6 +711,10 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   // |_startupTabs| so that they can go in the first browser window/tab.
   StartupTabs _startupTabs;
   BOOL _startupComplete;
+
+  // Deferred `NSApplicationDidFinishLaunchingNotification` received while the
+  // Enterprise startup dialog was showing.
+  NSNotification* __strong _deferredFinishLaunchingNotification;
 
   // Outlets for testing close tab/window menu items.
   NSMenuItem* __strong _cmdWMenuItemForTesting;
@@ -930,8 +928,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 // (NSApplicationDelegate protocol) This is the Apple-approved place to override
 // the default handlers.
 - (void)applicationWillFinishLaunching:(NSNotification*)notification {
-  NSWindow.allowsAutomaticWindowTabbing = NO;
-
   [self initShareMenu];
 }
 
@@ -1293,13 +1289,20 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 // This is called after profiles have been loaded and preferences registered.
 // It is safe to access the default profile here.
 - (void)applicationDidFinishLaunching:(NSNotification*)notify {
+  if (_isShuttingDown) {
+    return;
+  }
+
   if (g_browser_process->browser_policy_connector()
           ->chrome_browser_cloud_management_controller()
           ->IsEnterpriseStartupDialogShowing()) {
-    // As Chrome is not ready when the Enterprise startup dialog is being shown.
-    // Store the notification as it will be reposted when the dialog is closed.
+    // As Chrome is not ready when the Enterprise startup dialog is being shown,
+    // store the notification so it can be replayed when the dialog closes.
+    _deferredFinishLaunchingNotification = notify;
     return;
   }
+
+  CHECK(!_startupComplete);
 
   [self setUpdateCheckInterval];
 
@@ -1489,7 +1492,8 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 
   // Display the active downloads, creating new browser windows if necessary.
   for (auto& profile : weakProfiles) {
-    if (!profile.get()) {
+    if (!profile.get() || GetBrowserWindowCreationStatusForProfile(*profile) !=
+                              BrowserWindowInterface::CreationStatus::kOk) {
       continue;
     }
 
@@ -1497,8 +1501,9 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
         ProfileBrowserCollection::GetForProfile(profile.get())
             ->GetLastActiveBrowser();
     if (!browser) {
-      browser = CreateBrowserWindow(
-          BrowserWindowCreateParams(profile.get(), /*user_gesture=*/true));
+      browser = waap::CreateBrowserWindowAndRecordCreationSource(
+          BrowserWindowCreateParams(profile.get(), /*user_gesture=*/true),
+          waap::NewWindowCreationSource::kNewEmptyWindow);
       browser->GetWindow()->Show();
     }
 
@@ -1897,7 +1902,7 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 
   // If the profile is locked or was off-the-record, open the profile picker.
   if (lastProfilePath == ProfileManager::GetGuestProfilePath() ||
-      IsProfileSignedOut(lastProfilePath)) {
+      profiles::IsProfileLocked(lastProfilePath)) {
     ProfilePicker::Show(ProfilePicker::Params::FromEntryPoint(
         ProfilePicker::EntryPoint::kProfileLocked));
     return NO;
@@ -2054,8 +2059,9 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   if (profile->IsGuestSession() && !profiles::IsGuestModeEnabled())
     return nullptr;
 
-  if (IsProfileSignedOut(profile->GetPath()))
-    return nullptr;  // Profile is locked.
+  if (profiles::IsProfileLocked(profile->GetPath())) {
+    return nullptr;
+  }
 
   return ProfileManager::MaybeForceOffTheRecordMode(profile);
 }
@@ -2547,6 +2553,15 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
               ->IsEnterpriseStartupDialogShowing();
 }
 
+- (void)enterpriseStartupDialogClosed {
+  if (!_deferredFinishLaunchingNotification) {
+    return;
+  }
+  NSNotification* notify = _deferredFinishLaunchingNotification;
+  _deferredFinishLaunchingNotification = nil;
+  [self applicationDidFinishLaunching:notify];
+}
+
 #pragma mark - HandoffObserverDelegate
 
 - (void)handoffContentsChanged:(content::WebContents*)webContents {
@@ -2667,7 +2682,9 @@ void OpenStartupTabsInBrowserWithProfile(const StartupTabs& tabs,
     startupContent = browser->GetTabStripModel()->GetActiveWebContents();
   } else if (!browser) {
     // if no browser window exists then create one with no tabs to be filled in.
-    browser = CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+    browser = waap::CreateBrowserWindowAndRecordCreationSource(
+        BrowserWindowCreateParams(profile, true),
+        waap::NewWindowCreationSource::kLaunch);
     browser->GetWindow()->Show();
   }
 
@@ -2747,10 +2764,7 @@ void EnterpriseStartupDialogClosed() {
              ->chrome_browser_cloud_management_controller()
              ->IsEnterpriseStartupDialogShowing(),
         base::NotFatalUntil::M155);
-  NSNotification* notify = [NSNotification
-      notificationWithName:NSApplicationDidFinishLaunchingNotification
-                    object:NSApp];
-  [AppController.sharedController applicationDidFinishLaunching:notify];
+  [AppController.sharedController enterpriseStartupDialogClosed];
 }
 
 void RunInLastProfileSafely(
@@ -2821,6 +2835,10 @@ void TabRestorer::RestoreByID(Profile* profile, SessionID session_id) {
 // static
 void TabRestorer::DoRestoreTab(Profile* profile, SessionID session_id) {
   CHECK(profile, base::NotFatalUntil::M163);
+  if (GetBrowserWindowCreationStatusForProfile(*profile) !=
+      BrowserWindowInterface::CreationStatus::kOk) {
+    return;
+  }
   auto* service = TabRestoreServiceFactory::GetForProfile(profile);
   if (!service)
     return;

@@ -7,7 +7,9 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
+#include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
@@ -34,13 +36,18 @@ class WebContents;
 struct OpenURLParams;
 }  // namespace content
 
+namespace input {
+struct NativeWebKeyboardEvent;
+}  // namespace input
+
 class BrowserWindowInterface;
 class InfoBarContainerView;
 class Profile;
 
 namespace views {
+class AccessiblePaneView;
 class WebView;
-}
+}  // namespace views
 
 namespace web_modal {
 class WebContentsModalDialogHost;
@@ -125,6 +132,10 @@ class ContextualTasksWebView
                       scoped_refptr<content::FileSelectListener> listener,
                       const blink::mojom::FileChooserParams& params) override;
   std::optional<gfx::Rect> GetWindowBoundsInScreen() override;
+  bool HandleKeyboardEvent(content::WebContents* source,
+                           const input::NativeWebKeyboardEvent& event) override;
+  void ContentsZoomChange(bool zoom_in) override;
+  bool TakeFocus(content::WebContents* source, bool reverse) override;
 
   // content::WebContentsObserver:
   void DidStartNavigation(
@@ -143,9 +154,19 @@ class ContextualTasksWebView
   // infobars::InfoBarContainer::Delegate:
   void InfoBarContainerStateChanged(bool is_animating) override;
 
+  // Returns the accessible panes hosted by this view for `F6` pane rotation.
+  // When a permission chip is visible in the side panel toolbar, the toolbar
+  // pane is ordered immediately after the content pane so a single `F6` from
+  // the side panel web contents reaches `<permission-chip>` and the next `F6`
+  // rotates out to the main browser panes.
+  std::vector<views::View*> GetAccessiblePanes();
+
+  // Returns the accessible pane wrapping `toolbar_web_view_`.
+  views::AccessiblePaneView* toolbar_pane();
+
   // Returns the toolbar WebView, which is used for the header UI in the
   // rearchitected side panel.
-  views::WebView* toolbar_web_view() { return toolbar_web_view_; }
+  views::WebView* toolbar_web_view();
 
   // Returns the infobar container view hosted below the toolbar.
   InfoBarContainerView* infobar_container() { return infobar_container_; }
@@ -157,6 +178,9 @@ class ContextualTasksWebView
   ContextualTasksScrimView* scrim_view() { return scrim_view_; }
 
  private:
+  class ToolbarPaneView;
+  class ToolbarWebView;
+
   // Attach a modal dialog manager to a WebContents so that dialogs can be
   // displayed correctly while in the side panel.
   void AttachWebContentsModalDialogManager(content::WebContents* web_contents);
@@ -177,6 +201,10 @@ class ContextualTasksWebView
   void UpdateToolbarStateFromWebContents(content::WebContents* wc,
                                          bool use_last_committed_url = false);
 
+  // Updates the toolbar thread title when Search Web reports a title update or
+  // page change on the active `WebContents`.
+  void OnThreadTitleChanged();
+
   // Synchronizes `scrim_view_` mode and visibility with
   // `is_ghost_loader_visible_` and `is_error_page_visible_`.
   void UpdateScrimVisibility();
@@ -187,12 +215,20 @@ class ContextualTasksWebView
   // e.g. for Cmd+Click).
   bool ConsumeUserActivation(content::RenderFrameHost* source_rfh);
 
+  // Returns whether a permission request chip or activity indicator chip is
+  // currently visible in the side panel toolbar.
+  bool IsPermissionChipVisible() const;
+
   // The browser window interface associated with this view.
   raw_ptr<BrowserWindowInterface> browser_window_ = nullptr;
 
+  // Accessible pane wrapping `toolbar_web_view_` (only active when the
+  // rearchitecture feature is enabled).
+  raw_ptr<ToolbarPaneView> toolbar_pane_ = nullptr;
+
   // The WebView used for the toolbar/header (only active when the
   // rearchitecture feature is enabled).
-  raw_ptr<views::WebView> toolbar_web_view_ = nullptr;
+  raw_ptr<ToolbarWebView> toolbar_web_view_ = nullptr;
 
   // Container view for displaying infobars (such as the reload prompt after
   // modifying site data or permissions) below the toolbar.
@@ -234,6 +270,9 @@ class ContextualTasksWebView
   // Timestamp of the last browser-verified user interaction consumed by
   // `ConsumeUserActivation()` to prevent replay.
   base::TimeTicks last_consumed_interaction_time_;
+
+  // Subscription for synced thread title updates on the active `WebContents`.
+  base::CallbackListSubscription thread_title_changed_subscription_;
 
   base::WeakPtrFactory<ContextualTasksWebView> weak_ptr_factory_{this};
 };

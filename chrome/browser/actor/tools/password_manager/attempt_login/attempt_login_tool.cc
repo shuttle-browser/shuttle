@@ -9,14 +9,14 @@
 #include "base/feature_list.h"
 #include "base/functional/callback_helpers.h"
 #include "base/notimplemented.h"
+#include "base/notreached.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/actor/actor_surface.h"
 #include "chrome/browser/actor/actor_task.h"
-#include "chrome/browser/actor/tools/click_tool_request.h"
 #include "chrome/browser/actor/tools/observation_delay_controller.h"
-#include "chrome/browser/actor/tools/password_manager/attempt_login/attempt_login_tool_request.h"
 #include "chrome/browser/actor/tools/tool_callbacks.h"
 #include "chrome/browser/actor/tools/tool_delegate.h"
+#include "chrome/browser/actor/tools/tool_result.h"
 #include "chrome/browser/affiliations/affiliation_service_factory.h"
 #include "chrome/browser/autofill/actor/one_time_tokens/actor_one_time_token_filling_service.h"
 #include "chrome/browser/browser_process.h"
@@ -96,50 +96,40 @@ GetModelQualityLogsUploader(Profile& profile) {
              : nullptr;
 }
 
-bool IsSuccessfulPasswordCredentialFilling(
-    actor_login::LoginStatusResult login_result) {
-  switch (login_result) {
-    case actor_login::LoginStatusResult::kSuccessUsernameAndPasswordFilled:
-    case actor_login::LoginStatusResult::kSuccessUsernameFilled:
-    case actor_login::LoginStatusResult::kSuccessPasswordFilled:
-      return true;
-    case actor_login::LoginStatusResult::kSuccessFederated:
-    case actor_login::LoginStatusResult::kErrorNoSigninForm:
-    case actor_login::LoginStatusResult::kErrorInvalidCredential:
-    case actor_login::LoginStatusResult::kErrorNoFillableFields:
-    case actor_login::LoginStatusResult::kErrorDeviceReauthRequired:
-    case actor_login::LoginStatusResult::kErrorDeviceReauthFailed:
-    case actor_login::LoginStatusResult::kErrorFederatedContinuation:
-    case actor_login::LoginStatusResult::kErrorFederatedAccountNotLoggedIn:
-    case actor_login::LoginStatusResult::kErrorFederatedAccountIsSignUp:
-    case actor_login::LoginStatusResult::kErrorFederatedAccountNotAvailable:
-    case actor_login::LoginStatusResult::kErrorFederatedIdpReturnedError:
-    case actor_login::LoginStatusResult::kErrorFederatedIdpNetworkError:
-    case actor_login::LoginStatusResult::kErrorFederatedTokenRequestAborted:
-    case actor_login::LoginStatusResult::kErrorFederatedFrameNotActive:
-    case actor_login::LoginStatusResult::
-        kErrorFederatedExpectedAccountNotPresent:
-    case actor_login::LoginStatusResult::kErrorFederatedTimeout:
-    case actor_login::LoginStatusResult::kRequiresButtonClick:
-    case actor_login::LoginStatusResult::kErrorPageChangedDuringFilling:
-      return false;
-  }
+}  // namespace
+
+AttemptLoginToolResult::AttemptLoginToolResult(PageTarget button_to_click)
+    : button_to_click(std::move(button_to_click)) {}
+AttemptLoginToolResult::AttemptLoginToolResult(const AttemptLoginToolResult&) =
+    default;
+AttemptLoginToolResult& AttemptLoginToolResult::operator=(
+    const AttemptLoginToolResult&) = default;
+AttemptLoginToolResult::AttemptLoginToolResult(
+    AttemptLoginToolResult&&) noexcept = default;
+AttemptLoginToolResult& AttemptLoginToolResult::operator=(
+    AttemptLoginToolResult&&) noexcept = default;
+AttemptLoginToolResult::~AttemptLoginToolResult() = default;
+
+base::DictValue AttemptLoginToolResult::ToDict() const {
+  // This result is consumed by the AttemptLoginToolRequest's dispatcher and
+  // never surfaced outside of it.
+  NOTREACHED();
 }
 
-}  // namespace
+std::unique_ptr<ToolResultData> AttemptLoginToolResult::Clone() const {
+  return std::make_unique<AttemptLoginToolResult>(*this);
+}
 
 AttemptLoginTool::AttemptLoginTool(
     TaskId task_id,
     ToolDelegate& tool_delegate,
     ActorSurface& actor_surface,
     std::optional<PageTarget> password_button,
-    std::optional<PageTarget> sign_in_with_google_button,
-    bool requires_opening_web_contents)
+    std::optional<PageTarget> sign_in_with_google_button)
     : Tool(task_id, tool_delegate),
       actor_surface_handle_(actor_surface.GetHandle()),
       password_button_(password_button),
       sign_in_with_google_button_(sign_in_with_google_button),
-      requires_opening_web_contents_(requires_opening_web_contents),
       attempt_login_tool_start_time_(base::TimeTicks::Now()),
       quality_logger_(base::MakeRefCounted<ActorLoginQualityLogger>(
           g_browser_process->variations_service(),
@@ -147,7 +137,7 @@ AttemptLoginTool::AttemptLoginTool(
 
 AttemptLoginTool::~AttemptLoginTool() = default;
 
-void AttemptLoginTool::Validate(ToolCallback callback) {
+void AttemptLoginTool::Validate(DeprecatedToolCallback callback) {
   if (!base::FeatureList::IsEnabled(password_manager::features::kActorLogin)) {
     PostResponseTask(std::move(callback),
                      MakeResult(mojom::ActionResultCode::kToolUnknown));
@@ -157,11 +147,12 @@ void AttemptLoginTool::Validate(ToolCallback callback) {
   PostResponseTask(std::move(callback), MakeOkResult());
 }
 
-void AttemptLoginTool::Invoke(ToolCallback callback) {
+void AttemptLoginTool::Invoke(ToolResultCallback callback) {
   ActorSurface* actor_surface = actor_surface_handle_.Get();
   if (!actor_surface) {
-    PostResponseTask(std::move(callback),
-                     MakeResult(mojom::ActionResultCode::kTabWentAway));
+    PostResponseTask(
+        std::move(callback),
+        ToolResult::Error(ToolError(mojom::ActionResultCode::kTabWentAway)));
     return;
   }
 
@@ -235,7 +226,8 @@ void AttemptLoginTool::OnGetCredentials(
   if (!credentials.has_value()) {
     PostResponseTask(
         std::move(invoke_callback_),
-        MakeResult(actor_login::LoginErrorToActorResult(credentials.error())));
+        ToolResult::Error(ToolError(
+            actor_login::LoginErrorToActorResult(credentials.error()))));
     return;
   }
 
@@ -244,7 +236,8 @@ void AttemptLoginTool::OnGetCredentials(
   if (credentials_.empty()) {
     PostResponseTask(
         std::move(invoke_callback_),
-        MakeResult(mojom::ActionResultCode::kLoginNoCredentialsAvailable));
+        ToolResult::Error(
+            ToolError(mojom::ActionResultCode::kLoginNoCredentialsAvailable)));
     return;
   }
 
@@ -273,14 +266,16 @@ void AttemptLoginTool::OnGetCredentials(
       // Saved credentials exist, but none are available for login, which
       // means that this is not a signin page.
       PostResponseTask(std::move(invoke_callback_),
-                       MakeResult(mojom::ActionResultCode::kLoginNotLoginPage));
+                       ToolResult::Error(ToolError(
+                           mojom::ActionResultCode::kLoginNotLoginPage)));
       return;
     }
   }
 
   if (!actor_surface_handle_.Get()) {
-    PostResponseTask(std::move(invoke_callback_),
-                     MakeResult(mojom::ActionResultCode::kTabWentAway));
+    PostResponseTask(
+        std::move(invoke_callback_),
+        ToolResult::Error(ToolError(mojom::ActionResultCode::kTabWentAway)));
     return;
   }
 
@@ -390,7 +385,8 @@ void AttemptLoginTool::OnCredentialSelected(
     // user declining the usage of a credential.
     PostResponseTask(
         std::move(invoke_callback_),
-        MakeResult(mojom::ActionResultCode::kLoginNoCredentialsAvailable));
+        ToolResult::Error(
+            ToolError(mojom::ActionResultCode::kLoginNoCredentialsAvailable)));
     return;
   }
 
@@ -443,8 +439,9 @@ void AttemptLoginTool::OnCredentialCachingDone(
     webui::mojom::UserGrantedPermissionDuration permission_duration) {
   ActorSurface* actor_surface = actor_surface_handle_.Get();
   if (!actor_surface) {
-    PostResponseTask(std::move(invoke_callback_),
-                     MakeResult(mojom::ActionResultCode::kTabWentAway));
+    PostResponseTask(
+        std::move(invoke_callback_),
+        ToolResult::Error(ToolError(mojom::ActionResultCode::kTabWentAway)));
     return;
   }
 
@@ -455,7 +452,8 @@ void AttemptLoginTool::OnCredentialCachingDone(
     // waiting for credential selection.
     PostResponseTask(
         std::move(invoke_callback_),
-        MakeResult(mojom::ActionResultCode::kLoginPageChangedDuringSelection));
+        ToolResult::Error(ToolError(
+            mojom::ActionResultCode::kLoginPageChangedDuringSelection)));
     return;
   }
 
@@ -483,19 +481,32 @@ void AttemptLoginTool::OnAttemptLogin(
     tool_delegate().GetActorOneTimeTokenFillingService().AbortLoginTracking();
     PostResponseTask(
         std::move(invoke_callback_),
-        MakeResult(actor_login::LoginErrorToActorResult(login_status.error())));
+        ToolResult::Error(ToolError(
+            actor_login::LoginErrorToActorResult(login_status.error()))));
     return;
   }
 
-  if (!IsSuccessfulPasswordCredentialFilling(login_status.value())) {
+  if (!actor_login::IsSuccessfulPasswordCredentialFilling(
+          login_status.value())) {
     tool_delegate().GetActorOneTimeTokenFillingService().AbortLoginTracking();
   }
 
   if (login_status.value() ==
       actor_login::LoginStatusResult::kErrorDeviceReauthRequired) {
     if (!actor_surface_handle_.Get()) {
-      PostResponseTask(std::move(invoke_callback_),
-                       MakeResult(mojom::ActionResultCode::kTabWentAway));
+      PostResponseTask(
+          std::move(invoke_callback_),
+          ToolResult::Error(ToolError(mojom::ActionResultCode::kTabWentAway)));
+      return;
+    }
+
+    if (!actor_surface_handle_.Get()->IsTab()) {
+      // If the page is headless, the user can't focus it, so waiting for focus
+      // would never end. Report that reauth is required instead.
+      PostResponseTask(
+          std::move(invoke_callback_),
+          ToolResult::Error(
+              ToolError(mojom::ActionResultCode::kLoginDeviceReauthRequired)));
       return;
     }
 
@@ -513,64 +524,69 @@ void AttemptLoginTool::OnAttemptLogin(
           GaiaUrls::GetInstance()->gaia_origin() &&
       sign_in_with_google_button_.has_value()) {
     if (!actor_surface_handle_.Get()) {
-      PostResponseTask(std::move(invoke_callback_),
-                       MakeResult(mojom::ActionResultCode::kTabWentAway));
+      PostResponseTask(
+          std::move(invoke_callback_),
+          ToolResult::Error(ToolError(mojom::ActionResultCode::kTabWentAway)));
       return;
     }
-    tool_delegate().EnqueueFollowupAction(std::make_unique<ClickToolRequest>(
-        actor_surface_handle_, *sign_in_with_google_button_,
-        mojom::ClickType::kLeft, mojom::ClickCount::kSingle,
-        requires_opening_web_contents_,
-        AttemptLoginToolRequest::GetLoginObservationPageStabilityConfig()));
-    mojom::ActionResultPtr result =
+    mojom::ActionResultPtr action_result =
         MakeOkResult(/*requires_page_stabilization=*/false);
-    result->attempt_login_status = mojom::AttemptLoginStatus::kFederated;
-    PostResponseTask(std::move(invoke_callback_), std::move(result));
+    action_result->attempt_login_status = mojom::AttemptLoginStatus::kFederated;
+    ToolResult tool_result = ToolResult::Success(
+        AttemptLoginToolResult(*sign_in_with_google_button_));
+    tool_result.set_deprecated_action_result(std::move(action_result));
+    PostResponseTask(std::move(invoke_callback_), std::move(tool_result));
     return;
   }
 
   // The availability of the password submit target is bundled with federated
   // support.
   if (base::FeatureList::IsEnabled(features::kFedCmEmbedderInitiatedLogin) &&
-      IsSuccessfulPasswordCredentialFilling(login_status.value()) &&
+      actor_login::IsSuccessfulPasswordCredentialFilling(
+          login_status.value()) &&
       password_button_.has_value()) {
     CHECK_EQ(selected_credential.type, actor_login::CredentialType::kPassword);
     if (!actor_surface_handle_.Get()) {
-      PostResponseTask(std::move(invoke_callback_),
-                       MakeResult(mojom::ActionResultCode::kTabWentAway));
+      PostResponseTask(
+          std::move(invoke_callback_),
+          ToolResult::Error(ToolError(mojom::ActionResultCode::kTabWentAway)));
       return;
     }
-    tool_delegate().EnqueueFollowupAction(std::make_unique<ClickToolRequest>(
-        actor_surface_handle_, *password_button_, mojom::ClickType::kLeft,
-        mojom::ClickCount::kSingle, requires_opening_web_contents_,
-        AttemptLoginToolRequest::GetLoginObservationPageStabilityConfig()));
-    mojom::ActionResultPtr result =
+    mojom::ActionResultPtr action_result =
         MakeOkResult(/*requires_page_stabilization=*/false);
-    result->attempt_login_status = mojom::AttemptLoginStatus::kPasswordManager;
-    PostResponseTask(std::move(invoke_callback_), std::move(result));
+    action_result->attempt_login_status =
+        mojom::AttemptLoginStatus::kPasswordManager;
+    ToolResult tool_result =
+        ToolResult::Success(AttemptLoginToolResult(*password_button_));
+    tool_result.set_deprecated_action_result(std::move(action_result));
+    PostResponseTask(std::move(invoke_callback_), std::move(tool_result));
     return;
   }
 
   mojom::ActionResultCode code =
       actor_login::LoginResultToActorResult(login_status.value());
-  mojom::ActionResultPtr result =
-      IsOk(code) ? MakeOkResult() : MakeResult(code);
-  if (IsOk(code)) {
-    result->attempt_login_status =
-        login_status.value() ==
-                actor_login::LoginStatusResult::kSuccessFederated
-            ? mojom::AttemptLoginStatus::kFederated
-            : mojom::AttemptLoginStatus::kPasswordManager;
+  if (!IsOk(code)) {
+    PostResponseTask(std::move(invoke_callback_),
+                     ToolResult::Error(ToolError(code)));
+    return;
   }
-  PostResponseTask(std::move(invoke_callback_), std::move(result));
+
+  mojom::ActionResultPtr result = MakeOkResult();
+  result->attempt_login_status =
+      login_status.value() == actor_login::LoginStatusResult::kSuccessFederated
+          ? mojom::AttemptLoginStatus::kFederated
+          : mojom::AttemptLoginStatus::kPasswordManager;
+  PostResponseTask(std::move(invoke_callback_),
+                   ToolResult::Success(std::move(result)));
 }
 
 void AttemptLoginTool::OnWillDetach(tabs::TabInterface* tab,
                                     tabs::TabInterface::DetachReason reason) {
   if (reason == tabs::TabInterface::DetachReason::kDelete &&
       credential_awaiting_task_focus_.has_value()) {
-    PostResponseTask(std::move(invoke_callback_),
-                     MakeResult(mojom::ActionResultCode::kTabWentAway));
+    PostResponseTask(
+        std::move(invoke_callback_),
+        ToolResult::Error(ToolError(mojom::ActionResultCode::kTabWentAway)));
   }
 }
 

@@ -5,6 +5,8 @@
 #ifndef CHROME_BROWSER_UI_WEBUI_CR_COMPONENTS_SEARCHBOX_CONTEXTUAL_SEARCHBOX_SCREENSHARE_CONTROLLER_H_
 #define CHROME_BROWSER_UI_WEBUI_CR_COMPONENTS_SEARCHBOX_CONTEXTUAL_SEARCHBOX_SCREENSHARE_CONTROLLER_H_
 
+#include <stdint.h>
+
 #include <memory>
 #include <optional>
 #include <string>
@@ -34,10 +36,12 @@
 namespace content {
 class WebContents;
 namespace desktop_capture {
+class RetainedNativeScreenCaptureSession;
 class ScreenshotCaptureRequest;
-}
+}  // namespace desktop_capture
 }  // namespace content
 
+class CachedScreenSessionStore;
 class DesktopMediaPickerController;
 class DesktopMediaPickerFactory;
 
@@ -71,6 +75,22 @@ class ContextualSearchboxScreenshareController {
     virtual void ShowRegionSelectOverlay(const SkBitmap& screenshot,
                                          const RegionCaptureSource& source,
                                          RegionSelectedCallback callback) {}
+
+    using RegionSelectDisplaysParams =
+        OmniboxEverywhereService::RegionSelectDisplaysParams;
+    using RegionSelectDisplaysResult =
+        OmniboxEverywhereService::RegionSelectDisplaysResult;
+    using RegionSelectDisplaysCallback =
+        OmniboxEverywhereService::RegionSelectDisplaysCallback;
+    // Like `ShowRegionSelectOverlay()`, but takes one screenshot per display
+    // rather than one screenshot that spans the displays, and shows a
+    // share-screen bubble on connected displays without a screenshot (when at
+    // least one display has a screenshot). `callback` must be non-null and is
+    // always invoked once (synchronously or asynchronously). The default
+    // implementation cancels synchronously.
+    virtual void ShowRegionSelectOverlayForDisplays(
+        const RegionSelectDisplaysParams& params,
+        RegionSelectDisplaysCallback callback);
   };
 
   using RegionCaptureSource = Delegate::RegionCaptureSource;
@@ -151,9 +171,23 @@ class ContextualSearchboxScreenshareController {
 
  private:
 #if !BUILDFLAG(IS_ANDROID)
+  struct PendingCachedRegionCapture;
+
   void StartScreenshareInternal(bool prefer_entire_screen,
                                 bool is_region_capture,
                                 StartScreenshareCallback callback);
+  void OpenNativePicker(bool prefer_entire_screen,
+                        bool is_region_capture,
+                        StartScreenshareCallback callback);
+  // Returns cached display IDs that are currently connected, evicting store
+  // entries for any displays that are no longer connected.
+  std::vector<int64_t> PruneAndGetConnectedCachedDisplayIds();
+  void StartCachedRegionCapture(std::vector<int64_t> display_ids,
+                                StartScreenshareCallback callback);
+  void CaptureNextCachedDisplay();
+  void OnCachedRegionDisplayCaptured(int64_t display_id,
+                                     const SkBitmap& bitmap);
+  void FinishCachedRegionCapture();
   void FallbackToChromeDefaultPicker(bool prefer_entire_screen,
                                      bool is_region_capture,
                                      StartScreenshareCallback callback);
@@ -178,10 +212,25 @@ class ContextualSearchboxScreenshareController {
       content::DesktopMediaID source,
       StartScreenshareCallback callback,
       std::optional<RegionCaptureSource> region_capture_source);
+  // Takes the screenshot through `session`, which the store of `web_contents_`
+  // caches for `display_id`, and evicts the session if it cannot be captured.
+  void CaptureAndUploadScreenshotFromCachedSession(
+      content::desktop_capture::RetainedNativeScreenCaptureSession& session,
+      int64_t display_id,
+      StartScreenshareCallback callback,
+      std::optional<RegionCaptureSource> region_capture_source);
+  void OnCachedSessionScreenshotCaptured(
+      int64_t display_id,
+      StartScreenshareCallback callback,
+      std::optional<RegionCaptureSource> region_capture_source,
+      const SkBitmap& bitmap);
   void OnScreenshotCaptured(
       StartScreenshareCallback callback,
       std::optional<RegionCaptureSource> region_capture_source,
       const SkBitmap& bitmap);
+  void OnDisplaysRegionSelectCompleted(
+      StartScreenshareCallback callback,
+      const Delegate::RegionSelectDisplaysResult& result);
   void OnRegionSelected(StartScreenshareCallback callback,
                         const SkBitmap& region_bitmap);
   void OnScreenshotProcessed(StartScreenshareCallback callback,
@@ -189,6 +238,15 @@ class ContextualSearchboxScreenshareController {
   void NotifyScreensharePickerOpened();
   void NotifyScreensharePickerClosed();
   bool IsScreenshareInProgress() const;
+  // Returns the store that caches the sessions of the screens that the user
+  // picked, or nullptr if `web_contents_` has no such store.
+  CachedScreenSessionStore* GetCachedScreenSessionStore();
+  // Retains the native picker session `media_id` for `display_id` if it is a
+  // picked screen and `web_contents_` has a store; returns nullptr otherwise.
+  content::desktop_capture::RetainedNativeScreenCaptureSession*
+  TryRetainScreenSession(int64_t display_id,
+                         const content::DesktopMediaID& media_id);
+  void EvictCachedScreenSession(int64_t display_id);
 #endif
 
   raw_ptr<content::WebContents> web_contents_;
@@ -218,6 +276,7 @@ class ContextualSearchboxScreenshareController {
   StartScreenshareCallback pending_screenshare_callback_;
   std::optional<RegionCaptureSource> pending_region_capture_source_;
   bool chrome_default_picker_destroyed_ = false;
+  std::unique_ptr<PendingCachedRegionCapture> pending_cached_region_capture_;
   std::optional<base::TimeDelta> screen_capture_delay_for_testing_;
 #endif
 

@@ -7,6 +7,7 @@
 #import <algorithm>
 #import <array>
 #import <optional>
+#import <string>
 #import <string_view>
 
 #import "base/check.h"
@@ -27,6 +28,7 @@
 #import "ios/chrome/browser/shared/model/application_context/application_context.h"
 #import "ios/chrome/browser/shared/public/features/features.h"
 #import "ios/chrome/browser/tabs/model/inactive_tabs/features.h"
+#import "ui/base/device_form_factor.h"
 
 BASE_FEATURE(kEnhancedCalendar, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -133,26 +135,6 @@ bool IsPageActionMenuAuthFlowEnabled() {
   return IsPageActionMenuEnabled() &&
 
          base::FeatureList::IsEnabled(kPageActionMenuAuthFlow);
-}
-
-BASE_FEATURE(kProactiveSuggestionsFramework, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsProactiveSuggestionsFrameworkEnabled() {
-  if (!IsPageActionMenuEnabled()) {
-    return false;
-  }
-  return base::FeatureList::IsEnabled(kProactiveSuggestionsFramework);
-}
-
-const char kProactiveSuggestionsFrameworkPopupBlocker[] = "PopupBlocker";
-
-bool IsProactiveSuggestionsFrameworkPopupBlockerEnabled() {
-  if (!IsProactiveSuggestionsFrameworkEnabled()) {
-    return false;
-  }
-  return base::GetFieldTrialParamByFeatureAsBool(
-      kProactiveSuggestionsFramework,
-      kProactiveSuggestionsFrameworkPopupBlocker, false);
 }
 
 BASE_FEATURE(kAskGeminiChipIgnoreCriteria, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -579,6 +561,18 @@ bool ActorDisablesInputDuringActuation() {
   return IsActorEnabled() && kActorDisableInputDuringActuation.Get();
 }
 
+BASE_FEATURE(kActorSuppressDialogs, base::FEATURE_ENABLED_BY_DEFAULT);
+
+bool IsActorSuppressDialogsEnabled() {
+  return base::FeatureList::IsEnabled(kActorSuppressDialogs);
+}
+
+BASE_FEATURE_PARAM(bool,
+                   kActorSuppressDialogsPermissionsFeatureParam,
+                   &kActorSuppressDialogs,
+                   kActorSuppressDialogsPermissionsParam,
+                   true);
+
 BASE_FEATURE(kActorOriginGating, base::FEATURE_DISABLED_BY_DEFAULT);
 
 bool IsActorOriginGatingEnabled() {
@@ -587,6 +581,8 @@ bool IsActorOriginGatingEnabled() {
 
 const char kActorOriginGatingExplicitParam[] = "gate_explicit_navigation";
 const char kActorOriginGatingImplicitParam[] = "gate_implicit_navigation";
+const char kActorOriginGatingPromptUserForNavigationToNewOriginsParam[] =
+    "prompt_user_for_navigation_to_new_origins";
 
 BASE_FEATURE_PARAM(bool,
                    kActorOriginGatingExplicitFeatureParam,
@@ -600,6 +596,12 @@ BASE_FEATURE_PARAM(bool,
                    kActorOriginGatingImplicitParam,
                    true);  // Default to true when kActorOriginGating is enabled
 
+BASE_FEATURE_PARAM(bool,
+                   kActorOriginGatingPromptUserForNavigationToNewOrigins,
+                   &kActorOriginGating,
+                   kActorOriginGatingPromptUserForNavigationToNewOriginsParam,
+                   false);
+
 bool IsActorOriginGatingForExplicitNavigationEnabled() {
   return IsActorOriginGatingEnabled() &&
          kActorOriginGatingExplicitFeatureParam.Get();
@@ -608,6 +610,91 @@ bool IsActorOriginGatingForExplicitNavigationEnabled() {
 bool IsActorOriginGatingForImplicitNavigationEnabled() {
   return IsActorOriginGatingEnabled() &&
          kActorOriginGatingImplicitFeatureParam.Get();
+}
+
+bool ShouldPromptUserForActorNavigationToNewOrigins() {
+  return IsActorOriginGatingEnabled() &&
+         kActorOriginGatingPromptUserForNavigationToNewOrigins.Get();
+}
+
+BASE_FEATURE(kActorBackgroundedSceneRenderingMode,
+             base::FEATURE_DISABLED_BY_DEFAULT);
+
+const char kActorBackgroundedSceneBackgroundRenderingEnabledParam[] =
+    "background_rendering_enabled";
+const char kActorBackgroundedSceneCustomSnapshotEnabledParam[] =
+    "custom_snapshot_enabled";
+const char kActorBackgroundedSceneRenderingModeRefreshIntervalParam[] =
+    "refresh_interval";
+const char kActorBackgroundedSceneRenderingModeActiveInForegroundParam[] =
+    "active_in_foreground";
+const char kActorBackgroundedSceneRenderingModeBlockedIOSVersionsParam[] =
+    "blocked_ios_versions";
+
+BASE_FEATURE_PARAM(bool,
+                   kActorBackgroundedSceneBackgroundRenderingEnabled,
+                   &kActorBackgroundedSceneRenderingMode,
+                   kActorBackgroundedSceneBackgroundRenderingEnabledParam,
+                   true);
+
+BASE_FEATURE_PARAM(bool,
+                   kActorBackgroundedSceneCustomSnapshotEnabled,
+                   &kActorBackgroundedSceneRenderingMode,
+                   kActorBackgroundedSceneCustomSnapshotEnabledParam,
+                   true);
+
+BASE_FEATURE_PARAM(base::TimeDelta,
+                   kActorBackgroundedSceneRenderingModeRefreshInterval,
+                   &kActorBackgroundedSceneRenderingMode,
+                   kActorBackgroundedSceneRenderingModeRefreshIntervalParam,
+                   base::Seconds(90));
+
+BASE_FEATURE_PARAM(bool,
+                   kActorBackgroundedSceneRenderingModeActiveInForeground,
+                   &kActorBackgroundedSceneRenderingMode,
+                   kActorBackgroundedSceneRenderingModeActiveInForegroundParam,
+                   false);
+
+BASE_FEATURE_PARAM(std::string,
+                   kActorBackgroundedSceneRenderingModeBlockedIOSVersions,
+                   &kActorBackgroundedSceneRenderingMode,
+                   kActorBackgroundedSceneRenderingModeBlockedIOSVersionsParam,
+                   "");
+
+bool IsActorBackgroundedSceneRenderingModeEnabled() {
+  return IsActorEnabled() &&
+         base::FeatureList::IsEnabled(kActorBackgroundedSceneRenderingMode);
+}
+
+bool IsActorBackgroundedSceneBackgroundRenderingEnabled() {
+  return IsActorBackgroundedSceneRenderingModeEnabled() &&
+         kActorBackgroundedSceneBackgroundRenderingEnabled.Get();
+}
+
+bool IsActorBackgroundedSceneCustomSnapshotEnabled() {
+  return IsActorBackgroundedSceneRenderingModeEnabled() &&
+         kActorBackgroundedSceneCustomSnapshotEnabled.Get();
+}
+
+base::TimeDelta GetActorBackgroundedSceneRenderingModeRefreshInterval() {
+  if (!IsActorBackgroundedSceneRenderingModeEnabled()) {
+    return base::TimeDelta();
+  }
+
+  return kActorBackgroundedSceneRenderingModeRefreshInterval.Get();
+}
+
+bool IsActorBackgroundedSceneRenderingModeActiveInForeground() {
+  return IsActorBackgroundedSceneRenderingModeEnabled() &&
+         kActorBackgroundedSceneRenderingModeActiveInForeground.Get();
+}
+
+std::string GetActorBackgroundedSceneRenderingModeBlockedIOSVersions() {
+  if (!IsActorBackgroundedSceneRenderingModeEnabled()) {
+    return "";
+  }
+
+  return kActorBackgroundedSceneRenderingModeBlockedIOSVersions.Get();
 }
 
 BASE_FEATURE(kModelBasedPageClassification, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -661,7 +748,7 @@ PageActionMenuIconVariations GetPageActionMenuIcon() {
   }
 }
 
-BASE_FEATURE(kGeminiAureus, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kGeminiAureus, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE_PARAM(bool,
                    kGeminiAureusForegroundQuotaRefresh,
@@ -718,9 +805,19 @@ BASE_FEATURE_PARAM(base::TimeDelta,
                    base::Seconds(4));
 
 bool IsGeminiActorEnabled() {
-  if (!IsPageActionMenuEnabled() || !IsActorEnabled()) {
+  // TODO(crbug.com/590877582): Support tablet and iPhone Duo form factors.
+  const bool is_unsupported_form_factor =
+      ui::GetDeviceFormFactor() == ui::DEVICE_FORM_FACTOR_TABLET ||
+      IsDuoDevice();
+  if (is_unsupported_form_factor) {
     return false;
   }
+
+  const bool has_prerequisites = IsPageActionMenuEnabled() && IsActorEnabled();
+  if (!has_prerequisites) {
+    return false;
+  }
+
   return base::FeatureList::IsEnabled(kGeminiActor);
 }
 
@@ -768,7 +865,7 @@ bool IsPageContextActionableOptimizationEnabled() {
   return base::FeatureList::IsEnabled(kPageContextActionableOptimization);
 }
 
-BASE_FEATURE(kPageContextPdf, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kPageContextPdf, base::FEATURE_ENABLED_BY_DEFAULT);
 
 bool IsPageContextPDFEnabled() {
   return base::FeatureList::IsEnabled(kPageContextPdf);
@@ -906,10 +1003,6 @@ const char kGeminiFREExperimentParam[] = "variant";
 const char kGeminiFREExperimentParamVisualRich[] = "visual-rich";
 const char kGeminiFREExperimentParamLightweightConvenience[] =
     "lightweight-convenience";
-const char kGeminiFREExperimentParamLightweightPageSharing[] =
-    "lightweight-page-sharing";
-const char kGeminiFREExperimentParamLightweightDiverse[] =
-    "lightweight-diverse";
 
 BASE_FEATURE(kGeminiFREExperiment, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -927,27 +1020,7 @@ bool IsGeminiVisualRichFREEnabled() {
 }
 
 bool IsGeminiLightweightFREEnabled() {
-  if (!base::FeatureList::IsEnabled(kGeminiFREExperiment)) {
-    return false;
-  }
-  std::string variant = base::GetFieldTrialParamValueByFeature(
-      kGeminiFREExperiment, kGeminiFREExperimentParam);
-  return variant.empty() ||
-         variant == kGeminiFREExperimentParamLightweightConvenience ||
-         variant == kGeminiFREExperimentParamLightweightPageSharing ||
-         variant == kGeminiFREExperimentParamLightweightDiverse;
-}
-
-GeminiLightweightFREVariant GetGeminiLightweightFREVariant() {
-  std::string variant = base::GetFieldTrialParamValueByFeature(
-      kGeminiFREExperiment, kGeminiFREExperimentParam);
-  if (variant == kGeminiFREExperimentParamLightweightPageSharing) {
-    return GeminiLightweightFREVariant::kPageSharing;
-  }
-  if (variant == kGeminiFREExperimentParamLightweightDiverse) {
-    return GeminiLightweightFREVariant::kDiverse;
-  }
-  return GeminiLightweightFREVariant::kConvenience;
+  return IsGeminiFREExperimentEnabled() && !IsGeminiVisualRichFREEnabled();
 }
 
 // Meant for experiments only.
@@ -1016,4 +1089,17 @@ BASE_FEATURE(kGeminiHostExperimentIDs, base::FEATURE_DISABLED_BY_DEFAULT);
 
 bool IsGeminiHostExperimentIDsEnabled() {
   return base::FeatureList::IsEnabled(kGeminiHostExperimentIDs);
+}
+
+BASE_FEATURE(kGeminiNativeHeader, base::FEATURE_DISABLED_BY_DEFAULT);
+
+bool IsGeminiNativeHeaderEnabled() {
+  return IsIOSGeminiBottomSheetMigrationEnabled() &&
+         base::FeatureList::IsEnabled(kGeminiNativeHeader);
+}
+
+BASE_FEATURE(kGeminiModelQualityClientID, base::FEATURE_DISABLED_BY_DEFAULT);
+
+bool IsGeminiModelQualityClientIDEnabled() {
+  return base::FeatureList::IsEnabled(kGeminiModelQualityClientID);
 }

@@ -13,10 +13,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import androidx.annotation.VisibleForTesting;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.jni_zero.CalledByNative;
 import org.jni_zero.JNINamespace;
+import org.jni_zero.JniPtr;
+import org.jni_zero.JniType;
+import org.jni_zero.JniTypeToken;
+import org.jni_zero.JniUniquePtr;
 import org.jni_zero.NativeMethods;
 
 import org.chromium.build.annotations.EnsuresNonNullIf;
@@ -46,11 +51,14 @@ import java.util.ArrayList;
 /** This class controls the Bottom Sheet PWA install functionality. */
 @JNINamespace("webapps")
 @NullMarked
-public class PwaBottomSheetController implements View.OnClickListener {
+public class PwaBottomSheetController {
+    @JniType("::webapps::PwaBottomSheetController")
+    interface NativePwaBottomSheetController extends JniTypeToken {}
+
     private final Context mContext;
 
     /** A pointer to the native version of this class. It's lifetime is controlled by this class. */
-    private long mNativePwaBottomSheetController;
+    private @Nullable JniUniquePtr<NativePwaBottomSheetController> mNativePwaBottomSheetController;
 
     /** The controller used to show the bottom sheet. */
     private @Nullable BottomSheetController mBottomSheetController;
@@ -66,13 +74,11 @@ public class PwaBottomSheetController implements View.OnClickListener {
                         @SheetState int state, @StateChangeReason int reason) {
                     if (state == SheetState.HIDDEN) {
                         if (reason == StateChangeReason.SWIPE) {
-                            PwaBottomSheetControllerJni.get()
-                                    .onSheetClosedWithSwipe(mNativePwaBottomSheetController);
+                            if (mNativePwaBottomSheetController != null) {
+                                PwaBottomSheetControllerJni.get()
+                                        .onSheetClosedWithSwipe(mNativePwaBottomSheetController);
+                            }
                         }
-                        assumeNonNull(mBottomSheetController);
-                        mBottomSheetController.removeObserver(mBottomSheetObserver);
-                        mWebContentsObserver = null;
-                        mPwaBottomSheetContent = null;
                         destroy();
                         return;
                     }
@@ -82,8 +88,10 @@ public class PwaBottomSheetController implements View.OnClickListener {
                     assumeNonNull(mPwaBottomSheetContent);
                     if (isBottomSheetVisible() && state == SheetState.FULL) {
                         mPwaBottomSheetContent.setPriority(ContentPriority.HIGH);
-                        PwaBottomSheetControllerJni.get()
-                                .onSheetExpanded(mNativePwaBottomSheetController);
+                        if (mNativePwaBottomSheetController != null) {
+                            PwaBottomSheetControllerJni.get()
+                                    .onSheetExpanded(mNativePwaBottomSheetController);
+                        }
                     } else {
                         mPwaBottomSheetContent.setPriority(ContentPriority.LOW);
                     }
@@ -202,7 +210,7 @@ public class PwaBottomSheetController implements View.OnClickListener {
      * @param description The app description.
      */
     public void requestBottomSheetInstaller(
-            long nativePwaBottomSheetController,
+            JniUniquePtr<NativePwaBottomSheetController> nativePwaBottomSheetController,
             WindowAndroid windowAndroid,
             WebContents webContents,
             Bitmap icon,
@@ -210,7 +218,7 @@ public class PwaBottomSheetController implements View.OnClickListener {
             String title,
             String origin,
             String description) {
-        assert mNativePwaBottomSheetController == 0;
+        assert mNativePwaBottomSheetController == null;
         mNativePwaBottomSheetController = nativePwaBottomSheetController;
         mWebContents = webContents;
 
@@ -218,6 +226,7 @@ public class PwaBottomSheetController implements View.OnClickListener {
                 BottomSheetControllerProvider.from(windowAndroid);
         if (bottomSheetController == null || !canShowFor(webContents)) {
             // TODO(finnur): Investigate whether retrying is feasible (and how).
+            destroy();
             return;
         }
         mBottomSheetController = bottomSheetController;
@@ -235,7 +244,9 @@ public class PwaBottomSheetController implements View.OnClickListener {
                         .with(AddToHomescreenProperties.URL, origin)
                         .with(AddToHomescreenProperties.DESCRIPTION, description)
                         .with(AddToHomescreenProperties.CAN_SUBMIT, true)
-                        .with(AddToHomescreenProperties.CLICK_LISTENER, this)
+                        .with(
+                                AddToHomescreenProperties.CLICK_LISTENER,
+                                v -> onInstallButtonClicked())
                         .build();
         PropertyModelChangeProcessor.create(
                 mModel, view, AddToHomescreenBottomSheetViewBinder::bind);
@@ -243,6 +254,8 @@ public class PwaBottomSheetController implements View.OnClickListener {
         bottomSheetController.addObserver(mBottomSheetObserver);
         if (!bottomSheetController.requestShowContent(mPwaBottomSheetContent, true)) {
             // TODO(finnur): Investigate whether retrying is feasible (and how).
+            bottomSheetController.hideContent(mPwaBottomSheetContent, false);
+            destroy();
             return;
         }
 
@@ -267,23 +280,11 @@ public class PwaBottomSheetController implements View.OnClickListener {
                         == mPwaBottomSheetContent);
     }
 
-    // onClickListener:
-
-    @Override
-    public void onClick(View view) {
-        int id = view.getId();
+    private void onInstallButtonClicked() {
         assumeNonNull(mBottomSheetController);
-        if (id == R.id.button_install) {
-            assumeNonNull(mPwaBottomSheetContent);
-            onAddToHomescreen();
-            mBottomSheetController.hideContent(mPwaBottomSheetContent, false);
-        } else if (id == R.id.drag_handlebar) {
-            if (mBottomSheetController.isSheetOpen()) {
-                mBottomSheetController.collapseSheet(true);
-            } else {
-                mBottomSheetController.expandSheet();
-            }
-        }
+        assumeNonNull(mPwaBottomSheetContent);
+        onAddToHomescreen();
+        mBottomSheetController.hideContent(mPwaBottomSheetContent, false);
     }
 
     /**
@@ -301,8 +302,9 @@ public class PwaBottomSheetController implements View.OnClickListener {
         controller.addWebAppScreenshot(screenshot);
     }
 
-    private void addWebAppScreenshot(Bitmap screenshot) {
-        assumeNonNull(mScreenshotAdapter);
+    @VisibleForTesting
+    void addWebAppScreenshot(Bitmap screenshot) {
+        if (mScreenshotAdapter == null) return;
         mScreenshotAdapter.addScreenshot(screenshot);
     }
 
@@ -329,7 +331,9 @@ public class PwaBottomSheetController implements View.OnClickListener {
     public void expandBottomSheetInstaller() {
         if (!isBottomSheetVisible()) return;
         mBottomSheetController.expandSheet();
-        PwaBottomSheetControllerJni.get().onSheetExpanded(mNativePwaBottomSheetController);
+        if (mNativePwaBottomSheetController != null) {
+            PwaBottomSheetControllerJni.get().onSheetExpanded(mNativePwaBottomSheetController);
+        }
     }
 
     /**
@@ -338,20 +342,43 @@ public class PwaBottomSheetController implements View.OnClickListener {
      * @param installSource The source for triggering webapp installation.
      */
     public void updateInstallSource(@WebappInstallSource int installSource) {
-        PwaBottomSheetControllerJni.get()
-                .updateInstallSource(mNativePwaBottomSheetController, installSource);
+        if (mNativePwaBottomSheetController != null) {
+            PwaBottomSheetControllerJni.get()
+                    .updateInstallSource(mNativePwaBottomSheetController, installSource);
+        }
     }
 
     /** Called when the user wants to install. */
     public void onAddToHomescreen() {
-        PwaBottomSheetControllerJni.get()
-                .onAddToHomescreen(mNativePwaBottomSheetController, mWebContents);
+        if (mNativePwaBottomSheetController != null) {
+            PwaBottomSheetControllerJni.get()
+                    .onAddToHomescreen(mNativePwaBottomSheetController, mWebContents);
+        }
     }
 
-    /** Called when the install UI is dismissed to clean up the C++ side. */
-    public void destroy() {
-        PwaBottomSheetControllerJni.get().destroy(mNativePwaBottomSheetController);
-        mNativePwaBottomSheetController = 0;
+    /** Returns the active {@link WebContents} for verifying cleanup in tests. */
+    @Nullable WebContents getWebContentsForTesting() {
+        return mWebContents;
+    }
+
+    /** Called when the install UI is dismissed to clean up Java and C++ state. */
+    private void destroy() {
+        if (mBottomSheetController != null) {
+            mBottomSheetController.removeObserver(mBottomSheetObserver);
+            mBottomSheetController = null;
+        }
+        if (mWebContentsObserver != null) {
+            mWebContentsObserver.observe(null);
+            mWebContentsObserver = null;
+        }
+        mPwaBottomSheetContent = null;
+        mModel = null;
+        mScreenshotAdapter = null;
+        mWebContents = null;
+        if (mNativePwaBottomSheetController != null) {
+            mNativePwaBottomSheetController.destroy();
+            mNativePwaBottomSheetController = null;
+        }
     }
 
     @NativeMethods
@@ -359,16 +386,15 @@ public class PwaBottomSheetController implements View.OnClickListener {
         boolean requestOrExpandBottomSheetInstaller(
                 WebContents webContents, @InstallTrigger int trigger);
 
-        void onSheetClosedWithSwipe(long nativePwaBottomSheetController);
+        void onSheetClosedWithSwipe(JniPtr<NativePwaBottomSheetController> self);
 
-        void onSheetExpanded(long nativePwaBottomSheetController);
+        void onSheetExpanded(JniPtr<NativePwaBottomSheetController> self);
 
         void updateInstallSource(
-                long nativePwaBottomSheetController, @WebappInstallSource int installSource);
+                JniPtr<NativePwaBottomSheetController> self,
+                @WebappInstallSource int installSource);
 
         void onAddToHomescreen(
-                long nativePwaBottomSheetController, @Nullable WebContents webContents);
-
-        void destroy(long nativePwaBottomSheetController);
+                JniPtr<NativePwaBottomSheetController> self, @Nullable WebContents webContents);
     }
 }

@@ -46,6 +46,7 @@
 #include "base/test/run_until.h"
 #include "base/test/scoped_feature_list.h"
 #include "base/test/task_environment.h"
+#include "base/test/test_future.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "mojo/public/c/system/data_pipe.h"
@@ -1350,6 +1351,7 @@ class URLLoaderTest : public testing::Test {
     OnServerReceivedRequest(request);
   }
 
+  base::test::ScopedFeatureList scoped_feature_list_;
   base::test::TaskEnvironment task_environment_;
   net::ScopedTestRoot scoped_test_root_;
   net::EmbeddedTestServer test_server_;
@@ -3821,6 +3823,62 @@ TEST_F(URLLoaderTest, RedirectRemoveHeaderAndAddItBack) {
   EXPECT_EQ("Value2", request_headers2.find("Header2")->second);
 }
 
+// `content_user_agent` is sent as the User-Agent when the request has none.
+TEST_F(URLLoaderTest, SendsContentUserAgent) {
+  ResourceRequest request =
+      CreateResourceRequest("GET", test_server()->GetURL("/echo"));
+  request.content_user_agent = "ContentAgent/1.0";
+
+  EXPECT_EQ(net::OK, LoadRequest(request));
+
+  EXPECT_THAT(sent_request().headers,
+              Contains(testing::Pair("User-Agent", "ContentAgent/1.0")));
+}
+
+// An explicit User-Agent in `headers` wins over `content_user_agent`.
+TEST_F(URLLoaderTest, ExplicitUserAgentOverridesContentUserAgent) {
+  ResourceRequest request =
+      CreateResourceRequest("GET", test_server()->GetURL("/echo"));
+  request.headers.SetHeader(net::HttpRequestHeaders::kUserAgent,
+                            "ExplicitAgent/1.0");
+  request.content_user_agent = "ContentAgent/1.0";
+
+  EXPECT_EQ(net::OK, LoadRequest(request));
+
+  EXPECT_THAT(sent_request().headers,
+              Contains(testing::Pair("User-Agent", "ExplicitAgent/1.0")));
+}
+
+// A User-Agent in `cors_exempt_headers` wins over both `headers` and
+// `content_user_agent`.
+TEST_F(URLLoaderTest, CorsExemptUserAgentOverridesContentUserAgent) {
+  ResourceRequest request =
+      CreateResourceRequest("GET", test_server()->GetURL("/echo"));
+  request.headers.SetHeader(net::HttpRequestHeaders::kUserAgent,
+                            "ExplicitAgent/1.0");
+  request.cors_exempt_headers.SetHeader(net::HttpRequestHeaders::kUserAgent,
+                                        "CorsExemptAgent/1.0");
+  request.content_user_agent = "ContentAgent/1.0";
+
+  EXPECT_EQ(net::OK, LoadRequest(request));
+
+  EXPECT_THAT(sent_request().headers,
+              Contains(testing::Pair("User-Agent", "CorsExemptAgent/1.0")));
+}
+
+// An empty `content_user_agent` sends an empty User-Agent rather than the
+// NetworkContext's User-Agent.
+TEST_F(URLLoaderTest, EmptyContentUserAgentIsSent) {
+  ResourceRequest request =
+      CreateResourceRequest("GET", test_server()->GetURL("/echo"));
+  request.content_user_agent = "";
+
+  EXPECT_EQ(net::OK, LoadRequest(request));
+
+  EXPECT_THAT(sent_request().headers,
+              Contains(testing::Pair("User-Agent", "")));
+}
+
 // Validate Sec- prefixed headers are handled properly when redirecting from
 // insecure => secure urls. The Sec-Fetch-Site header should be re-added on the
 // secure url.
@@ -5484,7 +5542,6 @@ TEST_F(StorageAccessHeaderURLLoaderTest, LoadStatusNone) {
 
   test_network_delegate()->set_storage_access_status(
       net::cookie_util::StorageAccessStatus::kNone);
-  base::HistogramTester histogram_tester;
 
   mojo::PendingRemote<mojom::URLLoader> loader;
   std::unique_ptr<URLLoader> url_loader;
@@ -5499,11 +5556,6 @@ TEST_F(StorageAccessHeaderURLLoaderTest, LoadStatusNone) {
   delete_run_loop.Run();
 
   EXPECT_FALSE(client()->response_head()->load_with_storage_access);
-  histogram_tester.ExpectUniqueSample(
-      "API.StorageAccessHeader.ActivateStorageAccessLoadOutcome",
-      /*sample=*/
-      net::cookie_util::ActivateStorageAccessLoadOutcome::kFailureInvalidStatus,
-      /*expected_bucket_count=*/1);
 }
 
 TEST_F(StorageAccessHeaderURLLoaderTest, LoadStatusInactive) {
@@ -5536,7 +5588,6 @@ TEST_F(StorageAccessHeaderURLLoaderTest, LoadStatusActive) {
 
   test_network_delegate()->set_storage_access_status(
       net::cookie_util::StorageAccessStatus::kActive);
-  base::HistogramTester histogram_tester;
 
   mojo::PendingRemote<mojom::URLLoader> loader;
   std::unique_ptr<URLLoader> url_loader;
@@ -5551,10 +5602,91 @@ TEST_F(StorageAccessHeaderURLLoaderTest, LoadStatusActive) {
   delete_run_loop.Run();
 
   EXPECT_TRUE(client()->response_head()->load_with_storage_access);
-  histogram_tester.ExpectUniqueSample(
-      "API.StorageAccessHeader.ActivateStorageAccessLoadOutcome",
-      /*sample=*/net::cookie_util::ActivateStorageAccessLoadOutcome::kSuccess,
-      /*expected_bucket_count=*/1);
+}
+
+TEST_F(StorageAccessHeaderURLLoaderTest,
+       LoadStorageAccessRestrictedByFactoryParams) {
+  base::RunLoop delete_run_loop;
+  ResourceRequest request = CreateResourceRequest(
+      "GET", test_server_.GetURL("/set-header?Activate-Storage-Access: load"));
+
+  test_network_delegate()->set_storage_access_status(
+      net::cookie_util::StorageAccessStatus::kActive);
+
+  mojo::PendingRemote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_storage_access_potentially_allowed =
+      false;
+  url_loader = URLLoaderOptions().MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.InitWithNewPipeAndPassReceiver(), request,
+      client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  delete_run_loop.Run();
+
+  EXPECT_FALSE(client()->response_head()->load_with_storage_access);
+}
+
+TEST_F(StorageAccessHeaderURLLoaderTest,
+       LoadStorageAccessRestrictedByTrustedParams) {
+  base::RunLoop delete_run_loop;
+  ResourceRequest request = CreateResourceRequest(
+      "GET", test_server_.GetURL("/set-header?Activate-Storage-Access: load"));
+  request.trusted_params = ResourceRequest::TrustedParams();
+  request.trusted_params->is_storage_access_potentially_allowed = false;
+
+  test_network_delegate()->set_storage_access_status(
+      net::cookie_util::StorageAccessStatus::kActive);
+
+  mojo::PendingRemote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_trusted = true;
+  url_loader = URLLoaderOptions().MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.InitWithNewPipeAndPassReceiver(), request,
+      client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  delete_run_loop.Run();
+
+  EXPECT_FALSE(client()->response_head()->load_with_storage_access);
+}
+
+TEST_F(StorageAccessHeaderURLLoaderTest,
+       LoadStorageAccessRestricted_FeatureDisabled) {
+  scoped_feature_list_.InitAndDisableFeature(
+      features::kEnforceStorageAccessApiRestrictions);
+
+  base::RunLoop delete_run_loop;
+  ResourceRequest request = CreateResourceRequest(
+      "GET", test_server_.GetURL("/set-header?Activate-Storage-Access: load"));
+  request.trusted_params = ResourceRequest::TrustedParams();
+  request.trusted_params->is_storage_access_potentially_allowed = false;
+
+  test_network_delegate()->set_storage_access_status(
+      net::cookie_util::StorageAccessStatus::kActive);
+
+  mojo::PendingRemote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_trusted = true;
+  context().mutable_factory_params().is_storage_access_potentially_allowed =
+      false;
+  url_loader = URLLoaderOptions().MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.InitWithNewPipeAndPassReceiver(), request,
+      client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  delete_run_loop.Run();
+
+  EXPECT_TRUE(client()->response_head()->load_with_storage_access);
 }
 
 TEST_F(StorageAccessHeaderURLLoaderTest, Load_StatusActive_IgnoredParam) {
@@ -5726,6 +5858,103 @@ TEST_F(StorageAccessHeaderURLLoaderTest,
   delete_run_loop.Run();
 
   EXPECT_TRUE(client()->response_head()->load_with_storage_access);
+}
+
+TEST_F(
+    URLLoaderTest,
+    FactoryCookieSettingOverrides_StorageAccessRemovedWhenDisallowedByFactory) {
+  GURL url("http://www.example.com.test/");
+  base::RunLoop delete_run_loop;
+  mojo::PendingRemote<mojom::URLLoader> loader;
+
+  context().mutable_factory_params().process_id = kProcessId;
+  context().mutable_factory_params().cookie_setting_overrides = {
+      net::CookieSettingOverride::kStorageAccessGrantEligible};
+  context().mutable_factory_params().is_storage_access_potentially_allowed =
+      false;
+
+  ResourceRequest request = CreateResourceRequest("GET", url);
+  std::unique_ptr<URLLoader> url_loader = URLLoaderOptions().MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.InitWithNewPipeAndPassReceiver(), request,
+      client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  delete_run_loop.Run();
+
+  const std::vector<net::CookieSettingOverrides> records =
+      test_network_delegate()->cookie_setting_overrides_records();
+  EXPECT_THAT(records, ElementsAre(net::CookieSettingOverrides(),
+                                   net::CookieSettingOverrides()));
+}
+
+TEST_F(
+    URLLoaderTest,
+    FactoryCookieSettingOverrides_StorageAccessRemovedWhenDisallowedByRequest) {
+  GURL url("http://www.example.com.test/");
+  base::RunLoop delete_run_loop;
+  mojo::PendingRemote<mojom::URLLoader> loader;
+
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_trusted = true;
+  context().mutable_factory_params().cookie_setting_overrides = {
+      net::CookieSettingOverride::kStorageAccessGrantEligible};
+
+  ResourceRequest request = CreateResourceRequest("GET", url);
+  request.trusted_params = ResourceRequest::TrustedParams();
+  request.trusted_params->is_storage_access_potentially_allowed = false;
+
+  std::unique_ptr<URLLoader> url_loader = URLLoaderOptions().MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.InitWithNewPipeAndPassReceiver(), request,
+      client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  delete_run_loop.Run();
+
+  const std::vector<net::CookieSettingOverrides> records =
+      test_network_delegate()->cookie_setting_overrides_records();
+  EXPECT_THAT(records, ElementsAre(net::CookieSettingOverrides(),
+                                   net::CookieSettingOverrides()));
+}
+
+TEST_F(
+    URLLoaderTest,
+    FactoryCookieSettingOverrides_StorageAccessPreservedWhenFeatureDisabled) {
+  scoped_feature_list_.InitAndDisableFeature(
+      features::kEnforceStorageAccessApiRestrictions);
+
+  GURL url("http://www.example.com.test/");
+  base::RunLoop delete_run_loop;
+  mojo::PendingRemote<mojom::URLLoader> loader;
+
+  const net::CookieSettingOverrides storage_access_overrides = {
+      net::CookieSettingOverride::kStorageAccessGrantEligible};
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_trusted = true;
+  context().mutable_factory_params().cookie_setting_overrides =
+      storage_access_overrides;
+  context().mutable_factory_params().is_storage_access_potentially_allowed =
+      false;
+
+  ResourceRequest request = CreateResourceRequest("GET", url);
+  request.trusted_params = ResourceRequest::TrustedParams();
+  request.trusted_params->is_storage_access_potentially_allowed = false;
+
+  std::unique_ptr<URLLoader> url_loader = URLLoaderOptions().MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.InitWithNewPipeAndPassReceiver(), request,
+      client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  delete_run_loop.Run();
+
+  const std::vector<net::CookieSettingOverrides> records =
+      test_network_delegate()->cookie_setting_overrides_records();
+  EXPECT_THAT(records,
+              ElementsAre(storage_access_overrides, storage_access_overrides));
 }
 
 class URLLoaderCookieSettingOverridesTest
@@ -6427,6 +6656,81 @@ TEST_F(URLLoaderTest, RawResponseCookies) {
     ASSERT_TRUE(devtools_observer.raw_response_headers());
     EXPECT_NE(devtools_observer.raw_response_headers()->find("Set-Cookie: a=b"),
               std::string::npos);
+  }
+}
+
+class URLLoaderDevToolsPartitionInfoTest
+    : public URLLoaderTest,
+      public testing::WithParamInterface<bool> {};
+
+INSTANTIATE_TEST_SUITE_P(All,
+                         URLLoaderDevToolsPartitionInfoTest,
+                         testing::Bool());
+
+TEST_P(URLLoaderDevToolsPartitionInfoTest, RawRequestAndResponsePartitionInfo) {
+  const bool force_disable_partitioned_cookies = GetParam();
+  net::test_server::EmbeddedTestServer https_server(
+      net::test_server::EmbeddedTestServer::TYPE_HTTPS);
+  https_server.SetSSLConfig(
+      net::test_server::EmbeddedTestServer::CERT_TEST_NAMES);
+  https_server.AddDefaultHandlers(
+      base::FilePath(FILE_PATH_LITERAL("services/test/data")));
+  ASSERT_TRUE(https_server.Start());
+
+  const GURL cookie_url = https_server.GetURL("a.test", "/");
+  auto other_partition_cookie = net::CanonicalCookie::CreateForTesting(
+      cookie_url, "other_part=1; Secure; SameSite=None; Partitioned",
+      base::Time::Now(), net::CookieSourceType::kOther,
+      /*server_time=*/std::nullopt,
+      net::CookiePartitionKey::FromURLForTesting(
+          GURL("https://b.test"),
+          net::CookiePartitionKey::AncestorChainBit::kCrossSite));
+  base::test::TestFuture<net::CookieAccessResult> set_cookie_future;
+  url_request_context()->cookie_store()->SetCanonicalCookieAsync(
+      std::move(other_partition_cookie), cookie_url,
+      net::CookieOptions::MakeAllInclusive(), set_cookie_future.GetCallback(),
+      /*cookie_access_result=*/std::nullopt);
+  ASSERT_TRUE(set_cookie_future.Get().status.IsInclude());
+
+  if (force_disable_partitioned_cookies) {
+    context().mutable_factory_params().cookie_setting_overrides = {
+        net::CookieSettingOverride::kForceDisablePartitionedCookies};
+  }
+
+  MockDevToolsObserver devtools_observer;
+  TestURLLoaderClient loader_client;
+  ResourceRequest request = CreateResourceRequest(
+      "GET", https_server.GetURL("a.test", "/set-cookie?a=b;Secure"));
+  request.devtools_request_id = "TEST";
+
+  base::RunLoop delete_run_loop;
+  mojo::PendingRemote<mojom::URLLoader> loader;
+  context().mutable_factory_params().process_id = kProcessId;
+  context().mutable_factory_params().is_orb_enabled = false;
+  URLLoaderOptions url_loader_options;
+  url_loader_options.devtools_observer = devtools_observer.Bind();
+  std::unique_ptr<URLLoader> url_loader = url_loader_options.MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.InitWithNewPipeAndPassReceiver(), request,
+      loader_client.CreateRemote());
+
+  delete_run_loop.Run();
+  loader_client.RunUntilComplete();
+  EXPECT_EQ(net::OK, loader_client.completion_status().error_code);
+
+  devtools_observer.WaitUntilRawRequest(0u);
+  devtools_observer.WaitUntilRawResponse(1u);
+  if (force_disable_partitioned_cookies) {
+    EXPECT_FALSE(devtools_observer.other_partition_info());
+    EXPECT_FALSE(devtools_observer.response_cookie_partition_key());
+  } else {
+    ASSERT_TRUE(devtools_observer.other_partition_info());
+    EXPECT_TRUE(devtools_observer.other_partition_info()
+                    ->site_has_cookie_in_other_partition);
+    EXPECT_EQ(
+        net::CookiePartitionKey::FromURLForTesting(
+            cookie_url, net::CookiePartitionKey::AncestorChainBit::kSameSite),
+        devtools_observer.response_cookie_partition_key());
   }
 }
 
@@ -9351,6 +9655,260 @@ TEST_F(URLLoaderTest,
   ASSERT_TRUE(client()->response_head());
   // The token was not removed due to cookies on leg 2.
   EXPECT_FALSE(client()->response_head()->pvt_token_removed_due_to_cookies);
+}
+
+TEST_F(URLLoaderTest, ProvidedResponseBodyStreamSniffsMimeType) {
+  base::test::ScopedFeatureList feature_list;
+  feature_list.InitWithFeatures(
+      {features::kURLLoaderUseProvidedResponseBodyStream,
+       features::kStageNetToMojoBuffer},
+      {});
+
+  GURL url = test_server()->GetURL("/content-sniffer-test0.html");
+  ResourceRequest request = CreateResourceRequest("GET", url);
+
+  mojo::ScopedDataPipeProducerHandle producer;
+  mojo::ScopedDataPipeConsumerHandle consumer;
+  ASSERT_EQ(MOJO_RESULT_OK, mojo::CreateDataPipe(nullptr, producer, consumer));
+
+  request.trusted_params->response_body_stream =
+      base::MakeRefCounted<network::SharedDataPipeProducerHandle>(
+          std::move(producer));
+
+  base::RunLoop delete_run_loop;
+  mojo::Remote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_orb_enabled = false;
+
+  URLLoaderOptions loader_options;
+  loader_options.options = mojom::kURLLoadOptionSniffMimeType;
+  url_loader = loader_options.MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.BindNewPipeAndPassReceiver(), request, client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  EXPECT_EQ(net::OK, client()->completion_status().error_code);
+  ASSERT_TRUE(client()->response_head());
+  EXPECT_TRUE(client()->response_head()->did_mime_sniff);
+  EXPECT_EQ("text/html", client()->response_head()->mime_type);
+  EXPECT_FALSE(client()->response_body().is_valid());
+
+  std::string body;
+  EXPECT_TRUE(mojo::BlockingCopyToString(std::move(consumer), &body));
+  EXPECT_FALSE(body.empty());
+  delete_run_loop.Run();
+}
+
+TEST_F(URLLoaderTest, ProvidedResponseBodyStreamSmallPipeSniffsMimeType) {
+  base::test::ScopedFeatureList feature_list;
+  feature_list.InitWithFeatures(
+      {features::kURLLoaderUseProvidedResponseBodyStream,
+       features::kStageNetToMojoBuffer},
+      {});
+
+  // Use chunks that fill the 256-byte pipe capacity across two reads (smaller
+  // than `net::kMaxBytesToSniff` = 1024) so `DidRead()` terminates sniffing at
+  // `pending_write_buffer_offset_ >= pending_write_buffer_size_`, followed by a
+  // third chunk after the consumer drains the pipe.
+  const std::string kChunk1(128, 'a');
+  const std::string kChunk2(128, 'b');
+  const std::string kChunk3(200, 'c');
+  AddMultipleWritesInterceptor({kChunk1, kChunk2, kChunk3}, net::OK,
+                               /*async_reads=*/true);
+
+  ResourceRequest request =
+      CreateResourceRequest("GET", MultipleWritesInterceptor::GetURL());
+
+  mojo::ScopedDataPipeProducerHandle producer;
+  mojo::ScopedDataPipeConsumerHandle consumer;
+  ASSERT_EQ(MOJO_RESULT_OK, mojo::CreateDataPipe(256, producer, consumer));
+
+  ASSERT_TRUE(request.trusted_params);
+  request.trusted_params->response_body_stream =
+      base::MakeRefCounted<network::SharedDataPipeProducerHandle>(
+          std::move(producer));
+
+  base::RunLoop delete_run_loop;
+  mojo::Remote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_orb_enabled = false;
+
+  URLLoaderOptions loader_options;
+  loader_options.options = mojom::kURLLoadOptionSniffMimeType;
+  url_loader = loader_options.MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.BindNewPipeAndPassReceiver(), request, client()->CreateRemote());
+
+  client()->RunUntilResponseReceived();
+  ASSERT_TRUE(client()->response_head());
+  EXPECT_TRUE(client()->response_head()->did_mime_sniff);
+  EXPECT_EQ("text/plain", client()->response_head()->mime_type);
+
+  // Drain the initial 256-byte buffer so `URLLoader` can write `kChunk3` on
+  // the IO thread's `RunLoop` and complete.
+  std::string first_part(256, '\0');
+  size_t bytes_read = 0;
+  ASSERT_EQ(
+      MOJO_RESULT_OK,
+      consumer->ReadData(MOJO_READ_DATA_FLAG_NONE,
+                         base::as_writable_byte_span(first_part), bytes_read));
+  EXPECT_EQ(kChunk1 + kChunk2, first_part.substr(0, bytes_read));
+
+  client()->RunUntilComplete();
+  EXPECT_EQ(net::OK, client()->completion_status().error_code);
+
+  std::string remainder;
+  EXPECT_TRUE(mojo::BlockingCopyToString(std::move(consumer), &remainder));
+  EXPECT_EQ(kChunk3, remainder);
+  delete_run_loop.Run();
+}
+
+TEST_F(URLLoaderTest, StagedReadErrorClosesBodyPipeBeforeCompletion) {
+  base::test::ScopedFeatureList feature_list;
+  feature_list.InitAndEnableFeature(features::kStageNetToMojoBuffer);
+
+  const std::string kFirstChunk = "InitialPayload";
+  AddMultipleWritesInterceptor({kFirstChunk}, net::ERR_ACCESS_DENIED,
+                               /*async_reads=*/true);
+
+  ResourceRequest request =
+      CreateResourceRequest("GET", MultipleWritesInterceptor::GetURL());
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::browser();
+  context().mutable_factory_params().is_orb_enabled = false;
+
+  URLLoaderOptions loader_options;
+  loader_options.sync_url_loader_client = client()->GetSyncClientWeakPtr();
+
+  base::RunLoop delete_run_loop;
+  mojo::Remote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  bool pipe_closed_before_loader_destruction = false;
+  auto delete_callback = base::BindLambdaForTesting([&](URLLoader* loader_ptr) {
+    ASSERT_EQ(url_loader.get(), loader_ptr);
+    ASSERT_TRUE(client()->has_received_completion());
+    ASSERT_TRUE(client()->response_body().is_valid());
+    pipe_closed_before_loader_destruction =
+        client()->response_body().QuerySignalsState().peer_closed();
+    url_loader.reset();
+    delete_run_loop.Quit();
+  });
+
+  url_loader = loader_options.MakeURLLoader(
+      context(), std::move(delete_callback),
+      loader.BindNewPipeAndPassReceiver(), request, client()->CreateRemote());
+
+  delete_run_loop.Run();
+  EXPECT_EQ(net::ERR_ACCESS_DENIED, client()->completion_status().error_code);
+  EXPECT_TRUE(pipe_closed_before_loader_destruction);
+
+  std::string body;
+  EXPECT_TRUE(
+      mojo::BlockingCopyToString(client()->response_body_release(), &body));
+  EXPECT_EQ(kFirstChunk, body);
+}
+
+TEST_F(URLLoaderTest,
+       ProvidedResponseBodyStreamConsumerClosedDuringOrbSniffing) {
+  base::test::ScopedFeatureList feature_list;
+  feature_list.InitWithFeatures(
+      {features::kURLLoaderUseProvidedResponseBodyStream,
+       features::kStageNetToMojoBuffer},
+      {});
+
+  AddMultipleWritesInterceptor({"{\"secret\":1}"}, net::OK,
+                               /*async_reads=*/true);
+
+  ResourceRequest request =
+      CreateResourceRequest("GET", MultipleWritesInterceptor::GetURL());
+  request.mode = mojom::RequestMode::kNoCors;
+  request.request_initiator =
+      url::Origin::Create(GURL("https://other.example"));
+
+  mojo::ScopedDataPipeProducerHandle producer;
+  mojo::ScopedDataPipeConsumerHandle consumer;
+  ASSERT_EQ(MOJO_RESULT_OK, mojo::CreateDataPipe(4096, producer, consumer));
+  // Close the consumer end before ORB sniffing completes so
+  // `OnResponseBodyStreamConsumerClosed()` triggers `NotifyCompleted()`.
+  consumer.reset();
+
+  ASSERT_TRUE(request.trusted_params);
+  request.trusted_params->response_body_stream =
+      base::MakeRefCounted<network::SharedDataPipeProducerHandle>(
+          std::move(producer));
+
+  base::RunLoop delete_run_loop;
+  mojo::Remote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::renderer(RendererProcessId(1));
+  context().mutable_factory_params().is_orb_enabled = true;
+  context().mutable_factory_params().request_initiator_origin_lock =
+      request.request_initiator;
+
+  URLLoaderOptions loader_options;
+  url_loader = loader_options.MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.BindNewPipeAndPassReceiver(), request, client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  EXPECT_FALSE(client()->has_received_response());
+  EXPECT_EQ(net::ERR_FAILED, client()->completion_status().error_code);
+  delete_run_loop.Run();
+}
+
+TEST_F(URLLoaderTest, ProvidedResponseBodyStreamSmallPipeFailsClosedForOrb) {
+  base::test::ScopedFeatureList feature_list;
+  feature_list.InitWithFeatures(
+      {features::kURLLoaderUseProvidedResponseBodyStream,
+       features::kStageNetToMojoBuffer},
+      {});
+
+  AddMultipleWritesInterceptor({std::string(300, ' ') + "{\"secret\":1}"},
+                               net::OK, /*async_reads=*/true);
+
+  ResourceRequest request =
+      CreateResourceRequest("GET", MultipleWritesInterceptor::GetURL());
+  request.mode = mojom::RequestMode::kNoCors;
+  request.request_initiator =
+      url::Origin::Create(GURL("https://other.example"));
+
+  mojo::ScopedDataPipeProducerHandle producer;
+  mojo::ScopedDataPipeConsumerHandle consumer;
+  ASSERT_EQ(MOJO_RESULT_OK, mojo::CreateDataPipe(256, producer, consumer));
+
+  ASSERT_TRUE(request.trusted_params);
+  request.trusted_params->response_body_stream =
+      base::MakeRefCounted<network::SharedDataPipeProducerHandle>(
+          std::move(producer));
+
+  base::RunLoop delete_run_loop;
+  mojo::Remote<mojom::URLLoader> loader;
+  std::unique_ptr<URLLoader> url_loader;
+  context().mutable_factory_params().process_id =
+      OriginatingProcessId::renderer(RendererProcessId(1));
+  context().mutable_factory_params().is_orb_enabled = true;
+  context().mutable_factory_params().request_initiator_origin_lock =
+      request.request_initiator;
+
+  URLLoaderOptions loader_options;
+  url_loader = loader_options.MakeURLLoader(
+      context(), DeleteLoaderCallback(&delete_run_loop, &url_loader),
+      loader.BindNewPipeAndPassReceiver(), request, client()->CreateRemote());
+
+  client()->RunUntilComplete();
+  EXPECT_FALSE(client()->has_received_response());
+  EXPECT_EQ(net::ERR_INSUFFICIENT_RESOURCES,
+            client()->completion_status().error_code);
+  delete_run_loop.Run();
+
+  std::string body;
+  EXPECT_TRUE(mojo::BlockingCopyToString(std::move(consumer), &body));
+  EXPECT_TRUE(body.empty());
 }
 
 }  // namespace network
