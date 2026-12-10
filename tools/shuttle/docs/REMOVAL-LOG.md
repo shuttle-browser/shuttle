@@ -1632,7 +1632,7 @@ Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can"
   the next unread-files pass.
 
 - Verified: Mac dev (out/Sccache, 5c1d32791b) green, smoke-all 18/18 (after the home-tab probe fix 99f35f9d51),
-  printToPDF. Linux dev (MAGWIN out/Dev, 5c1d32791b) green. Release builds on the cloud VM (2026-12-10): Linux
+  printToPDF. Linux dev (MAGWIN out/Dev, 5c1d32791b) green, smoke-all 19/19 headless + X11, printToPDF. Release builds on the cloud VM (2026-12-10): Linux
   (out/LinuxRelease, 3eb28d7faa) green, packaged, smoke-all 19/19 on the VM; Mac (out/Release) failed only on
   `tag_exe` (84 fix 3), then green at 8b3940a844, smoke-all of the VM-built app 15/18: everything except the
   agent-browser sidecar steps (not in an unsigned out/Release; `release-mac.sh` adds it at signing).
