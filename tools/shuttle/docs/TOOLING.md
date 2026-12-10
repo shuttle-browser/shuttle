@@ -648,7 +648,9 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   without `cc_wrapper` / remote exec, so `build/precompile.*` and Blink `precompile_*.h` stay.
 - **Release read sets need a release build** (2026-12-10): `unread-dirs.py`'s official pass is a `gn gen` only (no
   deps log), and both platforms' dev builds are component builds, so files only an official / non-component build
-  includes look unread (fork 84 lost 32 such files). Validate a read-set prune with release builds on both platforms,
+  includes look unread (fork 84 lost 32 such files, plus `chrome/updater/tools/tag_main.cc`: the Mac official build
+  packages the `tag` tool for the DMG (`chrome/installer/mac:copies`); fix-gn-refs emptied `tag_exe`'s `sources` and
+  the link failed without `main`). Validate a read-set prune with release builds on both platforms,
   on the cloud build VM (`cloud-build/scripts/xbuild-run.sh mac|linux`, ~15 min) rather than locally (hours).
 - **Disk guard** (2026-12-10): `build.sh` refuses below 20 GB free. A staged macOS update can take 15 GB in
   `/System/Volumes/Update` overnight; per-agent Shuttle caches (`~/Library/Caches/Shuttle/Default/Storage/ext`) grew

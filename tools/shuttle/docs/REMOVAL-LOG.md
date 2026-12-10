@@ -1618,7 +1618,9 @@ Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can"
   their targets), the PCH headers (`build/precompile.*`, Blink `precompile_*.h`: a Mac dev build without sccache
   enables PCH). **84 fix 2** keeps 32 more files a release build reads (SH-Review F1): the release read set came from
   `gn gen` without discovered headers, so release-only includes looked unread (Skia `sk_ref_cnt_ext_release.h`,
-  partition_alloc shim headers of non-component builds, files an old Mac release deps log lists). 7,869 files removed.
+  partition_alloc shim headers of non-component builds, files an old Mac release deps log lists). **84 fix 3**
+  restores `chrome/updater/tools/tag_main.cc` (the cloud VM's Mac official build links `tag_exe` for the DMG packaging,
+  `chrome/installer/mac:copies` -> `//chrome/updater/tools:tag`; no dev build reads it). 7,868 files removed.
 - **85** Safe Browsing off at build level (`safe_browsing_mode = 0` in `config/args-common.gn`). It was off by default
   since fork 30 and did nothing without Google API keys; agent safety belongs in the MCP layer (a tool reply agents
   read) rather than an interstitial. Compile fixes: `IsForceSaveToCloud` moved under
@@ -1629,8 +1631,10 @@ Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can"
   The code mode 0 no longer reads (`chrome/browser/safe_browsing`, download protection, unrar, lzma_sdk parts) goes in
   the next unread-files pass.
 
-- Verified: Mac dev (out/Sccache, 5c1d32791b) green, smoke-all 17/18 (home-tab probe flake, probe fixed in
-  99f35f9d51, 3/3 standalone), printToPDF. Linux dev: rebuilding at 5c1d32791b. Release (official, non-component)
-  builds on Mac and Linux: open, on the cloud build VM (required before merge: release-only reads).
-- Review: `_docs/reviews/REVIEW-prune-files.md` (SH-Review): F1-F3 resolved, no code findings left; release-build
-  validation open.
+- Verified: Mac dev (out/Sccache, 5c1d32791b) green, smoke-all 18/18 (after the home-tab probe fix 99f35f9d51),
+  printToPDF. Linux dev (MAGWIN out/Dev, 5c1d32791b) green. Release builds on the cloud VM (2026-12-10): Linux
+  (out/LinuxRelease, 3eb28d7faa) green, packaged, smoke-all 19/19 on the VM; Mac (out/Release) failed only on
+  `tag_exe` (84 fix 3), then green at 8b3940a844, smoke-all of the VM-built app 15/18: everything except the
+  agent-browser sidecar steps (not in an unsigned out/Release; `release-mac.sh` adds it at signing).
+- Review: `_docs/reviews/REVIEW-prune-files.md` (SH-Review): F1-F3 resolved, no code findings left; release builds
+  green on both platforms (84 fix 3 to review).
