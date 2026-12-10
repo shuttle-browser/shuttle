@@ -1638,3 +1638,28 @@ Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can"
   agent-browser sidecar steps (not in an unsigned out/Release; `release-mac.sh` adds it at signing).
 - Review: `_docs/reviews/REVIEW-prune-files.md` (SH-Review): F1-F3 resolved, no code findings left; release builds
   green on both platforms; 84 fix 3 reviewed, signed off 2026-12-10.
+
+## Fork commit 86 (2026-12-10, branch `sh/prune-86`): second unread pass with release read sets
+
+Maintainer's standing approval (all pruning until the next release). `prune/unread-86.txt`: `unread-dirs.py` (dirs and
+`--files` over code, .proto/.mojom, .py, .json, .js/.ts, .html/.css, .grd(p), .xtb, .png/.svg, .txt) on Mac
+out/Sccache plus the read sets of the cloud VM's Mac and Linux release builds (`--dump-read-set` there, deps logs
+included) and Linux out/Dev. 3,803 files / 75 MB: build/android + build/fuchsia, tools/clang rewriters and plugins,
+closure_compiler, upstream `docs/`, libdmg-hfsplus tests, other-arch codec configs (libvpx/libaom/dav1d), wayland
+protocols nobody builds, Safe Browsing code mode 0 left unread (download protection, db, realtime, ping manager,
+triggers, telemetry, phishing classifier), test and fuzzer scripts, PRESUBMITs. DEPS (`prune-deps.py`, `.gitmodules`):
+`docs/website`, `third_party/cros-components/src`, `glib/src`, `libunwind/src` (+ `libunwind_revision`),
+`smhasher/src`, `android_deps/cipd`. fix-gn-refs dropped the dangling GN lines (FIX lines left are in Android, Fuchsia,
+iOS and test templates gn never evaluates on our platforms).
+
+Kept on purpose: packaging (chrome/installer, mac_alias, ds_store, libdmg-hfsplus outside its tests, dpkg-shlibdeps),
+build/ outside android/fuchsia, buildtools, chrome/build (PGO profiles: LTO releases), chrome/app/theme (rebrand
+output), Blink PCH headers, `tools/clang/dsymutil` and `third_party/mig` (tools actions may run undeclared),
+`third_party/material_web_components` (node_modules import each other), .proto/.mojom (with their targets later),
+non-test .py/.txt/.json, and every .js/.ts/.html/.css a BUILD.gn lists: node/python actions (bundle_js, ts_library)
+read them without declaring inputs, so the read set misses them (436 restored; chromium-bidi `index.ts`: an empty
+ts_library fails gen). The removed checkouts' directories stay on disk until the maintainer says otherwise.
+
+- Verified: Mac `gn gen` (dev and release config) green, check-ninja-inputs 0 on chrome's graph (the release graph's 4
+  rustc-demangle files were already missing at 85, release builds green). Builds: open (Mac + Linux dev, VM release).
+- Review: open (SH-Review).

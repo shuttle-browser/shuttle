@@ -92,7 +92,8 @@ then surgery (parallel workers need file ownership and a shared brief), then one
 smoke test, and one commit. Details and every gotcha: `docs/TOOLING.md`.
 
 Prune and fix tools: `prune.py` (manifest-driven deletion; manifests in `prune/`), `unread-dirs.py` (dirs no build
-reads, `--files` for single unread files, manifest check per platform), `prune-deps.py` (DEPS entries under removed paths), `prune-tests.py` (testonly GN
+reads, `--files` for single unread files, manifest check per platform, `--dump-read-set` / `--read-list` to combine
+read sets of other hosts and release builds), `prune-deps.py` (DEPS entries under removed paths), `prune-tests.py` (testonly GN
 targets), `prune-policies.py`, `prune-strings.py`, `prune-locales.py` (en-US-only UI), `fix-gn-refs.py`,
 `gn-fix-loop.py`, `delete-classes.py`, `scan-webui-imports.py`, `syntax-check-file.sh`,
 `add-include.py`, `restore-includes.py`, `restore-strings.py`.
