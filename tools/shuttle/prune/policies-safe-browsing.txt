@@ -1,0 +1,9 @@
+# Safe Browsing policies (fork 85, safe_browsing_mode = 0: no service behind them)
+DisableSafeBrowsingProceedAnyway
+SafeBrowsingAllowlistDomains
+SafeBrowsingDeepScanningEnabled
+SafeBrowsingEnabled
+SafeBrowsingExtendedReportingEnabled
+SafeBrowsingProtectionLevel
+SafeBrowsingProxiedRealTimeChecksAllowed
+SafeBrowsingSurveysEnabled

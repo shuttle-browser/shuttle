@@ -9,6 +9,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/extensions/api/settings_private.h"
 #include "components/prefs/pref_service.h"
+#include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 
 namespace settings_api = extensions::api::settings_private;
@@ -36,7 +37,10 @@ extensions::settings_private::SetPrefResult GeneratedSafeBrowsingPref::SetPref(
   if (!value->is_int()) {
     return extensions::settings_private::SetPrefResult::PREF_TYPE_MISMATCH;
   }
-
+#if !BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+  // Shuttle builds with safe_browsing_mode = 0: no protection service exists, so no level can be selected.
+  return extensions::settings_private::SetPrefResult::PREF_NOT_MODIFIABLE;
+#else
   auto selection = static_cast<SafeBrowsingState>(value->GetInt());
 
   if (selection != SafeBrowsingState::NO_SAFE_BROWSING &&
@@ -74,18 +78,28 @@ extensions::settings_private::SetPrefResult GeneratedSafeBrowsingPref::SetPref(
       selection == SafeBrowsingState::ENHANCED_PROTECTION);
 
   return extensions::settings_private::SetPrefResult::SUCCESS;
+#endif  // !BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 }
 
 extensions::api::settings_private::PrefObject
 GeneratedSafeBrowsingPref::GetPrefObject() const {
+#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   SafeBrowsingState safe_browsing_state =
       GetSafeBrowsingState(*profile_->GetPrefs());
+#else
+  // Always off, whatever an old profile or a policy stored (safe_browsing_mode = 0).
+  SafeBrowsingState safe_browsing_state = SafeBrowsingState::NO_SAFE_BROWSING;
+#endif
   extensions::api::settings_private::PrefObject pref_object;
   pref_object.key = kGeneratedSafeBrowsingPref;
   pref_object.type = extensions::api::settings_private::PrefType::kNumber;
   pref_object.value = base::Value(static_cast<int>(safe_browsing_state));
 
+#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   ApplySafeBrowsingManagementState(*profile_, pref_object);
+#else
+  pref_object.user_control_disabled = true;
+#endif
 
   return pref_object;
 }

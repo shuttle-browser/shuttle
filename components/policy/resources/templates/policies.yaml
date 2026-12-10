@@ -12,7 +12,7 @@ policies:
   11: SavingBrowserHistoryDisabled
   12: PrintingEnabled
   13: ''
-  14: SafeBrowsingEnabled
+  14: ''
   15: MetricsReportingEnabled
   16: ''
   17: ''
@@ -148,7 +148,7 @@ policies:
   147: RestrictSigninToPattern
   148: ExtensionInstallSources
   149: DefaultMediaStreamSetting
-  150: DisableSafeBrowsingProceedAnyway
+  150: ''
   151: SpellCheckServiceEnabled
   152: ''
   153: DisableScreenshots
@@ -427,7 +427,7 @@ policies:
   426: ''
   427: ''
   428: ''
-  429: SafeBrowsingExtendedReportingEnabled
+  429: ''
   430: AutoplayAllowed
   431: ''
   432: ''
@@ -682,7 +682,7 @@ policies:
   681: ''
   682: ''
   683: ''
-  684: SafeBrowsingProtectionLevel
+  684: ''
   685: AdvancedProtectionAllowed
   686: ''
   687: ScrollToTextFragmentEnabled
@@ -730,7 +730,7 @@ policies:
   729: ''
   730: ''
   731: ''
-  732: SafeBrowsingAllowlistDomains
+  732: ''
   733: ''
   734: ''
   735: ''
@@ -1114,7 +1114,7 @@ policies:
   1113: UrlKeyedMetricsAllowed
   1114: AllowBackForwardCacheForCacheControlNoStorePageEnabled
   1115: ''
-  1116: SafeBrowsingProxiedRealTimeChecksAllowed
+  1116: ''
   1117: ''
   1118: ''
   1119: ''
@@ -1139,7 +1139,7 @@ policies:
   1138: ''
   1139: ''
   1140: ''
-  1141: SafeBrowsingSurveysEnabled
+  1141: ''
   1142: ''
   1143: ''
   1144: CompressionDictionaryTransportEnabled
@@ -1155,7 +1155,7 @@ policies:
   1154: ProfileSeparationDomainExceptionList
   1155: ''
   1156: ''
-  1157: SafeBrowsingDeepScanningEnabled
+  1157: ''
   1158: ''
   1159: ''
   1160: ''
@@ -1523,7 +1523,7 @@ atomic_groups:
   21: ''
   22: ''
   23: ''
-  24: SafeBrowsing
+  24: ''
   25: ''
   26: ''
   27: ''

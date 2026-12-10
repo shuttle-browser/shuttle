@@ -6,7 +6,6 @@ import 'chrome://resources/cr_elements/cr_collapse/cr_collapse.js';
 import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
 import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
 import 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
-import '../../controls/collapse_radio_button.js';
 import '../../controls/controlled_radio_button.js';
 import '../../controls/settings_radio_group.js';
 import '../../controls/settings_toggle_button.js';
@@ -20,18 +19,14 @@ import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_
 import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
 import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
 import {assert} from 'chrome://resources/js/assert.js';
-import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
 import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
 import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
-import type {SettingsCollapseRadioButtonElement} from '../../controls/collapse_radio_button.js';
-import type {SettingsRadioGroupElement} from '../../controls/settings_radio_group.js';
 import {loadTimeData} from '../../i18n_setup.js';
 import type {MetricsBrowserProxy} from '../../metrics_browser_proxy.js';
-import {MetricsBrowserProxyImpl, PrivacyElementInteractions, SafeBrowsingInteractions} from '../../metrics_browser_proxy.js';
+import {MetricsBrowserProxyImpl, PrivacyElementInteractions} from '../../metrics_browser_proxy.js';
 import {routes} from '../../route.js';
-import type {Route} from '../../router.js';
 import {Router} from '../../router.js';
 import {SettingsViewMixinLit} from '../../settings_page/settings_view_mixin_lit.js';
 import {ContentSettingsTypes} from '../../site_settings/constants.js';
@@ -39,7 +34,6 @@ import type {SiteSettingsBrowserProxy} from '../../site_settings/site_settings_b
 import {SiteSettingsBrowserProxyImpl} from '../../site_settings/site_settings_browser_proxy.js';
 import {isSettingEnabled} from '../../site_settings/site_settings_util.js';
 
-import {SafeBrowsingSetting} from './safe_browsing_types.js';
 import {getCss} from './security_page.css.js';
 import {getHtml} from './security_page.html.js';
 
@@ -54,15 +48,6 @@ export enum HttpsFirstModeSetting {
   // ENABLED_INCOGNITO = 1,
   ENABLED_FULL = 2,
   ENABLED_BALANCED = 3,
-}
-
-export interface SettingsSecurityPageElement {
-  $: {
-    safeBrowsingDisabled: SettingsCollapseRadioButtonElement,
-    safeBrowsingEnhanced: SettingsCollapseRadioButtonElement,
-    safeBrowsingRadioGroup: SettingsRadioGroupElement,
-    safeBrowsingStandard: SettingsCollapseRadioButtonElement,
-  };
 }
 
 const SettingsSecurityPageElementBase =
@@ -105,11 +90,7 @@ export class SettingsSecurityPageElement extends
       javascriptOptimizerSubLabel_: {type: String},
       enableHttpsFirstModeNewSettings_: {type: Boolean},
       enableSecurityKeysSubpage_: {type: Boolean},
-      enableHashPrefixRealTimeLookups_: {type: Boolean},
-      hideExtendedReportingRadioButton_: {type: Boolean},
-      showDisableSafebrowsingDialog_: {type: Boolean},
 
-      safeBrowsingPref_: {type: Object},
       httpsFirstModePref_: {type: Object},
     };
   }
@@ -124,19 +105,11 @@ export class SettingsSecurityPageElement extends
 
   protected accessor enableSecurityKeysSubpage_: boolean =
       loadTimeData.getBoolean('enableSecurityKeysSubpage');
-  protected accessor showDisableSafebrowsingDialog_: boolean = false;
-  private accessor enableHashPrefixRealTimeLookups_: boolean =
-      loadTimeData.getBoolean('enableHashPrefixRealTimeLookups');
   protected accessor httpsFirstModeUncheckedValues_: HttpsFirstModeSetting[] =
       [HttpsFirstModeSetting.DISABLED];
   protected accessor enableHttpsFirstModeNewSettings_: boolean =
       loadTimeData.getBoolean('enableHttpsFirstModeNewSettings');
   protected accessor javascriptOptimizerSubLabel_: string = '';
-  protected accessor hideExtendedReportingRadioButton_: boolean =
-      loadTimeData.getBoolean('extendedReportingRemovePrefDependency') &&
-      loadTimeData.getBoolean('hashPrefixRealTimeLookupsSamplePing');
-  private accessor safeBrowsingPref_:
-      chrome.settingsPrivate.PrefObject<SafeBrowsingSetting>|undefined;
   private accessor httpsFirstModePref_:
       chrome.settingsPrivate.PrefObject<HttpsFirstModeSetting>|undefined;
 
@@ -149,7 +122,6 @@ export class SettingsSecurityPageElement extends
     super.connectedCallback();
 
     this.mirrorPrefs({
-      'generated.safe_browsing': 'safeBrowsingPref_',
       'generated.https_first_mode_enabled': 'httpsFirstModePref_',
     });
   }
@@ -158,18 +130,6 @@ export class SettingsSecurityPageElement extends
     super.firstUpdated(changedProperties);
 
     PrefService.getInstance().whenInitialized().then(() => {
-      // Expand initial pref value manually because automatic
-      // expanding is disabled.
-      const prefValue =
-          PrefService.getInstance()
-              .getPref<SafeBrowsingSetting>('generated.safe_browsing')
-              .value;
-      if (prefValue === SafeBrowsingSetting.ENHANCED) {
-        this.$.safeBrowsingEnhanced.expanded = true;
-      } else if (prefValue === SafeBrowsingSetting.STANDARD) {
-        this.$.safeBrowsingStandard.expanded = true;
-      }
-
       // The HTTPS-First Mode generated pref should never be set to
       // ENABLED_BALANCED if the feature flag is not enabled.
       if (!loadTimeData.getBoolean('enableHttpsFirstModeNewSettings')) {
@@ -189,34 +149,6 @@ export class SettingsSecurityPageElement extends
     this.updateJavascriptOptimizerEnabledByDefault_();
   }
 
-  /**
-   * RouteObserverMixin
-   */
-  override currentRouteChanged(route: Route, oldRoute?: Route) {
-    super.currentRouteChanged(route, oldRoute);
-
-    if (route !== routes.SECURITY) {
-      return;
-    }
-    this.metricsBrowserProxy_.recordSafeBrowsingInteractionHistogram(
-        SafeBrowsingInteractions.SAFE_BROWSING_SHOWED);
-    const queryParams = Router.getInstance().getQueryParameters();
-    const section = queryParams.get('q');
-    if (section === 'enhanced') {
-      this.$.safeBrowsingEnhanced.expanded = false;
-      this.$.safeBrowsingStandard.expanded = false;
-    }
-  }
-
-  /**
-   * Updates the buttons' expanded status by propagating previous click
-   * events
-   */
-  private updateCollapsedButtons_() {
-    this.$.safeBrowsingEnhanced.updateCollapsed();
-    this.$.safeBrowsingStandard.updateCollapsed();
-  }
-
   private async updateJavascriptOptimizerEnabledByDefault_() {
     const defaultValue =
         await this.siteBrowserProxy_.getDefaultValueForContentType(
@@ -225,38 +157,6 @@ export class SettingsSecurityPageElement extends
         isSettingEnabled(defaultValue.setting) ?
             'securityJavascriptOptimizerLinkRowLabelEnabled' :
             'securityJavascriptOptimizerLinkRowLabelDisabled');
-  }
-
-  /**
-   * Possibly displays the Safe Browsing disable dialog based on the users
-   * selection.
-   */
-  protected onSafeBrowsingRadioChange_() {
-    const selected =
-        Number.parseInt(this.$.safeBrowsingRadioGroup.selected || '', 10);
-    const prefValue =
-        PrefService.getInstance().getPref('generated.safe_browsing').value;
-    if (prefValue !== selected) {
-      this.recordInteractionHistogramOnRadioChange_(selected);
-      this.recordActionOnRadioChange_(selected);
-    }
-    if (selected === SafeBrowsingSetting.DISABLED) {
-      this.showDisableSafebrowsingDialog_ = true;
-    } else {
-      this.updateCollapsedButtons_();
-      this.$.safeBrowsingRadioGroup.sendPrefChange();
-    }
-  }
-
-  protected getDisabledExtendedSafeBrowsing_(): boolean {
-    return this.safeBrowsingPref_?.value !== SafeBrowsingSetting.STANDARD;
-  }
-
-  protected getSafeBrowsingStandardSubLabel_(): string {
-    return this.i18n(
-        this.enableHashPrefixRealTimeLookups_ ?
-            'safeBrowsingStandardDescProxy' :
-            'safeBrowsingStandardDesc');
   }
 
   // Conversion helper for binding Integer pref values as String values.
@@ -319,58 +219,6 @@ export class SettingsSecurityPageElement extends
     Router.getInstance().navigateTo(routes.SECURITY_KEYS);
   }
 
-  protected onEnhancedProtectionLearnMoreClick_(e: Event) {
-    if ((e.target as HTMLElement).id === 'enhancedProtectionLearnMoreLink') {
-      OpenWindowProxyImpl.getInstance().openUrl(
-          loadTimeData.getString('enhancedProtectionHelpCenterURL'));
-      e.preventDefault();
-    }
-  }
-
-  protected onSafeBrowsingExtendedReportingChange_() {
-    this.metricsBrowserProxy_.recordSettingsPageHistogram(
-        PrivacyElementInteractions.IMPROVE_SECURITY);
-  }
-
-  /**
-   * Handles the closure of the disable safebrowsing dialog, reselects the
-   * appropriate radio button if the user cancels the dialog, and puts focus on
-   * the disable safebrowsing button.
-   */
-  protected onDisableSafebrowsingDialogClose_() {
-    const dialog =
-        this.shadowRoot.querySelector('settings-simple-confirmation-dialog');
-    assert(dialog);
-    const confirmed = dialog.wasConfirmed();
-    this.recordInteractionHistogramOnSafeBrowsingDialogClose_(confirmed);
-    this.recordActionOnSafeBrowsingDialogClose_(confirmed);
-    // Check if the dialog was confirmed before closing it.
-    if (confirmed) {
-      this.$.safeBrowsingRadioGroup.sendPrefChange();
-      this.updateCollapsedButtons_();
-    } else {
-      this.$.safeBrowsingRadioGroup.resetToPrefValue();
-    }
-
-    this.showDisableSafebrowsingDialog_ = false;
-
-    // Set focus back to the no protection button regardless of user interaction
-    // with the dialog, as it was the entry point to the dialog.
-    focusWithoutInk(this.$.safeBrowsingDisabled);
-  }
-
-  protected onEnhancedProtectionExpandClicked_() {
-    this.recordInteractionHistogramOnExpandButtonClicked_(
-        SafeBrowsingSetting.ENHANCED);
-    this.recordActionOnExpandButtonClicked_(SafeBrowsingSetting.ENHANCED);
-  }
-
-  protected onStandardProtectionExpandClicked_() {
-    this.recordInteractionHistogramOnExpandButtonClicked_(
-        SafeBrowsingSetting.STANDARD);
-    this.recordActionOnExpandButtonClicked_(SafeBrowsingSetting.STANDARD);
-  }
-
   // <if expr="is_chromeos">
   protected onOpenChromeOsSecureDnsSettingsClick_() {
     const path =
@@ -378,67 +226,6 @@ export class SettingsSecurityPageElement extends
     OpenWindowProxyImpl.getInstance().openUrl(`chrome://os-settings/${path}`);
   }
   // </if>
-
-  private recordInteractionHistogramOnRadioChange_(safeBrowsingSetting:
-                                                       SafeBrowsingSetting) {
-    let action;
-    if (safeBrowsingSetting === SafeBrowsingSetting.ENHANCED) {
-      action =
-          SafeBrowsingInteractions.SAFE_BROWSING_ENHANCED_PROTECTION_CLICKED;
-    } else if (safeBrowsingSetting === SafeBrowsingSetting.STANDARD) {
-      action =
-          SafeBrowsingInteractions.SAFE_BROWSING_STANDARD_PROTECTION_CLICKED;
-    } else {
-      action =
-          SafeBrowsingInteractions.SAFE_BROWSING_DISABLE_SAFE_BROWSING_CLICKED;
-    }
-    this.metricsBrowserProxy_.recordSafeBrowsingInteractionHistogram(action);
-  }
-
-  private recordInteractionHistogramOnExpandButtonClicked_(
-      safeBrowsingSetting: SafeBrowsingSetting) {
-    this.metricsBrowserProxy_.recordSafeBrowsingInteractionHistogram(
-        safeBrowsingSetting === SafeBrowsingSetting.ENHANCED ?
-            SafeBrowsingInteractions
-                .SAFE_BROWSING_ENHANCED_PROTECTION_EXPAND_ARROW_CLICKED :
-            SafeBrowsingInteractions
-                .SAFE_BROWSING_STANDARD_PROTECTION_EXPAND_ARROW_CLICKED);
-  }
-
-  private recordInteractionHistogramOnSafeBrowsingDialogClose_(confirmed:
-                                                                   boolean) {
-    this.metricsBrowserProxy_.recordSafeBrowsingInteractionHistogram(
-        confirmed ? SafeBrowsingInteractions
-                        .SAFE_BROWSING_DISABLE_SAFE_BROWSING_DIALOG_CONFIRMED :
-                    SafeBrowsingInteractions
-                        .SAFE_BROWSING_DISABLE_SAFE_BROWSING_DIALOG_DENIED);
-  }
-
-  private recordActionOnRadioChange_(safeBrowsingSetting: SafeBrowsingSetting) {
-    let actionName;
-    if (safeBrowsingSetting === SafeBrowsingSetting.ENHANCED) {
-      actionName = 'SafeBrowsing.Settings.EnhancedProtectionClicked';
-    } else if (safeBrowsingSetting === SafeBrowsingSetting.STANDARD) {
-      actionName = 'SafeBrowsing.Settings.StandardProtectionClicked';
-    } else {
-      actionName = 'SafeBrowsing.Settings.DisableSafeBrowsingClicked';
-    }
-    this.metricsBrowserProxy_.recordAction(actionName);
-  }
-
-  private recordActionOnExpandButtonClicked_(safeBrowsingSetting:
-                                                 SafeBrowsingSetting) {
-    this.metricsBrowserProxy_.recordAction(
-        safeBrowsingSetting === SafeBrowsingSetting.ENHANCED ?
-            'SafeBrowsing.Settings.EnhancedProtectionExpandArrowClicked' :
-            'SafeBrowsing.Settings.StandardProtectionExpandArrowClicked');
-  }
-
-  private recordActionOnSafeBrowsingDialogClose_(confirmed: boolean) {
-    this.metricsBrowserProxy_.recordAction(
-        confirmed ? 'SafeBrowsing.Settings.DisableSafeBrowsingDialogConfirmed' :
-                    'SafeBrowsing.Settings.DisableSafeBrowsingDialogDenied');
-  }
 
   // SettingsViewMixin implementation.
   override getFocusConfig() {

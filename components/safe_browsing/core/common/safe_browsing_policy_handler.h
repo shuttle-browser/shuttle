@@ -5,22 +5,16 @@
 #ifndef COMPONENTS_SAFE_BROWSING_CORE_COMMON_SAFE_BROWSING_POLICY_HANDLER_H_
 #define COMPONENTS_SAFE_BROWSING_CORE_COMMON_SAFE_BROWSING_POLICY_HANDLER_H_
 
-#include "components/policy/core/browser/configuration_policy_handler.h"
-
 class PrefService;
 
 namespace safe_browsing {
 
-// Handles the SafeBrowsingEnabled and SafeBrowsingProtectionLevel policies.
-// Controls the managed values of the prefs |kSafeBrowsingEnabled| and
-// |kSafeBrowsingEnhanced|.
-class SafeBrowsingPolicyHandler : public policy::ConfigurationPolicyHandler {
+// Protection level helpers over the prefs |kSafeBrowsingEnabled| and |kSafeBrowsingEnhanced|. Shuttle builds with
+// safe_browsing_mode = 0 and no Safe Browsing policies (fork 85): the policy handler part is gone, the helpers stay
+// for their callers (they report "no protection").
+class SafeBrowsingPolicyHandler {
  public:
-  SafeBrowsingPolicyHandler() = default;
-  ~SafeBrowsingPolicyHandler() override = default;
-  SafeBrowsingPolicyHandler(const SafeBrowsingPolicyHandler&) = delete;
-  SafeBrowsingPolicyHandler& operator=(const SafeBrowsingPolicyHandler&) =
-      delete;
+  SafeBrowsingPolicyHandler() = delete;
 
   // Safe Browsing protection level as set by policy. The values must match the
   // 'SafeBrowsingProtectionLevel' policy definition.
@@ -42,12 +36,6 @@ class SafeBrowsingPolicyHandler : public policy::ConfigurationPolicyHandler {
     // Maximal valid value for range checking.
     kMaxValue = kEnhancedProtection
   };
-
-  // ConfigurationPolicyHandler methods:
-  bool CheckPolicySettings(const policy::PolicyMap& policies,
-                           policy::PolicyErrorMap* errors) override;
-  void ApplyPolicySettings(const policy::PolicyMap& policies,
-                           PrefValueMap* prefs) override;
 
   // Returns the current policy-set Safe Browsing protection level according to
   // the values in |pref_service|. If no policy mandating Safe Browsing
