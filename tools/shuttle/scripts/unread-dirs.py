@@ -93,9 +93,15 @@ def main():
 
     if a.check:
         bad = 0
+        under = {}  # path or ancestor dir -> read files under it (file-level manifests have thousands of rules)
+        for u in used:
+            p = u
+            while p:
+                under.setdefault(p, []).append(u)
+                p = p.rpartition("/")[0]
         for manifest in a.check:
             for rule in P.load_rules(manifest)["remove"]:
-                hits = sorted(u for u in used if u == rule or u.startswith(rule + "/"))
+                hits = sorted(under.get(rule, ()))
                 if hits:
                     bad += 1
                     print(f"{manifest}: remove {rule}: {len(hits)} read, e.g. {', '.join(hits[:3])}")
