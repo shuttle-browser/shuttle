@@ -29,12 +29,16 @@ async function waitFor(fn, ms = 5000) {
   const until = Date.now() + ms;
   for (;;) { const v = await fn(); if (v || Date.now() > until) return v; await sleep(250); }
 }
+const exists = async (targetId) => (await targets()).some((t) => t.targetId === targetId);
+// Live = listed, attachable and loaded. A target that is closing (or still loading) can drop the evaluate reply:
+// that counts as "not live yet", so callers poll it with waitFor instead of failing on one slow reply.
 async function alive(targetId) {
-  if (!(await targets()).some((t) => t.targetId === targetId)) return false;
+  if (!(await exists(targetId))) return false;
   const att = await browser.send('Target.attachToTarget', { targetId, flatten: true });
   const sid = att.result?.sessionId;
   if (!sid) return false;
   try { return (await evaluate(browser, sid, 'document.readyState')) === 'complete'; }
+  catch { return false; }
   finally { await browser.send('Target.detachFromTarget', { sessionId: sid }); }
 }
 
@@ -99,7 +103,7 @@ check('new window has exactly one home tab', userHomes?.length === 1);
 await browser.send('Target.closeTarget', { targetId: blank });
 await sleep(1500);
 check('window keeps its home tab after its last other tab closes',
-  !!userHomes?.[0] && await alive(userHomes[0].targetId));
+  !!userHomes?.[0] && await waitFor(() => alive(userHomes[0].targetId), 5000));
 
 // 5. Fork 54: opening chrome://agents switches to the home tab instead of adding a copy.
 const userHome = userHomes?.[0];
@@ -122,7 +126,7 @@ if (userHome) {
   // Other targets fall through to Chromium's close (fork 55 guards only the home tab).
   const copyClose = await browser.send('Target.closeTarget', { targetId: copy });
   check('Target.closeTarget still closes an ordinary tab',
-    !copyClose.error && await waitFor(async () => !(await alive(copy)), 5000), JSON.stringify(copyClose.error));
+    !copyClose.error && await waitFor(async () => !(await exists(copy)), 5000), JSON.stringify(copyClose.error));
 
   // 6. Fork 54: a navigation that bypasses Navigate() (CDP Page.navigate) is sent back to chrome://agents.
   const a2 = await browser.send('Target.attachToTarget', { targetId: userHome.targetId, flatten: true });
