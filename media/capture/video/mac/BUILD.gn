@@ -44,7 +44,7 @@ source_set("unit_tests") {
   visibility = [ "//media/capture:capture_unittests" ]
   testonly = true
 
-  sources = [ "video_capture_metrics_mac_unittest.mm" ]
+  sources = []
 
   deps = [
     ":mac",

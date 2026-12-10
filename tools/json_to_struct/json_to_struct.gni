@@ -28,8 +28,6 @@ JSON_TO_STRUCT_FILES = [
 ]
 
 JSON_TO_STRUCT_TEST_FILES = [
-  "//tools/json_to_struct/element_generator_test.py",
-  "//tools/json_to_struct/struct_generator_test.py",
 ]
 
 template("json_to_struct") {

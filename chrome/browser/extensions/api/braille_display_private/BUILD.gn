@@ -45,7 +45,6 @@ source_set("braille_display_private") {
   }
 
   if (use_brlapi) {
-    public_deps += [ "//third_party/libbrlapi" ]
 
     deps += [
       "//content/public/browser",

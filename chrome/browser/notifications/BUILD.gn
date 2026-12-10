@@ -457,7 +457,6 @@ if (is_android) {
       "//components/browser_ui/notifications/android:utils_java",
       "//components/feature_engagement/public:public_java",
       "//components/url_formatter/android:url_formatter_java",
-      "//third_party/android_deps:espresso_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/androidx:androidx_test_core_java",
       "//third_party/androidx:androidx_test_ext_junit_java",

@@ -8,8 +8,6 @@ group("research") {
 
 source_set("domatolpm_context") {
   sources = [
-    "//testing/libfuzzer/research/domatolpm/domatolpm.cc",
-    "//testing/libfuzzer/research/domatolpm/domatolpm.h",
   ]
   deps = [ "//base" ]
 }

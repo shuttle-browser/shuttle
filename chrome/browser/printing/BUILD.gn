@@ -67,7 +67,6 @@ if (enable_printing) {
 
     if (enable_print_preview) {
       public += [
-        "web_api/web_printing_service_binder.h",
       ]
       public_deps += [ "//chrome/browser/tab_contents" ]
       if (is_chromeos) {
@@ -77,11 +76,6 @@ if (enable_printing) {
         ]
         if (use_cups) {
           public += [
-            "web_api/in_progress_jobs_storage_chromeos.h",
-            "web_api/web_printing_permission_context.h",
-            "web_api/web_printing_service_chromeos.h",
-            "web_api/web_printing_type_converters.h",
-            "web_api/web_printing_utils.h",
           ]
           public_deps += [
             "//components/permissions",
@@ -188,7 +182,6 @@ if (enable_printing) {
 
     if (enable_print_preview) {
       sources += [
-        "web_api/web_printing_service_binder.cc",
       ]
       deps += [
         "//chrome/browser/pdf:pdf_pref_names",
@@ -214,11 +207,6 @@ if (enable_printing) {
         ]
         if (use_cups) {
           sources += [
-            "web_api/in_progress_jobs_storage_chromeos.cc",
-            "web_api/web_printing_permission_context.cc",
-            "web_api/web_printing_service_chromeos.cc",
-            "web_api/web_printing_type_converters.cc",
-            "web_api/web_printing_utils.cc",
           ]
           deps += [
             "//chrome/browser/ash/printing/print_management",

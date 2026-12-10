@@ -381,10 +381,6 @@ component("sandbox_services") {
 
 source_set("sandbox_services_headers") {
   sources = [
-    "system_headers/arm64_linux_syscalls.h",
-    "system_headers/arm_linux_syscalls.h",
-    "system_headers/arm_linux_ucontext.h",
-    "system_headers/i386_linux_ucontext.h",
     "system_headers/linux_filter.h",
     "system_headers/linux_futex.h",
     "system_headers/linux_landlock.h",
@@ -396,9 +392,6 @@ source_set("sandbox_services_headers") {
     "system_headers/linux_stat.h",
     "system_headers/linux_syscalls.h",
     "system_headers/linux_time.h",
-    "system_headers/mips64_linux_syscalls.h",
-    "system_headers/mips_linux_syscalls.h",
-    "system_headers/x86_32_linux_syscalls.h",
     "system_headers/x86_64_linux_syscalls.h",
   ]
 }

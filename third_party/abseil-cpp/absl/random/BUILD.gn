@@ -7,7 +7,7 @@
 import("//third_party/abseil-cpp/absl.gni")
 
 absl_source_set("random") {
-  public = [ "random.h" ]
+  public = []
   deps = [
     ":distributions",
     ":seed_sequences",
@@ -25,16 +25,9 @@ absl_source_set("distributions") {
   ]
   public = [
     "bernoulli_distribution.h",
-    "beta_distribution.h",
     "discrete_distribution.h",
-    "distributions.h",
-    "exponential_distribution.h",
     "gaussian_distribution.h",
-    "log_uniform_int_distribution.h",
-    "poisson_distribution.h",
     "uniform_int_distribution.h",
-    "uniform_real_distribution.h",
-    "zipf_distribution.h",
   ]
   deps = [
     "//third_party/abseil-cpp/absl/base:base_internal",
@@ -122,7 +115,7 @@ absl_source_set("mocking_bit_gen") {
 }
 
 absl_source_set("mocking_access") {
-  public = [ "mocking_access.h" ]
+  public = []
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/base:fast_type_id",

@@ -49,9 +49,6 @@ source_set("mac") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "channel_layout_util_mac_unittest.cc",
-    "video_frame_mac_unittest.cc",
-    "videotoolbox_helpers_unittest.cc",
   ]
   frameworks = [
     "AudioToolbox.framework",

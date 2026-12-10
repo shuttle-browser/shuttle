@@ -12,12 +12,6 @@ source_set("lib") {
   testonly = true
 
   sources = [
-    "aff_reader.cc",
-    "aff_reader.h",
-    "dic_reader.cc",
-    "dic_reader.h",
-    "hunspell_reader.cc",
-    "hunspell_reader.h",
   ]
   deps = [
     "//base",
@@ -57,7 +51,7 @@ executable("convert_dict") {
   # Production code shouldn't be depending on this.
   testonly = true
 
-  sources = [ "convert_dict.cc" ]
+  sources = []
   deps = [
     ":lib",
     "//base",

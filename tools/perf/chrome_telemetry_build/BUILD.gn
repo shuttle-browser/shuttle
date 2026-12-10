@@ -220,7 +220,6 @@ group("telemetry_chrome_test_without_chrome") {
 
   if (is_android) {
     data += [
-      "//build/android/pylib/",
 
       # TODO(httpss://crbug.com/833808): Remove this once bots always set
       # CHROMIUM_OUTPUT_DIR correctly. Currently, this is necessary in order
@@ -239,7 +238,6 @@ group("telemetry_chrome_test_without_chrome") {
       "//build/android:stack_tools",
     ]
     if (checkout_fuchsia) {
-      data_deps += [ "//build/fuchsia/starview:run_cuttlefish" ]
     }
   } else if (!is_fuchsia) {
     data_deps += [ "//third_party/catapult/telemetry:bitmaptools" ]

@@ -32,9 +32,6 @@ group("test_scripts_shared") {
   ]
 
   data = [
-    "//testing/test_env.py",
-    "//testing/xvfb.py",
-    "//testing/scripts/common.py",
   ]
 }
 
@@ -47,9 +44,6 @@ script_test("test_env_py_unittests") {
   ]
   data = [
     "//build/util/generate_wrapper.py",
-    "//testing/test_env_test_script.py",
-    "//testing/test_env_unittest.py",
-    "//testing/test_env_user_script.py",
   ]
   data_deps = [ ":test_scripts_shared" ]
 }
@@ -62,16 +56,12 @@ script_test("xvfb_py_unittests") {
     "--script-type=bare",
   ]
   data = [
-    "//testing/xvfb_test_script.py",
-    "//testing/xvfb_unittest.py",
   ]
   data_deps = [ ":test_scripts_shared" ]
 }
 
 group("run_perf_test") {
   data = [
-    "//testing/scripts/common.py",
-    "//testing/scripts/run_performance_tests.py",
     "//tools/perf/generate_legacy_perf_dashboard_json.py",
     "//tools/perf/core/__init__.py",
     "//tools/perf/core/path_util.py",
@@ -98,7 +88,6 @@ group("pytype_dependencies") {
 
 group("testing_pytype") {
   data = [
-    "//testing/run_pytype.py",
 
     "//testing/unexpected_passes_common/",
     "//testing/flake_suppressor_common/",
@@ -112,7 +101,6 @@ group("testing_pytype") {
 group("fuchsia_pytype") {
   testonly = true
   data = [
-    "//build/fuchsia/test/",
     "//build/util/lib/common/",
   ]
   data_deps = [ ":pytype_dependencies" ]

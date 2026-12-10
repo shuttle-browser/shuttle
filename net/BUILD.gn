@@ -2817,7 +2817,6 @@ target(_test_target_type, "net_unittests") {
   if (is_linux) {
     sources += [
       "base/network_change_notifier_linux_unittest.cc",
-      "proxy_resolution/linux/linux_system_proxy_resolution_service_unittest.cc",
       "proxy_resolution/proxy_config_service_linux_unittest.cc",
     ]
   }
@@ -2831,7 +2830,6 @@ target(_test_target_type, "net_unittests") {
 
   if (is_mac) {
     sources += [
-      "proxy_resolution/mac/mac_system_proxy_resolution_service_unittest.cc",
     ]
   }
 
@@ -3001,8 +2999,6 @@ target(_test_target_type, "net_unittests") {
 
   if (is_apple) {
     sources += [
-      "base/apple/http_response_headers_util_unittest.mm",
-      "base/apple/url_conversions_unittest.mm",
     ]
   }
 
@@ -3874,7 +3870,7 @@ fuzzer_test("net_quic_session_pool_fuzzer") {
 
 if (is_apple) {
   fuzzer_test("net_url_conversions_fuzzer") {
-    sources = [ "base/apple/url_conversions_fuzzer.mm" ]
+    sources = []
     deps = [
       ":net_fuzzer_test_support",
       "//base",

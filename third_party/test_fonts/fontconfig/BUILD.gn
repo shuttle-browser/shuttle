@@ -17,8 +17,6 @@ if (is_linux || is_chromeos) {
   source_set("fontconfig_util_linux") {
     testonly = true
     sources = [
-      "fontconfig_util_linux.cc",
-      "fontconfig_util_linux.h",
     ]
     data_deps = [ ":fonts_conf" ]
     deps = [ "//third_party/fontconfig" ]
@@ -32,7 +30,7 @@ if (is_linux || is_chromeos) {
   if (current_toolchain == host_toolchain) {
     executable("generate_fontconfig_caches") {
       testonly = true
-      sources = [ "generate_fontconfig_caches.cc" ]
+      sources = []
       deps = [
         ":fontconfig_util_linux",
         "//third_party/fontconfig",

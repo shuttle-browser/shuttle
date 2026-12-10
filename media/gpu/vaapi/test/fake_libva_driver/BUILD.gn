@@ -6,14 +6,14 @@ import("//media/gpu/args.gni")
 import("//testing/test.gni")
 
 shared_library("fake_gbm") {
-  sources = [ "fake_gbm.cc" ]
+  sources = []
 
   deps = [ "//base" ]
 }
 
 shared_library("fake_drv_video") {
   testonly = true
-  sources = [ "fake_drv_video.cc" ]
+  sources = []
 
   deps = [
     ":fake_libva_driver_internals",
@@ -26,30 +26,6 @@ source_set("fake_libva_driver_internals") {
   testonly = true
   visibility = [ ":fake_drv_video" ]
   sources = [
-    "av1_decoder_delegate.cc",
-    "av1_decoder_delegate.h",
-    "context_delegate.h",
-    "fake_buffer.cc",
-    "fake_buffer.h",
-    "fake_config.cc",
-    "fake_config.h",
-    "fake_context.cc",
-    "fake_context.h",
-    "fake_driver.cc",
-    "fake_driver.h",
-    "fake_image.cc",
-    "fake_image.h",
-    "fake_surface.cc",
-    "fake_surface.h",
-    "h264_decoder_delegate.cc",
-    "h264_decoder_delegate.h",
-    "no_op_context_delegate.cc",
-    "no_op_context_delegate.h",
-    "object_tracker.h",
-    "scoped_bo_mapping_factory.cc",
-    "scoped_bo_mapping_factory.h",
-    "vpx_decoder_delegate.cc",
-    "vpx_decoder_delegate.h",
   ]
 
   deps = [
@@ -74,7 +50,7 @@ test("fake_libva_driver_unittest") {
   assert(is_linux || is_chromeos)
   assert(use_vaapi)
 
-  sources = [ "fake_drv_video_unittest.cc" ]
+  sources = []
   deps = [
     ":fake_drv_video",
     "//base",

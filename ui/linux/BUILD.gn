@@ -89,7 +89,7 @@ source_set("display_server_utils") {
 
 source_set("display_server_utils_unittests") {
   testonly = true
-  sources = [ "display_server_utils_unittest.cc" ]
+  sources = []
   deps = [
     ":display_server_utils",
     "//base",

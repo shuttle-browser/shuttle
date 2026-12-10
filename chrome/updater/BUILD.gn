@@ -717,7 +717,6 @@ if (is_win || is_mac || is_linux) {
       sources += [
         "ipc/update_service_dialer_posix.cc",
         "ipc/update_service_dialer_posix.h",
-        "posix/setup.h",
         "util/posix_util.cc",
         "util/posix_util.h",
       ]
@@ -814,7 +813,7 @@ if (is_win || is_mac || is_linux) {
   if (is_win) {
     group("updater_tests_win_uac") {
       testonly = true
-      data = [ "//testing/scripts/run_telemetry_as_googletest.py" ]
+      data = []
       data_deps = [
         ":test_service_files",
         ":updater_tests",

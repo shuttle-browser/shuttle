@@ -34,13 +34,9 @@ source_set("safe_browsing_service") {
 if (safe_browsing_mode > 0) {
   source_set("safe_browsing_blocking_page") {
     sources = [
-      "interstitials/safe_browsing_blocking_page.cc",
       "interstitials/safe_browsing_blocking_page.h",
       "interstitials/safe_browsing_blocking_page_factory.h",
-      "interstitials/ui_manager.cc",
       "interstitials/ui_manager.h",
-      "url_checker/safe_browsing_navigation_throttle.cc",
-      "url_checker/safe_browsing_navigation_throttle.h",
     ]
 
     deps = [
@@ -136,12 +132,7 @@ source_set("browser") {
   ]
   if (safe_browsing_mode > 0) {
     sources += [
-      "navigation_observer/safe_browsing_navigation_observer.cc",
-      "navigation_observer/safe_browsing_navigation_observer.h",
-      "navigation_observer/safe_browsing_navigation_observer_manager.cc",
       "navigation_observer/safe_browsing_navigation_observer_manager.h",
-      "navigation_observer/safe_browsing_navigation_observer_manager_util.cc",
-      "navigation_observer/safe_browsing_navigation_observer_manager_util.h",
     ]
 
     deps += [
@@ -174,8 +165,6 @@ source_set("client_side_detection_images_cache") {
 if (safe_browsing_mode != 0) {
   source_set("client_side_detection_service") {
     sources = [
-      "client_side_detection_service.cc",
-      "client_side_detection_service.h",
     ]
 
     deps = [
@@ -200,10 +189,6 @@ if (safe_browsing_mode != 0) {
 
   source_set("client_side_detection") {
     sources = [
-      "client_side_detection_host.cc",
-      "client_side_detection_host.h",
-      "safe_browsing_tab_observer.cc",
-      "safe_browsing_tab_observer.h",
     ]
 
     public_deps = [

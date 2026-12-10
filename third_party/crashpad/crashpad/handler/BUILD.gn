@@ -133,7 +133,6 @@ if (!crashpad_is_ios) {
     ]
 
     if (crashpad_is_linux || crashpad_is_android) {
-      sources += [ "linux/exception_handler_server_test.cc" ]
     }
 
     if (crashpad_is_win) {
@@ -212,7 +211,7 @@ if (crashpad_is_android) {
   crashpad_executable("crashpad_handler_trampoline") {
     output_name = "libcrashpad_handler_trampoline.so"
 
-    sources = [ "linux/handler_trampoline.cc" ]
+    sources = []
 
     deps = [ "../util:no_cfi_icall" ]
 

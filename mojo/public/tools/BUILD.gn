@@ -8,7 +8,6 @@
 group("mojo_python_unittests") {
   data = [
     "run_all_python_unittests.py",
-    "//testing/scripts/run_isolated_script_test.py",
   ]
   deps = [
     "//mojo/public/tools/bindings:tests",

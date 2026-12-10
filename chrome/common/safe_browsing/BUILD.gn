@@ -11,8 +11,6 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 if (safe_browsing_mode != 0) {
   source_set("archive_analyzer_results") {
     sources = [
-      "archive_analyzer_results.cc",
-      "archive_analyzer_results.h",
     ]
     deps = [
       ":binary_feature_extractor",
@@ -33,8 +31,6 @@ if (safe_browsing_mode != 0) {
 
   source_set("download_type_util") {
     sources = [
-      "download_type_util.cc",
-      "download_type_util.h",
     ]
     deps = [
       "//base",
@@ -47,8 +43,6 @@ if (safe_browsing_mode != 0) {
   if (is_mac) {
     source_set("disk_image_type_sniffer_mac") {
       sources = [
-        "disk_image_type_sniffer_mac.cc",
-        "disk_image_type_sniffer_mac.h",
       ]
       deps = [ "//base" ]
     }
@@ -56,8 +50,6 @@ if (safe_browsing_mode != 0) {
 
   source_set("binary_feature_extractor") {
     sources = [
-      "binary_feature_extractor.cc",
-      "binary_feature_extractor.h",
     ]
     public_deps = [
       "//base",
@@ -66,17 +58,12 @@ if (safe_browsing_mode != 0) {
     ]
     if (is_mac) {
       sources += [
-        "binary_feature_extractor_mac.cc",
-        "mach_o_image_reader_mac.cc",
-        "mach_o_image_reader_mac.h",
       ]
       deps = [ "//components/safe_browsing/core/common:features" ]
-      public_deps += [ "//chrome/utility/safe_browsing/mac:dmg_ffi_bridge" ]
     } else if (is_win) {
       sources += [ "binary_feature_extractor_win.cc" ]
     }
     if (is_posix) {
-      sources += [ "binary_feature_extractor_posix.cc" ]
     }
   }
 
@@ -96,7 +83,6 @@ source_set("safe_browsing") {
 
   if (safe_browsing_mode == 1) {
     sources = [
-      "ipc_protobuf_message_macros.h",
       "ipc_protobuf_message_null_macros.h",
       "protobuf_message_read_macros.h",
       "protobuf_message_write_macros.h",

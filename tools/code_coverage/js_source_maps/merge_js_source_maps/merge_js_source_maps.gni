@@ -21,7 +21,7 @@ template("merge_js_source_maps") {
       "--response-file-name",
       "{{response_file_name}}",
     ]
-    inputs = [ "//tools/code_coverage/js_source_maps/merge_js_source_maps/merge_js_source_maps.js" ]
+    inputs = []
     response_file_contents =
         [ "--manifest-files" ] +
         rebase_path(invoker.manifest_files, root_out_dir) + [ "--sources" ] +

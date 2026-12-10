@@ -9,7 +9,6 @@ group("wpt_tests_isolate") {
   testonly = true
   data = [
            # Include the test runner.
-           "//third_party/blink/tools/run_wpt_tests.py",
 
            # WPT tooling
            "//third_party/wpt_tools/",
@@ -50,7 +49,6 @@ if (is_android) {
     testonly = true
     data = [
       # Emulator
-      "//build/android/pylib/",
       "//build/android/java_home.py",
 
       # Common expectation

@@ -761,10 +761,6 @@ source_set("extensions") {
 
     if (safe_browsing_mode != 0) {
       sources += [
-        "api/safe_browsing_private/safe_browsing_private_event_router.cc",
-        "api/safe_browsing_private/safe_browsing_private_event_router.h",
-        "api/safe_browsing_private/safe_browsing_private_event_router_factory.cc",
-        "api/safe_browsing_private/safe_browsing_private_event_router_factory.h",
       ]
     }
 
@@ -1416,8 +1412,6 @@ source_set("chrome_extensions_browser_client") {
   # then enable this for safe_browsing_mode == 2 as well.
   if (safe_browsing_mode == 1) {
     sources += [
-      "chrome_safe_browsing_delegate.cc",
-      "chrome_safe_browsing_delegate.h",
     ]
 
     deps += [

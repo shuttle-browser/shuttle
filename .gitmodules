@@ -10,9 +10,6 @@
 [submodule "third_party/libc++abi/src"]
 	path = third_party/libc++abi/src
 	url = https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxxabi
-[submodule "third_party/libunwind/src"]
-	path = third_party/libunwind/src
-	url = https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libunwind
 [submodule "third_party/llvm-libc/src"]
 	path = third_party/llvm-libc/src
 	url = https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc
@@ -25,9 +22,6 @@
 [submodule "chrome/test/data/xr/webvr_info"]
 	path = chrome/test/data/xr/webvr_info
 	url = https://chromium.googlesource.com/external/github.com/toji/webvr.info
-[submodule "docs/website"]
-	path = docs/website
-	url = https://chromium.googlesource.com/website
 [submodule "media/cdm/api"]
 	path = media/cdm/api
 	url = https://chromium.googlesource.com/chromium/cdm
@@ -162,10 +156,6 @@
 [submodule "third_party/fp16/src"]
 	path = third_party/fp16/src
 	url = https://chromium.googlesource.com/external/github.com/Maratyszcza/FP16
-[submodule "third_party/glib/src"]
-	path = third_party/glib/src
-	url = https://chromium.googlesource.com/external/gitlab.gnome.org/GNOME/glib
-	gclient-condition = checkout_linux and checkout_mutter
 [submodule "third_party/gsettings-desktop-schemas/src"]
 	path = third_party/gsettings-desktop-schemas/src
 	url = https://chromium.googlesource.com/external/gitlab.gnome.org/GNOME/gsettings-desktop-schemas
@@ -294,9 +284,6 @@
 [submodule "third_party/ukey2/src"]
 	path = third_party/ukey2/src
 	url = https://chromium.googlesource.com/external/github.com/google/ukey2
-[submodule "third_party/cros-components/src"]
-	path = third_party/cros-components/src
-	url = https://chromium.googlesource.com/external/google3/cros_components
 [submodule "third_party/libdisplay-info/src"]
 	path = third_party/libdisplay-info/src
 	url = https://chromium.googlesource.com/external/gitlab.freedesktop.org/emersion/libdisplay-info
@@ -446,9 +433,6 @@
 [submodule "third_party/skia"]
 	path = third_party/skia
 	url = https://skia.googlesource.com/skia
-[submodule "third_party/smhasher/src"]
-	path = third_party/smhasher/src
-	url = https://chromium.googlesource.com/external/smhasher
 [submodule "third_party/snappy/src"]
 	path = third_party/snappy/src
 	url = https://chromium.googlesource.com/external/github.com/google/snappy

@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 
 executable("dump_process") {
-  sources = [ "dump_process.cc" ]
+  sources = []
   deps = [ "//base" ]
 }
 

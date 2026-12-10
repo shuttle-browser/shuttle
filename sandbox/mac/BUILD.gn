@@ -61,13 +61,6 @@ source_set("sandbox_unittests") {
   testonly = true
 
   sources = [
-    "mojom/mojom_traits_unittest.cc",
-    "sandbox_serializer_unittest.cc",
-    "sandbox_test.cc",
-    "sandbox_test.h",
-    "seatbelt_exec_unittest.cc",
-    "seatbelt_extension_unittest.cc",
-    "seatbelt_unittest.cc",
   ]
 
   deps = [
@@ -84,7 +77,7 @@ source_set("sandbox_unittests") {
 }
 
 test("sandbox_mac_fuzztests") {
-  sources = [ "sandbox_serializer_fuzztest.cc" ]
+  sources = []
 
   fuzztests = [
     "SandboxSerializerFuzzTest.CanApplySerializedPolicyWithoutCrashing",

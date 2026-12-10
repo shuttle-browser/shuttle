@@ -61,7 +61,6 @@ group("resources") {
     public_deps += [
       "ash/extended_updates:resources",
       "ash/inline_login:resources",
-      "ash/settings:resources",
       "chromeos:resources",
       "chromeos/dlp_internals:resources",
     ]
@@ -104,7 +103,6 @@ group("resources") {
 
   if (is_win) {
     public_deps += [
-      "conflicts:resources",
     ]
   }
 
@@ -238,11 +236,8 @@ if (enable_extensions_core) {
         "//ui/resources/default_200_percent/close_2.png",
         "//ui/resources/default_200_percent/close_2_hover.png",
         "//ui/resources/default_200_percent/close_2_pressed.png",
-        "//ui/webui/resources/images/account_child_invert.svg",
-        "//ui/webui/resources/images/account_circle.svg",
         "//ui/webui/resources/images/business.svg",
         "//ui/webui/resources/images/extension.svg",
-        "//ui/webui/resources/images/group.svg",
       ]
       deps += [
         "chromeos/accessibility/braille_ime:build_ts",
@@ -319,13 +314,10 @@ group("dev_ui_resources") {
   ]
 
   if (enable_vr) {
-    public_deps += [ "//content/browser/resources/webxr_internals:resources" ]
   }
 
   if (is_android) {
     public_deps += [
-      "//chrome/browser/resources/notifications_internals:resources",
-      "//chrome/browser/resources/webapks:resources",
     ]
   } else {
     public_deps += [

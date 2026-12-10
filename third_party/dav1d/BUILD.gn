@@ -269,7 +269,6 @@ if (current_cpu == "x86" || current_cpu == "x64") {
 } else if (current_cpu == "riscv64") {
   static_library("dav1d_riscv") {
     sources = [
-                "config/linux/riscv64/cpu-renamed.c",
                 "libdav1d/src/riscv/cpu.h",
               ] + riscv64_asm_sources
 

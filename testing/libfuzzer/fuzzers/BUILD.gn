@@ -14,7 +14,7 @@ group("fuzzers") {
 }
 
 fuzzer_test("string_compare_fuzzer") {
-  sources = [ "string_compare_fuzzer.cc" ]
+  sources = []
   additional_configs = [ "//testing/libfuzzer:no_clusterfuzz" ]
 
   # TODO(crbug.com/509668952): Remove this when smoke tests support FuzzTest.
@@ -22,7 +22,7 @@ fuzzer_test("string_compare_fuzzer") {
 }
 
 test("string_compare_fuzztest_fuzzer") {
-  sources = [ "string_compare_fuzztest_fuzzer.cc" ]
+  sources = []
   fuzztests = [ "TestFuzzer.StringCompare" ]
   deps = [ "//third_party/fuzztest:fuzztest_gtest_main" ]
   configs += [ "//testing/libfuzzer:no_clusterfuzz" ]
@@ -31,7 +31,7 @@ test("string_compare_fuzztest_fuzzer") {
 if (use_centipede) {
   # Manually wrap the LLVM-style fuzzer to use FUZZ_TEST.
   test("string_compare_fuzztest_wrapper_fuzzer") {
-    sources = [ "string_compare_fuzzer.cc" ]
+    sources = []
     fuzztests = [ "LLVMFuzzer.TestOneInput" ]
     deps = [ "//third_party/fuzztest:llvm_wrapper" ]
     configs += [ "//testing/libfuzzer:no_clusterfuzz" ]
@@ -39,14 +39,14 @@ if (use_centipede) {
 }
 
 test("string_compare_seeded_fuzztest_fuzzer") {
-  sources = [ "string_compare_seeded_fuzztest_fuzzer.cc" ]
+  sources = []
   fuzztests = [ "TestFuzzer.StringCompareWithSeeds" ]
   deps = [ "//third_party/fuzztest:fuzztest_gtest_main" ]
   configs += [ "//testing/libfuzzer:no_clusterfuzz" ]
 }
 
 fuzzer_test("string_compare_proto_fuzzer") {
-  sources = [ "string_compare_proto_fuzzer.cc" ]
+  sources = []
   deps = [
     "//testing/libfuzzer/proto:string_compare_proto",
     "//third_party/libprotobuf-mutator",
@@ -58,19 +58,19 @@ fuzzer_test("string_compare_proto_fuzzer") {
 }
 
 fuzzer_test("snappy_compress_fuzzer") {
-  sources = [ "snappy_compress_fuzzer.cc" ]
+  sources = []
   deps = [ "//third_party/snappy" ]
   seed_corpus = "//third_party/snappy/src/testdata"
 }
 
 fuzzer_test("snappy_uncompress_fuzzer") {
-  sources = [ "snappy_uncompress_fuzzer.cc" ]
+  sources = []
   deps = [ "//third_party/snappy" ]
   seed_corpus = "//third_party/snappy/src/testdata"
 }
 
 fuzzer_test("template_url_parser_fuzzer") {
-  sources = [ "template_url_parser_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//base:i18n",
@@ -86,7 +86,7 @@ fuzzer_test("template_url_parser_fuzzer") {
 }
 
 fuzzer_test("url_parse_proto_fuzzer") {
-  sources = [ "url_parse_proto_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//base:i18n",
@@ -100,7 +100,7 @@ fuzzer_test("url_parse_proto_fuzzer") {
 }
 
 fuzzer_test("libsrtp_fuzzer") {
-  sources = [ "libsrtp_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -116,7 +116,7 @@ libpng_seed_corpuses = [
 ]
 
 fuzzer_test("gfx_png_image_fuzzer") {
-  sources = [ "gfx_png_image_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -128,14 +128,14 @@ fuzzer_test("gfx_png_image_fuzzer") {
 }
 
 fuzzer_test("libxml_xml_read_memory_fuzzer") {
-  sources = [ "libxml_xml_read_memory_fuzzer.cc" ]
+  sources = []
   deps = [ "//third_party/libxml" ]
   dict = "//third_party/libxml/fuzz/xml.dict"
   seed_corpus = "//third_party/libxml/fuzz/seed_corpus"
 }
 
 fuzzer_test("libpng_progressive_read_fuzzer") {
-  sources = [ "libpng_read_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -192,7 +192,7 @@ v8_inspector_fuzzer_corpus_dir = "$target_gen_dir/v8_inspector_fuzzer_corpus"
 
 action("generate_v8_inspector_fuzzer_corpus") {
   script = "generate_v8_inspector_fuzzer_corpus.py"
-  sources = [ "generate_v8_inspector_fuzzer_corpus.py" ]
+  sources = []
   args = [
     rebase_path("//v8/test/inspector/", root_build_dir),
     rebase_path(v8_inspector_fuzzer_corpus_dir, root_build_dir),
@@ -280,14 +280,14 @@ if (v8_enable_webassembly) {
 }
 
 fuzzer_test("convert_woff2ttf_fuzzer") {
-  sources = [ "convert_woff2ttf_fuzzer.cc" ]
+  sources = []
   deps = [ "//third_party/woff2:woff2_dec" ]
   seed_corpus = "//testing/libfuzzer/fuzzers/woff2_corpus"
   libfuzzer_options = [ "max_len=803500" ]
 }
 
 fuzzer_test("flatbuffers_verifier_fuzzer") {
-  sources = [ "flatbuffers_verifier_fuzzer.cc" ]
+  sources = []
   deps = [
     "//third_party/flatbuffers",
     "//third_party/flatbuffers:flatbuffers_samplebuffer",
@@ -298,9 +298,6 @@ fuzzer_test("flatbuffers_verifier_fuzzer") {
 
 fuzzer_test("skia_path_fuzzer") {
   sources = [
-    "skia_path_common.cc",
-    "skia_path_common.h",
-    "skia_path_fuzzer.cc",
   ]
   deps = [
     "//base",
@@ -316,9 +313,6 @@ fuzzer_test("skia_path_fuzzer") {
 
 fuzzer_test("skia_pathop_fuzzer") {
   sources = [
-    "skia_path_common.cc",
-    "skia_path_common.h",
-    "skia_pathop_fuzzer.cc",
   ]
   deps = [
     "//base",
@@ -333,7 +327,7 @@ fuzzer_test("skia_pathop_fuzzer") {
 }
 
 fuzzer_test("prtime_fuzzer") {
-  sources = [ "prtime_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -350,7 +344,7 @@ fuzzer_test("angle_translator_fuzzer") {
 }
 
 fuzzer_test("sha1_fuzzer") {
-  sources = [ "sha1_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -358,7 +352,7 @@ fuzzer_test("sha1_fuzzer") {
 }
 
 fuzzer_test("hash_fuzzer") {
-  sources = [ "hash_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//testing/libfuzzer:libfuzzer_base_wrappers",
@@ -392,8 +386,6 @@ proto_library("javascript_parser_proto") {
 fuzzer_test("javascript_parser_proto_fuzzer") {
   generated_sources = [ "$target_gen_dir/javascript_parser_proto_to_string.cc" ]
   sources = [
-    "javascript_parser_proto_fuzzer.cc",
-    "javascript_parser_proto_to_string.h",
   ]
   deps = [
     ":gen_javascript_parser_proto",
@@ -409,7 +401,7 @@ fuzzer_test("javascript_parser_proto_fuzzer") {
 }
 
 fuzzer_test("v8_fully_instrumented_fuzzer") {
-  sources = [ "v8_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//v8",
@@ -429,7 +421,7 @@ fuzzer_test("v8_fully_instrumented_fuzzer") {
 }
 
 fuzzer_test("skia_image_filter_proto_fuzzer") {
-  sources = [ "skia_image_filter_proto_fuzzer.cc" ]
+  sources = []
 
   deps = [
     "//base",
@@ -450,8 +442,6 @@ fuzzer_test("skia_image_filter_proto_fuzzer") {
 source_set("libyuv_scale_fuzzer_common") {
   testonly = true
   sources = [
-    "libyuv_scale_fuzzer.cc",
-    "libyuv_scale_fuzzer.h",
   ]
 
   deps = [ "//base" ]
@@ -461,7 +451,7 @@ source_set("libyuv_scale_fuzzer_common") {
 # The libfuzzer version (which also works with other compatible
 # frameworks, e.g. centipede)
 fuzzer_test("libyuv_scale_fuzzer") {
-  sources = [ "libyuv_scale_fuzzer_libfuzzer.cc" ]
+  sources = []
   deps = [ ":libyuv_scale_fuzzer_common" ]
 }
 
@@ -482,7 +472,7 @@ fuzzer_test("libyuv_scale_fuzzer") {
 # Note that right now this is using the plain 'test' template.
 # In time, we may choose a different option here.
 test("libyuv_scale_fuzztest") {
-  sources = [ "libyuv_scale_fuzztest.cc" ]
+  sources = []
   fuzztests = [ "ScaleFuzz.ScaleDoesNotCrash" ]
 
   deps = [
@@ -492,7 +482,7 @@ test("libyuv_scale_fuzztest") {
 }
 
 test("paint_vector_icon_fuzztest") {
-  sources = [ "paint_vector_icon_fuzztest.cc" ]
+  sources = []
   fuzztests = [ "PaintVectorIconFuzzTest.PaintVectorIcon" ]
 
   deps = [
@@ -508,8 +498,6 @@ test("paint_vector_icon_fuzztest") {
 if (use_centipede) {
   test("chrome_tint_wgsl_fuzzer") {
     sources = [
-      "tint_wgsl_fuzzer.cc",
-      "tint_wgsl_fuzzer_grammar.h",
     ]
     fuzztests = [
       "ChromiumTintWgslTest.CanParseProgramWithoutCrashing",

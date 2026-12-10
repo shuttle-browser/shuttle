@@ -38,7 +38,6 @@ if (is_win || is_chromeos || is_mac) {
     ]
 
     if (safe_browsing_mode != 0) {
-      public += [ "safe_browsing_request.h" ]
     }
 
     if (is_chromeos) {
@@ -75,7 +74,6 @@ if (is_win || is_chromeos || is_mac) {
     ]
 
     if (safe_browsing_mode != 0) {
-      sources += [ "safe_browsing_request.cc" ]
       deps += [
         "//chrome/browser/safe_browsing",
         "//components/safe_browsing/content/common/file_type_policies",

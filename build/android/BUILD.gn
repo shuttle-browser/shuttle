@@ -43,28 +43,6 @@ if (enable_java_templates) {
       ":placeholder_build_config_srcjar",
     ]
     sources = [
-      "java/src/org/chromium/build/NullUtil.java",
-      "java/src/org/chromium/build/annotations/AlwaysInline.java",
-      "java/src/org/chromium/build/annotations/CheckDiscard.java",
-      "java/src/org/chromium/build/annotations/Contract.java",
-      "java/src/org/chromium/build/annotations/DoNotClassMerge.java",
-      "java/src/org/chromium/build/annotations/DoNotInline.java",
-      "java/src/org/chromium/build/annotations/DoNotStripLogs.java",
-      "java/src/org/chromium/build/annotations/EnsuresNonNull.java",
-      "java/src/org/chromium/build/annotations/EnsuresNonNullIf.java",
-      "java/src/org/chromium/build/annotations/IdentifierNameString.java",
-      "java/src/org/chromium/build/annotations/Initializer.java",
-      "java/src/org/chromium/build/annotations/MockedInTests.java",
-      "java/src/org/chromium/build/annotations/MonotonicNonNull.java",
-      "java/src/org/chromium/build/annotations/NonNull.java",
-      "java/src/org/chromium/build/annotations/NullMarked.java",
-      "java/src/org/chromium/build/annotations/NullUnmarked.java",
-      "java/src/org/chromium/build/annotations/Nullable.java",
-      "java/src/org/chromium/build/annotations/OptimizeAsNonNull.java",
-      "java/src/org/chromium/build/annotations/RequiresNonNull.java",
-      "java/src/org/chromium/build/annotations/ServiceImpl.java",
-      "java/src/org/chromium/build/annotations/UsedByReflection.java",
-      "java/src/org/chromium/build/annotations/UsedReflectively.java",
     ]
 
     jar_excluded_patterns = [ "*/build/BuildConfig.class" ]
@@ -83,19 +61,19 @@ if (enable_java_templates) {
       testonly = true
 
       # We just need any file here, so use the test itself.
-      sources = [ "junit/src/org/chromium/build/AndroidAssetsTest.java" ]
+      sources = []
     }
 
     android_resources("junit_test_resources") {
       testonly = true
-      sources = [ "junit/res/values/strings.xml" ]
-      mergeable_android_manifests = [ "junit/AndroidManifest_mergetest.xml" ]
+      sources = []
+      mergeable_android_manifests = []
     }
 
     robolectric_binary("build_junit_tests") {
       # Test has no JNI, so skip JNI Generator step.
       resources_package = "org.chromium.build"
-      sources = [ "junit/src/org/chromium/build/AndroidAssetsTest.java" ]
+      sources = []
       deps = [
         ":junit_test_assets",
         ":junit_test_resources",
@@ -133,8 +111,6 @@ if (enable_wrap_sh) {
 python_library("test_result_presentations_py") {
   pydeps_file = "pylib/results/presentation/test_results_presentation.pydeps"
   data = [
-    "//build/android/pylib/results/presentation/template",
-    "//build/android/pylib/results/presentation/javascript/main_html.js",
     "//third_party/catapult/third_party/gsutil/",
     "//third_party/jinja2/debug.py",
     "//third_party/six",
@@ -184,11 +160,6 @@ python_library("test_runner_core_py") {
   testonly = true
   pydeps_file = "test_runner.pydeps"
   data = [
-    "pylib/gtest/filter/",
-    "pylib/instrumentation/render_test.html.jinja",
-    "pylib/local/emulator/package.xml.template",
-    "pylib/local/machine/local_machine_hostside_tradefed_config.xml",
-    "test_wrapper/logdog_wrapper.py",
     "//third_party/requests/",
   ]
   data_deps = [ ":logdog_wrapper_py" ]
@@ -233,13 +204,11 @@ group("test_runner_device_support") {
       data_deps += [ "//tools/android/mte:mte_device_setup" ]
     }
     if (checkout_fuchsia) {
-      data_deps += [ "//build/fuchsia/starview:run_cuttlefish" ]
     }
   }
 
   # Proguard is needed only when using apks (rather than native executables).
   if (enable_java_templates) {
-    data_deps += [ "//build/android/stacktrace:java_deobfuscate" ]
   }
 }
 
@@ -270,8 +239,6 @@ group("stack_tools") {
   if (build_with_chromium) {
     data = [
       "tombstones.py",
-      "pylib/symbols/",
-      "stacktrace/",
     ]
 
     data_deps =

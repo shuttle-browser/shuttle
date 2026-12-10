@@ -94,9 +94,6 @@ template("domatolpm") {
     }
     inputs = [
       invoker.grammar_file,
-      "//testing/libfuzzer/research/domatolpm/templates/domatolpm.cc.tmpl",
-      "//testing/libfuzzer/research/domatolpm/templates/domatolpm.h.tmpl",
-      "//testing/libfuzzer/research/domatolpm/templates/domatolpm.proto.tmpl",
       "//build/action_helpers.py",
       "//build/gn_helpers.py",
       "//third_party/domato/src/grammar.py",
@@ -189,9 +186,6 @@ template("domatolpm_fuzzer") {
     }
     inputs = [
       invoker.template_file,
-      "//testing/libfuzzer/research/domatolpm/templates/domatolpm_fuzzer.h.tmpl",
-      "//testing/libfuzzer/research/domatolpm/templates/domatolpm_fuzzer.cc.tmpl",
-      "//testing/libfuzzer/research/domatolpm/templates/domatolpm_fuzzer.proto.tmpl",
       "//build/action_helpers.py",
       "//build/gn_helpers.py",
       "//third_party/domato/src/grammar.py",

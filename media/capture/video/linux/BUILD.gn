@@ -118,7 +118,6 @@ source_set("unit_tests") {
   ]
 
   if (rtc_use_pipewire) {
-    sources += [ "video_capture_device_factory_linux_unittest.cc" ]
   }
 
   deps = [

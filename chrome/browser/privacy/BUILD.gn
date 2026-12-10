@@ -32,7 +32,6 @@ if (is_android) {
       "//chrome/browser/profiles/android:java",
       "//components/minidump_uploader:minidump_uploader_java",
       "//net/dns/public:secure_dns_mode_generated_enum",
-      "//third_party/android_deps:material_design_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/androidx:androidx_fragment_fragment_java",
       "//third_party/androidx:androidx_preference_preference_java",
@@ -79,7 +78,6 @@ if (is_android) {
       "java/res/xml/secure_dns_settings.xml",
     ]
     deps = [
-      "//third_party/android_deps:material_design_java",
     ]
   }
 

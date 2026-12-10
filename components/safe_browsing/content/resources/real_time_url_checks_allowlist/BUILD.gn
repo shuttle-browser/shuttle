@@ -91,7 +91,7 @@ action("make_real_time_url_allowlist_protobuf_for_gcs") {
 # Command line tool for decoding Safe Browsing v5 256-bit Rice deltas.
 if (current_toolchain == host_toolchain) {
   executable("v5_rice_decoder_tool") {
-    sources = [ "v5_rice_decoder_tool.cc" ]
+    sources = []
     deps = [
       "//base",
       "//components/safe_browsing/core/browser/db:v5_rice",

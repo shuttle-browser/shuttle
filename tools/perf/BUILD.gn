@@ -115,7 +115,6 @@ group("perf_without_chrome") {
 
   if (is_android) {
     # For Pylib used by VR and Android tests
-    data += [ "//build/android/pylib/" ]
   }
 
   # Runs a script which generates the ad tagging ruleset.

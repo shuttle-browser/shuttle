@@ -8,10 +8,5 @@
 # also the Python library that the script depends on.
 group("rust") {
   data = [
-    "main_program.py",
-    "test_filtering.py",
-    "test_results.py",
-    "exe_util.py",
-    "rust_main_program.py",
   ]
 }

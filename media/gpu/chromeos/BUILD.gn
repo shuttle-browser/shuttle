@@ -23,7 +23,6 @@ source_set("chromeos") {
   ]
 
   if (enable_oop_video_decoder) {
-    sources += [ "oop_video_decoder.cc" ]
   }
 
   public_deps = [ ":common" ]
@@ -47,7 +46,6 @@ source_set("chromeos") {
   }
 
   if (use_v4l2_codec) {
-    deps += [ "//media/gpu/v4l2" ]
   }
 
   if (is_chromeos) {
@@ -101,7 +99,6 @@ source_set("common") {
   ]
 
   if (enable_oop_video_decoder) {
-    sources += [ "oop_video_decoder.h" ]
   }
 
   # TODO(crbug.com/40652235): Merge :fourcc to :common.
@@ -320,7 +317,6 @@ test("image_processor_test") {
     deps += [ "//media/gpu/vaapi" ]
   }
   if (use_v4l2_codec) {
-    deps += [ "//media/gpu/v4l2" ]
   }
   if (enable_vulkan) {
     deps += [ "//gpu/command_buffer/service:gles2" ]
