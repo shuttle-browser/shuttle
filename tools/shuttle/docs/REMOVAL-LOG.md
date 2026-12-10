@@ -1632,9 +1632,48 @@ Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can"
   the next unread-files pass.
 
 - Verified: Mac dev (out/Sccache, 5c1d32791b) green, smoke-all 18/18 (after the home-tab probe fix 99f35f9d51),
-  printToPDF. Linux dev (MAGWIN out/Dev, 5c1d32791b) green. Release builds on the cloud VM (2026-12-10): Linux
+  printToPDF. Linux dev (MAGWIN out/Dev, 5c1d32791b) green, smoke-all 19/19 headless + X11, printToPDF. Release builds on the cloud VM (2026-12-10): Linux
   (out/LinuxRelease, 3eb28d7faa) green, packaged, smoke-all 19/19 on the VM; Mac (out/Release) failed only on
   `tag_exe` (84 fix 3), then green at 8b3940a844, smoke-all of the VM-built app 15/18: everything except the
   agent-browser sidecar steps (not in an unsigned out/Release; `release-mac.sh` adds it at signing).
 - Review: `_docs/reviews/REVIEW-prune-files.md` (SH-Review): F1-F3 resolved, no code findings left; release builds
   green on both platforms; 84 fix 3 reviewed, signed off 2026-12-10.
+
+## Fork commit 86 (2026-12-10, branch `sh/prune-86`): second unread pass with release read sets
+
+Maintainer's standing approval (all pruning until the next release). `prune/unread-86.txt`: `unread-dirs.py` (dirs and
+`--files` over code, .proto/.mojom, .py, .json, .js/.ts, .html/.css, .grd(p), .xtb, .png/.svg, .txt) on Mac
+out/Sccache plus the read sets of the cloud VM's Mac and Linux release builds (`--dump-read-set` there, deps logs
+included) and Linux out/Dev. 3,803 files / 75 MB: build/android + build/fuchsia, tools/clang rewriters and plugins,
+closure_compiler, upstream `docs/`, libdmg-hfsplus tests, other-arch codec configs (libvpx/libaom/dav1d), wayland
+protocols nobody builds, Safe Browsing code mode 0 left unread (download protection, db, realtime, ping manager,
+triggers, telemetry, phishing classifier), test and fuzzer scripts, PRESUBMITs. DEPS (`prune-deps.py`, `.gitmodules`):
+`docs/website`, `third_party/cros-components/src`, `glib/src`, `libunwind/src` (+ `libunwind_revision`),
+`smhasher/src`, `android_deps/cipd`. fix-gn-refs dropped the dangling GN lines (FIX lines left are in Android, Fuchsia,
+iOS and test templates gn never evaluates on our platforms).
+
+Kept on purpose: packaging (chrome/installer, mac_alias, ds_store, libdmg-hfsplus outside its tests, dpkg-shlibdeps),
+build/ outside android/fuchsia, buildtools, chrome/build (PGO profiles: LTO releases), chrome/app/theme (rebrand
+output), Blink PCH headers, `tools/clang/dsymutil` and `third_party/mig` (tools actions may run undeclared),
+`third_party/material_web_components` (node_modules import each other), .proto/.mojom (with their targets later),
+non-test .py/.txt/.json, and every .js/.ts/.html/.css a BUILD.gn lists: node/python actions (bundle_js, ts_library)
+read them without declaring inputs, so the read set misses them (436 restored; chromium-bidi `index.ts`: an empty
+ts_library fails gen). The removed checkouts' directories stay on disk until the maintainer says otherwise.
+
+- Verified: Mac `gn gen` (dev and release config) green, check-ninja-inputs 0 on chrome's graph (the release graph's 4
+  rustc-demangle files were already missing at 85, release builds green).
+- 86 fix (`ce42284937`): the Mac dev build failed on undeclared reads (grit `flattenhtml` of .grd/.grdp structures
+  and the CSS/images/sounds they pull in, rollup imports in `interstitial_large.js`). 72 files restored: a grep of
+  every kept .grd/.grdp/.html/.css/.js/.ts for the basename (dir/basename when not unique) of each deleted non-code
+  file, repeated until no new hits (restored CSS references more images). False hits (comments, `is_chromeos`
+  blocks, gen outputs of the same name, closure externs in gni lists) stay removed.
+- 86 fix 2 (`3782636478`, SH-Review): `tools/mac/icons/compile_car.py` (`rebrand.py apply` compiles `Assets.car`
+  with it; no build reads it) and `docs/shuttle/{logo.png,hero.gif}` (README assets; the only fork-added files 86
+  deleted). 86 fix 3 (`e4112b0537`): `content/browser/attribution_reporting/COMMON_METADATA`, mixed in by kept
+  DIR_METADATA files; the gclient hook `testing/generate_location_tags.py` failed on the VM's sync (local builds
+  never run hooks).
+- Verified at `e4112b0537`: Mac dev green + smoke 18/18; Linux dev green (SH-MagWin), smoke headless + X11 19/19,
+  printToPDF; VM gclient sync + hooks green, Mac release green (VM-app smoke 15/18: sidecar steps only, unsigned),
+  Linux release green + VM headless smoke 19/19. VM cost ~$0.76 (stockout retries free).
+- Review: SH-Review (`_docs/reviews/REVIEW-prune-86.md`): F1 (compile_car.py) resolved in fix 2; manifest audit clean
+  at fix 2 and fix 3 (no retained path matches a rule, every deletion covered).

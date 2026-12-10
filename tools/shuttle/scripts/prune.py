@@ -62,9 +62,13 @@ def current_outputs(out_dir):
                 todo.append(os.path.join(SRC, out_dir, line.split(None, 1)[1].strip()))
     return outs
 
-def used_files(out_dir, deps_log=True):
+# What a release build builds: the cloud VM's Mac build adds the DMG packaging (cloud-build vm/xbuild-vm-build.sh),
+# which reads files chrome never does (chrome/updater/tools/tag_main.cc, fork 84 fix 3).
+RELEASE_TARGETS = ("chrome", "chrome/installer/mac") if sys.platform == "darwin" else ("chrome",)
+
+def used_files(out_dir, deps_log=True, targets=("chrome",)):
     used = set()
-    for line in run(SISO, "query", "inputs", "-C", out_dir, "chrome").splitlines():
+    for line in run(SISO, "query", "inputs", "-C", out_dir, *targets).splitlines():
         used.add(os.path.normpath(os.path.join(out_dir, line)))
     # `query inputs` misses many discovered headers; the deps log has them all.
     if deps_log and not os.path.exists(os.path.join(SRC, out_dir, ".siso_deps")):
@@ -254,7 +258,7 @@ def main():
         sys.exit("refusing --apply: uncommitted changes to tracked files (git rm -f would discard them)")
     if remove_only:
         used = set()  # remove-only manifests: unconditional, no build analysis needed
-        tracked = [t for t in run("git", "ls-files").splitlines() if not t.startswith("tools/shuttle/")]  # not the tooling
+        tracked = tracked_files()
         return prune(a, all_rules, tracked, used)
     print(f"collecting used files: {BUILD_DIR} ...", flush=True)
     used = used_files(BUILD_DIR)
@@ -264,17 +268,36 @@ def main():
     tmp = os.path.relpath(tmp_abs, SRC)
     try:
         run("gn", "gen", tmp, "--args=" + official_args())
-        used |= used_files(tmp, deps_log=False)
+        used |= used_files(tmp, deps_log=False, targets=RELEASE_TARGETS)
     finally:
         shutil.rmtree(tmp_abs, ignore_errors=True)
     used |= grd_refs(used)
-    tracked = [t for t in run("git", "ls-files").splitlines() if not t.startswith("tools/shuttle/")]  # not the tooling
+    tracked = tracked_files()
     prune(a, all_rules, tracked, used)
+
+GITLINKS = []  # filled by tracked_files()
+
+def tracked_files():
+    """Tracked paths outside the tooling, NUL-separated (core.quotePath would quote non-ASCII names, which git rm then
+    misses), without gitlinks: a DEPS checkout is removed with prune-deps.py, and `git rm` of one absorbs its .git into
+    .git/modules and empties the checkout (fork 86 dry run, 2026-12-10)."""
+    out = subprocess.run(["git", "ls-files", "-s", "-z"], cwd=SRC, capture_output=True, text=True, check=True).stdout
+    files, links = [], []
+    for entry in out.split("\0"):
+        if entry:
+            meta, path = entry.split("\t", 1)
+            if not path.startswith("tools/shuttle/"):
+                (links if meta.startswith("160000 ") else files).append(path)
+    GITLINKS[:] = links
+    return files
 
 def prune(a, all_rules, tracked, used):
     for manifest, rules in zip(a.manifests, all_rules):
         match = matcher(rules, dead_dirs(rules, tracked, used) if rules["deadtree"] else frozenset())
         by_rule, doomed, protected = {}, [], 0
+        for link in GITLINKS:
+            if match(link):
+                print(f"  kept: {link} is a gitlink (DEPS checkout: remove it with prune-deps.py)")
         for f in tracked:
             r = match(f)
             if not r:

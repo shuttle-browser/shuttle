@@ -693,7 +693,6 @@ component("views") {
 
   if (is_chromeos) {
     public += [
-      "highlight_border.h",
     ]
     sources += [
       "highlight_border.cc",
@@ -927,7 +926,6 @@ component("views") {
     if (enable_desktop_aura) {
       public += [
         "widget/desktop_aura/desktop_capture_client.h",
-        "widget/desktop_aura/desktop_drop_target_win.h",
         "widget/desktop_aura/desktop_event_client.h",
         "widget/desktop_aura/desktop_focus_rules.h",
         "widget/desktop_aura/desktop_native_cursor_manager.h",

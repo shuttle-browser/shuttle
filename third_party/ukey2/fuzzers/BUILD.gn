@@ -10,9 +10,6 @@ group("fuzzers") {
 
 fuzzer_test("d2d_connection_context_server_fuzzer") {
   sources = [
-    "d2d_connection_context_factory.cc",
-    "d2d_connection_context_factory.h",
-    "d2d_connection_context_server_fuzzer.cc",
   ]
   deps = [
     "//base",
@@ -23,9 +20,6 @@ fuzzer_test("d2d_connection_context_server_fuzzer") {
 
 fuzzer_test("d2d_connection_context_client_fuzzer") {
   sources = [
-    "d2d_connection_context_client_fuzzer.cc",
-    "d2d_connection_context_factory.cc",
-    "d2d_connection_context_factory.h",
   ]
   deps = [
     "//base",
@@ -35,7 +29,7 @@ fuzzer_test("d2d_connection_context_client_fuzzer") {
 }
 
 fuzzer_test("ukey2_handshake_client_init_fuzzer") {
-  sources = [ "ukey2_handshake_client_init_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//third_party/ukey2",
@@ -43,7 +37,7 @@ fuzzer_test("ukey2_handshake_client_init_fuzzer") {
 }
 
 fuzzer_test("ukey2_handshake_server_init_fuzzer") {
-  sources = [ "ukey2_handshake_server_init_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//third_party/ukey2",
@@ -51,7 +45,7 @@ fuzzer_test("ukey2_handshake_server_init_fuzzer") {
 }
 
 fuzzer_test("ukey2_handshake_client_finish_fuzzer") {
-  sources = [ "ukey2_handshake_client_finish_fuzzer.cc" ]
+  sources = []
   deps = [
     "//base",
     "//third_party/ukey2",

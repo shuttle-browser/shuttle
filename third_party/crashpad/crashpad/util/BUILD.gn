@@ -430,8 +430,6 @@ crashpad_static_library("util") {
 
   if (crashpad_is_android) {
     sources += [
-      "linux/initial_signal_dispositions.cc",
-      "linux/initial_signal_dispositions.h",
     ]
   }
 
@@ -761,36 +759,16 @@ source_set("util_test") {
 
   if (crashpad_is_apple) {
     sources += [
-      "mac/xattr_test.cc",
     ]
 
     if (!crashpad_is_tvos) {
       sources += [
-        "mach/composite_mach_message_server_test.cc",
-        "mach/exc_server_variants_test.cc",
-        "mach/exception_behaviors_test.cc",
-        "mach/mach_extensions_test.cc",
-        "mach/mach_message_test.cc",
-        "mach/symbolic_constants_mach_test.cc",
       ]
     }
   }
 
   if (crashpad_is_mac) {
     sources += [
-      "mac/launchd_test.mm",
-      "mac/mac_util_test.mm",
-      "mac/service_management_test.mm",
-      "mac/sysctl_test.cc",
-      "mach/bootstrap_test.cc",
-      "mach/child_port_handshake_test.cc",
-      "mach/child_port_server_test.cc",
-      "mach/exc_client_variants_test.cc",
-      "mach/exception_ports_test.cc",
-      "mach/exception_types_test.cc",
-      "mach/mach_message_server_test.cc",
-      "mach/notify_server_test.cc",
-      "mach/scoped_task_suspend_test.cc",
     ]
   }
 
@@ -808,14 +786,6 @@ source_set("util_test") {
 
   if (crashpad_is_linux || crashpad_is_android) {
     sources += [
-      "linux/auxiliary_vector_test.cc",
-      "linux/memory_map_test.cc",
-      "linux/proc_stat_reader_test.cc",
-      "linux/proc_task_reader_test.cc",
-      "linux/ptrace_broker_test.cc",
-      "linux/ptracer_test.cc",
-      "linux/scoped_ptrace_attach_test.cc",
-      "linux/socket_test.cc",
     ]
   }
 

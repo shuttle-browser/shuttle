@@ -467,7 +467,6 @@ component("platform") {
     "audio/biquad.h",
     "audio/cone_effect.cc",
     "audio/cone_effect.h",
-    "audio/cpu/arm/vector_math_neon.h",
     "audio/cpu/x86/vector_math_avx.cc",
     "audio/cpu/x86/vector_math_avx.h",
     "audio/cpu/x86/vector_math_impl.h",
@@ -2006,7 +2005,6 @@ component("platform") {
   } else if (is_apple) {
     sources += [ "text/apple/hyphenation_apple.cc" ]
   } else {
-    sources += [ "text/hyphenation/hyphenation_null.cc" ]
   }
 
   if (current_cpu == "x86" || current_cpu == "x64") {
@@ -2252,10 +2250,6 @@ source_set("blink_platform_unittests_sources") {
   } else if (is_win) {
   } else if (is_mac) {
     sources += [
-      "fonts/mac/character_fallback_cache_test.mm",
-      "fonts/mac/font_cache_mac_test.mm",
-      "fonts/mac/font_matcher_mac_test.mm",
-      "fonts/mac/font_platform_data_mac_test.mm",
     ]
   } else if (is_posix || is_fuchsia) {
   }

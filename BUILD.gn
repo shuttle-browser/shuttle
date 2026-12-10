@@ -242,7 +242,6 @@ group("gn_all") {
       # Add targets that only exist on Fuchsia.
       deps += [
         ":d8_fuchsia",
-        "//build/fuchsia/cipd",
         "//fuchsia_web:gn_all",
         "//tools/fuchsia/size_tests:fuchsia_sizes",
 
@@ -310,8 +309,6 @@ group("gn_all") {
       deps += [
         "//base:base_junit_tests",
         "//base/android/linker:chromium_android_linker",
-        "//build/android/gyp/test:hello_world",
-        "//build/android/stacktrace:java_deobfuscate",
         "//build/config/android/test/proto:test_build_protos",
         "//build/private_code_test:private_paths",
         "//chrome/android/webapk/shell_apk:webapk",
@@ -352,7 +349,6 @@ group("gn_all") {
       }
 
       if (checkout_fuchsia) {
-        deps += [ "//build/fuchsia/starview:run_cuttlefish_test" ]
       }
 
       if (enable_chrome_android_internal) {
@@ -891,7 +887,6 @@ if (is_chromeos) {
       "//third_party/dawn/src/dawn/tests:dawn_end2end_tests",
       "//third_party/dawn/src/dawn/tests:dawn_unittests",
       "//ui/ozone:ozone_integration_tests",
-      "//ui/ozone/gl:ozone_gl_unittests",
 
       # libtest_trace_processor.so
       "//base/test:test_trace_processor",
@@ -924,8 +919,6 @@ if (is_chromeos) {
       if (use_v4l2_codec) {
         data_deps += [
           "//media/gpu/chromeos:image_processor_perf_test",
-          "//media/gpu/v4l2:v4l2_stateless_decoder",
-          "//media/gpu/v4l2:v4l2_unittest",
         ]
         if (enable_vulkan) {
           data_deps += [ "//media/gpu/chromeos:vulkan_overlay_adaptor_test" ]
@@ -1156,9 +1149,6 @@ if (use_blink && !is_cronet_build) {
     }
 
     data = [
-      "//testing/scripts/common.py",
-      "//testing/scripts/run_isolated_script_test.py",
-      "//testing/xvfb.py",
       "//third_party/blink/tools/",
       "//third_party/blink/web_tests/external/wpt/config.tmpl.json",
       "//third_party/blink/web_tests/resources/",

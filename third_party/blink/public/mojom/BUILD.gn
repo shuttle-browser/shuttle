@@ -879,10 +879,8 @@ mojom("mojom_platform") {
             cpp = "::printing::PrinterStatus::PrinterReason::Reason"
           },
         ]
-        traits_headers =
-            [ "//chrome/browser/printing/web_api/web_printing_mojom_traits.h" ]
-        traits_sources =
-            [ "//chrome/browser/printing/web_api/web_printing_mojom_traits.cc" ]
+        traits_headers = []
+        traits_sources = []
         traits_public_deps = [ "//printing:settings" ]
         traits_deps = [
           "//printing/backend",

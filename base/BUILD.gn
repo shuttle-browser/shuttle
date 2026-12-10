@@ -2117,7 +2117,6 @@ component("base") {
       "apple/osstatus_logging.mm",
       "apple/owned_objc.h",
       "apple/owned_objc.mm",
-      "apple/scoped_cffiledescriptorref.h",
       "apple/scoped_cftyperef.h",
       "apple/scoped_dispatch_object.h",
       "apple/scoped_mach_port.cc",
@@ -2130,8 +2129,6 @@ component("base") {
       "apple/scoped_objc_class_swizzler.h",
       "apple/scoped_objc_class_swizzler.mm",
       "apple/scoped_typeref.h",
-      "apple/swift_callback_helpers.h",
-      "apple/swift_interop_util.h",
       "file_version_info_apple.h",
       "file_version_info_apple.mm",
       "files/file_util_apple.mm",
@@ -3593,7 +3590,7 @@ if (is_ios) {
 if (is_apple) {
   source_set("base_unittests_noarc") {
     testonly = true
-    sources = [ "apple/scoped_nsobject_unittest.mm" ]
+    sources = []
 
     # Do not compile with ARC because this target has tests for code that does
     # not compile with ARC.
@@ -4016,9 +4013,7 @@ test("base_unittests") {
     sources += [
       "debug/proc_maps_linux_unittest.cc",
       "files/scoped_file_linux_unittest.cc",
-      "nix/mime_util_xdg_unittest.cc",
       "process/set_process_title_linux_unittest.cc",
-      "version_info/nix/version_extra_utils_unittest.cc",
     ]
 
     deps += [ ":stack_canary_linux_unittests" ]
@@ -4126,10 +4121,6 @@ test("base_unittests") {
   }
   if (is_apple) {
     sources += [
-      "apple/backup_util_unittest.mm",
-      "apple/bind_objc_block_unittest.mm",
-      "apple/dispatch_source_unittest.cc",
-      "apple/foundation_util_unittest.mm",
     ]
   }
 
@@ -4138,17 +4129,6 @@ test("base_unittests") {
 
   if (is_mac) {
     sources += [
-      "apple/call_with_eh_frame_unittest.mm",
-      "apple/mach_port_rendezvous_unittest.cc",
-      "apple/scoped_cftyperef_unittest.cc",
-      "apple/scoped_mach_vm_unittest.cc",
-      "apple/scoped_nsautorelease_pool_unittest.mm",
-      "apple/scoped_objc_class_swizzler_unittest.mm",
-      "mac/launch_application_unittest.mm",
-      "mac/mac_util_unittest.mm",
-      "mac/pasteboard_changed_observation_unittest.mm",
-      "mac/process_requirement_unittest.cc",
-      "mac/scoped_sending_event_unittest.mm",
     ]
     data_deps += [ "//base/mac:launch_application_test_helper" ]
     frameworks += [ "Security.framework" ]
@@ -4210,7 +4190,6 @@ test("base_unittests") {
 
   if (is_linux) {
     sources += [
-      "nix/xdg_util_unittest.cc",
     ]
   }
 
@@ -4583,7 +4562,6 @@ if (is_android) {
       "android/java/src/org/chromium/base/UnguessableToken.java",
     ]
     deps = [
-      "//third_party/android_deps:com_google_errorprone_error_prone_annotations_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
     ]
@@ -4684,8 +4662,6 @@ if (is_android) {
       ":base_java",
       ":build_info_java",
       "//base/version_info/android:version_constants_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
-      "//third_party/android_deps:com_google_errorprone_error_prone_annotations_java",
       "//third_party/androidx:androidx_annotation_annotation_experimental_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/androidx:androidx_collection_collection_java",
@@ -4703,7 +4679,6 @@ if (is_android) {
     ]
 
     deps = [
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
     ]
@@ -4873,7 +4848,6 @@ if (is_android) {
     deps = [
       ":library_loader_java",
       ":resetters_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
     ]
@@ -4942,8 +4916,6 @@ if (is_android) {
       ":callback_java",
       ":log_java",
       ":time_utils_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
-      "//third_party/android_deps:com_google_errorprone_error_prone_annotations_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
     ]
@@ -5088,7 +5060,6 @@ if (is_android) {
       ":lifetime_java",
       ":promise_java",
       ":tasks_java",
-      "//third_party/android_deps:com_google_errorprone_error_prone_annotations_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
     ]
   }
@@ -5112,7 +5083,6 @@ if (is_android) {
     ]
     deps = [
       ":callback_jni_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
       "//third_party/androidx:androidx_annotation_annotation_experimental_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
@@ -5172,7 +5142,6 @@ if (is_android) {
 
     deps = [
       ":tasks_java",
-      "//third_party/android_deps:guava_android_java",
     ]
   }
 
@@ -5223,7 +5192,6 @@ if (is_android) {
       ":metrics_java",
       ":resetters_java",
       ":time_utils_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
     ]
@@ -5355,7 +5323,6 @@ if (is_android) {
       ":resetters_java",
       ":tasks_java",
       "//base/version_info/android:channel_enum_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
       "//third_party/androidx:androidx_annotation_annotation_experimental_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
@@ -5447,8 +5414,6 @@ if (is_android) {
       ":sys_utils_java",
       ":tasks_java",
       ":time_utils_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
-      "//third_party/android_deps:com_google_errorprone_error_prone_annotations_java",
       "//third_party/androidx:androidx_annotation_annotation_experimental_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
@@ -5463,7 +5428,6 @@ if (is_android) {
     deps = [
       ":base_java",
       ":base_shared_preferences_jni_java",
-      "//third_party/android_deps:guava_android_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/jni_zero:jni_zero_java",
     ]
@@ -5634,10 +5598,6 @@ if (is_android) {
     deps = [
       ":base_java",
       "//testing/android/instrumentation:test_runner_java",
-      "//third_party/android_deps:com_google_android_apps_common_testing_accessibility_framework_accessibility_test_framework_java",
-      "//third_party/android_deps:com_google_code_findbugs_jsr305_java",
-      "//third_party/android_deps:espresso_java",
-      "//third_party/android_deps:guava_android_java",
       "//third_party/android_sdk:android_test_mock_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/androidx:androidx_core_core_java",
@@ -5876,7 +5836,6 @@ if (is_android) {
       "//base/test:public_transit_robolectric_tests_java",
       "//base/test:test_support_java",
       "//testing/android/instrumentation:test_runner_java",
-      "//third_party/android_deps:guava_android_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/androidx:androidx_test_core_java",
       "//third_party/google-truth:google_truth_java",
@@ -6021,7 +5980,7 @@ if (is_mac) {
   }
 
   fuzzer_test("base_mach_port_rendezvous_fuzzer") {
-    sources = [ "apple/mach_port_rendezvous_fuzzer.cc" ]
+    sources = []
     deps = [
       "//base",
       "//testing/libfuzzer/fuzzers/mach:converter",
@@ -6052,7 +6011,7 @@ fuzzer_test("file_path_fuzzer") {
 
 if (is_linux || is_chromeos) {
   fuzzer_test("mime_util_xdg_fuzzer") {
-    sources = [ "nix/mime_util_xdg_fuzzer.cc" ]
+    sources = []
     deps = [
       "//base",
       "//testing/libfuzzer:libfuzzer_base_wrappers",

@@ -60,10 +60,6 @@ static_library("test") {
 
   if (crashpad_is_linux || crashpad_is_android) {
     sources += [
-      "linux/fake_ptrace_connection.cc",
-      "linux/fake_ptrace_connection.h",
-      "linux/get_tls.cc",
-      "linux/get_tls.h",
     ]
   }
 
@@ -92,7 +88,7 @@ static_library("test") {
     "../build:crashpad_is_in_fuchsia",
   ]
 
-  data = [ "test_paths_test_data_root.txt" ]
+  data = []
 
   deps = [
     "$mini_chromium_source_parent:base",
@@ -129,7 +125,7 @@ if (crashpad_is_ios) {
   bundle_data("test_bundle_data") {
     testonly = true
 
-    sources = [ "test_paths_test_data_root.txt" ]
+    sources = []
 
     outputs = [ "{{bundle_resources_dir}}/crashpad_test_data/" +
                 "{{source_root_relative_dir}}/{{source_file_part}}" ]

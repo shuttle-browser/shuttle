@@ -669,7 +669,6 @@ template("generate_jni_impl") {
         ]
         if (filter_include(invoker.sources, [ "*.kt" ]) != []) {
           kotlin_srcjar_deps = [ ":$_target_name" ]
-          deps += [ "//third_party/android_deps:kotlin_stdlib_java" ]
         }
         if (defined(invoker.public_deps)) {
           public_deps = []

@@ -11,8 +11,6 @@ proto_library("proto") {
 
 source_set("converter") {
   sources = [
-    "mach_message_converter.cc",
-    "mach_message_converter.h",
   ]
   public_deps = [ ":proto" ]
   deps = [ "//base" ]

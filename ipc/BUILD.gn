@@ -172,7 +172,7 @@ source_set("param_traits") {
 # This is provided as a separate target so other targets can use IPC without
 # necessarily linking to protobuf.
 source_set("protobuf_support") {
-  public = [ "param_traits_protobuf_utils.h" ]
+  public = []
   public_deps = [
     ":ipc",
     "//third_party/protobuf:protobuf_lite",

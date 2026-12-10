@@ -8,7 +8,6 @@ import("//extensions/buildflags/buildflags.gni")
 source_set("renderer") {
   if (safe_browsing_mode != 0) {
     sources = [
-      "threat_details/threat_dom_details.cc",
       "threat_details/threat_dom_details.h",
     ]
 
@@ -27,14 +26,10 @@ source_set("renderer") {
 source_set("throttles") {
   if (safe_browsing_mode != 0) {
     sources = [
-      "renderer_url_loader_throttle.cc",
-      "renderer_url_loader_throttle.h",
     ]
 
     if (enable_extensions) {
       sources += [
-        "websocket_sb_extensions_handshake_throttle.cc",
-        "websocket_sb_extensions_handshake_throttle.h",
       ]
     }
 

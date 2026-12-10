@@ -409,8 +409,6 @@ static_library("test_support") {
   ]
   if (use_alsa) {
     sources += [
-      "alsa/mock_alsa_wrapper.cc",
-      "alsa/mock_alsa_wrapper.h",
     ]
   }
 
@@ -457,18 +455,11 @@ source_set("unit_tests") {
 
   if (is_apple) {
     sources += [
-      "apple/audio_auhal_unittest.cc",
-      "apple/audio_low_latency_input_unittest.cc",
     ]
   }
 
   if (is_mac) {
     sources += [
-      "mac/audio_device_listener_mac_unittest.cc",
-      "mac/audio_loopback_input_mac_unittest.mm",
-      "mac/audio_manager_mac_unittest.cc",
-      "mac/avfoundation_output_stream_unittest.mm",
-      "mac/catap_audio_input_stream_unittest.mm",
     ]
     deps += [ "//third_party/ocmock" ]
     frameworks = [
@@ -520,8 +511,6 @@ source_set("unit_tests") {
 
   if (use_alsa) {
     sources += [
-      "alsa/alsa_output_unittest.cc",
-      "alsa/alsa_util_unittest.cc",
     ]
   }
 

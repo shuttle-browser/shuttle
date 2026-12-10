@@ -381,7 +381,6 @@ source_set("common") {
       "//third_party/fontconfig",
     ]
     if (use_v4l2_codec) {
-      deps += [ "//media/gpu/v4l2" ]
     }
   }
 

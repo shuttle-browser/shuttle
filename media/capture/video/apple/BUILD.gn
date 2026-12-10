@@ -91,12 +91,6 @@ source_set("unit_tests") {
   testonly = true
 
   sources = [
-    "pixel_buffer_pool_unittest.mm",
-    "pixel_buffer_transferer_unittest.mm",
-    "sample_buffer_transformer_unittest.mm",
-    "video_capture_device_apple_unittest.mm",
-    "video_capture_device_avfoundation_unittest.mm",
-    "video_capture_device_factory_unittest.mm",
   ]
 
   deps = [

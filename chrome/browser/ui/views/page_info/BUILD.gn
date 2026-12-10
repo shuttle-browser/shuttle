@@ -24,7 +24,6 @@ source_set("page_info") {
     "safety_tip_page_info_bubble_view.h",
     "security_information_view.h",
     "star_rating_view.h",
-    "suspicious_site_bubble_view.h",
   ]
 
   public_deps = [
@@ -110,7 +109,6 @@ source_set("impl") {
   }
 
   if (safe_browsing_mode != 0) {
-    sources += [ "suspicious_site_bubble_view.cc" ]
     deps += [
       "//chrome/browser/safe_browsing/suspicious_site_warnings",
       "//components/safe_browsing/core/browser:suspicious_site_warning_allowlist",

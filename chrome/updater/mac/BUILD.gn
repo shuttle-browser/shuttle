@@ -300,7 +300,7 @@ executable("launcher") {
 
 executable("launcher_test") {
   output_name = "launcher_test"
-  sources = [ "launcher_constants_test.c" ]
+  sources = []
 
   deps = [
     ":launcher_plist",

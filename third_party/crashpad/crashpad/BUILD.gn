@@ -68,7 +68,6 @@ if (crashpad_is_in_chromium || crashpad_is_in_fuchsia) {
       copy("crashpad_test_data") {
         testonly = true
         sources = [
-          "test/test_paths_test_data_root.txt",
           "util/net/testdata/ascii_http_body.txt",
           "util/net/testdata/binary_http_body.dat",
         ]
@@ -118,7 +117,6 @@ if (crashpad_is_in_chromium || crashpad_is_in_fuchsia) {
     }
 
     _resource_files = [
-      "test/test_paths_test_data_root.txt",
       "util/net/testdata/ascii_http_body.txt",
       "util/net/testdata/binary_http_body.dat",
     ]

@@ -253,7 +253,6 @@ if (is_android) {
 source_set("v4_rice") {
   if (safe_browsing_mode != 0 || is_ios) {
     sources = [
-      "v4_rice.cc",
       "v4_rice.h",
     ]
 
@@ -267,9 +266,7 @@ source_set("v4_rice") {
 source_set("v5_rice") {
   if (safe_browsing_mode != 0 || is_ios) {
     sources = [
-      "v5_hash_list_rice_decoder.cc",
       "v5_hash_list_rice_decoder.h",
-      "v5_rice.cc",
       "v5_rice.h",
     ]
 
@@ -291,11 +288,8 @@ source_set("sb_store") {
   ]
   if (safe_browsing_mode != 0 || is_ios) {
     sources += [
-      "sb_store.cc",
       "sb_store.h",
-      "v4_store.cc",
       "v4_store.h",
-      "v5_store.cc",
       "v5_store.h",
     ]
   }

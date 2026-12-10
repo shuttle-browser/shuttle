@@ -12,5 +12,5 @@ group("mac") {
 
 executable("dsc_extractor") {
   testonly = true
-  sources = [ "dsc_extractor.cc" ]
+  sources = []
 }

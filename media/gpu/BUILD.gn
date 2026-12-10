@@ -180,7 +180,6 @@ component("gpu") {
   }
 
   if (use_v4l2_codec) {
-    public_deps += [ "//media/gpu/v4l2" ]
   }
 
   if (use_vaapi) {
@@ -596,8 +595,6 @@ static_library("test_support") {
   visibility = [ "//media/gpu/*" ]
   testonly = true
   sources = [
-    "test/fake_command_buffer_helper.cc",
-    "test/fake_command_buffer_helper.h",
   ]
   configs += [ "//media:media_config" ]
   public_deps = [
@@ -644,7 +641,6 @@ source_set("unit_tests") {
     deps += [ "//media/gpu/vaapi:unit_test" ]
   }
   if (use_v4l2_codec) {
-    deps += [ "//media/gpu/v4l2:unit_test" ]
   }
 
   # TODO(crbug.com/1006266): consider using |use_chromeos_video_acceleration|.

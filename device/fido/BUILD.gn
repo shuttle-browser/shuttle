@@ -382,10 +382,6 @@ if (use_blink) {
 
     if (is_mac) {
       sources += [
-        "mac/fake_touch_id_context.h",
-        "mac/fake_touch_id_context.mm",
-        "mac/scoped_touch_id_test_environment.h",
-        "mac/scoped_touch_id_test_environment.mm",
       ]
       deps += [ "//crypto:test_support" ]
     }

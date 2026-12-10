@@ -133,7 +133,6 @@ source_set("dmg_library") {
     "src/includes/dmg/compress.h",
     "src/includes/dmg/dmg.h",
     "src/includes/dmg/dmgfile.h",
-    "src/includes/dmg/dmglib.h",
     "src/includes/dmg/filevault.h",
   ]
 

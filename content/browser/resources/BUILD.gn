@@ -20,6 +20,5 @@ group("resources") {
   }
 
   if (enable_vr) {
-    public_deps += [ "webxr_internals:resources" ]
   }
 }

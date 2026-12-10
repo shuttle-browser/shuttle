@@ -977,7 +977,7 @@ if (is_linux || is_chromeos || is_android) {
 
     executable("generate_test_dump") {
       testonly = true
-      sources = [ "linux/generate-test-dump.cc" ]
+      sources = []
 
       # This file has an unused variable warning.
       configs -= [ "//build/config/compiler:chromium_code" ]

@@ -8,8 +8,6 @@ assert(safe_browsing_mode != 0)
 
 source_set("suspicious_site_warnings") {
   sources = [
-    "suspicious_site_controller_desktop.cc",
-    "suspicious_site_controller_desktop.h",
     "suspicious_site_ui.h",
   ]
 

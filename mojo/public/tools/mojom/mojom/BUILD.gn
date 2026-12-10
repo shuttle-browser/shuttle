@@ -31,7 +31,6 @@ group("mojom") {
 
 group("tests") {
   data = [
-    "fileutil_unittest.py",
     "format/format_unittest.py",
     "format/testdata/attributes.in",
     "format/testdata/attributes.out",
@@ -53,14 +52,6 @@ group("tests") {
     "format/testdata/result.out",
     "format/testdata/struct_fields.in",
     "format/testdata/struct_fields.out",
-    "generate/generator_unittest.py",
-    "generate/module_unittest.py",
-    "generate/pack_unittest.py",
-    "generate/translate_unittest.py",
-    "parse/ast_unittest.py",
-    "parse/conditional_features_unittest.py",
-    "parse/lexer_unittest.py",
-    "parse/parser_unittest.py",
   ]
 
   public_deps = [ ":mojom" ]

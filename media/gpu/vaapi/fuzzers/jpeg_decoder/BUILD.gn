@@ -10,7 +10,7 @@ proto_library("jpeg_decoder_fuzzer_input") {
 }
 
 fuzzer_test("vaapi_jpeg_decoder_fuzzertest") {
-  sources = [ "jpeg_decoder_fuzzertest.cc" ]
+  sources = []
   deps = [
     ":jpeg_decoder_fuzzer_input",
     "//base",

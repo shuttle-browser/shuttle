@@ -50,7 +50,6 @@ component("x11") {
   } else {
     sources += [
       "x11_event_watcher_fdwatch.cc",
-      "x11_event_watcher_fdwatch.h",
     ]
   }
 

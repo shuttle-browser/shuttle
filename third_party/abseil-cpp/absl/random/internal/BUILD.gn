@@ -21,7 +21,7 @@ absl_source_set("traits") {
 }
 
 absl_source_set("distribution_caller") {
-  public = [ "distribution_caller.h" ]
+  public = []
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -184,7 +184,7 @@ absl_source_set("wide_multiply") {
 }
 
 absl_source_set("nonsecure_base") {
-  public = [ "nonsecure_base.h" ]
+  public = []
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -200,7 +200,7 @@ absl_source_set("nonsecure_base") {
 }
 
 absl_source_set("pcg_engine") {
-  public = [ "pcg_engine.h" ]
+  public = []
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -216,7 +216,7 @@ absl_source_set("pcg_engine") {
 }
 
 absl_source_set("randen_engine") {
-  public = [ "randen_engine.h" ]
+  public = []
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -488,7 +488,7 @@ absl_test("wide_multiply_test") {
 # absl_source_set("nanobenchmark")
 
 absl_source_set("uniform_helper") {
-  public = [ "uniform_helper.h" ]
+  public = []
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",

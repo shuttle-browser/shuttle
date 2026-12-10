@@ -2576,7 +2576,6 @@ source_set("browser") {
       "//mojo/public/js:resources_grit",
       "//remoting/host/chromeos:features",
       "//ui/events/ozone",
-      "//ui/events/ozone/evdev",
       "//ui/ozone",
       "//ui/wm/public",
     ]

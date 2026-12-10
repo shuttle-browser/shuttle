@@ -1176,7 +1176,6 @@ if (!is_robolectric && enable_java_templates) {
 
     _invoker_deps = [
       "//testing/android/junit:junit_test_support",
-      "//third_party/android_deps:robolectric_all_java",
       "//third_party/junit",
       "//third_party/mockito:mockito_jvm_java",
     ]
@@ -2012,7 +2011,6 @@ if (!is_robolectric && enable_java_templates) {
       if (!defined(deps)) {
         deps = []
       }
-      deps += [ "//third_party/android_deps:robolectric_all_java" ]
     }
   }
 
@@ -2112,7 +2110,7 @@ if (!is_robolectric && enable_java_templates) {
                                    "deps",
                                    "inputs",
                                  ])
-      sources = [ "//build/android/java/templates/BuildConfig.template" ]
+      sources = []
       defines = []
 
       if ((defined(invoker.assertions_implicitly_enabled) &&
@@ -3105,7 +3103,6 @@ if (!is_robolectric && enable_java_templates) {
 
         if (_proguard_enabled) {
           # Required by logcat command.
-          data_deps += [ "//build/android/stacktrace:java_deobfuscate" ]
           data += [ "$_final_apk_path.mapping" ]
           args += [
             "--proguard-mapping-path",
@@ -3783,7 +3780,6 @@ if (!is_robolectric && enable_java_templates) {
 
       if (!defined(use_default_launcher) || use_default_launcher) {
         deps += [
-          "//build/android/gtest_apk:native_test_instrumentation_test_runner_java",
           "//testing/android/native_test:native_test_java",
         ]
       }
@@ -4045,7 +4041,7 @@ if (!is_robolectric && enable_java_templates) {
       # .protos), so use a lower file-count threshold than java_library_impl's
       # default.
       allow_javac_sharding = len(invoker.sources) >= 8
-      deps = [ "//third_party/android_deps:protobuf_lite_runtime_java" ]
+      deps = []
       if (build_with_chromium) {
         deps += [ "//third_party/androidx:androidx_annotation_annotation_java" ]
       }
@@ -5069,7 +5065,6 @@ if (!is_robolectric && enable_java_templates) {
         ]
 
         # Required by logcat command.
-        data_deps += [ "//build/android/stacktrace:java_deobfuscate" ]
         data += [ _proguard_mapping_path ]
       }
       if (is_official_build) {

@@ -6,7 +6,6 @@ group("polymer_tools_python_unittests") {
   testonly = true
 
   data = [
-    "//testing/scripts/run_isolated_script_test.py",
     "//tools/polymer/",
     "//third_party/catapult/third_party/typ/",
   ]

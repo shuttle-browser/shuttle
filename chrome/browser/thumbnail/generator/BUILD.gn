@@ -74,7 +74,6 @@ if (is_android) {
       "//build/android:build_java",
       "//chrome/browser/util:java",
       "//components/browser_ui/util/android:java",
-      "//third_party/android_deps:protobuf_lite_runtime_java",
       "//third_party/androidx:androidx_annotation_annotation_java",
       "//third_party/androidx:androidx_collection_collection_java",
       "//third_party/androidx:androidx_core_core_java",

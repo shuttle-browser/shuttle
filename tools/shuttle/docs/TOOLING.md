@@ -641,6 +641,22 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   `include_dirs`: a dir is dead now only when no tracked file is left under it. (2) A lone string continuing a wrapped
   `x =` / `f(` was deleted as a list entry (syntax error). (3) `x -= [ "dead" ]` stayed (gn: "Item not found"). After
   a prune, `git diff` the GN files for removed strings that still name existing dirs.
+- **`git rm` of a gitlink empties the DEPS checkout** (2026-12-10, fork 86): it absorbs the checkout's `.git` into
+  `.git/modules/<path>` and deletes the files, even `git rm -n` moves the git dir. `prune.py` now skips gitlinks
+  (remove them with `prune-deps.py`, `git rm --cached`, `.gitmodules`); to repair one, move `.git/modules/<path>` back
+  to `<path>/.git`, `git config -f <path>/.git/config --unset core.worktree`, `git -C <path> checkout -f HEAD`.
+- **Read sets miss undeclared inputs of node/python actions** (2026-12-10, fork 86): `bundle_js`, `ts_library` and
+  similar read .js/.ts/.html/.css they don't list as inputs, so those look unread. Prune non-C files only when no
+  BUILD.gn names them (or they are tests); C-family files are covered by the deps log. `scan-webui-imports.py` after.
+  Fork 86 still lost 72 such files (grit `flattenhtml` of a .grd/.grdp structure inlines the CSS, images and sounds
+  it references, rollup follows bare imports): before building, grep every kept .grd/.grdp/.html/.css/.js/.ts for the
+  basename of each deleted non-code file and repeat until no new hits (a restored CSS file references more images).
+  `.grdp` paths are relative to the including .grd, not the .grdp. Also check the non-build readers: gclient hooks
+  (`generate_location_tags.py` reads every DIR_METADATA mixin; only a VM sync runs hooks), `tools/shuttle/` scripts
+  (`rebrand.py` runs `tools/mac/icons/compile_car.py`) and fork-added files (`git diff --diff-filter=A chromium`).
+- **Release read sets** (2026-12-10): `unread-dirs.py --dump-read-set` on the cloud VM after a release build
+  (`--out-dir out/Release --no-official --targets chrome,chrome/installer/mac`; `out/LinuxRelease --targets chrome`),
+  then `--read-list` on the Mac; Linux out/Dev the same way on the Linux host.
 - **gn gen evaluates every target in a loaded BUILD.gn** (2026-12-10): emptying a `proto_library` /
   `fuzzable_proto_library` / `mojom` target's sources fails gen ("Action has no outputs") even when nothing builds
   it. Remove unread `.proto`/`.mojom` together with their targets, not through a file manifest alone.

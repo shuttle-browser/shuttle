@@ -9,8 +9,6 @@ source_set("sandbox") {
   sources = []
   if (enable_oop_video_decoder) {
     sources += [
-      "hardware_video_decoding_sandbox_hook_linux.cc",
-      "hardware_video_decoding_sandbox_hook_linux.h",
     ]
   }
   if (use_linux_video_acceleration) {
@@ -28,7 +26,6 @@ source_set("sandbox") {
     deps += [ "//media/gpu/vaapi:common" ]
   }
   if (use_v4l2_codec) {
-    deps += [ "//media/gpu/v4l2" ]
   }
   if (current_cpu != "s390x" && current_cpu != "ppc64" && is_linux &&
       !is_castos) {

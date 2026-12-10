@@ -149,12 +149,12 @@ if (use_fuzzing_engine && !is_win) {
   }
 
   copy("check_fuzzer_config") {
-    sources = [ "check_fuzzer_config.py" ]
+    sources = []
     outputs = [ "$root_build_dir/check_fuzzer_config.py" ]
   }
 
   copy("check_seed_corpus_archive") {
-    sources = [ "check_seed_corpus_archive.py" ]
+    sources = []
     outputs = [ "$root_build_dir/check_seed_corpus_archive.py" ]
   }
 }

@@ -42,15 +42,8 @@ static_library("libusb") {
     "src/libusb/os/darwin_usb.h",
     "src/libusb/os/poll_posix.c",
     "src/libusb/os/poll_posix.h",
-    "src/libusb/os/poll_windows.c",
-    "src/libusb/os/poll_windows.h",
     "src/libusb/os/threads_posix.c",
     "src/libusb/os/threads_posix.h",
-    "src/libusb/os/threads_windows.c",
-    "src/libusb/os/threads_windows.h",
-    "src/libusb/os/windows_common.h",
-    "src/libusb/os/windows_usb.c",
-    "src/libusb/os/windows_usb.h",
     "src/libusb/strerror.c",
     "src/libusb/sync.c",
     "src/libusb/version.h",
@@ -104,8 +97,6 @@ static_library("libusb") {
 
   if (is_linux || is_chromeos) {
     sources += [
-      "src/libusb/os/linux_usbfs.c",
-      "src/libusb/os/linux_usbfs.h",
     ]
     defines += [
       "OS_LINUX=1",
@@ -118,7 +109,6 @@ static_library("libusb") {
   }
 
   if (use_udev) {
-    sources += [ "src/libusb/os/linux_udev.cc" ]
     defines += [
       "HAVE_LIBUDEV=1",
       "USE_UDEV=1",
@@ -127,7 +117,6 @@ static_library("libusb") {
   }
 
   if ((is_linux || is_chromeos) && !use_udev) {
-    sources += [ "src/libusb/os/linux_netlink.c" ]
     defines += [ "HAVE_LINUX_NETLINK_H" ]
   }
 
@@ -146,13 +135,6 @@ static_library("libusb") {
   } else {
     include_dirs += [ "src" ]
     sources -= [
-      "src/libusb/os/poll_windows.c",
-      "src/libusb/os/poll_windows.h",
-      "src/libusb/os/threads_windows.c",
-      "src/libusb/os/threads_windows.h",
-      "src/libusb/os/windows_common.h",
-      "src/libusb/os/windows_usb.c",
-      "src/libusb/os/windows_usb.h",
       "src/msvc/config.h",
       "src/msvc/inttypes.h",
       "src/msvc/stdint.h",

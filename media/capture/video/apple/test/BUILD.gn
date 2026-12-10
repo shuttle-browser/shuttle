@@ -9,14 +9,6 @@ source_set("test_support") {
   testonly = true
 
   sources = [
-    "fake_av_capture_device_format.h",
-    "fake_av_capture_device_format.mm",
-    "mock_video_capture_device_avfoundation_frame_receiver.h",
-    "mock_video_capture_device_avfoundation_frame_receiver.mm",
-    "pixel_buffer_test_utils.cc",
-    "pixel_buffer_test_utils.h",
-    "video_capture_test_utils.h",
-    "video_capture_test_utils.mm",
   ]
 
   deps = [

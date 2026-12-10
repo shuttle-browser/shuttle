@@ -222,7 +222,6 @@ ts_library("highcontrast_ts_lib") {
   extra_deps = [ ":stage_ts_build" ]
 
   definitions = [
-    "//tools/typescript/definitions/action.d.ts",
     "//tools/typescript/definitions/chrome_event.d.ts",
     "//tools/typescript/definitions/i18n.d.ts",
     "//tools/typescript/definitions/runtime.d.ts",

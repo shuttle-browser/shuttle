@@ -11,22 +11,6 @@ assert(is_linux || is_chromeos || is_wasm)
 
 source_set("caspian-lib") {
   sources = [
-    "diff.cc",
-    "diff.h",
-    "file_format.cc",
-    "file_format.h",
-    "file_format_v2.cc",
-    "file_format_v2.h",
-    "function_signature.cc",
-    "function_signature.h",
-    "grouped_path.cc",
-    "grouped_path.h",
-    "lens.cc",
-    "lens.h",
-    "model.cc",
-    "model.h",
-    "tree_builder.cc",
-    "tree_builder.h",
   ]
   deps = [
     "//third_party/re2",
@@ -45,12 +29,6 @@ source_set("caspian-lib") {
 
 test("caspian_unittests") {
   sources = [
-    "diff_test.cc",
-    "file_format_test.cc",
-    "function_signature_test.cc",
-    "grouped_path_test.cc",
-    "lens_test.cc",
-    "tree_builder_test.cc",
   ]
   deps = [
     ":caspian-lib",
@@ -66,7 +44,7 @@ test("caspian_unittests") {
 }
 
 executable("caspian_cli") {
-  sources = [ "cli.cc" ]
+  sources = []
   deps = [ ":caspian-lib" ]
   cflags = [ "-Wall" ]
 }
@@ -74,7 +52,7 @@ executable("caspian_cli") {
 if (enable_caspian) {
   if (is_wasm) {
     executable("caspian_web") {
-      sources = [ "caspian_web.cc" ]
+      sources = []
       deps = [
         ":caspian-lib",
         "//third_party/re2",
