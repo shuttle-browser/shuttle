@@ -96,7 +96,8 @@ reads, `--files` for single unread files, manifest check per platform, `--dump-r
 read sets of other hosts and release builds), `prune-deps.py` (DEPS entries under removed paths), `prune-tests.py` (testonly GN
 targets), `prune-policies.py`, `prune-strings.py`, `prune-locales.py` (en-US-only UI), `fix-gn-refs.py`,
 `gn-fix-loop.py`, `delete-classes.py`, `scan-webui-imports.py`, `syntax-check-file.sh`,
-`add-include.py`, `restore-includes.py`, `restore-strings.py`.
+`add-include.py`, `restore-includes.py`, `restore-strings.py`, `sweep-undeclared.py` (deleted non-code files kept
+files still name: undeclared readers a read set misses; run before building any read-set prune).
 
 ## After an upstream merge
 
@@ -115,6 +116,7 @@ Worked for 154 → 155 (first merge, 2026-10-14; log in TOOLING "Upstream merges
 4. `scripts/prune-locales.py --apply`, `scripts/rebrand.py apply --apply` (keep main's rendered assets if only bytes differ).
    New major: bump `config/mojom-salt.txt` to the new `MAJOR` (release builds refuse a stale salt).
 5. `scripts/gn-fix-loop.py` (dry run), then `--apply` until `gn gen` passes; then `scripts/prune-tests.py --apply`, `fix-gn-refs.py --apply`.
+   Linux evaluates branches the Mac gen never sees: SH-MagWin's `gn gen` + `check-ninja-inputs.py` before building.
 5b. Before step 5's loop: `gn format --dry-run` over all merge-touched .gn/.gni (orphan hunks of deleted test
    targets), live targets the clean merge dropped (main ∩ upstream target names), new upstream test targets by hand.
 6. `scripts/check-ninja-inputs.py` (missing inputs on chrome's graph; restore from `chromium` only if used), the

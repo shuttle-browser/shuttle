@@ -654,6 +654,15 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   `.grdp` paths are relative to the including .grd, not the .grdp. Also check the non-build readers: gclient hooks
   (`generate_location_tags.py` reads every DIR_METADATA mixin; only a VM sync runs hooks), `tools/shuttle/` scripts
   (`rebrand.py` runs `tools/mac/icons/compile_car.py`) and fork-added files (`git diff --diff-filter=A chromium`).
+- **`scripts/sweep-undeclared.py --base <rev>`** (2026-12-10, fork 87): the basename sweep above as a script (plus
+  relative imports / grd `file=` / `url()` resolved per file, DIR_METADATA, tools/shuttle scripts, fork-added files).
+  Exit 1 lists `deleted <- reader`; restore, drop the manifest line, rerun. Replaying 86's 72 restores finds 67; the
+  rest are named only through generated paths (`${branding_path_component}`, component-extension manifests).
+- **Test-target prunes break the Linux gen, not the Mac's** (2026-12-10, fork 87): `prune-tests.py` reads the Mac
+  `gn --ide=json`, so Linux-only branches keep deps on removed targets and templates whose body was emptied
+  (`v8_fuzzer` in testing/libfuzzer/fuzzers: "Assignment had no effect" in every caller). Run the Linux gen check
+  before any build. `gn-fix-loop.py` handles `target(type_var, "name")` blocks and deps on template-generated
+  sub-targets (`foo_js_data_deps` of a removed `mojom("foo")`) since 87.
 - **Release read sets** (2026-12-10): `unread-dirs.py --dump-read-set` on the cloud VM after a release build
   (`--out-dir out/Release --no-official --targets chrome,chrome/installer/mac`; `out/LinuxRelease --targets chrome`),
   then `--read-list` on the Mac; Linux out/Dev the same way on the Linux host.
