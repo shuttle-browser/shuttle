@@ -1637,4 +1637,4 @@ Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can"
   `tag_exe` (84 fix 3), then green at 8b3940a844, smoke-all of the VM-built app 15/18: everything except the
   agent-browser sidecar steps (not in an unsigned out/Release; `release-mac.sh` adds it at signing).
 - Review: `_docs/reviews/REVIEW-prune-files.md` (SH-Review): F1-F3 resolved, no code findings left; release builds
-  green on both platforms (84 fix 3 to review).
+  green on both platforms; 84 fix 3 reviewed, signed off 2026-12-10.
