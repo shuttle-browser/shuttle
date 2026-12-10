@@ -21,7 +21,7 @@ absl_source_set("absl_log") {
 # This header introduces CHECK macros that collides with chromium's macros.
 # Instead libraries should use ABSL_CHECK that provides the same functionality.
 absl_source_set("check") {
-  public = [ "check.h" ]
+  public = []
   deps = [
     "//third_party/abseil-cpp/absl/log/internal:check_impl",
     "//third_party/abseil-cpp/absl/log/internal:check_op",
@@ -45,8 +45,8 @@ absl_source_set("die_if_null") {
 }
 
 absl_source_set("flags") {
-  sources = [ "flags.cc" ]
-  public = [ "flags.h" ]
+  sources = []
+  public = []
   deps = [
     ":globals",
     "//third_party/abseil-cpp/absl/base:config",
@@ -136,7 +136,7 @@ absl_source_set("log_sink_registry") {
 }
 
 absl_source_set("log_streamer") {
-  public = [ "log_streamer.h" ]
+  public = []
   deps = [
     ":absl_log",
     "//third_party/abseil-cpp/absl/base:config",
@@ -151,8 +151,8 @@ absl_source_set("log_streamer") {
 
 absl_source_set("scoped_mock_log") {
   testonly = true
-  sources = [ "scoped_mock_log.cc" ]
-  public = [ "scoped_mock_log.h" ]
+  sources = []
+  public = []
   deps = [
     ":log_entry",
     ":log_sink",
@@ -167,7 +167,7 @@ absl_source_set("scoped_mock_log") {
 }
 
 absl_source_set("structured") {
-  public = [ "structured.h" ]
+  public = []
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/base:core_headers",
@@ -189,12 +189,12 @@ absl_source_set("absl_vlog_is_on") {
 # This target is banned both for 1st party and 3rd party code, use ABSL_
 # prefixed macros and absl_vlog_is_on in third_party code instead.
 absl_source_set("vlog_is_on") {
-  public = [ "vlog_is_on.h" ]
+  public = []
   deps = [ ":absl_vlog_is_on" ]
 }
 
 absl_test("vlog_is_on_test") {
-  sources = [ "vlog_is_on_test.cc" ]
+  sources = []
   deps = [
     ":flags",
     ":globals",
@@ -207,7 +207,7 @@ absl_test("vlog_is_on_test") {
 }
 
 absl_test("absl_check_test") {
-  sources = [ "absl_check_test.cc" ]
+  sources = []
   deps = [
     ":absl_check",
     ":check_test_impl",
@@ -218,7 +218,7 @@ absl_test("absl_check_test") {
 }
 
 absl_test("absl_log_basic_test") {
-  sources = [ "absl_log_basic_test.cc" ]
+  sources = []
   deps = [
     ":absl_log",
     ":log_basic_test_impl",
@@ -230,7 +230,7 @@ absl_test("absl_log_basic_test") {
 
 absl_source_set("check_test_impl") {
   testonly = true
-  public = [ "check_test_impl.inc" ]
+  public = []
   visibility = [ ":*" ]
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
@@ -245,7 +245,7 @@ absl_source_set("check_test_impl") {
 }
 
 absl_test("die_if_null_test") {
-  sources = [ "die_if_null_test.cc" ]
+  sources = []
   deps = [
     ":die_if_null",
     "//third_party/abseil-cpp/absl/base:core_headers",
@@ -254,7 +254,7 @@ absl_test("die_if_null_test") {
 }
 
 absl_test("flags_test") {
-  sources = [ "flags_test.cc" ]
+  sources = []
   deps = [
     ":flags",
     ":globals",
@@ -273,7 +273,7 @@ absl_test("flags_test") {
 }
 
 absl_test("globals_test") {
-  sources = [ "globals_test.cc" ]
+  sources = []
   deps = [
     ":globals",
     ":log",
@@ -290,7 +290,7 @@ absl_test("globals_test") {
 
 absl_source_set("log_basic_test_impl") {
   testonly = true
-  public = [ "log_basic_test_impl.inc" ]
+  public = []
   visibility = [ ":*" ]
   deps = [
     ":globals",
@@ -308,7 +308,7 @@ absl_source_set("log_basic_test_impl") {
 }
 
 absl_test("log_entry_test") {
-  sources = [ "log_entry_test.cc" ]
+  sources = []
   deps = [
     ":log_entry",
     "//third_party/abseil-cpp/absl/base:config",
@@ -325,7 +325,7 @@ absl_test("log_entry_test") {
 }
 
 absl_test("log_format_test") {
-  sources = [ "log_format_test.cc" ]
+  sources = []
   deps = [
     ":check",
     ":log",
@@ -343,7 +343,7 @@ absl_test("log_format_test") {
 }
 
 absl_test("log_macro_hygiene_test") {
-  sources = [ "log_macro_hygiene_test.cc" ]
+  sources = []
   deps = [
     ":log",
     ":scoped_mock_log",
@@ -353,7 +353,7 @@ absl_test("log_macro_hygiene_test") {
 }
 
 absl_test("log_sink_test") {
-  sources = [ "log_sink_test.cc" ]
+  sources = []
   deps = [
     ":log",
     ":log_entry",
@@ -373,7 +373,7 @@ absl_test("log_sink_test") {
 }
 
 absl_test("log_streamer_test") {
-  sources = [ "log_streamer_test.cc" ]
+  sources = []
   deps = [
     ":log",
     ":log_streamer",
@@ -390,7 +390,7 @@ absl_test("log_streamer_test") {
 }
 
 absl_test("log_modifier_methods_test") {
-  sources = [ "log_modifier_methods_test.cc" ]
+  sources = []
   deps = [
     ":log",
     ":log_entry",
@@ -408,7 +408,7 @@ absl_test("log_modifier_methods_test") {
 }
 
 absl_test("scoped_mock_log_test") {
-  sources = [ "scoped_mock_log_test.cc" ]
+  sources = []
   deps = [
     ":globals",
     ":log",
@@ -429,7 +429,7 @@ absl_test("scoped_mock_log_test") {
 }
 
 absl_test("stripping_test") {
-  sources = [ "stripping_test.cc" ]
+  sources = []
   deps = [
     ":check",
     ":log",
@@ -445,7 +445,7 @@ absl_test("stripping_test") {
 }
 
 absl_test("structured_test") {
-  sources = [ "structured_test.cc" ]
+  sources = []
   deps = [
     ":log",
     ":scoped_mock_log",

@@ -110,7 +110,6 @@ mojom("test_interfaces") {
         },
       ]
       traits_headers = [
-        "//mojo/public/cpp/bindings/tests/nullable_value_types_mojom_traits.h",
       ]
       traits_deps = [ "//mojo/public/cpp/bindings/tests:test_types" ]
     },
@@ -127,8 +126,6 @@ mojom("test_interfaces") {
         },
       ]
       traits_headers = [
-        "//mojo/public/cpp/bindings/tests/rect_chromium_traits.h",
-        "//mojo/public/cpp/bindings/tests/shared_rect_traits.h",
       ]
     },
     {
@@ -153,12 +150,8 @@ mojom("test_interfaces") {
         },
       ]
       traits_sources = [
-        "//mojo/public/cpp/bindings/tests/pickled_types_chromium.cc",
-        "//mojo/public/cpp/bindings/tests/test_native_types.cc",
       ]
       traits_headers = [
-        "//mojo/public/cpp/bindings/tests/pickled_types_chromium.h",
-        "//mojo/public/cpp/bindings/tests/test_native_types.h",
       ]
       traits_deps = [ "//ipc" ]
     },
@@ -178,8 +171,6 @@ mojom("test_interfaces") {
         },
       ]
       traits_headers = [
-        "//mojo/public/cpp/bindings/tests/rect_blink_traits.h",
-        "//mojo/public/cpp/bindings/tests/shared_rect_traits.h",
       ]
     },
     {
@@ -194,10 +185,8 @@ mojom("test_interfaces") {
           move_only = true
         },
       ]
-      traits_sources =
-          [ "//mojo/public/cpp/bindings/tests/pickled_types_blink.cc" ]
-      traits_headers =
-          [ "//mojo/public/cpp/bindings/tests/pickled_types_blink.h" ]
+      traits_sources = []
+      traits_headers = []
       traits_deps = [ "//ipc" ]
     },
   ]
@@ -220,8 +209,8 @@ mojom("test_interfaces_for_containers_of_optionals") {
           cpp = "::mojo::test::containers_of_nullable_types::NativeStruct"
         },
       ]
-      traits_headers = [ "//mojo/public/cpp/bindings/tests/containers_of_nullable_types_mojom_traits.h" ]
-      traits_sources = [ "//mojo/public/cpp/bindings/tests/containers_of_nullable_types_mojom_traits.cc" ]
+      traits_headers = []
+      traits_sources = []
     },
   ]
 }
@@ -373,10 +362,8 @@ mojom("test_struct_traits_interfaces") {
         },
       ]
       traits_sources = [
-        "//mojo/public/cpp/bindings/tests/struct_with_traits_impl_traits.cc",
       ]
       traits_headers = [
-        "//mojo/public/cpp/bindings/tests/struct_with_traits_impl_traits.h",
       ]
       traits_public_deps =
           [ "//mojo/public/cpp/bindings/tests:struct_with_traits_impl" ]

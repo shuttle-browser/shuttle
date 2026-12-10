@@ -33,7 +33,6 @@ if (!is_ios) {
     ]
     sources = [
       "01-multi-process/browser.cc",
-      "process_bootstrapper.h",
     ]
   }
 
@@ -48,7 +47,6 @@ if (!is_ios) {
     ]
     sources = [
       "01-multi-process/renderer.cc",
-      "process_bootstrapper.h",
     ]
   }
 
@@ -63,7 +61,6 @@ if (!is_ios) {
     ]
     sources = [
       "02-associated-interface-freezing/browser.cc",
-      "process_bootstrapper.h",
     ]
   }
 
@@ -78,9 +75,6 @@ if (!is_ios) {
     ]
     sources = [
       "02-associated-interface-freezing/renderer.cc",
-      "mojo_impls.cc",
-      "mojo_impls.h",
-      "process_bootstrapper.h",
     ]
 
     # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
@@ -99,7 +93,6 @@ if (!is_ios) {
     ]
     sources = [
       "03-channel-associated-interface-freezing/browser.cc",
-      "process_bootstrapper.h",
     ]
   }
 
@@ -114,9 +107,6 @@ if (!is_ios) {
     ]
     sources = [
       "03-channel-associated-interface-freezing/renderer.cc",
-      "mojo_impls.cc",
-      "mojo_impls.h",
-      "process_bootstrapper.h",
     ]
 
     # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
@@ -135,7 +125,6 @@ if (!is_ios) {
     ]
     sources = [
       "04-legacy-ipc-with-sepearate-remote/browser.cc",
-      "process_bootstrapper.h",
     ]
   }
 
@@ -150,9 +139,6 @@ if (!is_ios) {
     ]
     sources = [
       "04-legacy-ipc-with-sepearate-remote/renderer.cc",
-      "mojo_impls.cc",
-      "mojo_impls.h",
-      "process_bootstrapper.h",
     ]
 
     # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and

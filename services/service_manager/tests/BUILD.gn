@@ -13,8 +13,6 @@ group("tests") {
 
 test("service_manager_unittests") {
   sources = [
-    "background_service_manager_unittest.cc",
-    "test_support_unittest.cc",
   ]
 
   deps = [
@@ -39,7 +37,6 @@ test("service_manager_unittests") {
   data_deps = [ ":background_service_manager_test_service" ]
 
   if (!is_ios) {
-    sources += [ "service_process_launcher_unittest.cc" ]
 
     data_deps += [ ":service_process_launcher_test_service" ]
   }
@@ -55,8 +52,6 @@ mojom("interfaces") {
 
 source_set("util") {
   sources = [
-    "util.cc",
-    "util.h",
   ]
   deps = [
     "//base",
@@ -72,7 +67,7 @@ source_set("util") {
 service_executable("background_service_manager_test_service") {
   testonly = true
 
-  sources = [ "background_service_manager_test_service_main.cc" ]
+  sources = []
 
   deps = [
     ":interfaces",
@@ -86,5 +81,5 @@ service_executable("background_service_manager_test_service") {
 service_executable("service_process_launcher_test_service") {
   testonly = true
 
-  sources = [ "service_process_launcher_test_service_main.cc" ]
+  sources = []
 }

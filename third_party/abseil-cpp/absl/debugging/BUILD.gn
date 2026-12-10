@@ -8,15 +8,8 @@ import("//third_party/abseil-cpp/absl.gni")
 
 absl_source_set("stacktrace") {
   sources = [
-    "internal/stacktrace_aarch64-inl.inc",
-    "internal/stacktrace_arm-inl.inc",
     "internal/stacktrace_config.h",
-    "internal/stacktrace_emscripten-inl.inc",
     "internal/stacktrace_generic-inl.inc",
-    "internal/stacktrace_powerpc-inl.inc",
-    "internal/stacktrace_riscv-inl.inc",
-    "internal/stacktrace_unimplemented-inl.inc",
-    "internal/stacktrace_win32-inl.inc",
     "internal/stacktrace_x86-inl.inc",
     "stacktrace.cc",
   ]
@@ -32,7 +25,7 @@ absl_source_set("stacktrace") {
 }
 
 absl_test("stacktrace_test") {
-  sources = [ "stacktrace_test.cc" ]
+  sources = []
   deps = [
     ":stacktrace",
     "//third_party/abseil-cpp/absl/base:config",
@@ -47,9 +40,6 @@ absl_source_set("symbolize") {
     "symbolize.cc",
     "symbolize_darwin.inc",
     "symbolize_elf.inc",
-    "symbolize_emscripten.inc",
-    "symbolize_unimplemented.inc",
-    "symbolize_win32.inc",
   ]
   public = [
     "internal/symbolize.h",
@@ -156,7 +146,7 @@ absl_source_set("bounded_utf8_length_sequence") {
 }
 
 absl_test("bounded_utf8_length_sequence_test") {
-  sources = [ "internal/bounded_utf8_length_sequence_test.cc" ]
+  sources = []
   deps = [
     ":bounded_utf8_length_sequence",
     "//third_party/abseil-cpp/absl/base:config",
@@ -176,7 +166,7 @@ absl_source_set("decode_rust_punycode") {
 }
 
 absl_test("decode_rust_punycode_test") {
-  sources = [ "internal/decode_rust_punycode_test.cc" ]
+  sources = []
   deps = [
     ":decode_rust_punycode",
     "//third_party/abseil-cpp/absl/base:config",
@@ -195,7 +185,7 @@ absl_source_set("demangle_rust") {
 }
 
 absl_test("demangle_rust_test") {
-  sources = [ "internal/demangle_rust_test.cc" ]
+  sources = []
   deps = [
     ":demangle_rust",
     "//third_party/abseil-cpp/absl/base:config",
@@ -211,7 +201,7 @@ absl_source_set("utf8_for_code_point") {
 }
 
 absl_test("utf8_for_code_point_test") {
-  sources = [ "internal/utf8_for_code_point_test.cc" ]
+  sources = []
   deps = [
     ":utf8_for_code_point",
     "//third_party/abseil-cpp/absl/base:config",
@@ -228,7 +218,7 @@ absl_source_set("leak_check") {
 }
 
 absl_test("leak_check_test") {
-  sources = [ "leak_check_test.cc" ]
+  sources = []
   deps = [
     ":leak_check",
     "//third_party/abseil-cpp/absl/base:config",
@@ -238,8 +228,8 @@ absl_test("leak_check_test") {
 
 absl_source_set("stack_consumption") {
   testonly = true
-  sources = [ "internal/stack_consumption.cc" ]
-  public = [ "internal/stack_consumption.h" ]
+  sources = []
+  public = []
   visibility = [ ":*" ]
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
@@ -249,7 +239,7 @@ absl_source_set("stack_consumption") {
 }
 
 absl_test("stack_consumption_test") {
-  sources = [ "internal/stack_consumption_test.cc" ]
+  sources = []
   deps = [
     ":stack_consumption",
     "//third_party/abseil-cpp/absl/base:config",

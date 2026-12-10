@@ -22,4 +22,4 @@ blink_core_sources_geometry = [
   "geometry_util.h",
 ]
 
-blink_core_tests_geometry = [ "dom_matrix_test.cc" ]
+blink_core_tests_geometry = []

@@ -209,7 +209,6 @@ component("views") {
     "controls/menu/menu_delegate.h",
     "controls/menu/menu_host.h",
     "controls/menu/menu_host_root_view.h",
-    "controls/menu/menu_insertion_delegate_win.h",
     "controls/menu/menu_item_view.h",
     "controls/menu/menu_model_adapter.h",
     "controls/menu/menu_runner.h",
@@ -694,11 +693,8 @@ component("views") {
 
   if (is_chromeos) {
     public += [
-      "controls/native/native_view_host_aura_with_clip_window.h",
-      "highlight_border.h",
     ]
     sources += [
-      "controls/native/native_view_host_aura_with_clip_window.cc",
       "highlight_border.cc",
     ]
     deps += [
@@ -1058,9 +1054,6 @@ if (is_win || is_mac || is_linux || is_chromeos) {
 source_set("test_support") {
   testonly = true
   sources = [
-    "accessibility/tree/view_accessibility_ax_tree_source_test_api.h",
-    "accessibility/tree/widget_ax_manager_test_api.cc",
-    "accessibility/tree/widget_ax_manager_test_api.h",
     "animation/test/flood_fill_ink_drop_ripple_test_api.cc",
     "animation/test/flood_fill_ink_drop_ripple_test_api.h",
     "animation/test/ink_drop_highlight_test_api.cc",
@@ -1083,14 +1076,6 @@ source_set("test_support") {
     "animation/test/test_ink_drop_host.h",
     "animation/test/test_ink_drop_ripple_observer.cc",
     "animation/test/test_ink_drop_ripple_observer.h",
-    "controls/menu/test_menu_item_view.cc",
-    "controls/menu/test_menu_item_view.h",
-    "controls/table/test_table_model.cc",
-    "controls/table/test_table_model.h",
-    "controls/textfield/textfield_test_api.cc",
-    "controls/textfield/textfield_test_api.h",
-    "layout/animating_layout_manager_test_util.cc",
-    "layout/animating_layout_manager_test_util.h",
     "test/ax_event_counter.cc",
     "test/ax_event_counter.h",
     "test/button_test_api.cc",
@@ -1157,9 +1142,6 @@ source_set("test_support") {
     "test/widget_test.h",
     "test/widget_test_api.cc",
     "test/widget_test_api.h",
-    "view_test_api.h",
-    "views_test_suite.cc",
-    "views_test_suite.h",
   ]
 
   configs += [ "//build/config:precompiled_headers" ]

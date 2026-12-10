@@ -176,7 +176,6 @@ component("base") {
     "models/image_model.h",
     "models/image_model_utils.cc",
     "models/image_model_utils.h",
-    "models/list_model.h",
     "models/list_model_observer.h",
     "models/list_selection_model.cc",
     "models/list_selection_model.h",
@@ -191,7 +190,6 @@ component("base") {
     "models/table_model_observer.h",
     "models/tree_model.cc",
     "models/tree_model.h",
-    "models/tree_node_iterator.h",
     "models/tree_node_model.h",
     "nine_image_painter_factory.cc",
     "nine_image_painter_factory.h",
@@ -199,7 +197,6 @@ component("base") {
     "page_transition_types.h",
     "pointer/touch_ui_controller.cc",
     "pointer/touch_ui_controller.h",
-    "resource/allowlist.h",
     "resource/lottie_resource.cc",
     "resource/lottie_resource.h",
     "resource/resource_bundle.cc",
@@ -782,12 +779,6 @@ if (is_android) {
 static_library("test_support") {
   testonly = true
   sources = [
-    "data_transfer_policy/mock_data_transfer_policy_controller.cc",
-    "data_transfer_policy/mock_data_transfer_policy_controller.h",
-    "pointer/mock_touch_ui_controller.cc",
-    "pointer/mock_touch_ui_controller.h",
-    "resource/mock_resource_bundle_delegate.cc",
-    "resource/mock_resource_bundle_delegate.h",
     "test/idle_test_utils.cc",
     "test/idle_test_utils.h",
     "test/mock_base_window.cc",
@@ -827,8 +818,6 @@ static_library("test_support") {
 
   if (!is_ios) {
     sources += [
-      "accelerators/test_accelerator_target.cc",
-      "accelerators/test_accelerator_target.h",
       "test/test_dialog_model_host.cc",
       "test/test_dialog_model_host.h",
       "test/ui_controls.cc",
@@ -892,8 +881,6 @@ static_library("test_support") {
       "ime/dummy_input_method.h",
       "ime/dummy_text_input_client.cc",
       "ime/dummy_text_input_client.h",
-      "ime/fake_text_input_client.cc",
-      "ime/fake_text_input_client.h",
     ]
 
     deps += [

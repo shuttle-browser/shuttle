@@ -40,7 +40,7 @@ static_library("test_support") {
     "//v8",
   ]
 
-  sources = [ "web_testing_support.cc" ]
+  sources = []
 
   configs += [
     "//third_party/blink/renderer:config",

@@ -71,7 +71,6 @@ test("mojo_perftests") {
   ]
 
   if (!is_ios) {
-    sources += [ "//mojo/core/message_pipe_perftest.cc" ]
 
     deps += [
       "//base",

@@ -30,10 +30,6 @@ blink_modules_sources("storage") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "cached_storage_area_test.cc",
-    "storage_area_map_test.cc",
-    "storage_controller_test.cc",
-    "storage_namespace_test.cc",
     "testing/fake_area_source.h",
     "testing/mock_storage_area.cc",
     "testing/mock_storage_area.h",

@@ -298,7 +298,6 @@ component("network_service") {
   if (enable_mdns) {
     sources += [
       "mdns_responder.cc",
-      "mdns_responder.h",
     ]
   }
 
@@ -466,8 +465,6 @@ source_set("test_support") {
   testonly = true
 
   sources = [
-    "mojo_socket_test_util.cc",
-    "mojo_socket_test_util.h",
     "test/client_security_state_builder.cc",
     "test/client_security_state_builder.h",
     "test/fake_test_cert_verifier_params_factory.cc",

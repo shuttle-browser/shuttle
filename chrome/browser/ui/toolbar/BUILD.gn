@@ -218,8 +218,6 @@ source_set("test_support") {
 
   if (enable_extensions) {
     sources += [
-      "test_toolbar_action_view_model.cc",
-      "test_toolbar_action_view_model.h",
     ]
     deps += [
       ":toolbar",

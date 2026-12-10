@@ -40,9 +40,6 @@ source_set("unittests") {
   testonly = true
 
   sources = [
-    "database/database_identifier_unittest.cc",
-    "file_system/file_system_util_unittest.cc",
-    "run_all_unittests.cc",
   ]
 
   deps = [

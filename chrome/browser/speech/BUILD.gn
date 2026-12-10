@@ -48,7 +48,6 @@ source_set("speech") {
       "speech_recognizer.h",
       "speech_recognizer_delegate.h",
       "tts_chromeos.h",
-      "tts_controller_delegate_chromeos_impl.h",
     ]
 
     public_deps += [
@@ -73,7 +72,6 @@ source_set("speech") {
 
   if (is_chromeos && enable_extensions) {
     public += [
-      "extension_api/tts_audio_output_stream_factory.h",
       "extension_api/tts_engine_extension_api_chromeos.h",
       "extension_api/tts_engine_extension_observer_chromeos.h",
       "extension_api/tts_engine_extension_observer_chromeos_factory.h",
@@ -174,7 +172,6 @@ source_set("impl") {
 
   if (is_chromeos && enable_extensions) {
     sources += [
-      "extension_api/tts_audio_output_stream_factory.cc",
       "extension_api/tts_engine_extension_api_chromeos.cc",
       "extension_api/tts_engine_extension_observer_chromeos.cc",
       "extension_api/tts_engine_extension_observer_chromeos_factory.cc",

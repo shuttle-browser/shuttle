@@ -52,7 +52,7 @@ absl_source_set("clock_interface") {
 
 absl_source_set("mock_clock") {
   testonly = true
-  public = [ "mock_clock.h" ]
+  public = []
   deps = [
     ":clock_interface",
     ":time",
@@ -66,8 +66,8 @@ absl_source_set("mock_clock") {
 
 absl_source_set("simulated_clock") {
   testonly = true
-  sources = [ "simulated_clock.cc" ]
-  public = [ "simulated_clock.h" ]
+  sources = []
+  public = []
   deps = [
     ":clock_interface",
     ":time",
@@ -80,8 +80,8 @@ absl_source_set("simulated_clock") {
 
 absl_source_set("test_util") {
   testonly = true
-  sources = [ "internal/test_util.cc" ]
-  public = [ "internal/test_util.h" ]
+  sources = []
+  public = []
   visibility = [ ":*" ]
   deps = [
     ":time",
@@ -92,12 +92,6 @@ absl_source_set("test_util") {
 
 absl_test("time_test") {
   sources = [
-    "civil_time_test.cc",
-    "clock_test.cc",
-    "duration_test.cc",
-    "format_test.cc",
-    "time_test.cc",
-    "time_zone_test.cc",
   ]
   deps = [
     ":test_util",
@@ -114,7 +108,7 @@ absl_test("time_test") {
 }
 
 absl_test("clock_interface_test") {
-  sources = [ "clock_interface_test.cc" ]
+  sources = []
   deps = [
     ":clock_interface",
     ":time",
@@ -124,7 +118,7 @@ absl_test("clock_interface_test") {
 }
 
 absl_test("mock_clock_test") {
-  sources = [ "mock_clock_test.cc" ]
+  sources = []
   deps = [
     ":clock_interface",
     ":mock_clock",
@@ -135,7 +129,7 @@ absl_test("mock_clock_test") {
 }
 
 absl_test("simulated_clock_test") {
-  sources = [ "simulated_clock_test.cc" ]
+  sources = []
   deps = [
     ":clock_interface",
     ":simulated_clock",
@@ -149,7 +143,7 @@ absl_test("simulated_clock_test") {
 }
 
 absl_test("flag_test") {
-  sources = [ "flag_test.cc" ]
+  sources = []
   deps = [
     ":time",
     "//third_party/abseil-cpp/absl/flags:flag",

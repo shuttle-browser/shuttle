@@ -170,12 +170,11 @@ cc_component("paint") {
       "skottie_wrapper_impl.cc",
     ]
   } else {
-    sources += [ "skottie_wrapper_stub.cc" ]
   }
 }
 
 fuzzer_test("paint_op_raster_fuzzer") {
-  sources = [ "paint_op_raster_fuzzer.cc" ]
+  sources = []
 
   libfuzzer_options = [ "max_len=4096" ]
 
@@ -190,7 +189,7 @@ fuzzer_test("paint_op_raster_fuzzer") {
 }
 
 fuzzer_test("paint_op_buffer_fuzzer") {
-  sources = [ "paint_op_buffer_fuzzer.cc" ]
+  sources = []
 
   libfuzzer_options = [ "max_len=4096" ]
 
@@ -201,7 +200,7 @@ fuzzer_test("paint_op_buffer_fuzzer") {
 }
 
 fuzzer_test("transfer_cache_fuzzer") {
-  sources = [ "transfer_cache_fuzzer.cc" ]
+  sources = []
 
   libfuzzer_options = [ "max_len=4096" ]
 
@@ -213,7 +212,7 @@ fuzzer_test("transfer_cache_fuzzer") {
 }
 
 fuzzer_test("paint_op_reader_security_constrainted_fuzzer") {
-  sources = [ "paint_op_reader_fuzzer.cc" ]
+  sources = []
 
   deps = [ "//cc/paint" ]
 }

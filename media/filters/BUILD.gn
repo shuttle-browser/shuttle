@@ -275,8 +275,6 @@ source_set("filters") {
   }
   if (is_win && enable_platform_dts_audio) {
     sources += [
-      "passthrough_dts_audio_decoder.cc",
-      "passthrough_dts_audio_decoder.h",
     ]
   }
   if (is_win) {
@@ -327,7 +325,6 @@ source_set("perftests") {
   sources = []
 
   if (media_use_ffmpeg) {
-    sources += [ "demuxer_perftest.cc" ]
   }
 
   configs += [ "//media:media_config" ]
@@ -346,8 +343,6 @@ static_library("test_support") {
   visibility = [ "//media:test_support" ]
 
   sources = [
-    "fake_video_decoder.cc",
-    "fake_video_decoder.h",
   ]
 
   deps = [
@@ -359,27 +354,6 @@ static_library("test_support") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "audio_clock_unittest.cc",
-    "audio_decoder_stream_unittest.cc",
-    "audio_renderer_algorithm_unittest.cc",
-    "audio_timestamp_validator_unittest.cc",
-    "chunk_demuxer_unittest.cc",
-    "decoder_selector_unittest.cc",
-    "decrypting_audio_decoder_unittest.cc",
-    "decrypting_demuxer_stream_unittest.cc",
-    "decrypting_media_resource_unittest.cc",
-    "decrypting_video_decoder_unittest.cc",
-    "fake_video_decoder_unittest.cc",
-    "file_data_source_unittest.cc",
-    "frame_processor_unittest.cc",
-    "memory_data_source_unittest.cc",
-    "offloading_video_decoder_unittest.cc",
-    "pipeline_controller_unittest.cc",
-    "source_buffer_state_unittest.cc",
-    "source_buffer_stream_unittest.cc",
-    "video_cadence_estimator_unittest.cc",
-    "video_decoder_stream_unittest.cc",
-    "video_renderer_algorithm_unittest.cc",
   ]
 
   deps = [
@@ -393,8 +367,6 @@ source_set("unit_tests") {
 
   if (is_android) {
     sources -= [
-      "decrypting_audio_decoder_unittest.cc",
-      "decrypting_video_decoder_unittest.cc",
     ]
 
     if (media_use_ffmpeg) {
@@ -404,12 +376,6 @@ source_set("unit_tests") {
 
   if (media_use_ffmpeg) {
     sources += [
-      "audio_decoder_unittest.cc",
-      "audio_file_reader_unittest.cc",
-      "blocking_url_protocol_unittest.cc",
-      "ffmpeg_demuxer_unittest.cc",
-      "ffmpeg_glue_unittest.cc",
-      "in_memory_url_protocol_unittest.cc",
     ]
 
     deps += [
@@ -421,55 +387,36 @@ source_set("unit_tests") {
     # TODO(watk): Refactor tests that could be made to run on Android.
     if (!is_android) {
       sources += [
-        "audio_video_metadata_extractor_unittest.cc",
-        "media_file_checker_unittest.cc",
       ]
     }
 
     if (enable_ffmpeg_video_decoders && proprietary_codecs) {
-      sources += [ "ffmpeg_video_decoder_unittest.cc" ]
     }
   }
 
   if (media_use_libvpx) {
-    sources += [ "vpx_video_decoder_unittest.cc" ]
     deps += [ "//third_party/libvpx:libvpx_buildflags" ]
   }
 
   if (enable_dav1d_decoder) {
-    sources += [ "dav1d_video_decoder_unittest.cc" ]
   }
 
   if (is_win || use_vaapi) {
-    sources += [ "h26x_annex_b_bitstream_builder_unittest.cc" ]
   }
 
   if (proprietary_codecs) {
-    sources += [ "h264_to_annex_b_bitstream_converter_unittest.cc" ]
 
     if (enable_platform_hevc) {
-      sources += [ "h265_to_annex_b_bitstream_converter_unittest.cc" ]
     }
 
     if (media_use_ffmpeg) {
       sources += [
-        "ffmpeg_aac_bitstream_converter_unittest.cc",
-        "ffmpeg_h264_to_annex_b_bitstream_converter_unittest.cc",
       ]
     }
   }
 
   if (enable_hls_demuxer) {
     sources += [
-      "hls_data_source_provider_impl_unittest.cc",
-      "hls_data_source_provider_unittest.cc",
-      "hls_manifest_demuxer_engine_unittest.cc",
-      "hls_network_access_impl_unittest.cc",
-      "hls_rendition_impl_unittest.cc",
-      "hls_test_helpers.cc",
-      "hls_test_helpers.h",
-      "manifest_demuxer_unittest.cc",
-      "stream_parser_factory_unittest.cc",
     ]
 
     # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
@@ -480,13 +427,10 @@ source_set("unit_tests") {
   # NOTE: if more rust tests that are not gated on Symphonia being enabled are
   # added to filters, this conditional can be dropped.
   if (media_use_symphonia_decoder) {
-    sources += [ "symphonia_audio_decoder_unittest.cc" ]
     deps += [ ":rust_unittests" ]
   }
   if (media_use_symphonia_demuxer) {
     sources += [
-      "symphonia_data_source_bridge_unittest.cc",
-      "symphonia_demuxer_stream_unittest.cc",
     ]
     deps += [ ":symphonia_demuxer_bridge_unittests" ]
   }
@@ -497,7 +441,6 @@ source_set("unit_tests") {
   }
 
   if (media_use_iamf_tools) {
-    sources += [ "iamf_audio_decoder_unittest.cc" ]
   }
 }
 

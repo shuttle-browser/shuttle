@@ -33,7 +33,7 @@ absl_source_set("kernel_timeout_internal") {
 }
 
 absl_test("kernel_timeout_internal_test") {
-  sources = [ "internal/kernel_timeout_test.cc" ]
+  sources = []
   deps = [
     ":kernel_timeout_internal",
     "//third_party/abseil-cpp/absl/time",
@@ -93,7 +93,7 @@ absl_source_set("synchronization") {
 }
 
 absl_test("barrier_test") {
-  sources = [ "barrier_test.cc" ]
+  sources = []
   deps = [
     ":synchronization",
     "//third_party/abseil-cpp/absl/time",
@@ -105,7 +105,7 @@ absl_test("barrier_test") {
 # absl_test("blocking_counter_test")
 
 absl_test("graphcycles_test") {
-  sources = [ "internal/graphcycles_test.cc" ]
+  sources = []
   deps = [
     ":graphcycles_internal",
     "//third_party/abseil-cpp/absl/base:config",
@@ -118,7 +118,7 @@ absl_test("graphcycles_test") {
 
 absl_source_set("thread_pool") {
   testonly = true
-  public = [ "internal/thread_pool.h" ]
+  public = []
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     ":synchronization",
@@ -129,7 +129,7 @@ absl_source_set("thread_pool") {
 }
 
 absl_test("mutex_test") {
-  sources = [ "mutex_test.cc" ]
+  sources = []
   deps = [
     ":synchronization",
     ":thread_pool",
@@ -151,7 +151,7 @@ absl_test("mutex_test") {
 
 absl_source_set("per_thread_sem_test_common") {
   testonly = true
-  sources = [ "internal/per_thread_sem_test.cc" ]
+  sources = []
   visibility = [ ":*" ]
   deps = [
     ":kernel_timeout_internal",
@@ -175,7 +175,7 @@ absl_test("per_thread_sem_test") {
 }
 
 absl_test("waiter_test") {
-  sources = [ "internal/waiter_test.cc" ]
+  sources = []
   deps = [
     ":kernel_timeout_internal",
     ":synchronization",

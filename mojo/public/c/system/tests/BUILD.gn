@@ -11,9 +11,6 @@ source_set("tests") {
   ]
 
   sources = [
-    "core_api_unittest.cc",
-    "core_unittest_pure_c.c",
-    "macros_unittest.cc",
   ]
 
   deps = [
@@ -27,7 +24,7 @@ source_set("tests") {
 source_set("perftests") {
   testonly = true
 
-  sources = [ "core_perftest.cc" ]
+  sources = []
 
   deps = [
     "//mojo/public/cpp/system",

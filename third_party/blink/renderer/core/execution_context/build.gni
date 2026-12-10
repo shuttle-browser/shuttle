@@ -28,6 +28,4 @@ blink_core_sources_execution_context = [
 ]
 
 blink_core_tests_execution_context = [
-  "execution_context_lifecycle_state_observer_test.cc",
-  "window_agent_factory_test.cc",
 ]

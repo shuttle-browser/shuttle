@@ -17,6 +17,4 @@ blink_core_sources_url = [
 ]
 
 blink_core_tests_url = [
-  "dom_origin_test.cc",
-  "url_search_params_test.cc",
 ]

@@ -17,8 +17,6 @@ component("internal") {
 
   if (is_win) {
     sources += [
-      "mappable_buffer_dxgi.cc",
-      "mappable_buffer_dxgi.h",
     ]
     libs = [
       "d3d11.lib",
@@ -34,8 +32,6 @@ component("internal") {
 
   if (is_android) {
     sources += [
-      "mappable_buffer_ahb.cc",
-      "mappable_buffer_ahb.h",
     ]
   }
 

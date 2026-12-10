@@ -8,8 +8,6 @@ source_set("test_support") {
   visibility = [ "//media/cdm:unit_tests" ]
 
   sources = [
-    "mock_library_cdm.cc",
-    "mock_library_cdm.h",
   ]
 
   deps = [
@@ -22,8 +20,6 @@ source_set("test_support") {
 
 source_set("cdm_host_proxy") {
   sources = [
-    "cdm_host_proxy.h",
-    "cdm_host_proxy_impl.h",
   ]
 
   deps = [

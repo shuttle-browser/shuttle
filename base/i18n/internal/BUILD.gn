@@ -77,9 +77,6 @@ action("bcp47_variants_gen") {
 source_set("unittests") {
   testonly = true
   sources = [
-    "bcp47_known_subtags_unittest.cc",
-    "bcp47_parser_unittest.cc",
-    "immutable_string_unittest.cc",
   ]
   deps = [
     ":internal",

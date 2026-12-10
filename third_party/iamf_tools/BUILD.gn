@@ -155,7 +155,6 @@ iamf_tools_headers = [
   "src/iamf/cli/rendering_mix_presentation_finalizer.h",
   "src/iamf/cli/sample_processing_utils.h",
   "src/iamf/cli/sample_processor_base.h",
-  "src/iamf/cli/substream_frames.h",
   "src/iamf/cli/temporal_unit_view.h",
 
   # cli/codec

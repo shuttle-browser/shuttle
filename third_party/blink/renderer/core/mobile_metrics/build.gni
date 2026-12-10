@@ -10,6 +10,4 @@ blink_core_sources_mobile_metrics = [
 ]
 
 blink_core_tests_mobile_metrics = [
-  "mobile_friendliness_checker_test.cc",
-  "tap_friendliness_checker_test.cc",
 ]

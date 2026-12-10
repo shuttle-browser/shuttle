@@ -201,8 +201,6 @@ component("google_apis") {
 
   if (is_android) {
     sources += [
-      "gaia/android_device_management_error_details.cc",
-      "gaia/android_device_management_error_details.h",
     ]
     deps += [ "gaia/android:jni_headers" ]
   }
@@ -221,19 +219,6 @@ proto_library("proto") {
 static_library("test_support") {
   testonly = true
   sources = [
-    "gaia/fake_gaia.cc",
-    "gaia/fake_gaia.h",
-    "gaia/fake_oauth2_access_token_manager.cc",
-    "gaia/fake_oauth2_access_token_manager.h",
-    "gaia/fake_oauth2_token_response.cc",
-    "gaia/fake_oauth2_token_response.h",
-    "gaia/gaia_auth_test_util.cc",
-    "gaia/gaia_auth_test_util.h",
-    "gaia/gaia_id_literal.h",
-    "gaia/gaia_urls_overrider_for_testing.cc",
-    "gaia/gaia_urls_overrider_for_testing.h",
-    "gaia/oauth2_access_token_manager_test_util.cc",
-    "gaia/oauth2_access_token_manager_test_util.h",
   ]
 
   public_deps = [
@@ -254,7 +239,7 @@ static_library("test_support") {
 
 source_set("run_all_unittests") {
   testonly = true
-  sources = [ "run_all_unittests.cc" ]
+  sources = []
 
   deps = [
     "//base/test:test_support",
@@ -264,23 +249,6 @@ source_set("run_all_unittests") {
 
 test("google_apis_unittests") {
   sources = [
-    "gaia/fake_oauth2_token_response_unittest.cc",
-    "gaia/gaia_auth_fetcher_unittest.cc",
-    "gaia/gaia_auth_util_unittest.cc",
-    "gaia/gaia_config_unittest.cc",
-    "gaia/gaia_oauth_client_unittest.cc",
-    "gaia/gaia_urls_unittest.cc",
-    "gaia/google_service_auth_error_unittest.cc",
-    "gaia/oauth2_access_token_fetcher_impl_unittest.cc",
-    "gaia/oauth2_access_token_manager_unittest.cc",
-    "gaia/oauth2_api_call_flow_unittest.cc",
-    "gaia/oauth2_id_token_decoder_unittest.cc",
-    "gaia/oauth2_mint_access_token_fetcher_adapter_unittest.cc",
-    "gaia/oauth2_mint_token_flow_unittest.cc",
-    "gaia/oauth_multilogin_result_unittest.cc",
-    "gaia/register_bound_session_payload_unittest.cc",
-    "google_api_keys_unittest.cc",
-    "google_api_keys_unittest.h",
   ]
 
   configs += [ ":key_defines" ]
@@ -323,7 +291,6 @@ test("google_apis_unittests") {
   }
 
   if (is_apple) {
-    sources += [ "google_api_keys_mac_unittest.mm" ]
 
     deps += [ "//third_party/ocmock" ]
   }

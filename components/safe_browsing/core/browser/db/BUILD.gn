@@ -59,10 +59,6 @@ static_library("database_manager") {
 
 static_library("test_database_manager") {
   sources = [
-    "fake_database_manager.cc",
-    "fake_database_manager.h",
-    "test_database_manager.cc",
-    "test_database_manager.h",
   ]
   deps = [
     ":database_manager",

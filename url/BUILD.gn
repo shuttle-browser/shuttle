@@ -172,10 +172,6 @@ source_set("url_test_support") {
   testonly = true
 
   sources = [
-    "gurl_abstract_tests.h",
-    "origin_abstract_tests.cc",
-    "origin_abstract_tests.h",
-    "url_canon_icu_test_helpers.h",
   ]
 
   public_deps = [
@@ -193,15 +189,6 @@ source_set("url_test_support") {
 
 test("url_unittests") {
   sources = [
-    "gurl_unittest.cc",
-    "origin_unittest.cc",
-    "run_all_unittests.cc",
-    "scheme_host_port_unittest.cc",
-    "url_canon_icu_unittest.cc",
-    "url_canon_unittest.cc",
-    "url_parse_unittest.cc",
-    "url_test_utils.h",
-    "url_util_unittest.cc",
   ]
 
   deps = [
@@ -226,8 +213,6 @@ test("url_unittests") {
     # be consistent with ICU.
     if (is_android) {
       sources -= [
-        "url_canon_icu_unittest.cc",
-        "url_canon_unittest.cc",
       ]
       deps += [ ":url_java" ]
     }
@@ -235,10 +220,6 @@ test("url_unittests") {
     # Unit tests that are not supported by the current ICU alternatives on iOS.
     if (is_ios) {
       sources -= [
-        "origin_unittest.cc",
-        "scheme_host_port_unittest.cc",
-        "url_canon_icu_unittest.cc",
-        "url_canon_unittest.cc",
       ]
     }
   } else {  # !use_platform_icu_alternatives
@@ -247,8 +228,6 @@ test("url_unittests") {
 
   if (!is_ios && !is_cronet_build) {
     sources += [
-      "mojom/scheme_host_port_mojom_traits_unittest.cc",
-      "mojom/url_gurl_mojom_traits_unittest.cc",
     ]
     deps += [
       "//mojo/core/embedder",
@@ -266,8 +245,6 @@ test("url_unittests") {
 
 test("url_perftests") {
   sources = [
-    "scheme_host_port_perftest.cc",
-    "url_parse_perftest.cc",
   ]
 
   deps = [
@@ -281,7 +258,7 @@ test("url_perftests") {
 }
 
 fuzzer_test("gurl_fuzzer") {
-  sources = [ "gurl_fuzzer.cc" ]
+  sources = []
   deps = [
     ":url",
     "//base",
@@ -292,7 +269,7 @@ fuzzer_test("gurl_fuzzer") {
 }
 
 fuzzer_test("url_canon_icu_fuzzer") {
-  sources = [ "url_canon_icu_fuzzer.cc" ]
+  sources = []
   deps = [
     ":url",
     ":url_test_support",

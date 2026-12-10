@@ -18,7 +18,6 @@ blink_modules_sources("mediastream") {
     "captured_mouse_event.h",
     "crop_target.cc",
     "crop_target.h",
-    "dom_window_media_stream.h",
     "html_media_track_element_media_track.cc",
     "html_media_track_element_media_track.h",
     "html_user_media_element_media_stream.cc",
@@ -155,28 +154,10 @@ source_set("test_support") {
   testonly = true
 
   sources = [
-    "media_permission_testing_platform.cc",
-    "media_permission_testing_platform.h",
-    "mock_constraint_factory.cc",
-    "mock_constraint_factory.h",
-    "mock_encoded_video_frame.h",
-    "mock_media_stream_audio_sink.cc",
-    "mock_media_stream_audio_sink.h",
-    "mock_media_stream_registry.cc",
-    "mock_media_stream_registry.h",
-    "mock_media_stream_track.cc",
-    "mock_media_stream_track.h",
-    "mock_media_stream_video_sink.cc",
-    "mock_media_stream_video_sink.h",
-    "mock_media_stream_video_source.cc",
-    "mock_media_stream_video_source.h",
-    "mock_video_capturer_source.h",
     "test/fake_image_capturer.cc",
     "test/fake_image_capturer.h",
     "test/transfer_test_utils.cc",
     "test/transfer_test_utils.h",
-    "testing_platform_support_with_mock_audio_capture_source.cc",
-    "testing_platform_support_with_mock_audio_capture_source.h",
   ]
 
   deps = [

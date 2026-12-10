@@ -7,8 +7,6 @@ import("//build/rust/rust_executable.gni")
 
 source_set("cpp_lib") {
   sources = [
-    "cpp.cc",
-    "cpp.h",
   ]
 }
 

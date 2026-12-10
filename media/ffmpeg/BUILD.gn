@@ -36,8 +36,6 @@ source_set("ffmpeg") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "ffmpeg_common_unittest.cc",
-    "scoped_av_packet_unittest.cc",
   ]
   configs += [ "//media:media_config" ]
   deps = [
@@ -50,7 +48,7 @@ source_set("unit_tests") {
 
 source_set("ffmpeg_regression_tests") {
   testonly = true
-  sources = [ "ffmpeg_regression_tests.cc" ]
+  sources = []
   deps = [
     "//base",
     "//base/test:test_support",

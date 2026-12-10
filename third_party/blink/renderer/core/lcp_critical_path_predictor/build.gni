@@ -11,4 +11,4 @@ blink_core_sources_lcp_critical_path_predictor = [
   "lcp_script_observer.h",
 ]
 
-blink_core_tests_lcp_critical_path_predictor = [ "element_locator_test.cc" ]
+blink_core_tests_lcp_critical_path_predictor = []

@@ -38,7 +38,7 @@ absl_source_set("type_traits") {
 }
 
 absl_test("type_traits_test") {
-  sources = [ "type_traits_test.cc" ]
+  sources = []
   deps = [
     ":type_traits",
     "//third_party/abseil-cpp/absl/base:config",

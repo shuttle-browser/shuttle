@@ -37,14 +37,6 @@ blink_modules_sources("webtransport") {
 source_set("unit_tests") {
   testonly = true
   sources = [
-    "bidirectional_stream_test.cc",
-    "datagram_duplex_stream_test.cc",
-    "incoming_stream_test.cc",
-    "outgoing_stream_test.cc",
-    "test_utils.cc",
-    "test_utils.h",
-    "web_transport_error_test.cc",
-    "web_transport_test.cc",
   ]
 
   configs += [

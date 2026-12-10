@@ -1310,41 +1310,9 @@ component("net") {
 
   if (enable_reporting) {
     sources += [
-      "network_error_logging/network_error_logging_service.cc",
       "network_error_logging/network_error_logging_service.h",
-      "network_error_logging/persistent_reporting_and_nel_store.h",
-      "reporting/reporting_browsing_data_remover.cc",
-      "reporting/reporting_browsing_data_remover.h",
-      "reporting/reporting_cache.cc",
-      "reporting/reporting_cache.h",
-      "reporting/reporting_cache_impl.cc",
-      "reporting/reporting_cache_impl.h",
-      "reporting/reporting_cache_observer.cc",
-      "reporting/reporting_cache_observer.h",
-      "reporting/reporting_context.cc",
-      "reporting/reporting_context.h",
-      "reporting/reporting_delegate.cc",
-      "reporting/reporting_delegate.h",
-      "reporting/reporting_delivery_agent.cc",
-      "reporting/reporting_delivery_agent.h",
-      "reporting/reporting_endpoint.cc",
-      "reporting/reporting_endpoint.h",
-      "reporting/reporting_endpoint_manager.cc",
-      "reporting/reporting_endpoint_manager.h",
-      "reporting/reporting_garbage_collector.cc",
-      "reporting/reporting_garbage_collector.h",
-      "reporting/reporting_header_parser.cc",
       "reporting/reporting_header_parser.h",
-      "reporting/reporting_network_change_observer.cc",
-      "reporting/reporting_network_change_observer.h",
-      "reporting/reporting_policy.cc",
-      "reporting/reporting_policy.h",
-      "reporting/reporting_report.cc",
-      "reporting/reporting_report.h",
-      "reporting/reporting_service.cc",
-      "reporting/reporting_service.h",
       "reporting/reporting_target_type.h",
-      "reporting/reporting_uploader.cc",
       "reporting/reporting_uploader.h",
     ]
   }
@@ -1563,10 +1531,6 @@ component("net") {
       "base/network_interfaces_win.cc",
       "base/network_interfaces_win.h",
       "base/platform_mime_util_win.cc",
-      "base/winsock_init.cc",
-      "base/winsock_init.h",
-      "base/winsock_util.cc",
-      "base/winsock_util.h",
       "cert/x509_util_win.cc",
       "cert/x509_util_win.h",
       "disk_cache/blockfile/file_win.cc",
@@ -1932,7 +1896,6 @@ component("net") {
       "filter/brotli_source_stream.h",
     ]
   } else {
-    sources += [ "filter/brotli_source_stream_disabled.cc" ]
   }
 
   # Zstd support.
@@ -1944,7 +1907,6 @@ component("net") {
   } else {
     sources += [
       "filter/zstd_source_stream.h",
-      "filter/zstd_source_stream_disabled.cc",
     ]
   }
 
@@ -1955,8 +1917,6 @@ component("net") {
 
   if (is_cronet_build) {
     sources += [
-      "cert/key_pinning_state_dynamic.cc",
-      "cert/key_pinning_state_dynamic.h",
     ]
   } else {
     deps += [ "//mojo/public/cpp/bindings:default_construct_tag" ]
@@ -2191,8 +2151,6 @@ component("extras") {
 
   if (enable_reporting) {
     sources += [
-      "extras/sqlite/sqlite_persistent_reporting_and_nel_store.cc",
-      "extras/sqlite/sqlite_persistent_reporting_and_nel_store.h",
     ]
   }
 }
@@ -2265,98 +2223,10 @@ static_library("gtest_util") {
 static_library("test_support") {
   testonly = true
   sources = [
-    "base/connection_endpoint_metadata_test_util.cc",
-    "base/connection_endpoint_metadata_test_util.h",
-    "base/load_timing_info_test_util.cc",
-    "base/load_timing_info_test_util.h",
-    "base/mock_network_change_notifier.cc",
-    "base/mock_network_change_notifier.h",
-    "base/mock_proxy_delegate.cc",
-    "base/mock_proxy_delegate.h",
-    "base/test_completion_callback.cc",
-    "base/test_completion_callback.h",
-    "cert/internal/cert_issuer_source_sync_unittest.h",
-    "cert/internal/test_helpers.cc",
-    "cert/internal/test_helpers.h",
-    "cert/mock_cert_net_fetcher.cc",
-    "cert/mock_cert_net_fetcher.h",
-    "cert/mock_cert_verifier.cc",
-    "cert/mock_cert_verifier.h",
-    "cert/mock_client_cert_verifier.cc",
-    "cert/mock_client_cert_verifier.h",
-    "cookies/canonical_cookie_test_helpers.h",
-    "cookies/cookie_change_dispatcher_test_helpers.cc",
-    "cookies/cookie_change_dispatcher_test_helpers.h",
-    "cookies/cookie_monster_store_test.cc",
-    "cookies/cookie_monster_store_test.h",
-    "cookies/cookie_store_change_unittest.h",
-    "cookies/cookie_store_test_callbacks.cc",
-    "cookies/cookie_store_test_callbacks.h",
-    "cookies/cookie_store_test_helpers.cc",
-    "cookies/cookie_store_test_helpers.h",
-    "cookies/cookie_store_unittest.h",
-    "cookies/test_cookie_access_delegate.cc",
-    "cookies/test_cookie_access_delegate.h",
-    "device_bound_sessions/test_support.cc",
-    "device_bound_sessions/test_support.h",
-    "disk_cache/disk_cache_test_base.cc",
-    "disk_cache/disk_cache_test_base.h",
-    "disk_cache/disk_cache_test_util.cc",
-    "disk_cache/disk_cache_test_util.h",
     "disk_cache/mock/mock_backend_impl.cc",
     "disk_cache/mock/mock_backend_impl.h",
     "disk_cache/mock/mock_entry_impl.cc",
     "disk_cache/mock/mock_entry_impl.h",
-    "filter/filter_source_stream_test_util.cc",
-    "filter/filter_source_stream_test_util.h",
-    "filter/mock_source_stream.cc",
-    "filter/mock_source_stream.h",
-    "http/http_response_headers_test_util.cc",
-    "http/http_response_headers_test_util.h",
-    "http/http_stream_factory_test_util.cc",
-    "http/http_stream_factory_test_util.h",
-    "http/http_stream_pool_test_util.cc",
-    "http/http_stream_pool_test_util.h",
-    "http/http_transaction_test_util.cc",
-    "http/http_transaction_test_util.h",
-    "http/mock_http_cache.cc",
-    "http/mock_http_cache.h",
-    "http/no_vary_search_cache_storage_mock_file_operations.cc",
-    "http/no_vary_search_cache_storage_mock_file_operations.h",
-    "http/no_vary_search_cache_test_utils.cc",
-    "http/no_vary_search_cache_test_utils.h",
-    "http/transport_security_state_test_util.cc",
-    "http/transport_security_state_test_util.h",
-    "log/test_net_log.cc",
-    "log/test_net_log.h",
-    "log/test_net_log_util.cc",
-    "log/test_net_log_util.h",
-    "nqe/network_quality_estimator_test_util.cc",
-    "nqe/network_quality_estimator_test_util.h",
-    "proxy_resolution/mock_pac_file_fetcher.cc",
-    "proxy_resolution/mock_pac_file_fetcher.h",
-    "proxy_resolution/mock_proxy_resolver.cc",
-    "proxy_resolution/mock_proxy_resolver.h",
-    "proxy_resolution/proxy_config_service_common_unittest.cc",
-    "proxy_resolution/proxy_config_service_common_unittest.h",
-    "socket/read_buffering_stream_socket.cc",
-    "socket/read_buffering_stream_socket.h",
-    "socket/socket_test_util.cc",
-    "socket/socket_test_util.h",
-    "socket/transport_client_socket_test_util.cc",
-    "socket/transport_client_socket_test_util.h",
-    "spdy/spdy_test_util_common.cc",
-    "spdy/spdy_test_util_common.h",
-    "ssl/client_cert_identity_test_util.cc",
-    "ssl/client_cert_identity_test_util.h",
-    "ssl/ssl_private_key_test_util.cc",
-    "ssl/ssl_private_key_test_util.h",
-    "ssl/test_ssl_config_service.cc",
-    "ssl/test_ssl_config_service.h",
-    "ssl/test_ssl_private_key.cc",
-    "ssl/test_ssl_private_key.h",
-    "ssl/test_static_ech_mode_getter.cc",
-    "ssl/test_static_ech_mode_getter.h",
     "test/cert_builder.cc",
     "test/cert_builder.h",
     "test/cert_test_util.cc",
@@ -2454,12 +2324,6 @@ static_library("test_support") {
     "test/url_request/url_request_hanging_read_job.h",
     "test/url_request/url_request_mock_data_job.cc",
     "test/url_request/url_request_mock_data_job.h",
-    "url_request/url_request_filter.cc",
-    "url_request/url_request_filter.h",
-    "url_request/url_request_test_job.cc",
-    "url_request/url_request_test_job.h",
-    "url_request/url_request_test_util.cc",
-    "url_request/url_request_test_util.h",
   ]
 
   if (is_win) {
@@ -2478,8 +2342,6 @@ static_library("test_support") {
 
   if (enable_device_bound_sessions) {
     sources += [
-      "device_bound_sessions/mock_session_service.cc",
-      "device_bound_sessions/mock_session_service.h",
     ]
   }
 
@@ -2517,8 +2379,6 @@ static_library("test_support") {
 
   if (chrome_key_pinning_supported) {
     sources += [
-      "cert/key_pinning_state_chrome_test_util.cc",
-      "cert/key_pinning_state_chrome_test_util.h",
     ]
     deps += [ "//net/http:transport_security_state_pins_unittest_data_default" ]
   }
@@ -2569,14 +2429,6 @@ static_library("test_support") {
 
   if (enable_reporting) {
     sources += [
-      "network_error_logging/mock_persistent_nel_store.cc",
-      "network_error_logging/mock_persistent_nel_store.h",
-      "network_error_logging/network_error_logging_test_util.cc",
-      "network_error_logging/network_error_logging_test_util.h",
-      "reporting/mock_persistent_reporting_store.cc",
-      "reporting/mock_persistent_reporting_store.h",
-      "reporting/reporting_test_util.cc",
-      "reporting/reporting_test_util.h",
     ]
   }
 
@@ -2669,7 +2521,7 @@ if (!is_ios && !is_android) {
   }
 
   executable("tld_cleanup") {
-    sources = [ "tools/tld_cleanup/tld_cleanup.cc" ]
+    sources = []
 
     deps = [
       "//base",
@@ -2784,8 +2636,6 @@ source_set("spdy_test_tools") {
 source_set("quic_test_flags_utils") {
   testonly = true
   sources = [
-    "quic/platform/impl/quic_test_flags_utils.cc",
-    "quic/platform/impl/quic_test_flags_utils.h",
   ]
   deps = [ ":net" ]
 }
@@ -2793,20 +2643,6 @@ source_set("quic_test_flags_utils") {
 source_set("quic_test_tools") {
   testonly = true
   sources = [
-    "quic/crypto_test_utils_chromium.cc",
-    "quic/crypto_test_utils_chromium.h",
-    "quic/mock_crypto_client_stream.cc",
-    "quic/mock_crypto_client_stream.h",
-    "quic/mock_crypto_client_stream_factory.cc",
-    "quic/mock_crypto_client_stream_factory.h",
-    "quic/mock_decrypter.cc",
-    "quic/mock_decrypter.h",
-    "quic/mock_encrypter.cc",
-    "quic/mock_encrypter.h",
-    "quic/mock_quic_context.cc",
-    "quic/mock_quic_context.h",
-    "quic/test_task_runner.cc",
-    "quic/test_task_runner.h",
   ]
   deps = [
     ":net",
@@ -2908,10 +2744,6 @@ if (is_ios) {
 if (!is_cronet_build) {
   test("net_fuzztests") {
     sources = [
-      "cert/qwac_fuzztest.cc",
-      "cert/x509_certificate_fuzztest.cc",
-      "http/http_cookie_indices_fuzztest.cc",
-      "http/http_security_headers_hsts_fuzzer.cc",
     ]
 
     fuzztests = [
@@ -2944,349 +2776,7 @@ if (is_cronet_build) {
 
 target(_test_target_type, "net_unittests") {
   sources = [
-    "base/address_family_unittest.cc",
-    "base/address_list_unittest.cc",
-    "base/backoff_entry_serializer_unittest.cc",
-    "base/backoff_entry_unittest.cc",
-    "base/base64_unittest.cc",
-    "base/chunked_upload_data_stream_unittest.cc",
-    "base/connection_endpoint_metadata_unittest.cc",
-    "base/data_url_unittest.cc",
-    "base/does_url_match_filter_unittest.cc",
-    "base/elements_upload_data_stream_unittest.cc",
-    "base/expiring_cache_unittest.cc",
-    "base/fake_proxy_delegate.cc",
-    "base/fake_proxy_delegate.h",
-    "base/file_stream_unittest.cc",
-    "base/filename_util_unittest.cc",
-    "base/hash_value_unittest.cc",
-    "base/host_mapping_rules_unittest.cc",
-    "base/host_port_pair_unittest.cc",
-    "base/interval_test.cc",
-    "base/io_buffer_unittest.cc",
-    "base/ip_address_unittest.cc",
-    "base/ip_address_util_unittest.cc",
-    "base/ip_endpoint_unittest.cc",
-    "base/is_potentially_trustworthy_unittest.cc",
-    "base/isolation_info_unittest.cc",
-    "base/load_flags_to_string_unittest.cc",
-    "base/lookup_string_in_fixed_set_unittest.cc",
-    "base/mime_sniffer_unittest.cc",
-    "base/mime_util_unittest.cc",
-    "base/net_errors_unittest.cc",
-    "base/net_platform_api_util_unittest.cc",
-    "base/net_string_util_unittest.cc",
-    "base/network_activity_monitor_unittest.cc",
-    "base/network_anonymization_key_unittest.cc",
-    "base/network_change_notifier_unittest.cc",
-    "base/network_delegate_unittest.cc",
-    "base/network_interfaces_unittest.cc",
-    "base/network_isolation_key_unittest.cc",
-    "base/parse_number_unittest.cc",
-    "base/pickle_base_types_unittest.cc",
-    "base/pickle_unittest.cc",
-    "base/port_util_unittest.cc",
-    "base/prioritized_dispatcher_unittest.cc",
-    "base/prioritized_task_runner_unittest.cc",
-    "base/priority_queue_unittest.cc",
-    "base/proxy_chain_unittest.cc",
-    "base/proxy_server_unittest.cc",
-    "base/proxy_string_util_unittest.cc",
-    "base/registry_controlled_domains/registry_controlled_domain_unittest.cc",
-    "base/scheduler/net_task_queues_unittest.cc",
-    "base/scheduler/net_task_scheduler_unittest.cc",
-    "base/scheme_host_port_matcher_rule_unittest.cc",
-    "base/scheme_host_port_matcher_unittest.cc",
-    "base/schemeful_site_unittest.cc",
-    "base/test_completion_callback_unittest.cc",
-    "base/test_proxy_delegate.cc",
-    "base/test_proxy_delegate.h",
-    "base/upload_bytes_element_reader_unittest.cc",
-    "base/upload_file_element_reader_unittest.cc",
-    "base/url_search_params_unittest.cc",
-    "base/url_search_params_view_unittest.cc",
-    "base/url_unescape_iterator_unittest.cc",
-    "base/url_util_unittest.cc",
-    "cert/caching_cert_verifier_unittest.cc",
-    "cert/cert_database_unittest.cc",
-    "cert/cert_verifier_unittest.cc",
-    "cert/cert_verify_proc_builtin_unittest.cc",
-    "cert/cert_verify_proc_unittest.cc",
-    "cert/coalescing_cert_verifier_unittest.cc",
-    "cert/crl_set_unittest.cc",
-    "cert/ct_log_response_parser_unittest.cc",
-    "cert/ct_log_verifier_unittest.cc",
-    "cert/ct_objects_extractor_unittest.cc",
-    "cert/ct_serialization_unittest.cc",
-    "cert/internal/cert_issuer_source_aia_unittest.cc",
-    "cert/internal/cert_issuer_source_sync_unittest.cc",
-    "cert/internal/revocation_checker_unittest.cc",
-    "cert/internal/system_trust_store_unittest.cc",
-    "cert/key_pinning_state_unittest.cc",
-    "cert/known_roots_unittest.cc",
-    "cert/merkle_audit_proof_unittest.cc",
-    "cert/merkle_tree_leaf_unittest.cc",
-    "cert/multi_log_ct_verifier_unittest.cc",
-    "cert/multi_threaded_cert_verifier_unittest.cc",
-    "cert/qwac_unittest.cc",
-    "cert/signed_certificate_timestamp_unittest.cc",
-    "cert/test_root_certs_unittest.cc",
-    "cert/time_conversions_unittest.cc",
-    "cert/two_qwac_unittest.cc",
-    "cert/x509_cert_types_unittest.cc",
-    "cert/x509_certificate_unittest.cc",
-    "cert/x509_util_unittest.cc",
-    "cert_net/cert_net_fetcher_url_request_unittest.cc",
-    "cookies/canonical_cookie_unittest.cc",
-    "cookies/cookie_base_unittest.cc",
-    "cookies/cookie_constants_unittest.cc",
-    "cookies/cookie_deletion_info_unittest.cc",
-    "cookies/cookie_inclusion_status_unittest.cc",
-    "cookies/cookie_monster_unittest.cc",
-    "cookies/cookie_options_unittest.cc",
-    "cookies/cookie_partition_key_collection_unittest.cc",
-    "cookies/cookie_partition_key_unittest.cc",
-    "cookies/cookie_util_unittest.cc",
-    "cookies/parsed_cookie_unittest.cc",
-    "cookies/site_for_cookies_unittest.cc",
-    "cookies/static_cookie_policy_unittest.cc",
-    "device_bound_sessions/session_usage_unittest.cc",
-    "disk_cache/backend_cleanup_tracker_unittest.cc",
-    "disk_cache/backend_unittest.cc",
-    "disk_cache/blockfile/addr_unittest.cc",
-    "disk_cache/blockfile/bitmap_unittest.cc",
-    "disk_cache/blockfile/block_files_unittest.cc",
-    "disk_cache/blockfile/mapped_file_unittest.cc",
-    "disk_cache/blockfile/stats_unittest.cc",
-    "disk_cache/blockfile/storage_block_unittest.cc",
-    "disk_cache/cache_util_unittest.cc",
-    "disk_cache/entry_unittest.cc",
-    "disk_cache/memory/mem_backend_impl_unittest.cc",
-    "disk_cache/simple/simple_file_enumerator_unittest.cc",
-    "disk_cache/simple/simple_file_tracker_unittest.cc",
-    "disk_cache/simple/simple_index_file_unittest.cc",
-    "disk_cache/simple/simple_index_unittest.cc",
-    "disk_cache/simple/simple_test_util.cc",
-    "disk_cache/simple/simple_test_util.h",
-    "disk_cache/simple/simple_util_unittest.cc",
-    "disk_cache/simple/simple_version_upgrade_unittest.cc",
-    "filter/filter_source_stream_unittest.cc",
-    "filter/gzip_source_stream_unittest.cc",
-    "http/alternative_service_unittest.cc",
-    "http/bidirectional_stream_multinetwork_unittest.cc",
-    "http/bidirectional_stream_unittest.cc",
-    "http/broken_alternative_services_unittest.cc",
-    "http/http_auth_cache_unittest.cc",
-    "http/http_auth_challenge_tokenizer_unittest.cc",
-    "http/http_auth_controller_unittest.cc",
-    "http/http_auth_filter_unittest.cc",
-    "http/http_auth_handler_basic_unittest.cc",
-    "http/http_auth_handler_digest_unittest.cc",
-    "http/http_auth_handler_factory_unittest.cc",
-    "http/http_auth_handler_mock.cc",
-    "http/http_auth_handler_mock.h",
-    "http/http_auth_handler_unittest.cc",
-    "http/http_auth_multi_round_parse_unittest.cc",
-    "http/http_auth_preferences_unittest.cc",
-    "http/http_auth_unittest.cc",
-    "http/http_basic_state_unittest.cc",
-    "http/http_byte_range_unittest.cc",
-    "http/http_cache_invalidation_pickle_traits_unittest.cc",
-    "http/http_cache_unittest.cc",
-    "http/http_cache_writers_unittest.cc",
-    "http/http_chunked_decoder_unittest.cc",
-    "http/http_content_disposition_unittest.cc",
-    "http/http_cookie_indices_unittest.cc",
-    "http/http_log_util_unittest.cc",
-    "http/http_network_layer_unittest.cc",
-    "http/http_network_transaction_unittest.cc",
-    "http/http_no_vary_search_data_unittest.cc",
-    "http/http_proxy_client_socket_unittest.cc",
-    "http/http_proxy_connect_job_unittest.cc",
-    "http/http_request_headers_unittest.cc",
-    "http/http_request_info_unittest.cc",
-    "http/http_response_body_drainer_unittest.cc",
-    "http/http_response_headers_unittest.cc",
-    "http/http_response_info_unittest.cc",
-    "http/http_security_headers_unittest.cc",
-    "http/http_server_properties_manager_unittest.cc",
-    "http/http_server_properties_unittest.cc",
-    "http/http_status_code_unittest.cc",
-    "http/http_stream_factory_job_controller_unittest.cc",
-    "http/http_stream_factory_unittest.cc",
-    "http/http_stream_key_unittest.cc",
-    "http/http_stream_parser_unittest.cc",
-    "http/http_stream_pool_attempt_manager_unittest.cc",
-    "http/http_stream_pool_attempt_unittest.cc",
-    "http/http_stream_pool_group_unittest.cc",
-    "http/http_stream_pool_ip_endpoint_state_tracker_unittest.cc",
-    "http/http_stream_request_unittest.cc",
-    "http/http_transaction_test_util_unittest.cc",
-    "http/http_util_unittest.cc",
-    "http/http_vary_data_unittest.cc",
-    "http/mock_allow_http_auth_preferences.cc",
-    "http/mock_allow_http_auth_preferences.h",
-    "http/no_vary_search_cache_storage_file_operations_unittest.cc",
-    "http/no_vary_search_cache_storage_unittest.cc",
-    "http/no_vary_search_cache_unittest.cc",
-    "http/proxy_fallback_unittest.cc",
-    "http/structured_headers_unittest.cc",
-    "http/test_upload_data_stream_not_allow_http1.cc",
-    "http/test_upload_data_stream_not_allow_http1.h",
-    "http/transport_security_persister_unittest.cc",
-    "http/transport_security_state_unittest.cc",
-    "http/url_security_manager_unittest.cc",
-    "log/file_net_log_observer_unittest.cc",
-    "log/net_log_capture_mode_unittest.cc",
-    "log/net_log_unittest.cc",
-    "log/net_log_util_unittest.cc",
-    "log/net_log_values_unittest.cc",
-    "nqe/effective_connection_type_unittest.cc",
-    "nqe/event_creator_unittest.cc",
-    "nqe/network_id_unittest.cc",
-    "nqe/network_qualities_prefs_manager_unittest.cc",
-    "nqe/network_quality_estimator_params_unittest.cc",
-    "nqe/network_quality_estimator_unittest.cc",
-    "nqe/network_quality_estimator_util_unittest.cc",
-    "nqe/network_quality_store_unittest.cc",
-    "nqe/observation_buffer_unittest.cc",
-    "nqe/socket_watcher_unittest.cc",
-    "nqe/throughput_analyzer_unittest.cc",
-    "proxy_resolution/configured_proxy_resolution_service_unittest.cc",
-    "proxy_resolution/multi_threaded_proxy_resolver_unittest.cc",
-    "proxy_resolution/network_delegate_error_observer_unittest.cc",
-    "proxy_resolution/pac_file_decider_unittest.cc",
-    "proxy_resolution/pac_file_fetcher_impl_unittest.cc",
-    "proxy_resolution/parse_proxy_list_fuzzer.cc",
-    "proxy_resolution/proxy_config_unittest.cc",
-    "proxy_resolution/proxy_host_matching_rules_unittest.cc",
-    "proxy_resolution/proxy_info_unittest.cc",
-    "proxy_resolution/proxy_list_unittest.cc",
-    "proxy_resolution/proxy_resolution_url_sanitizer_unittest.cc",
-    "proxy_resolution/system_proxy_resolution_service_unittest-inl.h",
-    "quic/bidirectional_stream_quic_impl_unittest.cc",
-    "quic/crypto/proof_test_chromium.cc",
-    "quic/crypto/proof_verifier_chromium_test.cc",
-    "quic/dedicated_web_transport_http3_client_test.cc",
-    "quic/mock_quic_data.cc",
-    "quic/mock_quic_data.h",
-    "quic/network_connection_unittest.cc",
-    "quic/platform/impl/quic_chromium_clock_test.cc",
-    "quic/properties_based_quic_server_info_test.cc",
-    "quic/quic_address_mismatch_test.cc",
-    "quic/quic_chromium_alarm_factory_test.cc",
-    "quic/quic_chromium_client_session_peer.cc",
-    "quic/quic_chromium_client_session_peer.h",
-    "quic/quic_chromium_client_session_test.cc",
-    "quic/quic_chromium_client_stream_test.cc",
-    "quic/quic_chromium_connection_helper_test.cc",
-    "quic/quic_clock_skew_detector_test.cc",
-    "quic/quic_end_to_end_unittest.cc",
-    "quic/quic_http_stream_test.cc",
-    "quic/quic_http_utils_test.cc",
-    "quic/quic_migration_attempt_context_unittest.cc",
-    "quic/quic_network_connectivity_tracker_unittest.cc",
-    "quic/quic_network_transaction_unittest.cc",
-    "quic/quic_proxy_client_socket_test_base.cc",
-    "quic/quic_proxy_client_socket_test_base.h",
-    "quic/quic_proxy_client_socket_unittest.cc",
-    "quic/quic_proxy_datagram_client_socket_unittest.cc",
-    "quic/quic_session_attempt_manager_unittest.cc",
-    "quic/quic_session_key_unittest.cc",
-    "quic/quic_session_pool_async_dns_job_unittest.cc",
-    "quic/quic_session_pool_peer.cc",
-    "quic/quic_session_pool_peer.h",
-    "quic/quic_session_pool_proxy_job_unittest.cc",
-    "quic/quic_session_pool_test.cc",
-    "quic/quic_session_pool_test_base.cc",
-    "quic/quic_session_pool_test_base.h",
-    "quic/quic_socket_data_provider.cc",
-    "quic/quic_socket_data_provider.h",
-    "quic/quic_socket_data_provider_unittest.cc",
-    "quic/quic_test_packet_maker.cc",
-    "quic/quic_test_packet_maker.h",
-    "quic/quic_test_packet_printer.cc",
-    "quic/quic_test_packet_printer.h",
-    "quic/set_quic_flag_test.cc",
-    "quic/test_quic_crypto_client_config_handle.cc",
-    "quic/test_quic_crypto_client_config_handle.h",
-    "quic/web_transport_send_stats_tracker_unittest.cc",
-    "shared_dictionary/shared_dictionary_header_checker_source_stream_unittest.cc",
-    "shared_dictionary/shared_dictionary_isolation_key_unittest.cc",
-    "shared_dictionary/shared_dictionary_network_transaction_factory_unittest.cc",
-    "shared_dictionary/shared_dictionary_network_transaction_unittest.cc",
-    "socket/bandwidth_throttle_unittest.cc",
-    "socket/bottleneck_buffer_unittest.cc",
-    "socket/client_socket_pool_base_unittest.cc",
-    "socket/client_socket_pool_unittest.cc",
-    "socket/connect_job_factory_unittest.cc",
-    "socket/connect_job_params_factory_unittest.cc",
-    "socket/connect_job_test_util.cc",
-    "socket/connect_job_test_util.h",
-    "socket/connect_job_unittest.cc",
-    "socket/delayed_client_socket_factory_unittest.cc",
-    "socket/delayed_datagram_socket_unittest.cc",
-    "socket/delayed_stream_socket_unittest.cc",
-    "socket/mock_client_socket_pool_manager.cc",
-    "socket/mock_client_socket_pool_manager.h",
-    "socket/sequenced_socket_data_unittest.cc",
-    "socket/socket_bio_adapter_unittest.cc",
-    "socket/socket_pool_additional_capacity_unittest.cc",
-    "socket/socket_tag_unittest.cc",
-    "socket/socks5_client_socket_unittest.cc",
-    "socket/socks_client_socket_unittest.cc",
-    "socket/socks_connect_job_unittest.cc",
-    "socket/ssl_client_socket_unittest.cc",
-    "socket/ssl_connect_job_unittest.cc",
-    "socket/ssl_server_socket_unittest.cc",
-    "socket/tcp_client_socket_unittest.cc",
-    "socket/tcp_connect_job_unittest.cc",
-    "socket/tcp_server_socket_unittest.cc",
-    "socket/tcp_socket_unittest.cc",
-    "socket/tcp_stream_attempt_unittest.cc",
-    "socket/tls_stream_attempt_unittest.cc",
-    "socket/transport_client_socket_pool_test_util.cc",
-    "socket/transport_client_socket_pool_test_util.h",
-    "socket/transport_client_socket_pool_unittest.cc",
-    "socket/transport_client_socket_unittest.cc",
-    "socket/transport_connect_job_unittest.cc",
-    "socket/udp_socket_unittest.cc",
-    "socket/websocket_endpoint_lock_manager_unittest.cc",
-    "socket/websocket_stream_socket_unittest.cc",
-    "socket/websocket_transport_client_socket_pool_unittest.cc",
-    "spdy/alps_decoder_test.cc",
-    "spdy/bidirectional_stream_spdy_impl_unittest.cc",
-    "spdy/buffered_spdy_framer_unittest.cc",
     "spdy/fuzzing/hpack_fuzz_util_test.cc",
-    "spdy/header_coalescer_test.cc",
-    "spdy/http2_priority_dependencies_unittest.cc",
-    "spdy/spdy_buffer_unittest.cc",
-    "spdy/spdy_http_stream_unittest.cc",
-    "spdy/spdy_http_utils_unittest.cc",
-    "spdy/spdy_log_util_unittest.cc",
-    "spdy/spdy_network_transaction_unittest.cc",
-    "spdy/spdy_proxy_client_socket_unittest.cc",
-    "spdy/spdy_read_queue_unittest.cc",
-    "spdy/spdy_session_key_unittest.cc",
-    "spdy/spdy_session_pool_unittest.cc",
-    "spdy/spdy_session_test_util.cc",
-    "spdy/spdy_session_test_util.h",
-    "spdy/spdy_session_unittest.cc",
-    "spdy/spdy_stream_test_util.cc",
-    "spdy/spdy_stream_test_util.h",
-    "spdy/spdy_stream_unittest.cc",
-    "spdy/spdy_write_queue_unittest.cc",
-    "ssl/client_cert_identity_unittest.cc",
-    "ssl/client_cert_store_unittest-inl.h",
-    "ssl/crypto_private_key_unittest.cc",
-    "ssl/openssl_private_key_unittest.cc",
-    "ssl/ssl_cipher_suite_names_unittest.cc",
-    "ssl/ssl_client_auth_cache_unittest.cc",
-    "ssl/ssl_client_session_cache_unittest.cc",
-    "ssl/ssl_config_service_defaults_unittest.cc",
-    "ssl/ssl_config_service_unittest.cc",
-    "ssl/ssl_config_unittest.cc",
-    "ssl/ssl_connection_status_flags_unittest.cc",
     "test/cert_builder_unittest.cc",
     "test/embedded_test_server/embedded_test_server_unittest.cc",
     "test/embedded_test_server/http_request_unittest.cc",
@@ -3301,19 +2791,6 @@ target(_test_target_type, "net_unittests") {
     "tools/dump_cache/dump_cache_helper.h",
     "tools/dump_cache/dump_cache_helper_unittest.cc",
     "tools/quic/quic_simple_client_test.cc",
-    "tools/tld_cleanup/tld_cleanup_util_unittest.cc",
-    "url_request/isolated_http_network_session_unittest.cc",
-    "url_request/multinetwork_unittest.cc",
-    "url_request/redirect_info_unittest.cc",
-    "url_request/redirect_util_unittest.cc",
-    "url_request/storage_access_status_cache_unittest.cc",
-    "url_request/url_request_context_builder_unittest.cc",
-    "url_request/url_request_filter_unittest.cc",
-    "url_request/url_request_http_job_unittest.cc",
-    "url_request/url_request_job_factory_unittest.cc",
-    "url_request/url_request_job_unittest.cc",
-    "url_request/url_request_quic_unittest.cc",
-    "url_request/url_request_unittest.cc",
   ]
 
   if (is_android) {
@@ -3354,19 +2831,12 @@ target(_test_target_type, "net_unittests") {
 
   if (is_mac) {
     sources += [
-      "cert/internal/trust_store_mac_unittest.cc",
       "proxy_resolution/mac/mac_system_proxy_resolution_service_unittest.cc",
-      "socket/ephemeral_port_randomizer_mac_unittest.cc",
-      "ssl/client_cert_store_mac_unittest.cc",
-      "ssl/ssl_platform_key_mac_unittest.cc",
     ]
   }
 
   if (is_apple) {
     sources += [
-      "cert/x509_util_apple_unittest.cc",
-      "proxy_resolution/proxy_chain_util_apple_unittest.cc",
-      "proxy_resolution/proxy_resolver_apple_unittest.cc",
     ]
   }
 
@@ -3474,13 +2944,8 @@ target(_test_target_type, "net_unittests") {
   }
 
   if (is_cronet_build) {
-    sources += [ "cert/key_pinning_state_dynamic_unittest.cc" ]
   } else {
     sources += [
-      "extras/sqlite/sqlite_persistent_cookie_store_unittest.cc",
-      "extras/sqlite/sqlite_persistent_shared_dictionary_store_unittest.cc",
-      "extras/sqlite/sqlite_persistent_store_backend_base_unittest.cc",
-      "log/trace_net_log_observer_unittest.cc",
     ]
 
     deps += [
@@ -3493,39 +2958,20 @@ target(_test_target_type, "net_unittests") {
 
   if (enable_websockets) {
     sources += [
-      "server/http_connection_unittest.cc",
-      "server/http_server_response_info_unittest.cc",
-      "server/http_server_unittest.cc",
-      "server/web_socket_encoder_unittest.cc",
     ]
   }
 
   if (is_posix) {
-    sources += [ "base/sockaddr_util_posix_unittest.cc" ]
   }
 
   if (is_android || is_chromeos) {
-    sources += [ "base/network_change_notifier_passive_unittest.cc" ]
   }
 
   if (enable_reporting) {
     sources += [
-      "network_error_logging/mock_persistent_nel_store_unittest.cc",
-      "network_error_logging/network_error_logging_service_unittest.cc",
-      "reporting/mock_persistent_reporting_store_unittest.cc",
-      "reporting/reporting_browsing_data_remover_unittest.cc",
-      "reporting/reporting_cache_unittest.cc",
-      "reporting/reporting_delivery_agent_unittest.cc",
-      "reporting/reporting_endpoint_manager_unittest.cc",
-      "reporting/reporting_garbage_collector_unittest.cc",
-      "reporting/reporting_header_parser_unittest.cc",
-      "reporting/reporting_network_change_observer_unittest.cc",
-      "reporting/reporting_service_unittest.cc",
-      "reporting/reporting_uploader_unittest.cc",
     ]
     if (!is_cronet_build) {
       sources += [
-        "extras/sqlite/sqlite_persistent_reporting_and_nel_store_unittest.cc",
       ]
     }
   }
@@ -3561,7 +3007,6 @@ target(_test_target_type, "net_unittests") {
   }
 
   if (is_mac) {
-    sources += [ "base/network_change_notifier_apple_unittest.cc" ]
     frameworks = [
       "Security.framework",
       "SystemConfiguration.framework",
@@ -3570,12 +3015,6 @@ target(_test_target_type, "net_unittests") {
 
   if (!is_win) {
     sources += [
-      "http/http_auth_handler_ntlm_portable_unittest.cc",
-      "ntlm/ntlm_buffer_reader_unittest.cc",
-      "ntlm/ntlm_buffer_writer_unittest.cc",
-      "ntlm/ntlm_client_unittest.cc",
-      "ntlm/ntlm_test_data.h",
-      "ntlm/ntlm_unittest.cc",
     ]
   }
 
@@ -3598,16 +3037,11 @@ target(_test_target_type, "net_unittests") {
 
   if (use_nss_certs) {
     sources += [
-      "cert/nss_cert_database_unittest.cc",
-      "cert/x509_util_nss_unittest.cc",
     ]
     if (use_nss_server_certs) {
-      sources += [ "cert/internal/trust_store_nss_unittest.cc" ]
     }
     if (use_nss_client_certs) {
       sources += [
-        "ssl/client_cert_store_nss_unittest.cc",
-        "ssl/ssl_platform_key_nss_unittest.cc",
       ]
     }
     configs += [ "//build/config/linux/nss" ]
@@ -3615,9 +3049,6 @@ target(_test_target_type, "net_unittests") {
 
   if (use_external_gssapi) {
     sources += [
-      "http/http_auth_gssapi_posix_unittest.cc",
-      "http/mock_gssapi_library_posix.cc",
-      "http/mock_gssapi_library_posix.h",
     ]
     data_deps += [
       ":test_badgssapi",
@@ -3626,48 +3057,20 @@ target(_test_target_type, "net_unittests") {
   }
 
   if (use_kerberos) {
-    sources += [ "http/http_auth_handler_negotiate_unittest.cc" ]
   }
 
   if (enable_websockets) {
     sources += [
-      "websockets/websocket_basic_handshake_stream_test.cc",
-      "websockets/websocket_basic_stream_adapters_test.cc",
-      "websockets/websocket_basic_stream_test.cc",
-      "websockets/websocket_channel_test.cc",
-      "websockets/websocket_deflate_parameters_test.cc",
-      "websockets/websocket_deflate_predictor_impl_test.cc",
-      "websockets/websocket_deflate_stream_test.cc",
-      "websockets/websocket_deflater_test.cc",
-      "websockets/websocket_end_to_end_test.cc",
-      "websockets/websocket_errors_test.cc",
-      "websockets/websocket_extension_parser_test.cc",
-      "websockets/websocket_extension_test.cc",
-      "websockets/websocket_frame_parser_test.cc",
-      "websockets/websocket_frame_test.cc",
-      "websockets/websocket_handshake_challenge_test.cc",
-      "websockets/websocket_handshake_stream_create_helper_test.cc",
-      "websockets/websocket_inflater_test.cc",
-      "websockets/websocket_multinetwork_test.cc",
-      "websockets/websocket_stream_cookie_test.cc",
-      "websockets/websocket_stream_create_test_base.cc",
-      "websockets/websocket_stream_create_test_base.h",
-      "websockets/websocket_stream_test.cc",
-      "websockets/websocket_test_util.cc",
-      "websockets/websocket_test_util.h",
     ]
   }
 
   if (!disable_file_support) {
     sources += [
-      "base/directory_lister_unittest.cc",
-      "base/directory_listing_unittest.cc",
       "test/url_request/url_request_test_job_backed_by_file_unittest.cc",
     ]
   }
 
   if (enable_built_in_dns) {
-    sources += [ "url_request/http_with_dns_over_https_unittest.cc" ]
   }
 
   if (is_ios) {
@@ -3679,23 +3082,16 @@ target(_test_target_type, "net_unittests") {
 
   if (enable_unix_sockets) {
     sources += [
-      "socket/unix_domain_client_socket_posix_unittest.cc",
-      "socket/unix_domain_server_socket_posix_unittest.cc",
     ]
   }
 
   # Use getifaddrs() on POSIX platforms, except Linux.
   if (is_posix && !is_linux && !is_chromeos) {
-    sources += [ "base/network_interfaces_getifaddrs_unittest.cc" ]
   }
 
   # Unit tests that aren't supported by the current ICU alternatives on Android.
   if (is_android && use_platform_icu_alternatives) {
     sources -= [
-      "base/filename_util_unittest.cc",
-      "base/url_util_unittest.cc",
-      "cert/x509_certificate_unittest.cc",
-      "url_request/url_request_job_unittest.cc",
     ]
     deps += [ "//url:url_java" ]
   }
@@ -3703,30 +3099,14 @@ target(_test_target_type, "net_unittests") {
   # Unit tests that are not supported by the current ICU alternatives on iOS.
   if (is_ios && use_platform_icu_alternatives) {
     sources -= [
-      "base/filename_util_unittest.cc",
-      "base/url_util_unittest.cc",
-      "cert/x509_certificate_unittest.cc",
-      "http/http_auth_handler_basic_unittest.cc",
-      "http/http_auth_handler_digest_unittest.cc",
-      "http/http_auth_handler_factory_unittest.cc",
-      "http/http_auth_unittest.cc",
-      "http/http_content_disposition_unittest.cc",
-      "http/http_network_transaction_unittest.cc",
-      "spdy/spdy_network_transaction_unittest.cc",
-      "spdy/spdy_proxy_client_socket_unittest.cc",
-      "url_request/url_request_job_unittest.cc",
-      "url_request/url_request_unittest.cc",
     ]
   }
 
   if (!disable_brotli_filter) {
-    sources += [ "filter/brotli_source_stream_unittest.cc" ]
   }
 
   if (!disable_zstd_filter) {
-    sources += [ "filter/zstd_source_stream_unittest.cc" ]
     if (!optimize_for_size) {
-      sources += [ "http/cache_body_compressor_unittest.cc" ]
     }
 
     # http_cache_unittest.cc calls ZSTD_compress() directly to build read-path
@@ -3777,11 +3157,9 @@ target(_test_target_type, "net_unittests") {
   }
 
   if (chrome_root_store_supported || is_fuchsia) {
-    sources += [ "cert/ev_root_ca_metadata_unittest.cc" ]
     deps += [ "//net/data/ssl/chrome_root_store:gen_root_store_test_inc" ]
 
     if (chrome_root_store_supported) {
-      sources += [ "cert/internal/trust_store_chrome_unittest.cc" ]
       deps += [
         "//base/version_info",
         "//net/data/ssl/chrome_root_store:gen_signer_set_inc",
@@ -3795,7 +3173,6 @@ target(_test_target_type, "net_unittests") {
   }
 
   if (chrome_key_pinning_supported) {
-    sources += [ "cert/key_pinning_state_chrome_unittest.cc" ]
   }
 
   # Include transport_security_state_generator tests.
@@ -3808,25 +3185,6 @@ target(_test_target_type, "net_unittests") {
 
   if (enable_device_bound_sessions) {
     sources += [
-      "device_bound_sessions/cookie_craving_unittest.cc",
-      "device_bound_sessions/generate_key_param_unittest.cc",
-      "device_bound_sessions/host_patterns_unittest.cc",
-      "device_bound_sessions/jwk_utils_unittest.cc",
-      "device_bound_sessions/mock_session_store.cc",
-      "device_bound_sessions/mock_session_store.h",
-      "device_bound_sessions/registration_fetcher_param_unittest.cc",
-      "device_bound_sessions/registration_fetcher_unittest.cc",
-      "device_bound_sessions/session_binding_utils_unittest.cc",
-      "device_bound_sessions/session_challenge_param_unittest.cc",
-      "device_bound_sessions/session_inclusion_rules_unittest.cc",
-      "device_bound_sessions/session_service_impl_unittest.cc",
-      "device_bound_sessions/session_service_unittest.cc",
-      "device_bound_sessions/session_store_impl_unittest.cc",
-      "device_bound_sessions/session_store_unittest.cc",
-      "device_bound_sessions/session_unittest.cc",
-      "device_bound_sessions/single_sign_on_key_manager_unittest.cc",
-      "device_bound_sessions/unexportable_key_service_factory_unittest.cc",
-      "device_bound_sessions/url_fetcher_unittest.cc",
     ]
     deps += [
       ":device_bound_sessions_storage_proto",
@@ -3837,25 +3195,6 @@ target(_test_target_type, "net_unittests") {
 
   if (enable_disk_cache_sql_backend) {
     sources += [
-      "disk_cache/sql/cache_entry_key_unittest.cc",
-      "disk_cache/sql/entry_write_buffer_unittest.cc",
-      "disk_cache/sql/eviction_candidate_aggregator_unittest.cc",
-      "disk_cache/sql/exclusive_operation_coordinator_unittest.cc",
-      "disk_cache/sql/indexed_pair_set_unittest.cc",
-      "disk_cache/sql/mock_shared_cache_client_remote.cc",
-      "disk_cache/sql/mock_shared_cache_client_remote.h",
-      "disk_cache/sql/sql_async_task_manager_unittest.cc",
-      "disk_cache/sql/sql_backend_impl_unittest.cc",
-      "disk_cache/sql/sql_persistent_store_in_memory_index_unittest.cc",
-      "disk_cache/sql/sql_persistent_store_unittest.cc",
-      "disk_cache/sql/sql_shared_cache_index_database_unittest.cc",
-      "disk_cache/sql/sql_shared_cache_isolated_database_reader_unittest.cc",
-      "disk_cache/sql/sql_shared_cache_isolated_database_unittest.cc",
-      "disk_cache/sql/sql_shared_cache_manager_unittest.cc",
-      "disk_cache/sql/sql_shared_cache_unittest.cc",
-      "disk_cache/sql/sql_tracked_sequence_bound_unittest.cc",
-      "disk_cache/sql/test_util.cc",
-      "disk_cache/sql/test_util.h",
     ]
 
     deps += [
@@ -3866,9 +3205,6 @@ target(_test_target_type, "net_unittests") {
     # Platforms where sqlite_dev_shell is defined.
     if (is_win || is_mac || is_linux || is_chromeos) {
       sources += [
-        "disk_cache/sql/sql_persistent_store_queries_unittest.cc",
-        "disk_cache/sql/sql_shared_cache_index_database_queries_unittest.cc",
-        "disk_cache/sql/sql_shared_cache_isolated_database_queries_unittest.cc",
       ]
       data_deps += [ "//third_party/sqlite:sqlite_dev_shell" ]
     }
@@ -3885,17 +3221,6 @@ if (!is_ios) {
   # enabled on iOS too.
   test("net_perftests") {
     sources = [
-      "base/mime_sniffer_perftest.cc",
-      "cookies/cookie_monster_perftest.cc",
-      "disk_cache/disk_cache_perftest.cc",
-      "extras/sqlite/sqlite_persistent_cookie_store_perftest.cc",
-      "http/http_no_vary_search_data_perftest.cc",
-      "http/http_request_headers_perftest.cc",
-      "http/no_vary_search_cache_perftest.cc",
-      "http/structured_headers_perftest.cc",
-      "socket/udp_socket_perftest.cc",
-      "spdy/spdy_http_utils_perftest.cc",
-      "url_request/url_request_quic_perftest.cc",
     ]
 
     deps = [
@@ -3918,7 +3243,6 @@ if (!is_ios) {
     ]
 
     if (enable_device_bound_sessions) {
-      sources += [ "device_bound_sessions/session_store_impl_perftest.cc" ]
       deps += [
         ":device_bound_sessions_storage_proto",
         "//components/unexportable_keys",
@@ -3927,7 +3251,6 @@ if (!is_ios) {
     }
 
     if (enable_websockets) {
-      sources += [ "websockets/websocket_frame_perftest.cc" ]
     }
     if (is_win) {
       deps += [ "//build/win:default_exe_manifest" ]
@@ -3950,17 +3273,6 @@ if (use_fuzzing_engine) {
     testonly = true
 
     sources = [
-      "base/fuzzer_test_support.cc",
-      "filter/fuzzed_source_stream.cc",
-      "filter/fuzzed_source_stream.h",
-      "socket/fuzzed_datagram_client_socket.cc",
-      "socket/fuzzed_datagram_client_socket.h",
-      "socket/fuzzed_server_socket.cc",
-      "socket/fuzzed_server_socket.h",
-      "socket/fuzzed_socket.cc",
-      "socket/fuzzed_socket.h",
-      "socket/fuzzed_socket_factory.cc",
-      "socket/fuzzed_socket_factory.h",
     ]
 
     public_deps = [
@@ -3983,7 +3295,7 @@ if (use_fuzzing_engine) {
 
 if (enable_websockets && use_fuzzing_engine) {
   fuzzer_test("net_http_server_fuzzer") {
-    sources = [ "//net/server/http_server_fuzzer.cc" ]
+    sources = []
     deps = [
       "//base",
       "//net",
@@ -3997,7 +3309,7 @@ if (enable_websockets && use_fuzzing_engine) {
 }
 
 fuzzer_test("host_port_pair_fuzzer") {
-  sources = [ "base/host_port_pair_fuzzer.cc" ]
+  sources = []
   deps = [ "//net" ]
 }
 
@@ -4006,7 +3318,7 @@ proto_library("disk_cache_lpm_fuzzer_proto") {
 }
 
 fuzzer_test("disk_cache_lpm_fuzzer") {
-  sources = [ "disk_cache/disk_cache_fuzzer.cc" ]
+  sources = []
   deps = [
     ":disk_cache_lpm_fuzzer_proto",
     ":test_support",
@@ -4026,7 +3338,7 @@ proto_library("backoff_entry_serializer_fuzzer_input") {
 }
 
 fuzzer_test("net_backoff_entry_serializer_fuzzer") {
-  sources = [ "base/backoff_entry_serializer_fuzzer.cc" ]
+  sources = []
   deps = [
     ":backoff_entry_serializer_fuzzer_input",
     ":net_fuzzer_test_support",
@@ -4043,7 +3355,7 @@ fuzzer_test("net_backoff_entry_serializer_fuzzer") {
 }
 
 fuzzer_test("net_data_url_fuzzer") {
-  sources = [ "base/data_url_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4058,7 +3370,7 @@ fuzzer_test("net_data_url_fuzzer") {
 }
 
 fuzzer_test("net_mime_sniffer_fuzzer") {
-  sources = [ "base/mime_sniffer_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4068,7 +3380,7 @@ fuzzer_test("net_mime_sniffer_fuzzer") {
 }
 
 fuzzer_test("net_pickle_fuzzer") {
-  sources = [ "base/pickle_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4079,7 +3391,7 @@ fuzzer_test("net_pickle_fuzzer") {
 }
 
 fuzzer_test("net_parse_proxy_list_pac_fuzzer") {
-  sources = [ "proxy_resolution/parse_proxy_list_pac_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4088,7 +3400,7 @@ fuzzer_test("net_parse_proxy_list_pac_fuzzer") {
 }
 
 fuzzer_test("net_parse_proxy_host_matching_rules_fuzzer") {
-  sources = [ "proxy_resolution/parse_proxy_host_matching_rules_fuzzer.cc" ]
+  sources = []
 
   libfuzzer_options = [
     # The proxy bypass rules aren't very complicated, so this is more than
@@ -4105,7 +3417,7 @@ fuzzer_test("net_parse_proxy_host_matching_rules_fuzzer") {
 }
 
 fuzzer_test("net_parse_proxy_rules_fuzzer") {
-  sources = [ "proxy_resolution/parse_proxy_rules_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4116,8 +3428,7 @@ fuzzer_test("net_parse_proxy_rules_fuzzer") {
 }
 
 fuzzer_test("net_get_domain_and_registry_fuzzer") {
-  sources =
-      [ "base/registry_controlled_domains/get_domain_and_registry_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4127,7 +3438,7 @@ fuzzer_test("net_get_domain_and_registry_fuzzer") {
 }
 
 fuzzer_test("net_lookup_string_in_fixed_set_fuzzer") {
-  sources = [ "base/lookup_string_in_fixed_set_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4138,7 +3449,7 @@ fuzzer_test("net_lookup_string_in_fixed_set_fuzzer") {
 }
 
 fuzzer_test("net_cert_ct_decode_signed_certificate_timestamp_fuzzer") {
-  sources = [ "cert/decode_signed_certificate_timestamp_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4154,8 +3465,6 @@ proto_library("canonical_cookie_proto") {
 
 source_set("canonical_cookie_proto_converter") {
   sources = [
-    "cookies/canonical_cookie_proto_converter.cc",
-    "cookies/canonical_cookie_proto_converter.h",
   ]
   deps = [
     ":canonical_cookie_proto",
@@ -4167,7 +3476,7 @@ source_set("canonical_cookie_proto_converter") {
 }
 
 fuzzer_test("net_canonical_cookie_fuzzer") {
-  sources = [ "cookies/canonical_cookie_fuzzer.cc" ]
+  sources = []
   deps = [
     ":canonical_cookie_proto",
     ":canonical_cookie_proto_converter",
@@ -4181,7 +3490,7 @@ fuzzer_test("net_canonical_cookie_fuzzer") {
 }
 
 fuzzer_test("net_cookie_partition_key_fuzzer") {
-  sources = [ "cookies/cookie_partition_key_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4189,7 +3498,7 @@ fuzzer_test("net_cookie_partition_key_fuzzer") {
 }
 
 fuzzer_test("net_cookie_util_parsing_fuzzer") {
-  sources = [ "cookies/cookie_util_parsing_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4200,7 +3509,7 @@ fuzzer_test("net_cookie_util_parsing_fuzzer") {
 }
 
 fuzzer_test("net_parse_cookie_line_fuzzer") {
-  sources = [ "cookies/parse_cookie_line_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4210,7 +3519,7 @@ fuzzer_test("net_parse_cookie_line_fuzzer") {
 }
 
 fuzzer_test("net_http_stream_parser_fuzzer") {
-  sources = [ "http/http_stream_parser_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4221,7 +3530,7 @@ fuzzer_test("net_http_stream_parser_fuzzer") {
 }
 
 fuzzer_test("canonicalize_host_fuzzer") {
-  sources = [ "base/canonicalize_host_fuzzer.cc" ]
+  sources = []
   deps = [
     "//net",
     "//third_party/icu/fuzzers:fuzzer_support",
@@ -4232,8 +3541,6 @@ fuzzer_test("canonicalize_host_fuzzer") {
 if (!is_win) {
   fuzzer_test("net_ntlm_ntlm_client_fuzzer") {
     sources = [
-      "ntlm/ntlm_client_fuzzer.cc",
-      "ntlm/ntlm_test_data.h",
     ]
     deps = [
       ":net_fuzzer_test_support",
@@ -4248,7 +3555,7 @@ if (!is_win) {
 
 if (!disable_brotli_filter) {
   fuzzer_test("net_brotli_source_stream_fuzzer") {
-    sources = [ "filter/brotli_source_stream_fuzzer.cc" ]
+    sources = []
     deps = [
       ":net_fuzzer_test_support",
       ":test_support",
@@ -4260,7 +3567,7 @@ if (!disable_brotli_filter) {
 
 if (!disable_zstd_filter) {
   fuzzer_test("net_zstd_source_stream_fuzzer") {
-    sources = [ "filter/zstd_source_stream_fuzzer.cc" ]
+    sources = []
     deps = [
       ":net_fuzzer_test_support",
       ":test_support",
@@ -4271,7 +3578,7 @@ if (!disable_zstd_filter) {
 }
 
 fuzzer_test("net_gzip_source_stream_fuzzer") {
-  sources = [ "filter/gzip_source_stream_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4281,7 +3588,7 @@ fuzzer_test("net_gzip_source_stream_fuzzer") {
 }
 
 fuzzer_test("net_spdy_headers_to_http_response_headers_fuzzer") {
-  sources = [ "spdy/spdy_headers_to_http_response_headers_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4292,7 +3599,7 @@ fuzzer_test("net_spdy_headers_to_http_response_headers_fuzzer") {
 }
 
 fuzzer_test("net_unescape_url_component_fuzzer") {
-  sources = [ "base/unescape_url_component_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4303,7 +3610,7 @@ fuzzer_test("net_unescape_url_component_fuzzer") {
 }
 
 fuzzer_test("net_websocket_deflate_stream_fuzzer") {
-  sources = [ "websockets/websocket_deflate_stream_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4313,7 +3620,7 @@ fuzzer_test("net_websocket_deflate_stream_fuzzer") {
 }
 
 fuzzer_test("net_websocket_extension_parser_fuzzer") {
-  sources = [ "websockets/websocket_extension_parser_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4323,7 +3630,7 @@ fuzzer_test("net_websocket_extension_parser_fuzzer") {
 }
 
 fuzzer_test("net_websocket_frame_parser_fuzzer") {
-  sources = [ "websockets/websocket_frame_parser_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4348,14 +3655,14 @@ if (use_fuzzing_engine) {
   }
 
   fuzzer_test("net_web_socket_encoder_fuzzer") {
-    sources = [ "server/web_socket_encoder_fuzzer.cc" ]
+    sources = []
     deps = [ ":net_web_socket_encoder_fuzzer_deps" ]
     libfuzzer_options = [ "max_len=256" ]
   }
 }
 
 fuzzer_test("net_http_chunked_decoder_fuzzer") {
-  sources = [ "http/http_chunked_decoder_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//net",
@@ -4365,7 +3672,7 @@ fuzzer_test("net_http_chunked_decoder_fuzzer") {
 }
 
 fuzzer_test("net_http_auth_handler_basic_fuzzer") {
-  sources = [ "http/http_auth_handler_basic_fuzzer.cc" ]
+  sources = []
   dict = "data/fuzzer_dictionaries/net_http_auth_handler_basic_fuzzer.dict"
   deps = [
     ":net_fuzzer_test_support",
@@ -4375,7 +3682,7 @@ fuzzer_test("net_http_auth_handler_basic_fuzzer") {
 }
 
 fuzzer_test("net_http_auth_handler_fuzzer") {
-  sources = [ "http/http_auth_handler_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4385,7 +3692,7 @@ fuzzer_test("net_http_auth_handler_fuzzer") {
 }
 
 fuzzer_test("net_http_content_disposition_fuzzer") {
-  sources = [ "http/http_content_disposition_fuzzer.cc" ]
+  sources = []
   dict = "data/fuzzer_dictionaries/net_http_content_disposition_fuzzer.dict"
   deps = [
     ":net_fuzzer_test_support",
@@ -4394,7 +3701,7 @@ fuzzer_test("net_http_content_disposition_fuzzer") {
 }
 
 fuzzer_test("net_http_proxy_client_socket_fuzzer") {
-  sources = [ "http/http_proxy_client_socket_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4405,7 +3712,7 @@ fuzzer_test("net_http_proxy_client_socket_fuzzer") {
 }
 
 fuzzer_test("net_structured_headers_fuzzer") {
-  sources = [ "http/structured_headers_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4416,7 +3723,7 @@ fuzzer_test("net_structured_headers_fuzzer") {
 }
 
 fuzzer_test("net_parse_url_hostname_to_address_fuzzer") {
-  sources = [ "base/parse_url_hostname_to_address_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4427,7 +3734,7 @@ fuzzer_test("net_parse_url_hostname_to_address_fuzzer") {
 }
 
 fuzzer_test("net_quic_crypto_framer_parse_message_fuzzer") {
-  sources = [ "quic/quic_crypto_framer_parse_message_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4436,7 +3743,7 @@ fuzzer_test("net_quic_crypto_framer_parse_message_fuzzer") {
 }
 
 fuzzer_test("net_quic_transport_parameters_fuzzer") {
-  sources = [ "quic/quic_transport_parameters_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     "//base",
@@ -4445,7 +3752,7 @@ fuzzer_test("net_quic_transport_parameters_fuzzer") {
 }
 
 fuzzer_test("net_socks_client_socket_fuzzer") {
-  sources = [ "socket/socks_client_socket_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4455,7 +3762,7 @@ fuzzer_test("net_socks_client_socket_fuzzer") {
 }
 
 fuzzer_test("net_socks5_client_socket_fuzzer") {
-  sources = [ "socket/socks5_client_socket_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4465,7 +3772,7 @@ fuzzer_test("net_socks5_client_socket_fuzzer") {
 }
 
 fuzzer_test("net_url_request_fuzzer") {
-  sources = [ "url_request/url_request_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4476,7 +3783,7 @@ fuzzer_test("net_url_request_fuzzer") {
 }
 
 fuzzer_test("net_auth_challenge_tokenizer_fuzzer") {
-  sources = [ "http/http_auth_challenge_tokenizer_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4486,7 +3793,7 @@ fuzzer_test("net_auth_challenge_tokenizer_fuzzer") {
 }
 
 fuzzer_test("net_http_transport_security_state_static_fuzzer") {
-  sources = [ "http/transport_security_state_static_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4497,7 +3804,7 @@ fuzzer_test("net_http_transport_security_state_static_fuzzer") {
 }
 
 fuzzer_test("net_spdy_session_fuzzer") {
-  sources = [ "spdy/spdy_session_fuzzer.cc" ]
+  sources = []
   deps = [
     ":net_fuzzer_test_support",
     ":test_support",
@@ -4536,7 +3843,7 @@ proto_library("reporting_policy_proto") {
 }
 
 fuzzer_test("net_reporting_header_parser_fuzzer") {
-  sources = [ "reporting/reporting_header_parser_fuzzer.cc" ]
+  sources = []
 
   deps = [
     ":net_fuzzer_test_support",
@@ -4554,7 +3861,7 @@ fuzzer_test("net_reporting_header_parser_fuzzer") {
 }
 
 fuzzer_test("net_quic_session_pool_fuzzer") {
-  sources = [ "quic/quic_session_pool_fuzzer.cc" ]
+  sources = []
 
   deps = [
     ":net_fuzzer_test_support",

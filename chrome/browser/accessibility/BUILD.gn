@@ -41,7 +41,6 @@ source_set("accessibility") {
   }
 
   if (enable_extensions && is_chromeos) {
-    public += [ "accessibility_extension_api_ash.h" ]
   }
 
   public_deps = [

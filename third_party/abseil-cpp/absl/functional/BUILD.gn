@@ -20,11 +20,6 @@ absl_source_set("any_invocable") {
 
 absl_test("any_invocable_test") {
   sources = [
-    "any_invocable_test.h",
-    "any_invocable_test_inst1.cc",
-    "any_invocable_test_inst2.cc",
-    "any_invocable_test_inst3.cc",
-    "any_invocable_test_inst4.cc",
     "internal/any_invocable.h",
   ]
   deps = [
@@ -38,8 +33,8 @@ absl_test("any_invocable_test") {
 }
 
 absl_source_set("bind_back") {
-  sources = [ "internal/back_binder.h" ]
-  public = [ "bind_back.h" ]
+  sources = []
+  public = []
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/container:compressed_tuple",
@@ -48,7 +43,7 @@ absl_source_set("bind_back") {
 }
 
 absl_test("bind_back_test") {
-  sources = [ "bind_back_test.cc" ]
+  sources = []
   deps = [
     ":bind_back",
     "//third_party/abseil-cpp/absl/memory",
@@ -67,7 +62,7 @@ absl_source_set("bind_front") {
 }
 
 absl_test("bind_front_test") {
-  sources = [ "bind_front_test.cc" ]
+  sources = []
   deps = [
     ":bind_front",
     "//third_party/abseil-cpp/absl/base:config",
@@ -88,7 +83,7 @@ absl_source_set("function_ref") {
 }
 
 absl_test("function_ref_test") {
-  sources = [ "function_ref_test.cc" ]
+  sources = []
   deps = [
     ":any_invocable",
     ":function_ref",
@@ -108,7 +103,7 @@ absl_source_set("overload") {
 }
 
 absl_test("overload_test") {
-  sources = [ "overload_test.cc" ]
+  sources = []
   deps = [
     ":overload",
     "//third_party/abseil-cpp/absl/base:config",

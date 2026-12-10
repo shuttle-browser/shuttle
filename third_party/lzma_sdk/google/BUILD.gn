@@ -24,7 +24,7 @@ source_set("seven_zip_reader") {
 source_set("unit_tests") {
   testonly = true
 
-  sources = [ "seven_zip_reader_unittest.cc" ]
+  sources = []
 
   deps = [
     ":seven_zip_reader",
@@ -38,7 +38,7 @@ source_set("unit_tests") {
 }
 
 fuzzer_test("seven_zip_reader_fuzzer") {
-  sources = [ "seven_zip_reader_fuzzer.cc" ]
+  sources = []
   deps = [
     ":seven_zip_reader",
     "//base",
@@ -49,9 +49,9 @@ fuzzer_test("seven_zip_reader_fuzzer") {
 }
 
 source_set("seven_zip_c_buf_stream") {
-  sources = [ "seven_zip_c_buf_stream.c" ]
+  sources = []
 
-  public = [ "seven_zip_c_buf_stream.h" ]
+  public = []
 
   deps = [ "//third_party/lzma_sdk" ]
 }

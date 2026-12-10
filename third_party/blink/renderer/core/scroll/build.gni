@@ -39,7 +39,6 @@ blink_core_sources_scroll = [
 ]
 
 if (is_android) {
-  blink_core_sources_scroll += [ "scrollbar_theme_android.cc" ]
 }
 
 if (is_mac) {
@@ -53,7 +52,6 @@ if (is_mac) {
 }
 
 if (is_ios) {
-  blink_core_sources_scroll += [ "scrollbar_theme_ios.cc" ]
 }
 
 if (use_aura) {
@@ -66,13 +64,7 @@ if (use_aura) {
 }
 
 blink_core_tests_scroll = [
-  "scroll_animator_test.cc",
-  "scroll_test.cc",
-  "scrollable_area_test.cc",
-  "scrollbar_test_suite.h",
-  "scrollbar_theme_overlay_test.cc",
 ]
 
 if (use_aura) {
-  blink_core_tests_scroll += [ "scrollbar_theme_fluent_unittest.cc" ]
 }

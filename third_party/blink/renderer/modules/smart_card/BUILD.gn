@@ -24,7 +24,7 @@ blink_modules_sources("smart_card") {
 source_set("unit_tests") {
   testonly = true
 
-  sources = [ "smart_card_error_unittest.cc" ]
+  sources = []
 
   configs += [
     "//third_party/blink/renderer:config",

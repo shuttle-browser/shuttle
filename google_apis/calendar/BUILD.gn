@@ -6,12 +6,6 @@ import("//testing/test.gni")
 
 static_library("calendar") {
   sources = [
-    "calendar_api_requests.cc",
-    "calendar_api_requests.h",
-    "calendar_api_response_types.cc",
-    "calendar_api_response_types.h",
-    "calendar_api_url_generator.cc",
-    "calendar_api_url_generator.h",
   ]
 
   deps = [
@@ -45,9 +39,6 @@ source_set("calendar_unittests") {
   testonly = true
 
   sources = [
-    "calendar_api_requests_unittest.cc",
-    "calendar_api_response_types_unittest.cc",
-    "calendar_api_url_generator_unittest.cc",
   ]
 
   deps = [

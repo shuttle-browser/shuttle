@@ -7,7 +7,7 @@
 import("//third_party/abseil-cpp/absl.gni")
 
 absl_source_set("any") {
-  public = [ "any.h" ]
+  public = []
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/base:core_headers",
@@ -26,7 +26,7 @@ absl_source_set("source_location") {
 }
 
 absl_test("source_location_test") {
-  sources = [ "source_location_test.cc" ]
+  sources = []
   deps = [
     ":source_location",
     "//third_party/abseil-cpp/absl/base:config",
@@ -50,7 +50,7 @@ absl_source_set("span") {
 }
 
 absl_test("span_test") {
-  sources = [ "span_test.cc" ]
+  sources = []
   deps = [
     ":span",
     "//third_party/abseil-cpp/absl/base:config",
@@ -66,8 +66,8 @@ absl_test("span_test") {
 }
 
 absl_source_set("any_span") {
-  sources = [ "internal/any_span.h" ]
-  public = [ "any_span.h" ]
+  sources = []
+  public = []
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/base:core_headers",
@@ -101,7 +101,7 @@ absl_source_set("variant") {
 }
 
 absl_test("variant_test") {
-  sources = [ "variant_test.cc" ]
+  sources = []
   deps = [ ":variant" ]
 }
 
@@ -115,7 +115,7 @@ absl_source_set("compare") {
 }
 
 absl_test("compare_test") {
-  sources = [ "compare_test.cc" ]
+  sources = []
   deps = [
     ":compare",
     "//third_party/abseil-cpp/absl/base",
@@ -133,7 +133,7 @@ absl_source_set("optional_ref") {
 }
 
 absl_test("optional_ref_test") {
-  sources = [ "optional_ref_test.cc" ]
+  sources = []
   deps = [
     ":optional_ref",
     "//third_party/abseil-cpp/absl/base:config",

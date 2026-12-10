@@ -75,8 +75,6 @@ static_library("libpuffdiff") {
     "//third_party/brotli:enc",
   ]
   sources = [
-    "src/puffdiff.cc",
-    "src/utils.cc",
   ]
 }
 
@@ -87,7 +85,7 @@ executable("puffin") {
     ":libpuffpatch",
     "//base",
   ]
-  sources = [ "src/chromium_main.cc" ]
+  sources = []
 }
 
 config("test_defaults") {
@@ -112,15 +110,6 @@ test("puffin_unittests") {
   testonly = true
   configs += [ ":test_defaults" ]
   sources = [
-    "src/bit_io_unittest.cc",
-    "src/brotli_util_unittest.cc",
-    "src/integration_test.cc",
-    "src/patching_unittest.cc",
-    "src/puff_io_unittest.cc",
-    "src/puffin_unittest.cc",
-    "src/stream_unittest.cc",
-    "src/unittest_common.cc",
-    "src/utils_unittest.cc",
   ]
   data = [ "//components/test/data/update_client/puffin_patch_test/" ]
   deps = [

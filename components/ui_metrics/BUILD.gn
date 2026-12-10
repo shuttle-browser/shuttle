@@ -9,7 +9,6 @@ if (is_android) {
 
 source_set("ui_metrics") {
   sources = [
-    "canonical_url_share_metrics_types.h",
     "sadtab_metrics_types.h",
   ]
 }
@@ -17,7 +16,6 @@ source_set("ui_metrics") {
 if (is_android) {
   java_cpp_enum("ui_metrics_enums_java") {
     sources = [
-      "canonical_url_share_metrics_types.h",
       "sadtab_metrics_types.h",
     ]
   }
