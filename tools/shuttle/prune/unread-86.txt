@@ -290,7 +290,8 @@ remove chrome/updater/posix
 remove third_party/libunwind
 remove third_party/speech-dispatcher/patches
 remove chrome/browser/resources/accessibility/strings
-remove content/browser/attribution_reporting
+remove content/browser/attribution_reporting/DIR_METADATA
+remove content/browser/attribution_reporting/OWNERS
 remove third_party/blink/web_tests
 remove third_party/crashpad/crashpad/third_party/linux
 remove ui/ozone/gl
