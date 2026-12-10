@@ -1616,13 +1616,21 @@ Maintainer's calls 2026-12-09 (83, 84) and 2026-12-10 (85; "go as far as we can"
   directory strings (protobuf import dir, opus/puffin include_dirs, ...) that "84 fix" restores (TOOLING Gotchas).
   Kept: the 178 unread `.proto`/`.mojom` (gn gen evaluates their targets and fails on empty sources: next batch with
   their targets), the PCH headers (`build/precompile.*`, Blink `precompile_*.h`: a Mac dev build without sccache
-  enables PCH).
+  enables PCH). **84 fix 2** keeps 32 more files a release build reads (SH-Review F1): the release read set came from
+  `gn gen` without discovered headers, so release-only includes looked unread (Skia `sk_ref_cnt_ext_release.h`,
+  partition_alloc shim headers of non-component builds, files an old Mac release deps log lists). 7,869 files removed.
 - **85** Safe Browsing off at build level (`safe_browsing_mode = 0` in `config/args-common.gn`). It was off by default
   since fork 30 and did nothing without Google API keys; agent safety belongs in the MCP layer (a tool reply agents
   read) rather than an interstitial. Compile fixes: `IsForceSaveToCloud` moved under
   `SAFE_BROWSING_DOWNLOAD_PROTECTION`, `storage_key.h` included directly in the file system access permission
-  context. `chrome://safe-browsing` is gone (smoke-cdp list updated). The code mode 0 no longer reads
-  (`chrome/browser/safe_browsing`, download protection, unrar, lzma_sdk parts) goes in the next unread-files pass.
+  context. `chrome://safe-browsing` is gone (smoke-cdp list updated). **85 fix** (SH-Review F2): Settings > Security
+  drops the Safe Browsing section and dialog, `generated.safe_browsing` is read-only "off", the 8 Safe Browsing
+  policies go (`prune/policies-safe-browsing.txt`), `SafeBrowsingPolicyHandler` keeps only its static pref helpers.
+  The code mode 0 no longer reads (`chrome/browser/safe_browsing`, download protection, unrar, lzma_sdk parts) goes in
+  the next unread-files pass.
 
-- Verified: Mac dev (out/Sccache, 84 + 85) smoke-all 20/20 headless, printToPDF. Linux: pending.
-- Review: pending (SH-Review).
+- Verified: Mac dev (out/Sccache, 5c1d32791b) green, smoke-all 17/18 (home-tab probe flake, probe fixed in
+  99f35f9d51, 3/3 standalone), printToPDF. Linux dev: rebuilding at 5c1d32791b. Release (official, non-component)
+  builds on Mac and Linux: open, on the cloud build VM (required before merge: release-only reads).
+- Review: `_docs/reviews/REVIEW-prune-files.md` (SH-Review): F1-F3 resolved, no code findings left; release-build
+  validation open.

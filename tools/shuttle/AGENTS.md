@@ -43,6 +43,12 @@ commit removed, what is kept on purpose), `docs/LINUX.md`, `docs/BRANDING.md` (i
 
 ## Build
 
+- **Release and other full or near-full builds go to the cloud build VM**, not the Mac or the Linux host:
+  `cloud-build/scripts/xbuild-run.sh <mac|mac-lto|linux|linux-lto> [--committed]` (gclient root, private; starts the
+  stopped GCP Spot VM, syncs the checkout, builds, fetches the result, stops the VM; `docs/MAC-CROSS-GCP.md` there).
+  A clean Mac official build takes ~15 min on c4d-highcpu-192 (~$0.75), against hours on the Mac + sccache-dist or the
+  Linux host. Local builds (`build-sccache.sh`, `build-linux.sh`) are for incremental dev builds and smoke tests.
+  Ask the maintainer first, as for every build.
 - `config/args-common.gn` + `config/args-{dev,release}.gn` are **the** GN args (Linux adds `args-linux.gn`).
 - `scripts/build.sh [dev|release] [autoninja args]`: writes the args into `out/Dev` / `out/Release`, runs `gn gen` when
   they change, builds the `chrome` target, logs to `$SHUTTLE_ROOT/logs/build-<Dir>.log`, ends with `BUILD EXIT <rc>`.
