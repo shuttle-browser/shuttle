@@ -72,6 +72,7 @@
 #include "extensions/buildflags/buildflags.h"
 #include "storage/browser/file_system/external_mount_points.h"
 #include "third_party/blink/public/common/features_generated.h"
+#include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_manager.mojom.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/display/types/display_constants.h"
