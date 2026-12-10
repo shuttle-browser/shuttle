@@ -4,11 +4,14 @@
 # (--dump-read-set, deps logs included) and Linux out/Dev. Kept on purpose: tools/shuttle, third_party/rust (fork 88),
 # build/ (except android/fuchsia), buildtools, packaging (chrome/installer, mac_alias, ds_store, libdmg-hfsplus except
 # its tests, dpkg-shlibdeps), chrome/build (PGO profiles for LTO releases), chrome/app/theme (rebrand output),
-# the Blink PCH headers (Mac dev builds without sccache), tools/clang/dsymutil + third_party/mig (Mac tools actions run undeclared), .claude/.vscode, LICENSE/README files, .proto/.mojom (with their targets in a later batch), non-test .py/.txt/.json
+# the Blink PCH headers (Mac dev builds without sccache), tools/clang/dsymutil + third_party/mig (Mac tools actions run undeclared), docs/shuttle (README assets), tools/mac/icons/compile_car.py (rebrand.py apply), .claude/.vscode, LICENSE/README files, .proto/.mojom (with their targets in a later batch), non-test .py/.txt/.json
 # (scripts import and read them without declaring inputs).
 remove third_party/libdmg-hfsplus/src/test
 remove third_party/closure_compiler/compiler
-remove docs
+remove docs/dbus_mojo_connection_service.md
+remove docs/ozone_overview.md
+remove docs/website
+remove docs/x_geo_header.md
 remove tools/binary_size/libsupersize/testdata
 remove media/gpu/v4l2
 remove build/android/pylib
@@ -168,7 +171,21 @@ remove third_party/glib/process_gschema.py
 remove third_party/libvpx/source/config/linux/ppc64
 remove media/gpu/test/video_player
 remove third_party/blink/renderer/modules/csspaint/images
-remove tools/mac/icons
+remove tools/mac/icons/OWNERS
+remove tools/mac/icons/README.md
+remove tools/mac/icons/additional_tools/Makefile
+remove tools/mac/icons/additional_tools/README.md
+remove tools/mac/icons/additional_tools/makeicns.cc
+remove tools/mac/icons/additional_tools/makepng.cc
+remove tools/mac/icons/additional_tools/makepng.h
+remove tools/mac/icons/additional_tools/makepng_main.cc
+remove tools/mac/icons/additional_tools/maketoc.py
+remove tools/mac/icons/additional_tools/unmakeicns.cc
+remove tools/mac/icons/additional_tools/unpackicon.cc
+remove tools/mac/icons/additional_tools/unpackicon.h
+remove tools/mac/icons/additional_tools/unpackicon_main.cc
+remove tools/mac/icons/makeicns2.m
+remove tools/mac/icons/png_fix.py
 remove ui/webui/resources/tools/codemods
 remove ui/webui/resources/tools/lit_template_formatter
 remove tools/translation
