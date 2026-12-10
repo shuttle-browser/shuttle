@@ -5,7 +5,7 @@
 source_set("tests") {
   testonly = true
 
-  sources = []
+  sources = [ "platform_handle_unittest.cc" ]
 
   deps = [
     "//base",
@@ -17,10 +17,12 @@ source_set("tests") {
   ]
 
   if (is_win || is_mac || (is_posix && !is_ios)) {
+    sources += [ "platform_channel_server_unittest.cc" ]
     deps += [ "//mojo/core/embedder" ]
   }
 
   if (is_posix && !is_mac) {
+    sources += [ "socket_utils_posix_unittest.cc" ]
   }
 
   if (is_win) {

@@ -60,6 +60,8 @@ proto_library("proto_internal") {
       [ "//third_party/private_membership:private_membership_config" ]
 
   import_dirs = [
+    "//third_party/private_membership/src",
+    "//third_party/shell-encryption/src",
     ".",
   ]
 

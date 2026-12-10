@@ -203,6 +203,20 @@ source_set("test_support") {
   testonly = true
 
   sources = [
+    "fake_rtc_rtp_transceiver_impl.cc",
+    "fake_rtc_rtp_transceiver_impl.h",
+    "mock_data_channel_impl.cc",
+    "mock_data_channel_impl.h",
+    "mock_peer_connection_dependency_factory.cc",
+    "mock_peer_connection_dependency_factory.h",
+    "mock_peer_connection_impl.cc",
+    "mock_peer_connection_impl.h",
+    "mock_rtc_peer_connection_handler_client.cc",
+    "mock_rtc_peer_connection_handler_client.h",
+    "mock_rtc_peer_connection_handler_platform.cc",
+    "mock_rtc_peer_connection_handler_platform.h",
+    "test_webrtc_stats_report_obtainer.cc",
+    "test_webrtc_stats_report_obtainer.h",
   ]
 
   deps = [

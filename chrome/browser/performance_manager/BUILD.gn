@@ -64,6 +64,7 @@ source_set("performance_manager") {
     public += [
       "policies/discard_page_with_crashed_subframe_policy.h",
       "policies/process_rank_policy_android.h",
+      "policies/swap_pressure_discarding_policy_android.h",
     ]
     public_deps += [ "//content/public/browser" ]
   }
@@ -192,6 +193,7 @@ source_set("impl") {
     sources += [
       "policies/discard_page_with_crashed_subframe_policy.cc",
       "policies/process_rank_policy_android.cc",
+      "policies/swap_pressure_discarding_policy_android.cc",
     ]
     deps += [
       "//chrome/browser/flags:flags_android",
@@ -234,6 +236,7 @@ source_set("impl") {
       "policies/working_set_trimmer_policy_chromeos.cc",
     ]
     deps += [
+      "//ash/constants",
       "//ash/public/cpp",
       "//chrome/browser/ash/arc",
       "//chrome/browser/ash/arc:arc_util",

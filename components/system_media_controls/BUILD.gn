@@ -79,7 +79,7 @@ component("system_media_controls") {
       "MediaPlayer.framework",
     ]
   } else {
-    sources = []
+    sources = [ "system_media_controls_stub.cc" ]
   }
 }
 

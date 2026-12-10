@@ -58,6 +58,8 @@ source_set("updater") {
 
 source_set("test_support") {
   sources = [
+    "extension_update_found_test_observer.cc",
+    "extension_update_found_test_observer.h",
   ]
 
   deps = [

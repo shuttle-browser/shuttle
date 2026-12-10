@@ -3,6 +3,6 @@
 # found in the LICENSE file.
 
 source_set("no_modules") {
-  sources = []
+  sources = [ "no_modules.cc" ]
   use_libcxx_modules = false
 }

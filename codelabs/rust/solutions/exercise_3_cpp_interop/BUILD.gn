@@ -14,7 +14,7 @@ rust_static_library("codelab_rust_cxxpt1_lib") {
 }
 
 executable("exercise_3_solution") {
-  sources = []
+  sources = [ "hellocxx.cc" ]
   deps = [
     ":codelab_rust_cxxpt1_lib",
     "//base",

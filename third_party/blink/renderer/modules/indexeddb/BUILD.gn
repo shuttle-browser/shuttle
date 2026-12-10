@@ -16,6 +16,7 @@ blink_modules_sources("indexeddb") {
     "idb_cursor_with_value.h",
     "idb_database.cc",
     "idb_database.h",
+    "idb_database_error.h",
     "idb_event_dispatcher.cc",
     "idb_event_dispatcher.h",
     "idb_factory.cc",
@@ -75,6 +76,18 @@ source_set("unit_tests") {
   testonly = true
 
   sources = [
+    "idb_cursor_unittest.cc",
+    "idb_key_path_test.cc",
+    "idb_key_test.cc",
+    "idb_request_test.cc",
+    "idb_test_helper.cc",
+    "idb_transaction_test.cc",
+    "idb_value_wrapping_test.cc",
+    "indexed_db_blink_mojom_traits_test.cc",
+    "mock_idb_database.cc",
+    "mock_idb_database.h",
+    "mock_idb_transaction.cc",
+    "mock_idb_transaction.h",
   ]
 
   configs += [

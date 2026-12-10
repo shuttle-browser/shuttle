@@ -11,4 +11,4 @@ blink_core_sources_skeleton = [
   "skeleton_pseudo_element.h",
 ]
 
-blink_core_tests_skeleton = []
+blink_core_tests_skeleton = [ "skeleton_loader_test.cc" ]

@@ -74,6 +74,8 @@ component("services") {
 
   if (enable_playback_events_recorder) {
     sources += [
+      "playback_events_recorder.cc",
+      "playback_events_recorder.h",
     ]
   }
 
@@ -116,8 +118,10 @@ component("services") {
     if (is_linux) {
       sources += [ "gpu_mojo_media_client_linux.cc" ]
     } else {
+      sources += [ "gpu_mojo_media_client_cros.cc" ]
     }
   } else {
+    sources += [ "gpu_mojo_media_client_stubs.cc" ]
   }
 
   if (is_chromeos) {
@@ -134,11 +138,19 @@ component("services") {
 
   if (is_android) {
     sources += [
+      "android_mojo_media_client.cc",
+      "android_mojo_media_client.h",
+      "android_mojo_util.cc",
+      "android_mojo_util.h",
+      "mediadrm_support_service.cc",
+      "mediadrm_support_service.h",
     ]
   }
 
   if (enable_media_drm_storage) {
     sources += [
+      "mojo_media_drm_storage.cc",
+      "mojo_media_drm_storage.h",
     ]
   }
 
@@ -171,12 +183,30 @@ component("services") {
 
   if (is_win) {
     sources += [
+      "media_foundation_gpu_info_monitor.cc",
+      "media_foundation_gpu_info_monitor.h",
+      "media_foundation_mojo_media_client.cc",
+      "media_foundation_mojo_media_client.h",
+      "media_foundation_preferences.cc",
+      "media_foundation_preferences.h",
+      "media_foundation_renderer_wrapper.cc",
+      "media_foundation_renderer_wrapper.h",
+      "media_foundation_service.cc",
+      "media_foundation_service.h",
+      "media_foundation_service_broker.cc",
+      "media_foundation_service_broker.h",
     ]
     deps += [ "//ui/gfx/mojom:dxgi_info" ]
   }
 
   if (enable_oop_video_decoder) {
     sources += [
+      "oop_video_decoder_factory_process_service.cc",
+      "oop_video_decoder_factory_process_service.h",
+      "oop_video_decoder_factory_service.cc",
+      "oop_video_decoder_factory_service.h",
+      "oop_video_decoder_service.cc",
+      "oop_video_decoder_service.h",
     ]
 
     public_deps += [ "//media/mojo/mojom" ]
@@ -191,6 +221,10 @@ component("services") {
 
   if (is_fuchsia) {
     sources += [
+      "fuchsia_cdm_manager.cc",
+      "fuchsia_cdm_manager.h",
+      "fuchsia_cdm_provisioning_fetcher_impl.cc",
+      "fuchsia_cdm_provisioning_fetcher_impl.h",
     ]
 
     public_deps += [ "//third_party/fuchsia-sdk/sdk/fidl/fuchsia.media.drm:fuchsia.media.drm_hlcpp" ]
@@ -205,6 +239,8 @@ source_set("test_support") {
   visibility = [ "//media:test_support" ]
   testonly = true
   sources = [
+    "gpu_mojo_media_client_test_util.cc",
+    "gpu_mojo_media_client_test_util.h",
   ]
   configs += [ "//media:media_config" ]
   public_deps = [
@@ -221,9 +257,24 @@ source_set("unit_tests") {
   testonly = true
 
   sources = [
+    "deferred_destroy_unique_receiver_set_unittest.cc",
+    "media_metrics_provider_unittest.cc",
+    "media_service_unittest.cc",
+    "mojo_audio_decoder_service_unittest.cc",
+    "mojo_demuxer_stream_adapter_unittest.cc",
+    "mojo_video_encode_accelerator_service_unittest.cc",
+    "mojo_video_encoder_metrics_provider_service_unittest.cc",
+    "test_helpers.cc",
+    "test_helpers.h",
+    "video_decode_perf_history_unittest.cc",
+    "video_decode_stats_recorder_unittest.cc",
+    "watch_time_recorder_unittest.cc",
+    "webrtc_video_perf_history_unittest.cc",
+    "webrtc_video_perf_recorder_unittest.cc",
   ]
 
   if (enable_playback_events_recorder) {
+    sources += [ "playback_events_recorder_test.cc" ]
   }
 
   deps = [
@@ -248,6 +299,11 @@ source_set("unit_tests") {
 
   if (enable_library_cdms) {
     sources += [
+      "cdm_service_broker_unittest.cc",
+      "cdm_service_unittest.cc",
+      "mojo_cdm_allocator_unittest.cc",
+      "mojo_cdm_file_io_unittest.cc",
+      "mojo_cdm_helper_unittest.cc",
     ]
 
     deps += [
@@ -257,6 +313,7 @@ source_set("unit_tests") {
   }
 
   if (is_android) {
+    sources += [ "mediadrm_support_service_unittest.cc" ]
     deps += [ "//third_party/widevine/cdm:headers" ]
   }
 
@@ -267,11 +324,14 @@ source_set("unit_tests") {
   }
 
   if (enable_oop_video_decoder) {
+    sources += [ "oop_video_decoder_service_unittest.cc" ]
     deps += [ "//gpu:test_support" ]
   }
 
   if (is_fuchsia) {
     sources += [
+      "fuchsia_cdm_manager_unittest.cc",
+      "fuchsia_cdm_provisioning_fetcher_impl_unittest.cc",
     ]
 
     deps += [ "//third_party/fuchsia-sdk/sdk/pkg/fit-promise" ]
@@ -279,7 +339,7 @@ source_set("unit_tests") {
 }
 
 mojolpm_fuzzer_test("webrtc_video_perf_mojolpm_fuzzer") {
-  sources = []
+  sources = [ "webrtc_video_perf_mojolpm_fuzzer.cc" ]
 
   proto_source = "webrtc_video_perf_mojolpm_fuzzer.proto"
   testcase_proto_kind = "media.fuzzing.webrtc_video_perf.proto.Testcase"
@@ -311,7 +371,7 @@ mojolpm_fuzzer_test("webrtc_video_perf_mojolpm_fuzzer") {
 # VideoFrame plane layout (offsets[]/strides[]) in video_frame_mojom_traits.cc.
 # No existing fuzzer drives this service.
 mojolpm_fuzzer_test("mojo_video_encode_accelerator_service_mojolpm_fuzzer") {
-  sources = []
+  sources = [ "mojo_video_encode_accelerator_service_mojolpm_fuzzer.cc" ]
 
   proto_source = "mojo_video_encode_accelerator_service_mojolpm_fuzzer.proto"
   testcase_proto_kind = "media.fuzzing.video_encode_accelerator.proto.Testcase"

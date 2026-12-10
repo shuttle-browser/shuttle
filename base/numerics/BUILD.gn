@@ -11,7 +11,9 @@ source_set("numerics") {
     "basic_ops_impl.h",
     "checked_math_impl.h",
     "clamped_math_impl.h",
+    "safe_conversions_arm_impl.h",
     "safe_conversions_impl.h",
+    "safe_math_arm_impl.h",
     "safe_math_clang_gcc_impl.h",
     "safe_math_shared_impl.h",
   ]
@@ -33,7 +35,7 @@ source_set("numerics") {
 source_set("unittests") {
   testonly = true
   visibility = [ "//base/*" ]
-  sources = []
+  sources = [ "byte_conversions_unittest.cc" ]
   deps = [
     ":numerics",
     "//testing/gtest",

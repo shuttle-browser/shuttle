@@ -79,6 +79,8 @@ static_library("unrar") {
   ]
   if (is_win) {
     sources += [
+      "src/isnt.cpp",
+      "src/motw.cpp",
     ]
   }
 
@@ -114,7 +116,7 @@ static_library("unrar") {
 }
 
 fuzzer_test("unrar_fuzzer") {
-  sources = []
+  sources = [ "unrar_fuzzer.cc" ]
   deps = [
     ":unrar",
     "//base",

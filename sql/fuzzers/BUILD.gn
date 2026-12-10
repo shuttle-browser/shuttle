@@ -6,7 +6,7 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
 
 fuzzer_test("sql_recovery_lpm_fuzzer") {
-  sources = []
+  sources = [ "recovery_lpm_fuzzer.cc" ]
   deps = [
     ":sql_disk_corruption_proto",
     ":sql_disk_corruption_proto_fuzzable",

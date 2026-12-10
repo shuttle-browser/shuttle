@@ -52,6 +52,7 @@ source_set("impl") {
     "//url",
   ]
   if (is_chromeos) {
+    deps += [ "//ash/constants" ]
   }
 
   if (is_android) {

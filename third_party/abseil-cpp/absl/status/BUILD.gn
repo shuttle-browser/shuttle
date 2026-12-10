@@ -44,7 +44,7 @@ absl_source_set("status") {
 }
 
 absl_test("status_test") {
-  sources = []
+  sources = [ "status_test.cc" ]
   deps = [
     ":status",
     "//third_party/abseil-cpp/absl/strings",
@@ -81,7 +81,7 @@ absl_source_set("statusor") {
 }
 
 absl_test("statusor_test") {
-  sources = []
+  sources = [ "statusor_test.cc" ]
   deps = [
     ":status",
     ":status_matchers",
@@ -116,7 +116,7 @@ absl_source_set("status_builder") {
 }
 
 absl_test("status_builder_test") {
-  sources = []
+  sources = [ "status_builder_test.cc" ]
   deps = [
     ":status",
     ":status_builder",
@@ -145,7 +145,7 @@ absl_source_set("status_macros") {
 }
 
 absl_test("status_macros_test") {
-  sources = []
+  sources = [ "status_macros_test.cc" ]
   deps = [
     ":status",
     ":status_builder",
@@ -159,8 +159,10 @@ absl_test("status_macros_test") {
 absl_source_set("status_matchers") {
   testonly = true
   sources = [
+    "internal/status_matchers.cc",
+    "internal/status_matchers.h",
   ]
-  public = []
+  public = [ "status_matchers.h" ]
   deps = [
     ":status",
     ":statusor",
@@ -173,7 +175,7 @@ absl_source_set("status_matchers") {
 }
 
 absl_test("status_matchers_test") {
-  sources = []
+  sources = [ "status_matchers_test.cc" ]
   deps = [
     ":status",
     ":status_matchers",
@@ -183,7 +185,7 @@ absl_test("status_matchers_test") {
 }
 
 absl_test("status_matchers_with_unqualified_macros_test") {
-  sources = []
+  sources = [ "status_matchers_test.cc" ]
   deps = [
     ":status",
     ":status_matchers",

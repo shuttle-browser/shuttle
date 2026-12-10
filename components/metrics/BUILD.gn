@@ -212,6 +212,7 @@ if (!is_cronet_build || is_ios) {
     # also be included here.
     public = [
       "call_stacks/call_stack_profile_metrics_provider.h",
+      "call_stacks/stack_sampling_recorder.h",
       "child_histogram_fetcher_impl.h",
       "clean_exit_beacon.h",
       "cloned_install_detector.h",
@@ -339,6 +340,7 @@ if (!is_cronet_build || is_ios) {
     if (is_chromeos) {
       sources += [
         "call_stacks/stack_sampling_recorder.cc",
+        "call_stacks/stack_sampling_recorder.h",
       ]
 
       deps += [ ":system_stack_sampled_metrics_status_proto" ]

@@ -286,6 +286,7 @@ source_set("headers") {
     "service_worker/service_worker_status_code.h",
     "service_worker/service_worker_subresource_load_metrics.h",
     "service_worker/service_worker_type_converters.h",
+    "service_worker/service_worker_types.h",
     "sms/webotp_constants.h",
     "sms/webotp_service_outcome.h",
     "storage_key/storage_key.h",
@@ -419,6 +420,8 @@ proto_library("storage_key_proto") {
 
 source_set("storage_key_proto_converter") {
   sources = [
+    "storage_key/storage_key_proto_converter.cc",
+    "storage_key/storage_key_proto_converter.h",
   ]
   deps = [ ":common" ]
 

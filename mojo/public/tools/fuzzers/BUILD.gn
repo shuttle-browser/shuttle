@@ -18,6 +18,8 @@ mojom("fuzz_mojom") {
 
 source_set("test_support") {
   sources = [
+    "suppress_validation_error_logging.cc",
+    "suppress_validation_error_logging.h",
   ]
   deps = [ "//mojo/public/cpp/bindings" ]
   testonly = true
@@ -25,6 +27,8 @@ source_set("test_support") {
 
 fuzzer_test("mojo_parse_message_fuzzer") {
   sources = [
+    "fuzz_impl.cc",
+    "mojo_parse_message_fuzzer.cc",
   ]
   deps = [
     ":fuzz_mojom",
@@ -42,6 +46,8 @@ fuzzer_test("mojo_parse_message_fuzzer") {
 if (!is_win) {
   executable("mojo_fuzzer_message_dump") {
     sources = [
+      "fuzz_impl.cc",
+      "mojo_fuzzer_message_dump.cc",
     ]
     deps = [
       ":fuzz_mojom",
@@ -53,6 +59,8 @@ if (!is_win) {
 
 fuzzer_test("mojo_parse_message_proto_fuzzer") {
   sources = [
+    "fuzz_impl.cc",
+    "mojo_parse_message_proto_fuzzer.cc",
   ]
   deps = [
     ":fuzz_mojom",
@@ -84,6 +92,8 @@ proto_library("mojolpm_proto") {
 
 static_library("mojolpm") {
   sources = [
+    "mojolpm.cc",
+    "mojolpm.h",
   ]
   deps = [
     ":mojolpm_proto",
@@ -99,7 +109,7 @@ proto_library("mojolpm_unittest_proto") {
 
 source_set("mojolpm_tests") {
   testonly = true
-  sources = []
+  sources = [ "mojolpm_unittest.cc" ]
   deps = [
     ":mojolpm",
     ":mojolpm_unittest_proto",

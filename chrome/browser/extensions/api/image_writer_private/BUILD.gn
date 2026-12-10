@@ -77,6 +77,9 @@ source_set("image_writer_private") {
 
   if (is_android) {
     sources += [
+      "operation_android.cc",
+      "removable_storage_provider_android.cc",
+      "removable_storage_provider_android.h",
     ]
     deps += [ "//services/device/public/mojom" ]
   }

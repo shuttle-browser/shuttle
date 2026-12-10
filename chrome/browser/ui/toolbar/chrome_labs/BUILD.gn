@@ -27,6 +27,7 @@ source_set("chrome_labs") {
 
   if (is_chromeos) {
     deps += [
+      "//ash/constants",
       "//chrome/browser/ash/profiles",
     ]
   }

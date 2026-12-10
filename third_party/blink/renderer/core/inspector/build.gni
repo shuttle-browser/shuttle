@@ -154,4 +154,25 @@ blink_core_sources_inspector = [
 ]
 
 blink_core_tests_inspector = [
+  "agent_registry_test.cc",
+  "input_visualizer_test.cc",
+  "inspected_frames_test.cc",
+  "inspector_contrast_test.cc",
+  "inspector_css_agent_test.cc",
+  "inspector_css_parser_observer_test.cc",
+  "inspector_diff_test.cc",
+  "inspector_emulation_agent_test.cc",
+  "inspector_ghost_rules_test.cc",
+  "inspector_highlight_test.cc",
+  "inspector_history_test.cc",
+  "inspector_page_agent_test.cc",
+  "inspector_preload_agent_unittest.cc",
+  "inspector_media_context_impl_unittest.cc",
+  "inspector_session_state_test.cc",
+  "inspector_style_resolver_test.cc",
+  "invalidation_set_to_selector_map_test.cc",
+  "main_thread_debugger_test.cc",
+  "network_resources_data_test.cc",
+  "protocol_parser_test.cc",
+  "protocol_unittest.cc",
 ]

@@ -53,6 +53,8 @@ source_set("unit_tests") {
   if (chrome_wide_echo_cancellation_supported) {
   }
   sources = [
+    "audio_processor_test.cc",
+    "helpers_unittest.cc",
   ]
 }
 

@@ -42,6 +42,7 @@ source_set("rlz") {
     "//services/network/public/cpp",
   ]
   if (is_chromeos) {
+    deps += [ "//ash/constants" ]
   }
 }
 

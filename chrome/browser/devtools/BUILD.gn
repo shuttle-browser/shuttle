@@ -272,6 +272,7 @@ static_library("devtools") {
       "protocol/browser_handler_android.h",
       "protocol/page_handler.cc",
       "protocol/page_handler.h",
+      "protocol/page_handler_android.cc",
       "protocol/target_handler_android.cc",
       "protocol/target_handler_android.h",
     ]
@@ -340,6 +341,7 @@ static_library("devtools") {
     }
     if (is_chromeos) {
       deps += [
+        "//ash/constants",
         "//chromeos/constants",
       ]
     } else {
@@ -414,6 +416,7 @@ static_library("devtools") {
     if (enable_service_discovery) {
       sources += [
         "device/cast_device_provider.cc",
+        "device/cast_device_provider.h",
       ]
       deps += [ "//chrome/browser/local_discovery" ]
     }

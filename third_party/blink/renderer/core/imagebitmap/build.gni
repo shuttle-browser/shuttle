@@ -9,4 +9,4 @@ blink_core_sources_imagebitmap = [
   "image_bitmap_source.h",
 ]
 
-blink_core_tests_imagebitmap = []
+blink_core_tests_imagebitmap = [ "image_bitmap_test.cc" ]

@@ -79,6 +79,7 @@ static_library("core") {
     "page_criteria.h",
     "snapshot_controller.cc",
     "snapshot_controller.h",
+    "visuals_decoder.h",
   ]
 
   deps = [

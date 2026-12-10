@@ -9,4 +9,4 @@ blink_core_sources_route_matching = [
   "navigation_state.h",
 ]
 
-blink_core_tests_route_matching = []
+blink_core_tests_route_matching = [ "navigation_state_test.cc" ]

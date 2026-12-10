@@ -185,6 +185,8 @@ static_library("leveldb_static") {
 
 test("env_chromium_unittests") {
   sources = [
+    "env_chromium_unittest.cc",
+    "shared_block_caches_unittest.cc",
   ]
   deps = [
     ":leveldatabase",
@@ -245,6 +247,7 @@ test("leveldb_unittests") {
     "src/util/status_test.cc",
 
     # Custom main() needed by Chromium's leveldb::Env.
+    "leveldb_unittest_main.cc",
   ]
 
   configs -= [ "//build/config/compiler:chromium_code" ]
@@ -305,6 +308,6 @@ if (!is_ios && !is_android) {
 }
 
 fuzzer_test("leveldb_put_get_delete_fuzzer") {
-  sources = []
+  sources = [ "leveldb_put_get_delete_fuzzer.cc" ]
   deps = [ ":leveldatabase" ]
 }

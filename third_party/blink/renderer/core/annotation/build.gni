@@ -18,4 +18,8 @@ blink_core_sources_annotation = [
 ]
 
 blink_core_tests_annotation = [
+  "annotation_agent_container_impl_test.cc",
+  "annotation_agent_impl_test.cc",
+  "annotation_test_utils.h",
+  "node_annotation_selector_test.cc",
 ]

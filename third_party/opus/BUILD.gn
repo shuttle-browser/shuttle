@@ -213,6 +213,8 @@ static_library("opus") {
     "src/celt/entdec.h",
     "src/celt/entenc.c",
     "src/celt/entenc.h",
+    "src/celt/fixed_debug.h",
+    "src/celt/fixed_generic.h",
     "src/celt/float_cast.h",
     "src/celt/kiss_fft.c",
     "src/celt/kiss_fft.h",
@@ -233,6 +235,7 @@ static_library("opus") {
     "src/celt/rate.c",
     "src/celt/rate.h",
     "src/celt/stack_alloc.h",
+    "src/celt/static_modes_fixed.h",
     "src/celt/static_modes_float.h",
     "src/celt/vq.c",
     "src/celt/vq.h",
@@ -358,6 +361,7 @@ static_library("opus") {
     "src/src/opus_projection_decoder.c",
     "src/src/opus_projection_encoder.c",
     "src/src/repacketizer.c",
+    "src/src/tansig_table.h",
   ]
 
   # Silk floating-point
@@ -462,7 +466,7 @@ static_library("opus") {
 }
 
 executable("opus_compare") {
-  sources = []
+  sources = [ "src/src/opus_compare.c" ]
 
   configs -= [ "//build/config/compiler:chromium_code" ]
   configs += [
@@ -477,7 +481,7 @@ executable("opus_compare") {
 }
 
 executable("opus_demo") {
-  sources = []
+  sources = [ "src/src/opus_demo.c" ]
 
   configs -= [ "//build/config/compiler:chromium_code" ]
   configs += [

@@ -17,6 +17,7 @@ source_set("component_updater") {
     "captcha_provider_component_installer.h",
     "chrome_component_updater_configurator.h",
     "chrome_origin_trials_component_installer.h",
+    "component_installer_errors.h",
     "component_updater_prefs.h",
     "component_updater_utils.h",
     "crl_set_component_installer.h",
@@ -80,6 +81,7 @@ source_set("component_updater") {
   }
 
   if (is_win) {
+    public += [ "dynamic_patch_component_installer.h" ]
   }
 
   if (enable_library_cdms && enable_widevine && enable_widevine_cdm_component) {
@@ -212,6 +214,8 @@ source_set("impl") {
 
   if (is_win) {
     sources += [
+      "dynamic_patch_component_installer.cc",
+      "install_product_component_win.cc",
       "updater_state_win.cc",
     ]
     if (is_chrome_branded) {

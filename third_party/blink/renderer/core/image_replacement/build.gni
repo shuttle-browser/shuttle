@@ -9,4 +9,4 @@ blink_core_sources_image_replacement = [
   "image_replacement.h",
 ]
 
-blink_core_tests_image_replacement = []
+blink_core_tests_image_replacement = [ "image_replacement_test.cc" ]

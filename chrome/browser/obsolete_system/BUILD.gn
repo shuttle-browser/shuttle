@@ -38,6 +38,7 @@ source_set("impl") {
       ]
     } else {
       # ChromeOS and other non-Android platforms use a stub implementation.
+      sources += [ "obsolete_system_stub.cc" ]
     }
   }
 }

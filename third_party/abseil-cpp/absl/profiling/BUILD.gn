@@ -32,7 +32,7 @@ absl_source_set("exponential_biased") {
 }
 
 absl_test("exponential_biased_test") {
-  sources = []
+  sources = [ "internal/exponential_biased_test.cc" ]
   deps = [
     ":exponential_biased",
     "//third_party/abseil-cpp/absl/base:config",
@@ -42,8 +42,8 @@ absl_test("exponential_biased_test") {
 }
 
 absl_source_set("periodic_sampler") {
-  sources = []
-  public = []
+  sources = [ "internal/periodic_sampler.cc" ]
+  public = [ "internal/periodic_sampler.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     ":exponential_biased",
@@ -53,7 +53,7 @@ absl_source_set("periodic_sampler") {
 }
 
 absl_test("periodic_sampler_test") {
-  sources = []
+  sources = [ "internal/periodic_sampler_test.cc" ]
   deps = [
     ":periodic_sampler",
     "//third_party/abseil-cpp/absl/base:config",
@@ -62,8 +62,8 @@ absl_test("periodic_sampler_test") {
 }
 
 absl_source_set("profile_builder") {
-  sources = []
-  public = []
+  sources = [ "internal/profile_builder.cc" ]
+  public = [ "internal/profile_builder.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     "//third_party/abseil-cpp/absl/base",
@@ -80,8 +80,8 @@ absl_source_set("profile_builder") {
 }
 
 absl_source_set("hashtable") {
-  sources = []
-  public = []
+  sources = [ "hashtable.cc" ]
+  public = [ "hashtable.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     ":profile_builder",

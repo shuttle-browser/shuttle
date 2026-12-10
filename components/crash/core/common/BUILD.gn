@@ -102,6 +102,7 @@ target(crash_key_target_type, "crash_key_lib") {
   deps = [ "//base" ]
 
   if (use_crash_key_stubs) {
+    sources += [ "crash_key_stubs.cc" ]
   } else if (use_crashpad_annotation) {
     sources += [ "crash_key_crashpad.cc" ]
     public_deps += [ "//third_party/crashpad/crashpad/client" ]

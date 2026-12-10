@@ -21,7 +21,7 @@ absl_source_set("traits") {
 }
 
 absl_source_set("distribution_caller") {
-  public = []
+  public = [ "distribution_caller.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -92,7 +92,7 @@ absl_source_set("entropy_pool") {
 
 absl_source_set("explicit_seed_seq") {
   testonly = true
-  public = []
+  public = [ "explicit_seed_seq.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -105,7 +105,7 @@ absl_source_set("explicit_seed_seq") {
 
 absl_source_set("sequence_urbg") {
   testonly = true
-  public = []
+  public = [ "sequence_urbg.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -184,7 +184,7 @@ absl_source_set("wide_multiply") {
 }
 
 absl_source_set("nonsecure_base") {
-  public = []
+  public = [ "nonsecure_base.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -200,7 +200,7 @@ absl_source_set("nonsecure_base") {
 }
 
 absl_source_set("pcg_engine") {
-  public = []
+  public = [ "pcg_engine.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -216,7 +216,7 @@ absl_source_set("pcg_engine") {
 }
 
 absl_source_set("randen_engine") {
-  public = []
+  public = [ "randen_engine.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -306,8 +306,12 @@ absl_source_set("randen_hwaes_impl") {
 absl_source_set("distribution_test_util") {
   testonly = true
   sources = [
+    "chi_square.cc",
+    "distribution_test_util.cc",
   ]
   public = [
+    "chi_square.h",
+    "distribution_test_util.h",
   ]
   visibility = [
     ":*",
@@ -325,12 +329,12 @@ absl_source_set("distribution_test_util") {
 }
 
 absl_test("traits_test") {
-  sources = []
+  sources = [ "traits_test.cc" ]
   deps = [ ":traits" ]
 }
 
 absl_test("generate_real_test") {
-  sources = []
+  sources = [ "generate_real_test.cc" ]
   deps = [
     ":generate_real",
     "//third_party/abseil-cpp/absl/flags:flag",
@@ -339,17 +343,17 @@ absl_test("generate_real_test") {
 }
 
 absl_test("distribution_test_util_test") {
-  sources = []
+  sources = [ "distribution_test_util_test.cc" ]
   deps = [ ":distribution_test_util" ]
 }
 
 absl_test("fastmath_test") {
-  sources = []
+  sources = [ "fastmath_test.cc" ]
   deps = [ ":fastmath" ]
 }
 
 absl_test("explicit_seed_seq_test") {
-  sources = []
+  sources = [ "explicit_seed_seq_test.cc" ]
   deps = [
     ":explicit_seed_seq",
     "//third_party/abseil-cpp/absl/base:config",
@@ -358,7 +362,7 @@ absl_test("explicit_seed_seq_test") {
 }
 
 absl_test("salted_seed_seq_test") {
-  sources = []
+  sources = [ "salted_seed_seq_test.cc" ]
   deps = [
     ":salted_seed_seq",
     ":seed_material",
@@ -367,7 +371,7 @@ absl_test("salted_seed_seq_test") {
 }
 
 absl_test("chi_square_test") {
-  sources = []
+  sources = [ "chi_square_test.cc" ]
   deps = [
     ":distribution_test_util",
     "//third_party/abseil-cpp/absl/algorithm:container",
@@ -376,7 +380,7 @@ absl_test("chi_square_test") {
 }
 
 absl_test("fast_uniform_bits_test") {
-  sources = []
+  sources = [ "fast_uniform_bits_test.cc" ]
   deps = [
     ":fast_uniform_bits",
     "//third_party/abseil-cpp/absl/base:config",
@@ -384,7 +388,7 @@ absl_test("fast_uniform_bits_test") {
 }
 
 absl_source_set("mock_helpers") {
-  public = []
+  public = [ "mock_helpers.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -398,7 +402,7 @@ absl_source_set("mock_helpers") {
 
 absl_source_set("mock_overload_set") {
   testonly = true
-  public = []
+  public = [ "mock_overload_set.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -413,7 +417,7 @@ absl_source_set("mock_overload_set") {
 }
 
 absl_test("nonsecure_base_test") {
-  sources = []
+  sources = [ "nonsecure_base_test.cc" ]
   deps = [
     ":nonsecure_base",
     "//third_party/abseil-cpp/absl/algorithm:container",
@@ -425,7 +429,7 @@ absl_test("nonsecure_base_test") {
 }
 
 absl_test("seed_material_test") {
-  sources = []
+  sources = [ "seed_material_test.cc" ]
   deps = [
     ":seed_material",
     "//third_party/abseil-cpp/absl/types:span",
@@ -433,7 +437,7 @@ absl_test("seed_material_test") {
 }
 
 absl_test("entropy_pool_test") {
-  sources = []
+  sources = [ "entropy_pool_test.cc" ]
   deps = [
     ":entropy_pool",
     "//third_party/abseil-cpp/absl/container:flat_hash_set",
@@ -442,7 +446,7 @@ absl_test("entropy_pool_test") {
 }
 
 absl_test("pcg_engine_test") {
-  sources = []
+  sources = [ "pcg_engine_test.cc" ]
   deps = [
     ":explicit_seed_seq",
     ":pcg_engine",
@@ -450,7 +454,7 @@ absl_test("pcg_engine_test") {
 }
 
 absl_test("randen_engine_test") {
-  sources = []
+  sources = [ "randen_engine_test.cc" ]
   deps = [
     ":explicit_seed_seq",
     ":randen_engine",
@@ -460,12 +464,12 @@ absl_test("randen_engine_test") {
 }
 
 absl_test("randen_test") {
-  sources = []
+  sources = [ "randen_test.cc" ]
   deps = [ ":randen" ]
 }
 
 absl_test("randen_slow_test") {
-  sources = []
+  sources = [ "randen_slow_test.cc" ]
   deps = [
     ":platform",
     ":randen_slow",
@@ -476,7 +480,7 @@ absl_test("randen_slow_test") {
 # absl_test("randen_hwaes_test")
 
 absl_test("wide_multiply_test") {
-  sources = []
+  sources = [ "wide_multiply_test.cc" ]
   deps = [
     ":traits",
     ":wide_multiply",
@@ -488,7 +492,7 @@ absl_test("wide_multiply_test") {
 # absl_source_set("nanobenchmark")
 
 absl_source_set("uniform_helper") {
-  public = []
+  public = [ "uniform_helper.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -501,7 +505,7 @@ absl_source_set("uniform_helper") {
 }
 
 absl_source_set("mock_validators") {
-  public = []
+  public = [ "mock_validators.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/random:*",
@@ -523,11 +527,11 @@ absl_source_set("mock_validators") {
 # absl_test("randen_benchmarks")
 
 absl_test("iostream_state_saver_test") {
-  sources = []
+  sources = [ "iostream_state_saver_test.cc" ]
   deps = [ ":iostream_state_saver" ]
 }
 
 absl_test("uniform_helper_test") {
-  sources = []
+  sources = [ "uniform_helper_test.cc" ]
   deps = [ ":uniform_helper" ]
 }

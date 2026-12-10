@@ -69,7 +69,7 @@ group("generated") {
 }
 
 blink_fuzzer_test("v8_serialized_script_value_fuzzer") {
-  sources = []
+  sources = [ "serialization/serialized_script_value_fuzzer.cc" ]
   seed_corpus = "serialization/fuzz_corpus"
   deps = [
     "//base/test:test_support",

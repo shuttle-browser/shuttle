@@ -224,6 +224,38 @@ source_set("unit_tests") {
   testonly = true
 
   sources = [
+    "common/auto_advancing_virtual_time_domain_unittest.cc",
+    "common/back_forward_cache_disabling_feature_tracker_unittest.cc",
+    "common/blink_scheduler_single_thread_task_runner_unittest.cc",
+    "common/frame_or_worker_scheduler_unittest.cc",
+    "common/idle_helper_unittest.cc",
+    "common/post_cancellable_task_unittest.cc",
+    "common/process_time_override_coordinator_unittest.cc",
+    "common/scheduler_helper_unittest.cc",
+    "common/thread_load_tracker_unittest.cc",
+    "common/thread_unittest.cc",
+    "common/throttling/budget_pool_unittest.cc",
+    "common/throttling/task_queue_throttler_unittest.cc",
+    "common/tracing_helper_unittest.cc",
+    "common/worker_pool_unittest.cc",
+    "main_thread/deadline_task_runner_unittest.cc",
+    "main_thread/frame_scheduler_impl_unittest.cc",
+    "main_thread/frame_task_queue_controller_unittest.cc",
+    "main_thread/idle_time_estimator_unittest.cc",
+    "main_thread/main_thread_metrics_helper_unittest.cc",
+    "main_thread/main_thread_perftest.cc",
+    "main_thread/main_thread_scheduler_impl_unittest.cc",
+    "main_thread/main_thread_unittest.cc",
+    "main_thread/memory_purge_manager_unittest.cc",
+    "main_thread/page_scheduler_impl_unittest.cc",
+    "main_thread/pending_user_input_unittest.cc",
+    "main_thread/performance_helper_unittest.cc",
+    "main_thread/render_widget_signals_unittest.cc",
+    "main_thread/user_model_unittest.cc",
+    "worker/non_main_thread_impl_unittest.cc",
+    "worker/worker_scheduler_impl_unittest.cc",
+    "worker/worker_scheduler_proxy_unittest.cc",
+    "worker/worker_thread_scheduler_unittest.cc",
   ]
 
   deps = [

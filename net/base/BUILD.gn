@@ -87,6 +87,8 @@ source_set("registry_controlled_domains") {
 
 source_set("filename_util_shim") {
   sources = [
+    "filename_util_rust_shim.cc",
+    "filename_util_rust_shim.h",
   ]
   deps = [
     "//base",

@@ -248,12 +248,14 @@ absl_source_set("parse") {
 # absl_test("commandlineflag_test")
 
 absl_test("config_test") {
-  sources = []
+  sources = [ "config_test.cc" ]
   deps = [ ":config" ]
 }
 
 absl_test("flag_test") {
   sources = [
+    "flag_test.cc",
+    "flag_test_defs.cc",
   ]
   deps = [
     ":config",
@@ -273,7 +275,7 @@ absl_test("flag_test") {
 }
 
 absl_test("marshalling_test") {
-  sources = []
+  sources = [ "marshalling_test.cc" ]
   deps = [
     ":marshalling",
     "//third_party/abseil-cpp/absl/numeric:int128",
@@ -281,7 +283,7 @@ absl_test("marshalling_test") {
 }
 
 absl_test("parse_test") {
-  sources = []
+  sources = [ "parse_test.cc" ]
   deps = [
     ":config",
     ":flag",
@@ -300,12 +302,12 @@ absl_test("parse_test") {
 }
 
 absl_test("path_util_test") {
-  sources = []
+  sources = [ "internal/path_util_test.cc" ]
   deps = [ ":path_util" ]
 }
 
 absl_test("program_name_test") {
-  sources = []
+  sources = [ "internal/program_name_test.cc" ]
   deps = [
     ":program_name",
     "//third_party/abseil-cpp/absl/strings",
@@ -317,7 +319,7 @@ absl_test("program_name_test") {
 # absl_test("reflection_test")
 
 absl_test("sequence_lock_test") {
-  sources = []
+  sources = [ "internal/sequence_lock_test.cc" ]
   deps = [
     ":flag_internal",
     "//third_party/abseil-cpp/absl/base",
@@ -327,7 +329,7 @@ absl_test("sequence_lock_test") {
 }
 
 absl_test("usage_config_test") {
-  sources = []
+  sources = [ "usage_config_test.cc" ]
   deps = [
     ":config",
     ":path_util",

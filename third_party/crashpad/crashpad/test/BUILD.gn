@@ -18,14 +18,42 @@ static_library("test") {
   testonly = true
 
   sources = [
+    "errors.cc",
+    "errors.h",
+    "file.cc",
+    "file.h",
+    "filesystem.cc",
+    "filesystem.h",
+    "gtest_death.h",
+    "hex_string.cc",
+    "hex_string.h",
+    "main_arguments.cc",
+    "main_arguments.h",
+    "multiprocess.h",
+    "multiprocess_exec.cc",
+    "multiprocess_exec.h",
+    "process_type.cc",
+    "process_type.h",
+    "scoped_guarded_page.h",
+    "scoped_module_handle.cc",
+    "scoped_module_handle.h",
+    "scoped_set_thread_name.h",
+    "scoped_temp_dir.cc",
+    "scoped_temp_dir.h",
+    "test_paths.cc",
+    "test_paths.h",
   ]
 
   if (crashpad_is_posix || crashpad_is_fuchsia) {
     sources += [
+      "scoped_guarded_page_posix.cc",
+      "scoped_temp_dir_posix.cc",
     ]
 
     if (!crashpad_is_fuchsia && !crashpad_is_ios) {
       sources += [
+        "multiprocess_exec_posix.cc",
+        "multiprocess_posix.cc",
       ]
     }
   }
@@ -33,6 +61,7 @@ static_library("test") {
   # TODO(crbug.com/812974): Remove !crashpad_is_fuchsia when Fuchsia is no
   # longer treated as a posix platform.
   if (crashpad_is_posix && !crashpad_is_fuchsia) {
+    sources += [ "scoped_set_thread_name_posix.cc" ]
   }
 
   if (crashpad_is_apple) {
@@ -55,6 +84,9 @@ static_library("test") {
 
   if (crashpad_is_ios) {
     sources -= [
+      "multiprocess.h",
+      "multiprocess_exec.cc",
+      "multiprocess_exec.h",
     ]
   }
 
@@ -69,6 +101,10 @@ static_library("test") {
 
   if (crashpad_is_win) {
     sources += [
+      "multiprocess_exec_win.cc",
+      "scoped_guarded_page_win.cc",
+      "scoped_set_thread_name_win.cc",
+      "scoped_temp_dir_win.cc",
       "win/child_launcher.cc",
       "win/child_launcher.h",
       "win/win_child_process.cc",
@@ -82,6 +118,8 @@ static_library("test") {
 
   if (crashpad_is_fuchsia) {
     sources += [
+      "multiprocess_exec_fuchsia.cc",
+      "scoped_set_thread_name_fuchsia.cc",
     ]
   }
 
@@ -140,11 +178,18 @@ source_set("test_test") {
   testonly = true
 
   sources = [
+    "hex_string_test.cc",
+    "main_arguments_test.cc",
+    "multiprocess_exec_test.cc",
+    "scoped_guarded_page_test.cc",
+    "scoped_temp_dir_test.cc",
+    "test_paths_test.cc",
   ]
 
   # TODO(crbug.com/812974): Remove !crashpad_is_fuchsia when Fuchsia is no
   # longer treated as a posix platform.
   if (crashpad_is_posix && !crashpad_is_fuchsia && !crashpad_is_ios) {
+    sources += [ "multiprocess_posix_test.cc" ]
   }
 
   if (crashpad_is_mac) {
@@ -153,6 +198,8 @@ source_set("test_test") {
 
   if (crashpad_is_ios) {
     sources -= [
+      "multiprocess_exec_test.cc",
+      "scoped_guarded_page_test.cc",
     ]
   }
 
@@ -187,7 +234,7 @@ source_set("test_test") {
 
 if (!crashpad_is_ios) {
   crashpad_executable("crashpad_test_test_multiprocess_exec_test_child") {
-    sources = []
+    sources = [ "multiprocess_exec_test_child.cc" ]
 
     deps = [ "$mini_chromium_source_parent:base" ]
   }
@@ -195,7 +242,7 @@ if (!crashpad_is_ios) {
 
 static_library("googlemock_main") {
   testonly = true
-  sources = []
+  sources = [ "gtest_main.cc" ]
   configs += [ "../build:crashpad_is_in_chromium" ]
   defines = [ "CRASHPAD_TEST_LAUNCHER_GOOGLEMOCK" ]
   deps = [
@@ -215,7 +262,7 @@ static_library("googlemock_main") {
 
 static_library("googletest_main") {
   testonly = true
-  sources = []
+  sources = [ "gtest_main.cc" ]
   configs += [ "../build:crashpad_is_in_chromium" ]
   defines = [ "CRASHPAD_TEST_LAUNCHER_GOOGLETEST" ]
   deps = [

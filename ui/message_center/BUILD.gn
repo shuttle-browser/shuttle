@@ -147,6 +147,7 @@ component("message_center") {
       }
     }
     if (is_chromeos) {
+      deps += [ "//ash/constants" ]
     }
   } else {
     # Notification service disabled.

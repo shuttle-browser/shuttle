@@ -127,4 +127,22 @@ blink_core_sources_timing = [
 ]
 
 blink_core_tests_timing = [
+  "background_tracing_helper_test.cc",
+  "interaction_effects_monitor_test.cc",
+  "memory_info_test.cc",
+  "performance_timeline_entry_id_generator_test.cc",
+  "performance_mark_test.cc",
+  "performance_navigation_timing_test.cc",
+  "performance_observer_test.cc",
+  "performance_resource_timing_test.cc",
+  "performance_scroll_timing_test.cc",
+  "performance_test.cc",
+  "profiler_group_test.cc",
+  "time_clamper_test.cc",
+  "window_performance_test.cc",
+  "soft_navigation_heuristics_test.cc",
+  "soft_navigation_heuristics_test_util.cc",
+  "soft_navigation_heuristics_test_util.h",
+  "soft_navigation_paint_attribution_tracker_test.cc",
+  "worker_performance_test.cc",
 ]

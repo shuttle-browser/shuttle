@@ -56,6 +56,18 @@ source_set("crdtp_platform") {
 source_set("crdtp_test") {
   testonly = true
   sources = [
+    "crdtp/cbor_test.cc",
+    "crdtp/chromium/protocol_traits_test.cc",
+    "crdtp/dispatch_test.cc",
+    "crdtp/error_support_test.cc",
+    "crdtp/find_by_first_test.cc",
+    "crdtp/json_test.cc",
+    "crdtp/protocol_core_test.cc",
+    "crdtp/serializable_test.cc",
+    "crdtp/span_test.cc",
+    "crdtp/status_test.cc",
+    "crdtp/status_test_support.cc",
+    "crdtp/status_test_support.h",
   ]
   deps = [
     ":crdtp_test_platform",
@@ -67,6 +79,8 @@ source_set("crdtp_test") {
 source_set("crdtp_test_platform") {
   testonly = true
   sources = [
+    "crdtp/test_platform.cc",
+    "crdtp/test_platform.h",
   ]
   public_deps = [
     "//base",

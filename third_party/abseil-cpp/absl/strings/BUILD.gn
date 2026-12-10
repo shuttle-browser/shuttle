@@ -96,6 +96,7 @@ absl_source_set("internal") {
   public = [
     "internal/escaping.h",
     "internal/ostringstream.h",
+    "internal/resize_uninitialized.h",
     "internal/utf8.h",
   ]
   deps = [
@@ -120,7 +121,7 @@ absl_source_set("resize_and_overwrite") {
 }
 
 absl_test("resize_and_overwrite_test") {
-  sources = []
+  sources = [ "resize_and_overwrite_test.cc" ]
   deps = [
     ":resize_and_overwrite",
     "//third_party/abseil-cpp/absl/base:dynamic_annotations",
@@ -141,7 +142,7 @@ absl_source_set("append_and_overwrite") {
 }
 
 absl_test("append_and_overwrite_test") {
-  sources = []
+  sources = [ "internal/append_and_overwrite_test.cc" ]
   deps = [
     ":append_and_overwrite",
     "//third_party/abseil-cpp/absl/log:absl_check",
@@ -149,7 +150,7 @@ absl_test("append_and_overwrite_test") {
 }
 
 absl_test("match_test") {
-  sources = []
+  sources = [ "match_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -158,6 +159,8 @@ absl_test("match_test") {
 
 absl_test("escaping_test") {
   sources = [
+    "escaping_test.cc",
+    "internal/escaping_test_common.h",
   ]
   deps = [
     ":charset",
@@ -173,7 +176,7 @@ absl_test("escaping_test") {
 }
 
 absl_test("has_absl_stringify_test") {
-  sources = []
+  sources = [ "has_absl_stringify_test.cc" ]
   deps = [ ":strings" ]
 }
 
@@ -183,12 +186,12 @@ absl_source_set("has_ostream_operator") {
 }
 
 absl_test("has_ostream_operator_test") {
-  sources = []
+  sources = [ "has_ostream_operator_test.cc" ]
   deps = [ ":has_ostream_operator" ]
 }
 
 absl_test("ascii_test") {
-  sources = []
+  sources = [ "ascii_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -197,13 +200,14 @@ absl_test("ascii_test") {
 }
 
 absl_test("damerau_levenshtein_distance_test") {
-  sources = []
+  sources = [ "internal/damerau_levenshtein_distance_test.cc" ]
   deps = [ ":strings" ]
 }
 
 absl_test("memutil_test") {
   sources = [
     "internal/memutil.h",
+    "internal/memutil_test.cc",
   ]
   deps = [
     ":strings",
@@ -213,7 +217,7 @@ absl_test("memutil_test") {
 }
 
 absl_test("utf8_test") {
-  sources = []
+  sources = [ "internal/utf8_test.cc" ]
   deps = [
     ":internal",
     ":string_view",
@@ -222,7 +226,7 @@ absl_test("utf8_test") {
 }
 
 absl_test("string_constant_test") {
-  sources = []
+  sources = [ "internal/string_constant_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -230,7 +234,7 @@ absl_test("string_constant_test") {
 }
 
 absl_test("string_view_test") {
-  sources = []
+  sources = [ "string_view_test.cc" ]
   deps = [
     ":string_view",
     "//third_party/abseil-cpp/absl/base:config",
@@ -253,7 +257,7 @@ absl_source_set("stringify_stream") {
 }
 
 absl_test("stringify_stream_test") {
-  sources = []
+  sources = [ "internal/stringify_stream_test.cc" ]
   deps = [
     ":str_format",
     ":string_view",
@@ -271,7 +275,7 @@ absl_source_set("charset") {
 }
 
 absl_test("charset_test") {
-  sources = []
+  sources = [ "charset_test.cc" ]
   deps = [
     ":charset",
     ":string_view",
@@ -317,7 +321,7 @@ absl_source_set("cord_internal") {
 }
 
 absl_test("cord_data_edge_test") {
-  sources = []
+  sources = [ "internal/cord_data_edge_test.cc" ]
   deps = [
     ":cord_internal",
     ":cord_rep_test_util",
@@ -327,7 +331,7 @@ absl_test("cord_data_edge_test") {
 }
 
 absl_test("cord_rep_btree_test") {
-  sources = []
+  sources = [ "internal/cord_rep_btree_test.cc" ]
   deps = [
     ":cord_internal",
     ":cord_rep_test_util",
@@ -341,7 +345,7 @@ absl_test("cord_rep_btree_test") {
 }
 
 absl_test("cord_rep_btree_navigator_test") {
-  sources = []
+  sources = [ "internal/cord_rep_btree_navigator_test.cc" ]
   deps = [
     ":cord_internal",
     ":cord_rep_test_util",
@@ -353,7 +357,7 @@ absl_test("cord_rep_btree_navigator_test") {
 }
 
 absl_test("cord_rep_btree_reader_test") {
-  sources = []
+  sources = [ "internal/cord_rep_btree_reader_test.cc" ]
   deps = [
     ":cord",
     ":cord_internal",
@@ -365,7 +369,7 @@ absl_test("cord_rep_btree_reader_test") {
 }
 
 absl_test("cord_rep_crc_test") {
-  sources = []
+  sources = [ "internal/cord_rep_crc_test.cc" ]
   deps = [
     ":cord_internal",
     ":cord_rep_test_util",
@@ -382,7 +386,7 @@ absl_source_set("cordz_update_tracker") {
 }
 
 absl_test("cordz_update_tracker_test") {
-  sources = []
+  sources = [ "internal/cordz_update_tracker_test.cc" ]
   deps = [
     ":cordz_update_tracker",
     "//third_party/abseil-cpp/absl/base:config",
@@ -480,7 +484,7 @@ absl_source_set("cordz_update_scope") {
 }
 
 absl_test("cordz_update_scope_test") {
-  sources = []
+  sources = [ "internal/cordz_update_scope_test.cc" ]
   deps = [
     ":cord_internal",
     ":cordz_info",
@@ -492,8 +496,8 @@ absl_test("cordz_update_scope_test") {
 }
 
 absl_source_set("cordz_sample_token") {
-  sources = []
-  public = []
+  sources = [ "internal/cordz_sample_token.cc" ]
+  public = [ "internal/cordz_sample_token.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     ":cordz_handle",
@@ -524,7 +528,7 @@ absl_source_set("cordz_statistics") {
 }
 
 absl_test("cordz_functions_test") {
-  sources = []
+  sources = [ "internal/cordz_functions_test.cc" ]
   deps = [
     ":cordz_functions",
     ":cordz_test_helpers",
@@ -533,7 +537,7 @@ absl_test("cordz_functions_test") {
 }
 
 absl_test("cordz_handle_test") {
-  sources = []
+  sources = [ "internal/cordz_handle_test.cc" ]
   deps = [
     ":cordz_handle",
     "//third_party/abseil-cpp/absl/base:config",
@@ -547,7 +551,7 @@ absl_test("cordz_handle_test") {
 }
 
 absl_test("cordz_info_test") {
-  sources = []
+  sources = [ "internal/cordz_info_test.cc" ]
   deps = [
     ":cord_internal",
     ":cordz_handle",
@@ -564,7 +568,7 @@ absl_test("cordz_info_test") {
 }
 
 absl_test("cordz_info_statistics_test") {
-  sources = []
+  sources = [ "internal/cordz_info_statistics_test.cc" ]
   deps = [
     ":cord",
     ":cord_internal",
@@ -583,7 +587,7 @@ absl_test("cordz_info_statistics_test") {
 }
 
 absl_test("cordz_sample_token_test") {
-  sources = []
+  sources = [ "internal/cordz_sample_token_test.cc" ]
   deps = [
     ":cord_internal",
     ":cordz_handle",
@@ -602,7 +606,7 @@ absl_test("cordz_sample_token_test") {
 
 absl_source_set("cord_test_helpers") {
   testonly = true
-  public = []
+  public = [ "cord_test_helpers.h" ]
   deps = [
     ":cord",
     ":cord_internal",
@@ -613,7 +617,7 @@ absl_source_set("cord_test_helpers") {
 
 absl_source_set("cord_rep_test_util") {
   testonly = true
-  public = []
+  public = [ "internal/cord_rep_test_util.h" ]
   visibility = [ ":*" ]
   deps = [
     ":cord_internal",
@@ -626,7 +630,7 @@ absl_source_set("cord_rep_test_util") {
 
 absl_source_set("cordz_test_helpers") {
   testonly = true
-  public = []
+  public = [ "cordz_test_helpers.h" ]
   visibility = [ ":*" ]
   deps = [
     ":cord",
@@ -646,7 +650,7 @@ absl_source_set("cordz_test_helpers") {
 }
 
 absl_test("cord_buffer_test") {
-  sources = []
+  sources = [ "cord_buffer_test.cc" ]
   deps = [
     ":cord",
     ":cord_internal",
@@ -658,7 +662,7 @@ absl_test("cord_buffer_test") {
 }
 
 absl_test("cord_test") {
-  sources = []
+  sources = [ "cord_test.cc" ]
   deps = [
     ":cord",
     ":cord_internal",
@@ -687,7 +691,7 @@ absl_test("cord_test") {
 }
 
 absl_test("cordz_test") {
-  sources = []
+  sources = [ "cordz_test.cc" ]
   deps = [
     ":cord",
     ":cord_internal",
@@ -707,7 +711,7 @@ absl_test("cordz_test") {
 }
 
 absl_test("substitute_test") {
-  sources = []
+  sources = [ "substitute_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -716,7 +720,7 @@ absl_test("substitute_test") {
 }
 
 absl_test("str_replace_test") {
-  sources = []
+  sources = [ "str_replace_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -724,7 +728,7 @@ absl_test("str_replace_test") {
 }
 
 absl_test("str_split_test") {
-  sources = []
+  sources = [ "str_split_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -739,12 +743,12 @@ absl_test("str_split_test") {
 }
 
 absl_test("ostringstream_test") {
-  sources = []
+  sources = [ "internal/ostringstream_test.cc" ]
   deps = [ ":internal" ]
 }
 
 absl_test("resize_uninitialized_test") {
-  sources = []
+  sources = [ "internal/resize_uninitialized_test.cc" ]
   deps = [
     ":internal",
     "//third_party/abseil-cpp/absl/base:core_headers",
@@ -753,7 +757,7 @@ absl_test("resize_uninitialized_test") {
 }
 
 absl_test("str_join_test") {
-  sources = []
+  sources = [ "str_join_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -763,7 +767,7 @@ absl_test("str_join_test") {
 }
 
 absl_test("str_cat_test") {
-  sources = []
+  sources = [ "str_cat_test.cc" ]
   deps = [
     ":str_format",
     ":string_view",
@@ -774,6 +778,8 @@ absl_test("str_cat_test") {
 
 absl_test("numbers_test") {
   sources = [
+    "internal/numbers_test_common.h",
+    "numbers_test.cc",
   ]
   deps = [
     ":internal",
@@ -790,7 +796,7 @@ absl_test("numbers_test") {
 }
 
 absl_test("strip_test") {
-  sources = []
+  sources = [ "strip_test.cc" ]
   deps = [
     ":string_view",
     ":strings",
@@ -798,7 +804,7 @@ absl_test("strip_test") {
 }
 
 absl_test("charconv_test") {
-  sources = []
+  sources = [ "charconv_test.cc" ]
   deps = [
     ":pow10_helper",
     ":str_format",
@@ -810,6 +816,7 @@ absl_test("charconv_test") {
 absl_test("charconv_parse_test") {
   sources = [
     "internal/charconv_parse.h",
+    "internal/charconv_parse_test.cc",
   ]
   deps = [
     ":string_view",
@@ -822,6 +829,7 @@ absl_test("charconv_parse_test") {
 absl_test("charconv_bigint_test") {
   sources = [
     "internal/charconv_bigint.h",
+    "internal/charconv_bigint_test.cc",
     "internal/charconv_parse.h",
   ]
   deps = [
@@ -882,7 +890,7 @@ absl_source_set("str_format_internal") {
 }
 
 absl_test("str_format_test") {
-  sources = []
+  sources = [ "str_format_test.cc" ]
   deps = [
     ":cord",
     ":str_format",
@@ -896,7 +904,7 @@ absl_test("str_format_test") {
 }
 
 absl_test("str_format_extension_test") {
-  sources = []
+  sources = [ "internal/str_format/extension_test.cc" ]
   deps = [
     ":str_format",
     ":str_format_internal",
@@ -906,7 +914,7 @@ absl_test("str_format_extension_test") {
 }
 
 absl_test("str_format_arg_test") {
-  sources = []
+  sources = [ "internal/str_format/arg_test.cc" ]
   deps = [
     ":str_format",
     ":str_format_internal",
@@ -915,7 +923,7 @@ absl_test("str_format_arg_test") {
 }
 
 absl_test("str_format_bind_test") {
-  sources = []
+  sources = [ "internal/str_format/bind_test.cc" ]
   deps = [
     ":str_format_internal",
     ":string_view",
@@ -925,7 +933,7 @@ absl_test("str_format_bind_test") {
 }
 
 absl_test("str_format_checker_test") {
-  sources = []
+  sources = [ "internal/str_format/checker_test.cc" ]
   deps = [
     ":str_format",
     ":string_view",
@@ -934,7 +942,7 @@ absl_test("str_format_checker_test") {
 }
 
 absl_test("str_format_convert_test") {
-  sources = []
+  sources = [ "internal/str_format/convert_test.cc" ]
   deps = [
     ":str_format",
     ":str_format_internal",
@@ -955,7 +963,7 @@ absl_test("str_format_convert_test") {
 }
 
 absl_test("str_format_output_test") {
-  sources = []
+  sources = [ "internal/str_format/output_test.cc" ]
   deps = [
     ":cord",
     ":str_format_internal",
@@ -964,7 +972,7 @@ absl_test("str_format_output_test") {
 }
 
 absl_test("str_format_parser_test") {
-  sources = []
+  sources = [ "internal/str_format/parser_test.cc" ]
   deps = [
     ":str_format_internal",
     ":string_view",
@@ -975,14 +983,14 @@ absl_test("str_format_parser_test") {
 
 absl_source_set("pow10_helper") {
   testonly = true
-  sources = []
-  public = []
+  sources = [ "internal/pow10_helper.cc" ]
+  public = [ "internal/pow10_helper.h" ]
   visibility = [ ":*" ]
   deps = [ "//third_party/abseil-cpp/absl/base:config" ]
 }
 
 absl_test("pow10_helper_test") {
-  sources = []
+  sources = [ "internal/pow10_helper_test.cc" ]
   deps = [
     ":pow10_helper",
     ":str_format",
@@ -991,7 +999,7 @@ absl_test("pow10_helper_test") {
 }
 
 absl_test("char_formatting_test") {
-  sources = []
+  sources = [ "char_formatting_test.cc" ]
   deps = [
     ":str_format",
     ":strings",
@@ -1000,8 +1008,10 @@ absl_test("char_formatting_test") {
 
 absl_source_set("generic_printer") {
   sources = [
+    "internal/generic_printer.cc",
+    "internal/generic_printer_internal.h",
   ]
-  public = []
+  public = [ "internal/generic_printer.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     ":str_format",
@@ -1014,7 +1024,7 @@ absl_source_set("generic_printer") {
 }
 
 absl_test("generic_printer_test") {
-  sources = []
+  sources = [ "internal/generic_printer_test.cc" ]
   deps = [
     ":generic_printer",
     ":str_format",

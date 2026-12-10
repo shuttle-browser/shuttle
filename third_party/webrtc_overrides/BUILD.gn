@@ -418,6 +418,10 @@ source_set("ice_controller_test_utils") {
   testonly = true
 
   sources = [
+    "p2p/base/fake_connection_factory.cc",
+    "p2p/base/fake_connection_factory.h",
+    "rtc_base/fake_socket_factory.cc",
+    "rtc_base/fake_socket_factory.h",
   ]
   deps = [
     ":webrtc_component",

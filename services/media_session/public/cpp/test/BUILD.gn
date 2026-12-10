@@ -8,6 +8,16 @@ component("test_support") {
   output_name = "media_session_test_support_cpp"
 
   sources = [
+    "audio_focus_test_util.cc",
+    "audio_focus_test_util.h",
+    "mock_audio_focus_manager.cc",
+    "mock_audio_focus_manager.h",
+    "mock_media_controller_manager.cc",
+    "mock_media_controller_manager.h",
+    "mock_media_session.cc",
+    "mock_media_session.h",
+    "test_media_controller.cc",
+    "test_media_controller.h",
   ]
 
   deps = [

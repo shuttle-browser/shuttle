@@ -310,6 +310,7 @@ if (!is_win) {
         "breakpad/src/processor/exploitability.cc",
         "breakpad/src/processor/minidump.cc",
         "breakpad/src/processor/minidump_processor.cc",
+        "minidump_fuzzer.cc",
       ]
 
       deps = [

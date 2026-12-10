@@ -6,6 +6,9 @@ executable("ax_dump_events") {
   testonly = true
 
   sources = [
+    "ax_dump_events.cc",
+    "ax_event_server.cc",
+    "ax_utils.cc",
   ]
 
   deps = [
@@ -23,6 +26,9 @@ executable("ax_dump_tree") {
   testonly = true
 
   sources = [
+    "ax_dump_tree.cc",
+    "ax_tree_server.cc",
+    "ax_utils.cc",
   ]
 
   deps = [

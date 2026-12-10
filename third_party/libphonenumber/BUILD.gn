@@ -169,7 +169,7 @@ test("libphonenumber_unittests") {
 }
 
 fuzzer_test("libphonenumber_fuzzer") {
-  sources = []
+  sources = [ "libphonenumber_fuzzer.cc" ]
   deps = [
     ":libphonenumber",
     "//third_party/abseil-cpp:absl",
@@ -177,7 +177,7 @@ fuzzer_test("libphonenumber_fuzzer") {
 }
 
 fuzzer_test("charntorune_fuzzer") {
-  sources = []
+  sources = [ "charntorune_fuzzer.cc" ]
   deps = [ ":libphonenumber" ]
   libfuzzer_options = [ "max_len = 4096" ]
 }

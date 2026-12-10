@@ -13,7 +13,7 @@ group("tools") {
 }
 
 executable("tag_exe") {
-  sources = []
+  sources = [ "tag_main.cc" ]
   deps = [
     "//base",
     "//chrome/updater:tagging",

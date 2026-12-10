@@ -49,6 +49,7 @@ source_set("misc") {
     "profile_key.cc",
     "profiles_state.cc",
     "sql_init_error_message_ids.cc",
+    "storage_partition_descriptor.h",
   ]
 
   public_deps = [ ":profiles" ]
@@ -357,6 +358,7 @@ source_set("profile") {
   }
   if (is_chromeos) {
     deps += [
+      "//ash/constants",
       "//chromeos/ash/components/browser_context_helper",
       "//chromeos/constants",
     ]

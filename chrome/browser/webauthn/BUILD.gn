@@ -8,6 +8,7 @@ source_set("webauthn") {
   public = [
     "credential_sorter.h",
     "shared_types.h",
+    "touch_to_fill_credential_receiver.h",
     "webauthn_metrics_util.h",
     "webauthn_pref_names.h",
     "webauthn_switches.h",

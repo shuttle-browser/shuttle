@@ -2287,6 +2287,7 @@ mojom("mojom") {
           },
         ]
         traits_headers = [
+          "//services/network/public/cpp/reporting_api_report_mojom_traits.h",
         ]
         traits_sources = [
           "//services/network/public/cpp/reporting_api_report_mojom_traits.cc",
@@ -2301,6 +2302,7 @@ mojom("mojom") {
           },
         ]
         traits_headers = [
+          "//services/network/public/cpp/reporting_api_endpoint_mojom_traits.h",
         ]
         traits_sources = [ "//services/network/public/cpp/reporting_api_endpoint_mojom_traits.cc" ]
         traits_public_deps = [ "//net" ]

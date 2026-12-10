@@ -30,4 +30,6 @@ blink_core_sources_mathml = [
 ]
 
 blink_core_tests_mathml = [
+  "mathml_table_cell_element_test.cc",
+  "mathml_use_counters_test.cc",
 ]

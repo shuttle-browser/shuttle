@@ -23,7 +23,7 @@ rust_static_library("unittests") {
 }
 
 test("exercise_2_solution") {
-  sources = []
+  sources = [ "run_tests.cc" ]
   deps = [
     ":unittests",
     "//base",

@@ -345,6 +345,9 @@ source_set("snapshot_test") {
   testonly = true
 
   sources = [
+    "cpu_context_test.cc",
+    "memory_snapshot_test.cc",
+    "minidump/process_snapshot_minidump_test.cc",
   ]
 
   if (crashpad_is_mac) {
@@ -380,6 +383,7 @@ source_set("snapshot_test") {
       "sanitized/sanitization_information_test.cc",
     ]
   } else if (!crashpad_is_ios) {
+    sources += [ "crashpad_info_client_options_test.cc" ]
   }
 
   if (crashpad_is_linux || crashpad_is_android || crashpad_is_fuchsia ||
@@ -411,6 +415,7 @@ source_set("snapshot_test") {
     # https://fuchsia.googlesource.com/zircon/+/master/third_party/ulib/musl/src/time/__tz.c#9
     # https://crashpad.chromium.org/bug/196. Relevant upstream bugs are ZX-337
     # and ZX-1731.
+    sources += [ "posix/timezone_test.cc" ]
   }
 
   if (crashpad_is_fuchsia) {
@@ -499,7 +504,7 @@ bundle_data("snapshot_test_ios_data") {
 
 crashpad_loadable_module("crashpad_snapshot_test_module") {
   testonly = true
-  sources = []
+  sources = [ "crashpad_info_client_options_test_module.cc" ]
   deps = [
     "$mini_chromium_source_parent:base",
     "../client",
@@ -513,7 +518,7 @@ crashpad_loadable_module("crashpad_snapshot_test_module") {
 
 crashpad_loadable_module("crashpad_snapshot_test_module_large") {
   testonly = true
-  sources = []
+  sources = [ "crashpad_info_size_test_module.cc" ]
 
   deps = []
   if (crashpad_is_linux || crashpad_is_android || crashpad_is_fuchsia) {
@@ -533,7 +538,7 @@ crashpad_loadable_module("crashpad_snapshot_test_module_large") {
 
 crashpad_loadable_module("crashpad_snapshot_test_module_small") {
   testonly = true
-  sources = []
+  sources = [ "crashpad_info_size_test_module.cc" ]
 
   deps = []
   if (crashpad_is_linux || crashpad_is_android || crashpad_is_fuchsia) {
@@ -555,7 +560,7 @@ if ((crashpad_is_linux || crashpad_is_android || crashpad_is_fuchsia) &&
     target_cpu != "mipsel" && target_cpu != "mips64el") {
   crashpad_loadable_module("crashpad_snapshot_test_both_dt_hash_styles") {
     testonly = true
-    sources = []
+    sources = [ "hash_types_test.cc" ]
 
     # This makes `ld` emit both .hash and .gnu.hash sections.
     ldflags = [ "-Wl,--hash-style=both" ]

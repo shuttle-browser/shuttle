@@ -509,6 +509,7 @@ if (is_win || is_mac || is_linux) {
 
   source_set("constants_test") {
     sources = [
+      "constants_test.cc",
       "external_constants_override.cc",
       "external_constants_override.h",
     ]

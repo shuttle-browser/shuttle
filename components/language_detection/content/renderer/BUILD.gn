@@ -18,6 +18,8 @@ static_library("renderer") {
 
 static_library("agent") {
   sources = [
+    "language_detection_agent.cc",
+    "language_detection_agent.h",
   ]
 
   deps = [

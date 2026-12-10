@@ -18,6 +18,8 @@ group("tests") {
 # Basic smoke tests for fuzzing
 test("fuzzing_unittests") {
   sources = [
+    "disable_flaky_fuzztests_listener_unittest.cc",
+    "fuzztest_cq_smoke_test.cc",
   ]
   fuzztests = [ "FuzzTestCqSmokeTest.StringsAlwaysOccupyPositiveSpace" ]
 
@@ -35,6 +37,10 @@ test("fuzzing_unittests") {
 
   if (use_fuzzing_engine) {
     sources += [
+      "fuzz_target.cc",
+      "fuzz_target.h",
+      "fuzzer_smoke_test.cc",
+      "stacktrace_test.cc",
     ]
 
     deps += [
@@ -74,6 +80,7 @@ test("fuzzing_unittests") {
 
     # TODO(crbug.com/40603084): Get these tests working on Windows.
     if (!is_win) {
+      sources += [ "fuzzer_launcher_test.cc" ]
       deps += [ "//testing/libfuzzer:buildflags" ]
       data_deps += [
         ":check_fuzzer_config",
@@ -94,13 +101,13 @@ test("fuzzing_unittests") {
 # correctly. Only compile them when compiling the test itself.
 if (use_fuzzing_engine && !is_win) {
   fuzzer_test("test_dict_only") {
-    sources = []
+    sources = [ "llvm_stub_fuzzer.cc" ]
     dict = "test.dict"
     additional_configs = [ "//testing/libfuzzer:no_clusterfuzz" ]
   }
 
   fuzzer_test("test_config_only") {
-    sources = []
+    sources = [ "llvm_stub_fuzzer.cc" ]
     libfuzzer_options = [
       "some_test_option=test_value",
       "max_len=1024",
@@ -109,7 +116,7 @@ if (use_fuzzing_engine && !is_win) {
   }
 
   fuzzer_test("test_config_and_dict") {
-    sources = []
+    sources = [ "llvm_stub_fuzzer.cc" ]
     dict = "test.dict"
     libfuzzer_options = [
       "max_len=random(1337, 31337)",
@@ -120,7 +127,7 @@ if (use_fuzzing_engine && !is_win) {
   }
 
   fuzzer_test("test_config_and_seed_corpus") {
-    sources = []
+    sources = [ "llvm_stub_fuzzer.cc" ]
     seed_corpus = "test_corpus"
     libfuzzer_options = [
       "some_test_option=test_value",
@@ -130,7 +137,7 @@ if (use_fuzzing_engine && !is_win) {
   }
 
   fuzzer_test("test_config_and_seed_corpuses") {
-    sources = []
+    sources = [ "llvm_stub_fuzzer.cc" ]
     seed_corpuses = [
       "test_corpus",
       "test_corpus_2",
@@ -143,7 +150,7 @@ if (use_fuzzing_engine && !is_win) {
   }
 
   fuzzer_test("test_dict_from_subdir") {
-    sources = []
+    sources = [ "llvm_stub_fuzzer.cc" ]
     dict = "dicts_subdir/test_subdir.dict"
     additional_configs = [ "//testing/libfuzzer:no_clusterfuzz" ]
   }
@@ -175,14 +182,14 @@ if (use_blink && !use_centipede && !is_debug) {
 }
 
 fuzzer_test("llvm_stub_fuzzer") {
-  sources = []
+  sources = [ "llvm_stub_fuzzer.cc" ]
   deps = _test_fuzzer_extra_deps
   additional_configs = [ "//testing/libfuzzer:no_clusterfuzz" ]
   is_fuzztest_compatible = false
 }
 
 fuzzer_test("llvm_crashing_fuzzer") {
-  sources = []
+  sources = [ "llvm_crashing_fuzzer.cc" ]
   deps = [ "//base" ]
   deps += _test_fuzzer_extra_deps
   additional_configs = [ "//testing/libfuzzer:no_clusterfuzz" ]
@@ -195,7 +202,7 @@ fuzzable_proto_library("lpm_test_proto") {
 
 # Regression test fuzzer for LPM.
 fuzzer_test("lpm_stub_fuzzer") {
-  sources = []
+  sources = [ "lpm_stub_fuzzer.cc" ]
   deps = [
     ":lpm_test_proto_fuzzable",
     "//third_party/libprotobuf-mutator",
@@ -206,7 +213,7 @@ fuzzer_test("lpm_stub_fuzzer") {
 }
 
 test("fuzztest_stub_fuzzer") {
-  sources = []
+  sources = [ "fuzztest_stub_fuzzer.cc" ]
   fuzztests = [ "FuzzTestStub.Stub" ]
   deps = [ "//third_party/fuzztest:fuzztest_gtest_main" ]
   deps += _test_fuzzer_extra_deps
@@ -214,7 +221,7 @@ test("fuzztest_stub_fuzzer") {
 }
 
 test("fuzztest_crashing_fuzzer") {
-  sources = []
+  sources = [ "fuzztest_crashing_fuzzer.cc" ]
   fuzztests = [ "FuzzTestCrashing.FastCrash" ]
   deps = [
     "//base",
@@ -225,7 +232,7 @@ test("fuzztest_crashing_fuzzer") {
 }
 
 test("fuzztest_proto_stub_fuzzer") {
-  sources = []
+  sources = [ "fuzztest_proto_stub_fuzzer.cc" ]
   fuzztests = [ "FuzzTestProtoStub.Stub" ]
   deps = [
     "//testing/libfuzzer/proto:string_compare_proto_fuzzable",
@@ -236,7 +243,7 @@ test("fuzztest_proto_stub_fuzzer") {
 }
 
 test("fuzztest_proto_crashing_fuzzer") {
-  sources = []
+  sources = [ "fuzztest_proto_crashing_fuzzer.cc" ]
   fuzztests = [ "FuzzTestProtoCrashing.FastCrash" ]
   deps = [
     "//base",
@@ -249,7 +256,7 @@ test("fuzztest_proto_crashing_fuzzer") {
 
 if (use_centipede) {
   test("wrapped_llvm_stub_fuzzer") {
-    sources = []
+    sources = [ "llvm_stub_fuzzer.cc" ]
     fuzztests = [ "LLVMFuzzer.TestOneInput" ]
     deps = [ "//third_party/fuzztest:llvm_wrapper" ]
     deps += _test_fuzzer_extra_deps
@@ -257,7 +264,7 @@ if (use_centipede) {
   }
 
   test("wrapped_llvm_crashing_fuzzer") {
-    sources = []
+    sources = [ "llvm_crashing_fuzzer.cc" ]
     fuzztests = [ "LLVMFuzzer.TestOneInput" ]
     deps = [
       "//base",
@@ -269,7 +276,7 @@ if (use_centipede) {
 }
 
 fuzzer_test("stacktrace_test_fuzzer") {
-  sources = []
+  sources = [ "stacktrace_test_fuzzer.cc" ]
   deps = [
     "//base",
     "//testing/libfuzzer:libfuzzer_base_wrappers",

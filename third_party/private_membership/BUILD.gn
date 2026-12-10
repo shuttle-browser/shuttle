@@ -68,7 +68,7 @@ proto_library("private_membership_proto") {
     "src/private_membership.proto",
     "src/private_membership_rlwe.proto",
   ]
-  import_dirs = []
+  import_dirs = [ "//third_party/shell-encryption/src" ]
   extra_configs = [
     ":private_membership_config",
     ":library_impl_config",
@@ -104,6 +104,7 @@ if (is_chromeos) {
       "src/internal/rlwe_id_utils.h",
       "src/internal/rlwe_params.h",
       "src/internal/utils.h",
+      "src/private_membership_rlwe_client.h",
     ]
     sources = [
       "src/internal/aes_ctr_256_with_fixed_iv.cc",
@@ -115,6 +116,7 @@ if (is_chromeos) {
       "src/internal/rlwe_id_utils.cc",
       "src/internal/rlwe_params.cc",
       "src/internal/utils.cc",
+      "src/private_membership_rlwe_client.cc",
     ]
     public_deps = [
       ":private_membership_proto",
@@ -152,6 +154,7 @@ if (is_chromeos) {
       "src/internal/oprf_utils_test.cc",
       "src/internal/rlwe_id_utils_test.cc",
       "src/internal/utils_test.cc",
+      "src/private_membership_rlwe_client_regression_test.cc",
     ]
     public_deps = [
       ":private_membership",

@@ -279,7 +279,34 @@ source_set("tests_sources") {
   testonly = true
 
   sources = [
+    "api_test.cc",
+    "box_test.cc",
+    "connect_test.cc",
+    "ipcz/block_allocator_test.cc",
+    "ipcz/buffer_pool_test.cc",
+    "ipcz/driver_memory_test.cc",
+    "ipcz/driver_object_test.cc",
+    "ipcz/driver_transport_test.cc",
+    "ipcz/fragment_test.cc",
+    "ipcz/message_test.cc",
+    "ipcz/message_test_types.h",
+    "ipcz/node_connector_test.cc",
+    "ipcz/node_link_memory_test.cc",
+    "ipcz/node_link_test.cc",
+    "ipcz/node_test.cc",
+    "ipcz/ref_counted_fragment_test.cc",
+    "ipcz/route_edge_test.cc",
+    "ipcz/router_link_test.cc",
+    "ipcz/sequenced_queue_test.cc",
+    "ipcz/test_messages.cc",
+    "ipcz/test_messages.h",
+    "merge_portals_test.cc",
+    "parcel_test.cc",
     "reference_drivers/sync_reference_driver_test.cc",
+    "remote_portal_test.cc",
+    "trap_test.cc",
+    "util/ref_counted_test.cc",
+    "util/safe_math_test.cc",
   ]
 
   if (enable_multiprocess_tests) {

@@ -26,6 +26,7 @@ group("background_task_scheduler") {
 
 static_library("public") {
   sources = [
+    "background_task.h",
     "background_task_scheduler.h",
     "task_ids.h",
     "task_info.cc",

@@ -67,7 +67,7 @@ absl_source_set("config") {
 }
 
 absl_source_set("flags") {
-  public = []
+  public = [ "flags.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/log:*",
@@ -253,7 +253,7 @@ absl_source_set("strip") {
 }
 
 absl_source_set("structured") {
-  public = []
+  public = [ "structured.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/log:*",
@@ -286,7 +286,7 @@ absl_source_set("structured_proto") {
 }
 
 absl_test("structured_proto_test") {
-  sources = []
+  sources = [ "structured_proto_test.cc" ]
   deps = [
     ":structured_proto",
     "//third_party/abseil-cpp/absl/base:config",
@@ -297,8 +297,8 @@ absl_test("structured_proto_test") {
 
 absl_source_set("test_actions") {
   testonly = true
-  sources = []
-  public = []
+  sources = [ "test_actions.cc" ]
+  public = [ "test_actions.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/log:*",
@@ -316,8 +316,8 @@ absl_source_set("test_actions") {
 
 absl_source_set("test_helpers") {
   testonly = true
-  sources = []
-  public = []
+  sources = [ "test_helpers.cc" ]
+  public = [ "test_helpers.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/log:*",
@@ -336,8 +336,8 @@ absl_source_set("test_helpers") {
 
 absl_source_set("test_matchers") {
   testonly = true
-  sources = []
-  public = []
+  sources = [ "test_matchers.cc" ]
+  public = [ "test_matchers.h" ]
   visibility = [
     ":*",
     "//third_party/abseil-cpp/absl/log:*",
@@ -420,7 +420,7 @@ absl_source_set("vlog_config") {
 }
 
 absl_test("stderr_log_sink_test") {
-  sources = []
+  sources = [ "stderr_log_sink_test.cc" ]
   deps = [
     ":test_helpers",
     "//third_party/abseil-cpp/absl/base:core_headers",
@@ -434,12 +434,12 @@ absl_test("stderr_log_sink_test") {
 }
 
 absl_test("fnmatch_test") {
-  sources = []
+  sources = [ "fnmatch_test.cc" ]
   deps = [ ":fnmatch" ]
 }
 
 absl_source_set("container") {
-  public = []
+  public = [ "container.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
@@ -449,7 +449,7 @@ absl_source_set("container") {
 }
 
 absl_test("container_test") {
-  sources = []
+  sources = [ "container_test.cc" ]
   deps = [
     ":container",
     "//third_party/abseil-cpp/absl/base:config",

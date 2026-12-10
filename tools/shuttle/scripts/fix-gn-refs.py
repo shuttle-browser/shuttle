@@ -69,10 +69,24 @@ def is_dead(ref, gn_file):
         return True
     if path in FLAGS_ONLY and (ref.startswith("//") or label):
         return (label or os.path.basename(path)) != "buildflags"
+    # a dir that lost files, has no BUILD.gn and no tracked files left (a label into a wholly removed dir); file-level
+    # prunes leave many dirs that merely lost a file (protobuf/src as an import dir, include_dirs): those stay
     if path in deleted_dirs and (ref.startswith("//") or label) and \
-            os.path.isdir(os.path.join(SRC, path)) and not os.path.exists(os.path.join(SRC, path, "BUILD.gn")):
+            os.path.isdir(os.path.join(SRC, path)) and not os.path.exists(os.path.join(SRC, path, "BUILD.gn")) and \
+            path not in live_dirs():
         return True
     return False
+
+@functools.lru_cache(maxsize=None)
+def live_dirs():
+    """Every directory that still has a tracked file under it."""
+    dirs = set()
+    for f in git("ls-files").splitlines():
+        p = f.rpartition("/")[0]
+        while p and p not in dirs:
+            dirs.add(p)
+            p = p.rpartition("/")[0]
+    return dirs
 
 STR = re.compile(r'"([^"\n]*)"')
 ONLY = re.compile(r'^\s*"([^"\n]*)"\s*,?\s*(#.*)?$')

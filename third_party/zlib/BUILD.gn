@@ -346,6 +346,7 @@ component("zlib") {
       deps += [ ":zlib_arm_crc32" ]
     }
   } else {
+    sources += [ "inflate.c" ]
   }
 
   if (is_android) {
@@ -396,6 +397,8 @@ static_library("minizip") {
   sources = [
     "contrib/minizip/ioapi.c",
     "contrib/minizip/ioapi.h",
+    "contrib/minizip/iowin32.c",
+    "contrib/minizip/iowin32.h",
     "contrib/minizip/unzip.c",
     "contrib/minizip/unzip.h",
     "contrib/minizip/zip.c",
@@ -404,6 +407,8 @@ static_library("minizip") {
 
   if (!is_win) {
     sources -= [
+      "contrib/minizip/iowin32.c",
+      "contrib/minizip/iowin32.h",
     ]
   }
 
@@ -475,7 +480,7 @@ if (!is_win || target_os != "winuwp") {
   executable("minizip_bin") {
     include_dirs = [ "." ]
 
-    sources = []
+    sources = [ "contrib/minizip/minizip.c" ]
 
     if (is_clang) {
       cflags = [ "-Wno-incompatible-pointer-types-discards-qualifiers" ]
@@ -495,7 +500,7 @@ if (!is_win || target_os != "winuwp") {
   executable("miniunz_bin") {
     include_dirs = [ "." ]
 
-    sources = []
+    sources = [ "contrib/minizip/miniunz.c" ]
 
     if (is_clang) {
       cflags = [ "-Wno-incompatible-pointer-types-discards-qualifiers" ]
@@ -522,6 +527,9 @@ if (build_with_chromium) {
       "contrib/tests/infcover.h",
       "contrib/tests/run_all_unittests.cc",
       "contrib/tests/utils_unittest.cc",
+      "google/compression_utils_unittest.cc",
+      "google/zip_reader_unittest.cc",
+      "google/zip_unittest.cc",
     ]
 
     data = [ "google/test/data/" ]

@@ -110,6 +110,8 @@ source_set("test_support") {
   testonly = true
 
   sources = [
+    "device_service_test_base.cc",
+    "device_service_test_base.h",
   ]
 
   deps = [

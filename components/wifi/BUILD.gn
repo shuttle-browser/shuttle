@@ -47,6 +47,8 @@ component("wifi") {
 
 static_library("test_support") {
   sources = [
+    "fake_wifi_service.cc",
+    "fake_wifi_service.h",
   ]
 
   deps = [
@@ -57,7 +59,7 @@ static_library("test_support") {
 }
 
 executable("wifi_test") {
-  sources = []
+  sources = [ "wifi_test.cc" ]
 
   deps = [
     ":wifi",

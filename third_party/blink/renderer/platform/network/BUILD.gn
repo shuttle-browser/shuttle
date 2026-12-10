@@ -81,6 +81,18 @@ source_set("unit_tests") {
   testonly = true
 
   sources = [
+    "blink_schemeful_site_mojom_traits_test.cc",
+    "blink_schemeful_site_test.cc",
+    "content_security_policy_parsers_test.cc",
+    "encoded_form_data_test.cc",
+    "http_parsers_test.cc",
+    "ip_address_test.cc",
+    "mime/mime_type_registry_test.cc",
+    "network_state_notifier_test.cc",
+    "network_utils_test.cc",
+    "parsed_content_disposition_test.cc",
+    "parsed_content_header_field_parameters_test.cc",
+    "parsed_content_type_test.cc",
   ]
 
   configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
@@ -101,7 +113,7 @@ source_set("test_support") {
   visibility = [ "//third_party/blink/renderer/platform:test_support" ]
   testonly = true
 
-  sources = []
+  sources = [ "mime/mock_mime_registry.h" ]
 
   configs += [
     "//third_party/blink/renderer:non_test_config",

@@ -77,6 +77,10 @@ source_set("renderers") {
 source_set("unit_tests") {
   testonly = true
   sources = [
+    "audio_renderer_impl_unittest.cc",
+    "decrypting_renderer_unittest.cc",
+    "renderer_impl_unittest.cc",
+    "video_renderer_impl_unittest.cc",
   ]
   configs += [ "//media:media_config" ]
   deps = [
@@ -106,5 +110,6 @@ source_set("unit_tests") {
   }
 
   if (media_use_iamf_tools) {
+    sources += [ "default_decoder_factory_unittest.cc" ]
   }
 }

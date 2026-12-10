@@ -15,4 +15,4 @@ blink_core_sources_content_capture = [
   "task_session.h",
 ]
 
-blink_core_tests_content_capture = []
+blink_core_tests_content_capture = [ "content_capture_test.cc" ]

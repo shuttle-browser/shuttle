@@ -17,23 +17,23 @@ group("codelab_threading_and_scheduling") {
 }
 
 executable("codelab_threading_and_scheduling_single_task_queue") {
-  sources = []
+  sources = [ "01-single-task-queue.cc" ]
   deps = [ "//base" ]
 }
 
 executable("codelab_threading_and_scheduling_task_queue_priorities") {
-  sources = []
+  sources = [ "02-task-queue-priorities.cc" ]
   deps = [ "//base" ]
 }
 
 if (is_debug || dcheck_always_on) {
   executable("codelab_threading_and_scheduling_randomized_task_queues") {
-    sources = []
+    sources = [ "03-randomized-task-queues.cc" ]
     deps = [ "//base" ]
   }
 }
 
 executable("codelab_threading_and_scheduling_multiple_threads") {
-  sources = []
+  sources = [ "04-multiple-threads.cc" ]
   deps = [ "//base" ]
 }

@@ -74,6 +74,6 @@ source_set("networking_private") {
     ]
   } else {
     not_needed([ "default_sources" ])
-    sources = []
+    sources = [ "networking_private_stubs.cc" ]
   }
 }

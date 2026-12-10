@@ -19,7 +19,7 @@ component("uri_template") {
 
 source_set("uri_template_tests") {
   testonly = true
-  sources = []
+  sources = [ "uri_template_test.cc" ]
   deps = [
     ":uri_template",
     "//testing/gmock",
@@ -32,7 +32,7 @@ source_set("uri_template_tests") {
 }
 
 fuzzer_test("net_uri_template_fuzzer") {
-  sources = []
+  sources = [ "uri_template_fuzzer.cc" ]
   deps = [
     "//base",
     "//net",

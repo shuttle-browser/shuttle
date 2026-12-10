@@ -25,6 +25,8 @@ if (enable_rust) {
     testonly = true
     visibility = [ ":rust_gtest_interop" ]
     sources = [
+      "rust_gtest_interop.cc",
+      "rust_gtest_interop.h",
     ]
     deps = [
       "//base",
@@ -69,7 +71,7 @@ if (enable_rust) {
 
   source_set("cpp_unittests") {
     testonly = true
-    sources = []
+    sources = [ "rust_gtest_interop_unittest.cc" ]
     deps = [ "//testing/gtest" ]
   }
 

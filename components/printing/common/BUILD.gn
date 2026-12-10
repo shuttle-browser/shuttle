@@ -11,6 +11,8 @@ assert(enable_printing)
 if (enable_print_media_l10n) {
   source_set("print_media_l10n") {
     sources = [
+      "print_media_l10n.cc",
+      "print_media_l10n.h",
     ]
 
     public_deps = [ "//printing/backend" ]

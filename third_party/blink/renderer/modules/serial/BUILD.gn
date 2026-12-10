@@ -22,7 +22,7 @@ blink_modules_sources("serial") {
 
 source_set("unit_tests") {
   testonly = true
-  sources = []
+  sources = [ "serial_unittest.cc" ]
 
   configs += [
     "//third_party/blink/renderer:config",

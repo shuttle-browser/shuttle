@@ -8,7 +8,7 @@ import("//testing/test.gni")
 
 source_set("lifecycle") {
   testonly = true
-  sources = []
+  sources = [ "lifecycle_unittest.cc" ]
   deps = [
     ":interfaces",
     "//base",
@@ -34,6 +34,8 @@ mojom("interfaces") {
 source_set("app_client") {
   testonly = true
   sources = [
+    "app_client.cc",
+    "app_client.h",
   ]
   deps = [
     ":interfaces",
@@ -45,7 +47,7 @@ source_set("app_client") {
 
 service_executable("lifecycle_unittest_package") {
   testonly = true
-  sources = []
+  sources = [ "package.cc" ]
   deps = [
     ":app_client",
     ":interfaces",
@@ -57,7 +59,7 @@ service_executable("lifecycle_unittest_package") {
 
 service_executable("lifecycle_unittest_app") {
   testonly = true
-  sources = []
+  sources = [ "app.cc" ]
   deps = [
     ":app_client",
     ":interfaces",
@@ -68,7 +70,7 @@ service_executable("lifecycle_unittest_app") {
 
 service_executable("lifecycle_unittest_parent") {
   testonly = true
-  sources = []
+  sources = [ "parent.cc" ]
   deps = [
     ":interfaces",
     "//base",

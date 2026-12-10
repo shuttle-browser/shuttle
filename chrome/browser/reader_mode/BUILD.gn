@@ -19,6 +19,7 @@ source_set("reader_mode") {
 
   if (is_android) {
     sources += [
+      "reader_mode_service_factory_android.h",
     ]
   }
 }
@@ -42,6 +43,7 @@ source_set("impl") {
 
   if (is_android) {
     sources += [
+      "reader_mode_service_factory_android.cc",
       "tab_utils_android.cc",
     ]
     deps += [

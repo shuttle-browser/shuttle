@@ -151,6 +151,28 @@ source_set("minidump_test") {
   testonly = true
 
   sources = [
+    "minidump_annotation_writer_test.cc",
+    "minidump_byte_array_writer_test.cc",
+    "minidump_context_writer_test.cc",
+    "minidump_crashpad_info_writer_test.cc",
+    "minidump_exception_writer_test.cc",
+    "minidump_file_writer_test.cc",
+    "minidump_handle_writer_test.cc",
+    "minidump_memory_info_writer_test.cc",
+    "minidump_memory_writer_test.cc",
+    "minidump_misc_info_writer_test.cc",
+    "minidump_module_crashpad_info_writer_test.cc",
+    "minidump_module_writer_test.cc",
+    "minidump_rva_list_writer_test.cc",
+    "minidump_simple_string_dictionary_writer_test.cc",
+    "minidump_string_writer_test.cc",
+    "minidump_system_info_writer_test.cc",
+    "minidump_thread_id_map_test.cc",
+    "minidump_thread_name_list_writer_test.cc",
+    "minidump_thread_writer_test.cc",
+    "minidump_unloaded_module_writer_test.cc",
+    "minidump_user_stream_writer_test.cc",
+    "minidump_writable_test.cc",
   ]
 
   configs += [ "../build:crashpad_is_in_fuchsia" ]

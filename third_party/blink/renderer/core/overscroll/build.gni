@@ -9,4 +9,4 @@ blink_core_sources_overscroll = [
   "overscroll_event.h",
 ]
 
-blink_core_tests_overscroll = []
+blink_core_tests_overscroll = [ "overscroll_area_tracker_test.cc" ]

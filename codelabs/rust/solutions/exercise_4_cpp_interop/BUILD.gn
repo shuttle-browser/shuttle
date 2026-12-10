@@ -13,12 +13,14 @@ rust_static_library("cxx_lib") {
 
 source_set("ffi_base") {
   sources = [
+    "callbacks_from_rust.cc",
+    "callbacks_from_rust.h",
   ]
   public_deps = [ "//base" ]
 }
 
 executable("exercise_4_solution") {
-  sources = []
+  sources = [ "hellocxx.cc" ]
   deps = [
     ":cxx_lib",
     ":ffi_base",

@@ -189,6 +189,7 @@ source_set("common_sources") {
     "common_param_traits.cc",
     "common_param_traits.h",
     "common_param_traits_macros.h",
+    "console_message_level.h",
     "content_client.cc",
     "content_client.h",
     "content_constants.cc",
@@ -227,6 +228,7 @@ source_set("common_sources") {
     "socket_permission_request.h",
     "startup_data.h",
     "stop_find_action.h",
+    "storage_quota_params.h",
     "three_d_api_types.h",
     "url_constants.h",
     "url_utils.cc",
@@ -347,6 +349,7 @@ source_set("common_sources") {
   ]
 
   if (use_clang_profiling_inside_sandbox) {
+    sources += [ "profiling_utils.h" ]
   }
 }
 

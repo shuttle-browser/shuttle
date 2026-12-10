@@ -18,7 +18,7 @@ rust_static_library("test_util") {
 }
 
 source_set("cxx_shim") {
-  sources = []
+  sources = [ "cxx_shim.h" ]
   deps = [
     "//base",
     "//mojo/public/cpp/system",

@@ -71,6 +71,7 @@ source_set("power_save_blocker") {
     sources += [ "power_save_blocker_win.cc" ]
   } else {
     # Fuchsia and non-DBus Linux.
+    sources += [ "power_save_blocker_stub.cc" ]
   }
 }
 

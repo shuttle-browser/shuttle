@@ -101,6 +101,7 @@ source_set("impl") {
     if (is_chromeos) {
       sources += [ "hid_pinned_notification.cc" ]
       deps += [
+        "//ash/constants",
         "//chrome/browser/ash/profiles",
         "//chromeos/ash/components/browser_context_helper",
         "//components/user_manager",

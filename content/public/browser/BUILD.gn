@@ -153,6 +153,7 @@ source_set("browser_sources") {
     "devtools_frontend_host.h",
     "devtools_manager_delegate.cc",
     "devtools_manager_delegate.h",
+    "devtools_network_transaction_factory.h",
     "devtools_socket_factory.h",
     "digital_credentials_cross_device.h",
     "digital_identity_interstitial_type.h",
@@ -319,6 +320,7 @@ source_set("browser_sources") {
     "picture_in_picture_window_controller.h",
     "platform_notification_context.h",
     "platform_notification_service.h",
+    "popup_menu.h",
     "pre_prefetch_handle.h",
     "pre_prefetch_service.h",
     "preconnect_manager.h",
@@ -343,6 +345,7 @@ source_set("browser_sources") {
     "prerender_web_contents_delegate.cc",
     "prerender_web_contents_delegate.h",
     "presentation_observer.h",
+    "presentation_receiver_flags.h",
     "presentation_request.cc",
     "presentation_request.h",
     "presentation_screen_availability_listener.h",
@@ -481,6 +484,7 @@ source_set("browser_sources") {
     "usb_delegate.h",
     "user_browser_context.cc",
     "user_browser_context.h",
+    "user_level_memory_pressure_metrics.h",
     "video_capture_device_launcher.cc",
     "video_capture_device_launcher.h",
     "video_capture_service.h",
@@ -557,6 +561,7 @@ source_set("browser_sources") {
   }
 
   if (enable_cdm_provision_fetcher) {
+    sources += [ "provision_fetcher_factory.h" ]
   }
 
   if (is_linux || is_mac) {
@@ -724,16 +729,21 @@ source_set("browser_sources") {
   }
 
   if (enable_oop_video_decoder) {
+    sources += [ "oop_video_decoder_factory.h" ]
     public_deps += [ "//media/mojo/mojom" ]
   }
 
   if (is_chromeos) {
     sources += [
       "chromeos/delegate_to_browser_gpu_service_accelerator_factory.h",
+      "lock_screen_storage.h",
+      "tts_controller_delegate_chromeos.cc",
+      "tts_controller_delegate_chromeos.h",
     ]
   }
 
   if (enable_smart_card) {
+    sources += [ "smart_card_delegate.h" ]
   }
 
   if (!is_android) {
@@ -749,7 +759,11 @@ source_set("browser_sources") {
 
   if (enable_vr) {
     sources += [
+      "browser_xr_runtime.h",
       "xr_install_helper.h",
+      "xr_integration_client.cc",
+      "xr_integration_client.h",
+      "xr_runtime_manager.h",
     ]
 
     public_deps += [
@@ -759,6 +773,7 @@ source_set("browser_sources") {
   }
 
   if (use_clang_profiling_inside_sandbox) {
+    sources += [ "profiling_utils.h" ]
   }
 }
 

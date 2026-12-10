@@ -115,6 +115,7 @@ source_set("extensions") {
     if (enable_pdf_ink2) {
       sources += [
         "api/pdf_viewer_private_custom_bindings.cc",
+        "api/pdf_viewer_private_custom_bindings.h",
       ]
       deps += [ "//pdf/mojom" ]
     }

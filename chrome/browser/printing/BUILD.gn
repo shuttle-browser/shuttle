@@ -63,10 +63,19 @@ if (enable_printing) {
     }
 
     if (is_win || enable_print_preview) {
+      public += [ "printing_service.h" ]
     }
 
     if (enable_print_preview) {
       public += [
+        "background_printing_manager.h",
+        "pdf_nup_converter_client.h",
+        "print_preview_context_menu_observer.h",
+        "print_preview_data_service.h",
+        "print_preview_dialog_controller.h",
+        "print_preview_sticky_settings.h",
+        "print_view_manager.h",
+        "pwg_raster_converter.h",
         "web_api/web_printing_service_binder.h",
       ]
       public_deps += [ "//chrome/browser/tab_contents" ]
@@ -184,10 +193,19 @@ if (enable_printing) {
     }
 
     if (is_win || enable_print_preview) {
+      sources += [ "printing_service.cc" ]
     }
 
     if (enable_print_preview) {
       sources += [
+        "background_printing_manager.cc",
+        "pdf_nup_converter_client.cc",
+        "print_preview_context_menu_observer.cc",
+        "print_preview_data_service.cc",
+        "print_preview_dialog_controller.cc",
+        "print_preview_sticky_settings.cc",
+        "print_view_manager.cc",
+        "pwg_raster_converter.cc",
         "web_api/web_printing_service_binder.cc",
       ]
       deps += [

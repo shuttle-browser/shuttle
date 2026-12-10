@@ -10,6 +10,8 @@ assert(toolkit_views)
 
 source_set("extension_post_install_dialog_view_utils") {
   sources = [
+    "extension_post_install_dialog_view_utils.cc",
+    "extension_post_install_dialog_view_utils.h",
   ]
   deps = [
     "//components/signin/public/base:signin_switches",

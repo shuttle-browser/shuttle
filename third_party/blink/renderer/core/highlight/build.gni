@@ -15,4 +15,7 @@ blink_core_sources_highlight = [
 ]
 
 blink_core_tests_highlight = [
+  "highlight_registry_test.cc",
+  "highlight_style_utils_test.cc",
+  "highlight_test.cc",
 ]

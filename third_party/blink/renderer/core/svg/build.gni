@@ -362,4 +362,20 @@ blink_core_sources_svg = [
 ]
 
 blink_core_tests_svg = [
+  "animation/priority_queue_test.cc",
+  "animation/smil_time_container_test.cc",
+  "animation/svg_smil_element_test.cc",
+  "graphics/svg_image_test.cc",
+  "svg_a_element_test.cc",
+  "svg_element_test.cc",
+  "svg_filter_element_test.cc",
+  "svg_foreign_object_element_test.cc",
+  "svg_parser_utilities_test.cc",
+  "svg_path_parser_test.cc",
+  "svg_path_query_test.cc",
+  "svg_resource_document_content_test.cc",
+  "svg_svg_element_test.cc",
+  "svg_text_content_element_test.cc",
+  "svg_use_element_test.cc",
+  "unsafe_svg_attribute_sanitization_test.cc",
 ]

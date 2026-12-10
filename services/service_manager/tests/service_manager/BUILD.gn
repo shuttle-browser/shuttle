@@ -9,6 +9,8 @@ import("//testing/test.gni")
 source_set("service_manager") {
   testonly = true
   sources = [
+    "service_manager_listener_unittest.cc",
+    "service_manager_unittest.cc",
   ]
 
   deps = [
@@ -42,6 +44,8 @@ mojom("interfaces") {
 source_set("test_manifests") {
   testonly = true
   sources = [
+    "test_manifests.cc",
+    "test_manifests.h",
   ]
   deps = [
     ":interfaces",
@@ -54,7 +58,7 @@ source_set("test_manifests") {
 executable("service_manager_unittest_target") {
   testonly = true
 
-  sources = []
+  sources = [ "target.cc" ]
 
   deps = [
     ":interfaces",
@@ -68,7 +72,7 @@ executable("service_manager_unittest_target") {
 
 service_executable("service_manager_unittest_embedder") {
   testonly = true
-  sources = []
+  sources = [ "embedder.cc" ]
 
   deps = [
     ":interfaces",

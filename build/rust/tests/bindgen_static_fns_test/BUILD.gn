@@ -7,11 +7,11 @@ import("//build/rust/rust_executable.gni")
 import("//build/rust/rust_static_library.gni")
 
 source_set("c_lib_headers") {
-  sources = []
+  sources = [ "lib.h" ]
 }
 
 component("c_lib") {
-  sources = []
+  sources = [ "lib.c" ]
 
   deps = [ ":c_lib_headers" ]
 

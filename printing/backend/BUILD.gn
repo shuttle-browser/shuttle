@@ -65,6 +65,8 @@ component("backend") {
       "printing_info_win.h",
       "spooler_win.cc",
       "spooler_win.h",
+      "win_helper.cc",
+      "win_helper.h",
     ]
     public_deps += [ "//printing/mojom" ]
   }
@@ -113,6 +115,11 @@ component("backend") {
       deps += [ ":ipp_handlers_generate" ]
 
       sources += [
+        "cups_connection_pool.cc",
+        "cups_connection_pool.h",
+        "ipp_handler_map.h",
+        "ipp_handlers.cc",
+        "ipp_handlers.h",
         ipp_handler_map_path,
       ]
     }
@@ -139,10 +146,16 @@ component("backend") {
 source_set("test_support") {
   testonly = true
   sources = [
+    "print_backend_test_constants.cc",
+    "print_backend_test_constants.h",
+    "test_print_backend.cc",
+    "test_print_backend.h",
   ]
 
   if (use_cups) {
     sources += [
+      "mock_cups_printer.cc",
+      "mock_cups_printer.h",
     ]
   }
 

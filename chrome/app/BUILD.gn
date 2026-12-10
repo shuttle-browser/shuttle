@@ -58,7 +58,7 @@ source_set("command_ids") {
 source_set("chrome_dll_resources") {
   # This source is added unconditionally for include checking on non-Windows
   # platforms.
-  sources = []
+  sources = [ "chrome_dll_resource.h" ]
 
   deps = [ ":command_ids" ]
 
@@ -92,6 +92,7 @@ if (is_win) {
     testonly = true
     sources = [
       "chrome_crash_reporter_client_win_unittest.cc",
+      "chrome_main_delegate_win_unittest.cc",
       "exit_code_watcher_win_unittest.cc",
     ]
     deps = [

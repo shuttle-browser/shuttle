@@ -67,9 +67,27 @@ generate_jar_jni("system_jni_unchecked_exceptions") {
 # This is the public target that we intend others to use.
 component("jni_zero") {
   public = [
+    "common_apis.h",
+    "default_conversions.h",
+    "jni_raw_ptr.h",
+    "jni_unique_ptr.h",
+    "jni_zero.h",
   ]
 
   sources = [
+    "common_apis.cc",
+    "compiler_specific.h",
+    "default_conversions.cc",
+    "java_refs.cc",
+    "java_refs.h",
+    "jni_export.h",
+    "jni_methods.h",
+    "jni_wrappers.h",
+    "jni_zero.cc",
+    "jni_zero_internal.h",
+    "logging.cc",
+    "logging.h",
+    "type_conversions.h",
   ]
   configs += [ ":jni_include_dir" ]
 

@@ -99,6 +99,7 @@ static_library("app") {
   sources = [
     "client_upload_info.cc",
     "client_upload_info.h",
+    "crash_export_thunks.h",
     "crash_switches.cc",
     "crash_switches.h",
     "crashpad.cc",
@@ -231,7 +232,7 @@ if (is_win) {
   # to depend on either :crash_export_thunks or :test_support, or in the case of
   # release binaries, on //chrome_elf, which re-exports the thunks.
   source_set("crash_export_thunk_include") {
-    sources = []
+    sources = [ "crash_export_thunks.h" ]
   }
 
   # This source set contains a set of functions that allow using the crashpad
@@ -245,6 +246,7 @@ if (is_win) {
   source_set("crash_export_thunks") {
     sources = [
       "crash_export_thunks.cc",
+      "crash_export_thunks.h",
     ]
 
     defines = [ "CRASH_IMPLEMENTATION" ]
@@ -263,6 +265,8 @@ if (is_win) {
     defines = [ "CRASH_IMPLEMENTATION" ]
 
     sources = [
+      "crash_export_stubs.cc",
+      "crash_export_thunks.h",
     ]
 
     deps = [

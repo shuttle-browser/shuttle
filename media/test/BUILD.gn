@@ -11,7 +11,7 @@ if (is_ios) {
 
 source_set("run_all_unittests") {
   testonly = true
-  sources = []
+  sources = [ "run_all_unittests.cc" ]
   configs += [ "//media:media_config" ]
   deps = [
     "//base",
@@ -30,6 +30,12 @@ source_set("pipeline_integration_test_base") {
 
   if (media_use_ffmpeg) {
     sources = [
+      "fake_encrypted_media.cc",
+      "fake_encrypted_media.h",
+      "pipeline_integration_test_base.cc",
+      "pipeline_integration_test_base.h",
+      "test_media_source.cc",
+      "test_media_source.h",
     ]
 
     configs += [ "//media:media_config" ]
@@ -50,7 +56,7 @@ source_set("pipeline_integration_tests") {
   testonly = true
 
   if (media_use_ffmpeg) {
-    sources = []
+    sources = [ "pipeline_integration_test.cc" ]
 
     deps = [
       ":pipeline_integration_test_base",
@@ -76,7 +82,7 @@ source_set("pipeline_integration_perftests") {
   testonly = true
 
   if (media_use_ffmpeg) {
-    sources = []
+    sources = [ "pipeline_integration_perftest.cc" ]
 
     deps = [
       ":pipeline_integration_test_base",
@@ -156,7 +162,7 @@ foreach(variant, pipeline_integration_fuzzer_variants) {
   }
 
   fuzzer_test(test_name) {
-    sources = []
+    sources = [ "pipeline_integration_fuzzertest.cc" ]
     deps = [
       ":pipeline_integration_test_base",
       "//base",

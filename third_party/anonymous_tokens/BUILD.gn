@@ -271,6 +271,8 @@ static_library("anonymous_tokens_test_support") {
     "src/anonymous_tokens/cpp/testing/proto_utils.h",
     "src/anonymous_tokens/cpp/testing/utils.cc",
     "src/anonymous_tokens/cpp/testing/utils.h",
+    "testdata_utils_impl.cc",
+    "testdata_utils_impl.h",
   ]
   public_configs = [ ":anonymous_tokens_config" ]
   deps = [

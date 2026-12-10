@@ -7,10 +7,16 @@ import("//printing/buildflags/buildflags.gni")
 
 source_set("test") {
   sources = [
+    "bitmap_utils.cc",
+    "bitmap_utils.h",
+    "capture_std_stream.cc",
+    "capture_std_stream.h",
   ]
 
   if (enable_printing && enable_pdf) {
     sources += [
+      "pdf_utils.cc",
+      "pdf_utils.h",
     ]
   }
 
@@ -37,6 +43,8 @@ source_set("test") {
 source_set("meta_info") {
   testonly = true
   sources = [
+    "test_meta_info.cc",
+    "test_meta_info.h",
   ]
 
   deps = [
@@ -53,6 +61,8 @@ source_set("meta_info") {
 source_set("shared_test") {
   testonly = true
   sources = [
+    "shared_test_util.cc",
+    "shared_test_util.h",
   ]
 
   deps = [

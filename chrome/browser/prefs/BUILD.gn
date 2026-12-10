@@ -418,6 +418,7 @@ source_set("util_impl") {
   ]
 
   if (is_chromeos) {
+    deps += [ "//ash/constants" ]
   }
 
   if (is_android) {

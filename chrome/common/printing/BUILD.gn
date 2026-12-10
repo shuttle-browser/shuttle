@@ -58,12 +58,16 @@ source_set("printing") {
 
   if (enable_print_preview) {
     sources += [
+      "printer_capabilities.cc",
+      "printer_capabilities.h",
     ]
 
     deps += [ "//components/device_event_log" ]
 
     if (is_mac) {
       sources += [
+        "printer_capabilities_mac.h",
+        "printer_capabilities_mac.mm",
       ]
     }
   }

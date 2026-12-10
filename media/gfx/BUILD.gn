@@ -66,6 +66,10 @@ static_library("test_support") {
   visibility = [ "//media:test_support" ]
   testonly = true
   sources = [
+    "mock_mappable_shared_image_video_frame_pool.cc",
+    "mock_mappable_shared_image_video_frame_pool.h",
+    "video_frame_test_utils.cc",
+    "video_frame_test_utils.h",
   ]
   configs += [ "//media:media_config" ]
   deps = [
@@ -87,6 +91,11 @@ static_library("test_support") {
 source_set("unit_tests") {
   testonly = true
   sources = [
+    "mappable_shared_image_video_frame_pool_unittest.cc",
+    "paint_canvas_video_renderer_unittest.cc",
+    "renderable_mappable_shared_image_video_frame_pool_unittest.cc",
+    "resource_sync_token_client_unittest.cc",
+    "video_resource_updater_unittest.cc",
   ]
   configs += [ "//media:media_config" ]
   deps = [

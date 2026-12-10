@@ -97,6 +97,20 @@ source_set("unit_tests") {
 
   configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
   sources = [
+    "buffered_data_source_host_impl_unittest.cc",
+    "cache_util_unittest.cc",
+    "key_system_config_selector_unittest.cc",
+    "media_player_util_unittest.cc",
+    "multi_buffer_data_source_unittest.cc",
+    "multi_buffer_unittest.cc",
+    "power_status_helper_unittest.cc",
+    "resource_multi_buffer_data_provider_unittest.cc",
+    "url_index_unittest.cc",
+    "video_decode_stats_reporter_unittest.cc",
+    "video_frame_compositor_unittest.cc",
+    "watch_time_component_unittest.cc",
+    "watch_time_reporter_unittest.cc",
+    "web_audio_source_provider_impl_test.cc",
   ]
   deps = [
     "//base",

@@ -60,6 +60,7 @@ source_set("impl") {
       "//components/pref_registry",
     ]
     if (is_chromeos) {
+      deps += [ "//ash/constants" ]
     }
   }
 }

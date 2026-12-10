@@ -621,17 +621,28 @@ source_set("unit_tests") {
     "//ui/gl:test_support",
   ]
   sources = [
+    "exponential_moving_average_unittest.cc",
+    "frame_size_estimator_unittest.cc",
+    "h264_decoder_unittest.cc",
+    "h264_rate_control_util_unittest.cc",
+    "h264_rate_controller_unittest.cc",
+    "h264_ratectrl_rtc_unittest.cc",
+    "hrd_buffer_unittest.cc",
   ]
   if (use_libgav1_parser) {
     # h264_builder_unittest.cc includes TemporalScalabilityIdExtractor, whose
     # public header contains libgav1 types.
+    sources += [ "h264_builder_unittest.cc" ]
     deps += [ "//third_party/libgav1:libgav1_parser" ]
   }
   if (enable_hevc_parser_and_hw_decoder) {
     sources += [
+      "h265_builder_unittest.cc",
+      "h265_decoder_unittest.cc",
     ]
   }
   if (is_linux || is_chromeos) {
+    sources += [ "buffer_validation_unittest.cc" ]
 
     deps += [ ":buffer_validation" ]
   }
@@ -649,9 +660,11 @@ source_set("unit_tests") {
 
   # TODO(crbug.com/1006266): consider using |use_chromeos_video_acceleration|.
   if (use_v4l2_codec || use_vaapi) {
+    sources += [ "vp8_decoder_unittest.cc" ]
   }
 
   if (use_av1_hw_decoder && media_use_ffmpeg) {
+    sources += [ "av1_decoder_unittest.cc" ]
     deps += [ "//third_party/ffmpeg" ]
   }
 
@@ -697,6 +710,8 @@ source_set("unit_tests") {
 
   if (is_win || use_vaapi) {
     sources += [
+      "av1_builder_unittest.cc",
+      "svc_layers_unittest.cc",
     ]
   }
 
@@ -707,7 +722,7 @@ source_set("unit_tests") {
 
 if (enable_hevc_parser_and_hw_decoder) {
   fuzzer_test("media_h265_decoder_fuzzer") {
-    sources = []
+    sources = [ "h265_decoder_fuzzer.cc" ]
     deps = [
       ":gpu",
       "//base",
@@ -718,7 +733,7 @@ if (enable_hevc_parser_and_hw_decoder) {
 }
 
 fuzzer_test("media_h264_decoder_fuzzer") {
-  sources = []
+  sources = [ "h264_decoder_fuzzer.cc" ]
   deps = [
     ":gpu",
     "//base",
@@ -731,7 +746,7 @@ fuzzer_test("media_h264_decoder_fuzzer") {
 # TODO(crbug.com/1006266): consider using |use_chromeos_video_acceleration|.
 if (use_v4l2_codec || use_vaapi) {
   fuzzer_test("media_vp8_decoder_fuzzer") {
-    sources = []
+    sources = [ "vp8_decoder_fuzzer.cc" ]
     deps = [
       ":common",
       ":gpu",
@@ -758,7 +773,7 @@ if (is_win) {
 }
 
 fuzzer_test("media_vp9_decoder_fuzzer") {
-  sources = []
+  sources = [ "vp9_decoder_fuzzer.cc" ]
   deps = [
     ":gpu",
     "//base",

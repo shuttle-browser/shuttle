@@ -25,6 +25,7 @@ component("cpp") {
     "manifest_builder.h",
     "service.cc",
     "service.h",
+    "service_context_ref.h",
     "service_keepalive.cc",
     "service_keepalive.h",
     "service_receiver.cc",
@@ -103,6 +104,8 @@ source_set("unittests") {
   testonly = true
 
   sources = [
+    "manifest_unittest.cc",
+    "standalone_connector_impl_unittest.cc",
   ]
 
   deps = [

@@ -15,7 +15,7 @@ absl_source_set("algorithm") {
 }
 
 absl_test("algorithm_test") {
-  sources = []
+  sources = [ "algorithm_test.cc" ]
   deps = [
     ":algorithm",
     "//third_party/abseil-cpp/absl/base:config",
@@ -35,7 +35,7 @@ absl_source_set("container") {
 }
 
 absl_test("container_test") {
-  sources = []
+  sources = [ "container_test.cc" ]
   deps = [
     ":container",
     "//third_party/abseil-cpp/absl/base",

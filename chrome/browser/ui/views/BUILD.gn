@@ -878,6 +878,8 @@ source_set("screen_capture_notification_ui_views") {
   }
   if (is_win) {
     sources += [
+      "screen_capture_notification_virtual_desktop_helper_win.cc",
+      "screen_capture_notification_virtual_desktop_helper_win.h",
     ]
   }
 }

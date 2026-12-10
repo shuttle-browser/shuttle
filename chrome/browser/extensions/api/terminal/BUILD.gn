@@ -21,6 +21,7 @@ source_set("terminal") {
   ]
 
   deps = [
+    "//ash/constants",
     "//ash/webui/settings/public/constants:mojom",
     "//chrome/browser:browser_process",
     "//chrome/browser/ash/crostini",

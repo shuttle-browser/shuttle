@@ -77,6 +77,30 @@ component("webgpu") {
 static_library("test_support") {
   testonly = true
   sources = [
+    "command_buffer/client/client_test_helper.cc",
+    "command_buffer/client/client_test_helper.h",
+    "command_buffer/client/test_shared_image_interface.cc",
+    "command_buffer/client/test_shared_image_interface.h",
+    "command_buffer/client/webgpu_interface_stub.cc",
+    "command_buffer/client/webgpu_interface_stub.h",
+    "command_buffer/client/webgpu_interface_stub_autogen.h",
+    "command_buffer/client/webgpu_interface_stub_impl_autogen.h",
+    "command_buffer/service/copy_texture_chromium_mock.cc",
+    "command_buffer/service/copy_texture_chromium_mock.h",
+    "command_buffer/service/error_state_mock.cc",
+    "command_buffer/service/error_state_mock.h",
+    "command_buffer/service/gles2_cmd_decoder_mock.cc",
+    "command_buffer/service/gles2_cmd_decoder_mock.h",
+    "command_buffer/service/mocks.cc",
+    "command_buffer/service/mocks.h",
+    "command_buffer/service/shared_image/test_image_backing.cc",
+    "command_buffer/service/shared_image/test_image_backing.h",
+    "command_buffer/service/test_helper.cc",
+    "command_buffer/service/test_helper.h",
+    "ipc/raster_in_process_context.cc",
+    "ipc/raster_in_process_context.h",
+    "ipc/webgpu_in_process_context.cc",
+    "ipc/webgpu_in_process_context.h",
   ]
 
   public_deps = [
@@ -190,6 +214,17 @@ test("gl_tests") {
   use_xvfb = use_xvfb_in_this_config
 
   sources = [
+    "command_buffer/service/shared_image/egl_image_backing_factory_unittest.cc",
+    "command_buffer/service/shared_image/gl_texture_image_backing_factory_unittest.cc",
+    "command_buffer/service/shared_image/shared_image_copy_manager_unittest.cc",
+    "command_buffer/service/shared_image/shared_image_factory_unittest.cc",
+    "command_buffer/service/shared_image/shared_image_manager_unittest.cc",
+    "command_buffer/service/shared_image/shared_image_representation_unittest.cc",
+    "command_buffer/service/shared_image/shared_image_test_base.cc",
+    "command_buffer/service/shared_image/shared_image_test_base.h",
+    "command_buffer/service/shared_image/test_utils.cc",
+    "command_buffer/service/shared_image/test_utils.h",
+    "command_buffer/service/shared_image/wrapped_sk_image_backing_factory_unittest.cc",
     "command_buffer/tests/compressed_texture_test.cc",
     "command_buffer/tests/es3_misc_functions_unittest.cc",
     "command_buffer/tests/gl_angle_shader_pixel_local_storage_unittest.cc",
@@ -238,11 +273,16 @@ test("gl_tests") {
     "command_buffer/tests/gl_virtual_contexts_unittest.cc",
     "command_buffer/tests/gl_webgl_multi_draw_test.cc",
     "command_buffer/tests/occlusion_query_unittest.cc",
+    "config/gpu_info_collector_gl_test.cc",
+    "ipc/client/gpu_context_tests.h",
+    "ipc/client/gpu_in_process_context_tests.cc",
+    "ipc/client/raster_in_process_context_tests.cc",
   ]
 
   # Simply loading the Vulkan driver leaks crbug.com/1134681
   if (use_dawn && !is_lsan) {
     sources += [
+      "command_buffer/service/webgpu_decoder_unittest.cc",
       "command_buffer/tests/shared_image_gl_backing_produce_dawn_unittest.cc",
       "command_buffer/tests/webgpu_mailbox_unittest.cc",
       "command_buffer/tests/webgpu_test.cc",
@@ -286,8 +326,11 @@ test("gl_tests") {
 
   if (use_ozone) {
     if (enable_vulkan) {
+      sources +=
+          [ "command_buffer/service/drm_modifiers_filter_vulkan_unittest.cc" ]
     }
     deps += [ "//ui/ozone" ]
+    sources += [ "command_buffer/service/shared_image/ozone_image_backing_factory_unittest.cc" ]
   }
 
   if (enable_vulkan) {
@@ -298,8 +341,10 @@ test("gl_tests") {
 
   if (is_android) {
     libs += [ "android" ]
+    sources += [ "command_buffer/service/shared_image/ahardwarebuffer_image_backing_factory_unittest.cc" ]
   } else if (is_apple) {
     frameworks = [ "IOSurface.framework" ]
+    sources += [ "command_buffer/service/shared_image/iosurface_image_backing_factory_unittest.cc" ]
   } else if (is_win) {
     libs += [ "d3d12.lib" ]
     libs += [ "d3d11.lib" ]
@@ -309,16 +354,22 @@ test("gl_tests") {
       "//ui/platform_window:platform_impls",
     ]
     sources += [
+      "command_buffer/service/copy_shared_image_helper_unittest.cc",
+      "command_buffer/service/dxgi_shared_handle_manager_unittest.cc",
+      "command_buffer/service/shared_image/d3d_image_backing_factory_unittest.cc",
+      "command_buffer/service/shared_image/dcomp_image_backing_factory_unittest.cc",
     ]
   } else if (is_linux) {
     # Simply loading the Vulkan driver leaks crbug.com/1134681
     # CFI error in third_party/vulkan_memory_allocator crbug.com/1139916
     if (enable_vulkan && !is_lsan && !is_cfi) {
+      sources += [ "command_buffer/service/shared_image/external_vk_image_backing_factory_unittest.cc" ]
     }
   }
 
   # Simply loading the Vulkan driver leaks crbug.com/1134681
   if (is_linux && !is_lsan) {
+    sources += [ "command_buffer/service/shared_image/angle_vulkan_image_backing_factory_unittest.cc" ]
   }
 
   if (use_dawn || skia_use_dawn) {
@@ -329,6 +380,9 @@ test("gl_tests") {
     ]
 
     sources += [
+      "command_buffer/service/shared_image/dawn_image_backing_factory_unittest.cc",
+      "command_buffer/service/shared_image/dawn_image_representation_unittest_common.cc",
+      "command_buffer/service/shared_image/dawn_image_representation_unittest_common.h",
     ]
   }
 
@@ -351,15 +405,155 @@ test("gpu_unittests") {
   use_xvfb = use_xvfb_in_this_config
 
   sources = [
+    "command_buffer/client/buffer_tracker_unittest.cc",
+    "command_buffer/client/client_discardable_manager_unittest.cc",
+    "command_buffer/client/client_shared_image_unittest.cc",
+    "command_buffer/client/cmd_buffer_helper_test.cc",
+    "command_buffer/client/command_buffer_direct_locked.cc",
+    "command_buffer/client/command_buffer_direct_locked.h",
+    "command_buffer/client/fenced_allocator_test.cc",
+    "command_buffer/client/gles2_implementation_unittest.cc",
+    "command_buffer/client/gles2_implementation_unittest_autogen.h",
+    "command_buffer/client/internal/mappable_buffer_shared_memory_unittest.cc",
+    "command_buffer/client/internal/mappable_buffer_test_template.h",
+    "command_buffer/client/mapped_memory_unittest.cc",
+    "command_buffer/client/mock_transfer_buffer.cc",
+    "command_buffer/client/mock_transfer_buffer.h",
+    "command_buffer/client/program_info_manager_unittest.cc",
+    "command_buffer/client/query_tracker_unittest.cc",
+    "command_buffer/client/raster_implementation_unittest.cc",
+    "command_buffer/client/raster_implementation_unittest_autogen.h",
+    "command_buffer/client/readback_buffer_shadow_tracker_unittest.cc",
+    "command_buffer/client/ring_buffer_test.cc",
+    "command_buffer/client/shared_image_pool_unittest.cc",
+    "command_buffer/client/transfer_buffer_cmd_copy_helpers_unittest.cc",
+    "command_buffer/client/transfer_buffer_unittest.cc",
+    "command_buffer/client/vertex_array_object_manager_unittest.cc",
+    "command_buffer/common/buffer_unittest.cc",
+    "command_buffer/common/command_buffer_shared_test.cc",
+    "command_buffer/common/debug_marker_manager_unittest.cc",
+    "command_buffer/common/discardable_handle_unittest.cc",
+    "command_buffer/common/gles2_cmd_format_test.cc",
+    "command_buffer/common/gles2_cmd_format_test_autogen.h",
+    "command_buffer/common/gles2_cmd_utils_unittest.cc",
+    "command_buffer/common/id_allocator_test.cc",
+    "command_buffer/common/raster_cmd_format_test.cc",
+    "command_buffer/common/raster_cmd_format_test_autogen.h",
+    "command_buffer/common/shared_image_usage_unittest.cc",
+    "command_buffer/common/shm_count_unittest.cc",
+    "command_buffer/common/unittest_main.cc",
+    "command_buffer/common/webgpu_cmd_format_test.cc",
+    "command_buffer/common/webgpu_cmd_format_test_autogen.h",
+    "command_buffer/service/buffer_manager_unittest.cc",
+    "command_buffer/service/client_service_map_unittest.cc",
+    "command_buffer/service/command_buffer_service_unittest.cc",
+    "command_buffer/service/common_decoder_unittest.cc",
+    "command_buffer/service/context_group_unittest.cc",
+    "command_buffer/service/context_state_test_helpers.cc",
+    "command_buffer/service/context_state_test_helpers.h",
+    "command_buffer/service/context_state_test_helpers_autogen.h",
+    "command_buffer/service/context_state_unittest.cc",
+    "command_buffer/service/feature_info_unittest.cc",
+    "command_buffer/service/framebuffer_manager_unittest.cc",
+    "command_buffer/service/gl_context_mock.cc",
+    "command_buffer/service/gl_context_mock.h",
+    "command_buffer/service/gl_context_virtual_unittest.cc",
+    "command_buffer/service/gl_surface_mock.cc",
+    "command_buffer/service/gl_surface_mock.h",
+    "command_buffer/service/gles2_cmd_decoder_unittest_base.cc",
+    "command_buffer/service/gles2_cmd_decoder_unittest_base.h",
+    "command_buffer/service/gpu_service_test.cc",
+    "command_buffer/service/gpu_service_test.h",
+    "command_buffer/service/gpu_tracer_unittest.cc",
+    "command_buffer/service/gr_cache_controller_unittest.cc",
+    "command_buffer/service/gr_shader_cache_unittest.cc",
+    "command_buffer/service/id_manager_unittest.cc",
+    "command_buffer/service/indexed_buffer_binding_host_unittest.cc",
+    "command_buffer/service/memory_program_cache_unittest.cc",
+    "command_buffer/service/multi_draw_manager_unittest.cc",
+    "command_buffer/service/passthrough_program_cache_unittest.cc",
+    "command_buffer/service/program_cache_unittest.cc",
+    "command_buffer/service/program_manager_unittest.cc",
+    "command_buffer/service/query_manager_unittest.cc",
+    "command_buffer/service/raster_decoder_unittest.cc",
+    "command_buffer/service/raster_decoder_unittest_1.cc",
+    "command_buffer/service/raster_decoder_unittest_base.cc",
+    "command_buffer/service/raster_decoder_unittest_base.h",
+    "command_buffer/service/raster_decoder_unittest_context_lost.cc",
+    "command_buffer/service/renderbuffer_manager_unittest.cc",
+    "command_buffer/service/retaining_one_shot_timer_holder_unittest.cc",
+    "command_buffer/service/scheduler_unittest.cc",
+    "command_buffer/service/service_transfer_cache_unittest.cc",
+    "command_buffer/service/service_utils_unittest.cc",
+    "command_buffer/service/shader_manager_unittest.cc",
+    "command_buffer/service/shader_translator_cache_unittest.cc",
+    "command_buffer/service/shader_translator_unittest.cc",
+    "command_buffer/service/shared_context_state_unittest.cc",
+    "command_buffer/service/shared_image/compound_image_backing_unittest.cc",
+    "command_buffer/service/shared_image/gl_repack_utils_unittest.cc",
+    "command_buffer/service/shared_image/gl_texture_holder_unittest.cc",
+    "command_buffer/service/shared_memory_region_wrapper_unittest.cc",
+    "command_buffer/service/sync_point_manager_unittest.cc",
+    "command_buffer/service/task_graph_unittest.cc",
+    "command_buffer/service/texture_manager_unittest.cc",
+    "command_buffer/service/transfer_buffer_manager_unittest.cc",
+    "command_buffer/service/transform_feedback_manager_unittest.cc",
+    "command_buffer/service/vertex_array_manager_unittest.cc",
+    "command_buffer/service/vertex_attrib_manager_unittest.cc",
+    "config/gpu_blocklist_unittest.cc",
+    "config/gpu_control_list_entry_unittest.cc",
+    "config/gpu_control_list_testing_arrays_and_structs_autogen.h",
+    "config/gpu_control_list_testing_autogen.cc",
+    "config/gpu_control_list_testing_autogen.h",
+    "config/gpu_control_list_testing_data.h",
+    "config/gpu_control_list_testing_entry_enums_autogen.h",
+    "config/gpu_control_list_testing_exceptions_autogen.h",
+    "config/gpu_control_list_unittest.cc",
+    "config/gpu_control_list_version_unittest.cc",
+    "config/gpu_driver_bug_list_unittest.cc",
+    "config/gpu_info_collector_unittest.cc",
+    "config/gpu_info_unittest.cc",
+    "config/gpu_preferences_unittest.cc",
+    "config/gpu_test_config_unittest.cc",
+    "config/gpu_test_expectations_parser_unittest.cc",
+    "config/gpu_util_unittest.cc",
+    "ipc/client/command_buffer_proxy_impl_unittest.cc",
+    "ipc/common/mojom_traits_unittest.cc",
+    "ipc/host/gpu_disk_cache_unittest.cc",
+    "ipc/host/shader_cache_metrics_unittest.cc",
+    "ipc/service/gpu_channel_test_common.cc",
+    "ipc/service/gpu_channel_test_common.h",
+    "ipc/service/gpu_watchdog_thread_unittest.cc",
   ]
 
   if (enable_validating_command_decoder) {
     sources += [
+      "command_buffer/service/gles2_cmd_decoder_unittest.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest.h",
+      "command_buffer/service/gles2_cmd_decoder_unittest_1.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_1_autogen.h",
+      "command_buffer/service/gles2_cmd_decoder_unittest_2.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_2_autogen.h",
+      "command_buffer/service/gles2_cmd_decoder_unittest_3.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_3_autogen.h",
+      "command_buffer/service/gles2_cmd_decoder_unittest_4.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_4_autogen.h",
+      "command_buffer/service/gles2_cmd_decoder_unittest_attribs.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_buffers.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_context_lost.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_context_state.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_drawing.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_extensions.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_framebuffers.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_offscreen.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_programs.cc",
+      "command_buffer/service/gles2_cmd_decoder_unittest_textures.cc",
     ]
   }
 
   if (is_mac) {
     sources += [
+      "command_buffer/client/internal/mappable_buffer_io_surface_unittest.cc",
     ]
   }
 
@@ -367,19 +561,26 @@ test("gpu_unittests") {
     sources += [
       "ipc/service/image_transport_surface_overlay_mac.h",
       "ipc/service/image_transport_surface_overlay_mac.mm",
+      "ipc/service/image_transport_surface_overlay_mac_unittest.mm",
     ]
   }
 
   if (is_linux || is_chromeos || use_ozone) {
+    sources += [ "command_buffer/client/internal/mappable_buffer_native_pixmap_unittest.cc" ]
   }
 
   if (is_win) {
+    sources +=
+        [ "command_buffer/client/internal/mappable_buffer_dxgi_unittest.cc" ]
   }
 
   if (is_android) {
+    sources +=
+        [ "command_buffer/client/internal/mappable_buffer_ahb_unittest.cc" ]
   }
 
   if (is_linux || is_chromeos || is_android) {
+    sources += [ "command_buffer/service/gpu_fence_manager_unittest.cc" ]
   }
 
   # On official builds angle doesn't build null backend that is required for
@@ -389,22 +590,37 @@ test("gpu_unittests") {
   if (!is_official_build) {
     assert(angle_enable_null)
     sources += [
+      "command_buffer/service/gles2_cmd_decoder_passthrough_unittest_buffers.cc",
+      "command_buffer/service/gles2_cmd_decoder_passthrough_unittest_commands.cc",
+      "command_buffer/service/gles2_cmd_decoder_passthrough_unittest_drawing.cc",
+      "command_buffer/service/gles2_cmd_decoder_passthrough_unittest_framebuffers.cc",
+      "command_buffer/service/gles2_cmd_decoder_passthrough_unittest_textures.cc",
+      "ipc/service/gpu_channel_unittest.cc",
     ]
 
     if (!is_ios) {
       # This test depends on the test trace processor which is not currently
       # a dependency on iOS. See //base/test:test_support.
+      sources += [ "ipc/service/gpu_channel_manager_unittest.cc" ]
     }
   }
 
   if (use_dawn) {
     sources += [
+      "command_buffer/client/webgpu_implementation_unittest.cc",
+      "command_buffer/client/webgpu_implementation_unittest_autogen.h",
+      "command_buffer/service/dawn_caching_interface_unittest.cc",
+      "command_buffer/service/dawn_platform_unittest.cc",
+      "command_buffer/service/gpu_persistent_cache_unittest.cc",
+      "config/webgpu_blocklist_unittest.cc",
     ]
   }
 
   if (skia_use_dawn) {
+    sources += [ "command_buffer/service/graphite_shared_context_unittest.cc" ]
 
     if (is_win) {
+      sources += [ "ipc/service/dawn_texture_solid_color_pool_unittest.cc" ]
     }
   }
 
@@ -732,6 +948,9 @@ if (is_linux || is_chromeos) {
 # pre-existing fuzzer covers this surface.
 mojolpm_fuzzer_test("shared_image_stub_mojolpm_fuzzer") {
   sources = [
+    "ipc/service/gpu_channel_test_common.cc",
+    "ipc/service/gpu_channel_test_common.h",
+    "ipc/service/shared_image_stub_mojolpm_fuzzer.cc",
   ]
 
   proto_source = "ipc/service/shared_image_stub_mojolpm_fuzzer.proto"

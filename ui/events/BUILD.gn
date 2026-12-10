@@ -21,6 +21,7 @@ if (is_ios) {
 static_library("dom_keycode_converter") {
   public = [
     "keycodes/dom/dom_code.h",
+    "keycodes/dom/dom_codes_array.h",
     "keycodes/dom/dom_key.h",
     "keycodes/dom/keycode_converter.h",
   ]
@@ -279,6 +280,7 @@ component("events") {
     "event_targeter.cc",
     "event_utils.cc",
     "events_exports.cc",
+    "events_stub.cc",
     "gestures/gesture_recognizer.cc",
     "gestures/gesture_types.cc",
     "null_event_targeter.cc",
@@ -397,6 +399,7 @@ component("events") {
   }
 
   if (is_win || is_apple || use_ozone || is_android) {
+    sources -= [ "events_stub.cc" ]
   }
 
   if (is_android) {

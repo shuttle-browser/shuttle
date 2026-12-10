@@ -19,6 +19,7 @@ source_set("enum") {
 
 source_set("public") {
   sources = [
+    "public/direct_child_walker.h",
     "public/pinned_tab_collection.h",
     "public/split_tab_collection.h",
     "public/split_tab_data.h",

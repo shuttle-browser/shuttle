@@ -6,6 +6,8 @@ static_library("data_driven_testing") {
   testonly = true
 
   sources = [
+    "data_driven_test.cc",
+    "data_driven_test.h",
   ]
 
   deps = [

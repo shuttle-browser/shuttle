@@ -250,11 +250,13 @@ crashpad_static_library("util") {
     "process/process_id.h",
     "process/process_memory.cc",
     "process/process_memory.h",
+    "process/process_memory_native.h",
     "process/process_memory_range.cc",
     "process/process_memory_range.h",
     "stdlib/aligned_allocator.cc",
     "stdlib/aligned_allocator.h",
     "stdlib/map_insert.h",
+    "stdlib/objc.h",
     "stdlib/string_number_conversion.cc",
     "stdlib/string_number_conversion.h",
     "stdlib/strlcpy.cc",
@@ -311,6 +313,7 @@ crashpad_static_library("util") {
         "posix/close_multiple.cc",
         "posix/close_multiple.h",
         "posix/drop_privileges.cc",
+        "posix/drop_privileges.h",
         "posix/process_info.h",
 
         # These map signals to and from strings. While Fuchsia defines some of
@@ -487,6 +490,16 @@ crashpad_static_library("util") {
 
   if (crashpad_is_win) {
     sources += [
+      "file/directory_reader_win.cc",
+      "file/file_io_win.cc",
+      "file/filesystem_win.cc",
+      "misc/clock_win.cc",
+      "misc/paths_win.cc",
+      "misc/time_win.cc",
+      "process/process_memory_win.cc",
+      "process/process_memory_win.h",
+      "synchronization/semaphore_win.cc",
+      "thread/thread_win.cc",
       "win/address_types.h",
       "win/checked_win_address_range.h",
       "win/command_line.cc",
@@ -538,6 +551,7 @@ crashpad_static_library("util") {
 
     if (current_cpu != "arm64") {
       sources += [
+        "misc/capture_context_win.asm",
         "win/safe_terminate_process.asm",
       ]
     } else {
@@ -549,6 +563,7 @@ crashpad_static_library("util") {
       if (crashpad_is_clang) {
         sources += [ "misc/capture_context_win_arm64.obj" ]
       } else {
+        sources += [ "misc/capture_context_win_arm64.asm" ]
       }
     }
   }
@@ -560,6 +575,9 @@ crashpad_static_library("util") {
       "fuchsia/scoped_task_suspend.cc",
       "fuchsia/scoped_task_suspend.h",
       "fuchsia/traits.h",
+      "misc/paths_fuchsia.cc",
+      "process/process_memory_fuchsia.cc",
+      "process/process_memory_fuchsia.h",
     ]
 
     sources -= [ "misc/capture_context.h" ]
@@ -669,9 +687,11 @@ crashpad_static_library("net") {
   }
 
   if (crashpad_is_win) {
+    sources += [ "net/http_transport_win.cc" ]
   }
 
   if (crashpad_http_transport_impl == "socket") {
+    sources += [ "net/http_transport_socket.cc" ]
     if (crashpad_use_boringssl_for_http_transport_socket) {
       defines = [ "CRASHPAD_USE_BORINGSSL" ]
 
@@ -692,7 +712,7 @@ crashpad_static_library("net") {
 if (!crashpad_is_android && !crashpad_is_ios) {
   crashpad_executable("http_transport_test_server") {
     testonly = true
-    sources = []
+    sources = [ "net/http_transport_test_server.cc" ]
 
     deps = [
       ":net",
@@ -746,22 +766,79 @@ source_set("util_test") {
   configs += [ "../build:flock_always_supported_defines" ]
 
   sources = [
+    "file/delimited_file_reader_test.cc",
+    "file/directory_reader_test.cc",
+    "file/file_io_test.cc",
+    "file/file_reader_test.cc",
+    "file/filesystem_test.cc",
+    "file/string_file_test.cc",
+    "misc/arraysize_test.cc",
+    "misc/capture_context_test.cc",
+    "misc/capture_context_test_util.h",
+    "misc/clock_test.cc",
+    "misc/from_pointer_cast_test.cc",
+    "misc/initialization_state_dcheck_test.cc",
+    "misc/initialization_state_test.cc",
+    "misc/no_cfi_icall_test.cc",
+    "misc/paths_test.cc",
+    "misc/random_string_test.cc",
+    "misc/range_set_test.cc",
+    "misc/reinterpret_bytes_test.cc",
+    "misc/scoped_forbid_return_test.cc",
+    "misc/time_test.cc",
+    "misc/uuid_test.cc",
+    "net/http_body_gzip_test.cc",
+    "net/http_body_test.cc",
+    "net/http_body_test_util.cc",
+    "net/http_body_test_util.h",
+    "net/http_multipart_builder_test.cc",
+    "net/url_test.cc",
+    "numeric/checked_address_range_test.cc",
+    "numeric/checked_range_test.cc",
+    "numeric/in_range_cast_test.cc",
+    "numeric/int128_test.cc",
+    "process/process_memory_range_test.cc",
+    "process/process_memory_test.cc",
+    "stdlib/aligned_allocator_test.cc",
+    "stdlib/map_insert_test.cc",
+    "stdlib/string_number_conversion_test.cc",
+    "stdlib/strlcpy_test.cc",
+    "stdlib/strnlen_test.cc",
+    "stdlib/thread_safe_vector_test.cc",
+    "stream/base94_output_stream_test.cc",
+    "stream/file_encoder_test.cc",
+    "stream/log_output_stream_test.cc",
+    "stream/test_output_stream.cc",
+    "stream/test_output_stream.h",
+    "stream/zlib_output_stream_test.cc",
+    "string/split_string_test.cc",
+    "synchronization/scoped_spin_guard_test.cc",
+    "synchronization/semaphore_test.cc",
+    "thread/thread_log_messages_test.cc",
+    "thread/thread_test.cc",
+    "thread/worker_thread_test.cc",
   ]
 
   if (!crashpad_is_android && !crashpad_is_ios && !crashpad_is_fuchsia) {
     # Android requires an HTTPTransport implementation.
+    sources += [ "net/http_transport_test.cc" ]
   }
 
   if (crashpad_is_posix || crashpad_is_fuchsia) {
     if (!crashpad_is_fuchsia && !crashpad_is_ios) {
       sources += [
+        "posix/process_info_test.cc",
+        "posix/signals_test.cc",
+        "posix/symbolic_constants_posix_test.cc",
       ]
     }
+    sources += [ "posix/scoped_mmap_test.cc" ]
   }
 
   if (crashpad_is_apple) {
     sources += [
       "mac/xattr_test.cc",
+      "misc/capture_context_test_util_mac.cc",
     ]
 
     if (!crashpad_is_tvos) {
@@ -791,6 +868,7 @@ source_set("util_test") {
       "mach/mach_message_server_test.cc",
       "mach/notify_server_test.cc",
       "mach/scoped_task_suspend_test.cc",
+      "process/process_memory_mac_test.cc",
     ]
   }
 
@@ -803,6 +881,8 @@ source_set("util_test") {
     ]
 
     sources -= [
+      "process/process_memory_range_test.cc",
+      "process/process_memory_test.cc",
     ]
   }
 
@@ -816,16 +896,21 @@ source_set("util_test") {
       "linux/ptracer_test.cc",
       "linux/scoped_ptrace_attach_test.cc",
       "linux/socket_test.cc",
+      "misc/capture_context_test_util_linux.cc",
+      "process/process_memory_sanitized_test.cc",
     ]
   }
 
   if (crashpad_is_fuchsia) {
     sources -= [
+      "misc/capture_context_test.cc",
+      "misc/capture_context_test_util.h",
     ]
   }
 
   if (crashpad_is_win) {
     sources += [
+      "misc/capture_context_test_util_win.cc",
       "win/command_line_test.cc",
       "win/critical_section_with_debug_info_test.cc",
       "win/exception_handler_server_test.cc",
@@ -842,6 +927,7 @@ source_set("util_test") {
 
     if (crashpad_is_in_chromium && is_asan && is_component_build) {
       # TODO(crbug.com/856174): Re-enable these once Windows ASan is fixed.
+      sources -= [ "stdlib/string_number_conversion_test.cc" ]
     }
   }
 

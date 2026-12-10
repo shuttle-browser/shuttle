@@ -41,7 +41,7 @@ source_set("color_mixer") {
 
 source_set("unit_tests") {
   testonly = true
-  sources = []
+  sources = [ "eye_dropper_view_unittest.cc" ]
 
   deps = [
     ":eye_dropper",

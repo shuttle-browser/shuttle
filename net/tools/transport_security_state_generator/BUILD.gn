@@ -31,6 +31,9 @@ source_set("transport_security_state_generator_sources") {
 source_set("transport_security_state_generator_test_sources") {
   testonly = true
   sources = [
+    "cert_util_unittest.cc",
+    "input_file_parsers_unittest.cc",
+    "spki_hash_unittest.cc",
   ]
   deps = [
     ":transport_security_state_generator_sources",

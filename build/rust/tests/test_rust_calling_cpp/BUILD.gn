@@ -2,6 +2,8 @@ import("//build/rust/rust_static_library.gni")
 
 static_library("cpp_library") {
   sources = [
+    "cpp_library.cc",
+    "cpp_library.h",
   ]
 }
 
@@ -15,5 +17,5 @@ rust_static_library("rust_calling_cpp_rlib") {
 
 executable("test_rust_calling_cpp") {
   deps = [ ":rust_calling_cpp_rlib" ]
-  sources = []
+  sources = [ "main.cc" ]
 }

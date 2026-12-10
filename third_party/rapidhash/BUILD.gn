@@ -10,7 +10,7 @@ source_set("rapidhash") {
 }
 
 test("rapidhash_fuzztests") {
-  sources = []
+  sources = [ "rapidhash_fuzztests.cc" ]
 
   fuzztests = [ "rapidhash.HashesDataWithoutCrashing" ]
 

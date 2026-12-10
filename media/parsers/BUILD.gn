@@ -76,6 +76,8 @@ static_library("test_support") {
   visibility = [ "//media:test_support" ]
 
   sources = [
+    "ivf_parser.cc",
+    "ivf_parser.h",
   ]
 
   deps = [ "//base/test:test_support" ]
@@ -84,10 +86,25 @@ static_library("test_support") {
 source_set("unit_tests") {
   testonly = true
   sources = [
+    "h264_bit_reader_unittest.cc",
+    "h264_parser_unittest.cc",
+    "h264_poc_unittest.cc",
+    "ivf_parser_unittest.cc",
+    "jpeg_parser_unittest.cc",
+    "temporal_scalability_id_extractor_unittest.cc",
+    "vp8_bool_decoder_unittest.cc",
+    "vp8_parser_unittest.cc",
+    "vp9_parser_unittest.cc",
+    "vp9_raw_bits_reader_unittest.cc",
+    "vp9_uncompressed_header_parser_unittest.cc",
+    "webp_parser_unittest.cc",
   ]
   if (enable_platform_hevc) {
+    sources += [ "h265_nalu_parser_unittest.cc" ]
     if (enable_hevc_parser_and_hw_decoder) {
       sources += [
+        "h265_parser_unittest.cc",
+        "h265_poc_unittest.cc",
       ]
     }
   }
@@ -104,7 +121,7 @@ source_set("unit_tests") {
 }
 
 fuzzer_test("media_h264_parser_fuzzer") {
-  sources = []
+  sources = [ "h264_parser_fuzzertest.cc" ]
   deps = [
     "//base",
     "//media",
@@ -114,7 +131,7 @@ fuzzer_test("media_h264_parser_fuzzer") {
 
 if (enable_hevc_parser_and_hw_decoder) {
   fuzzer_test("media_h265_parser_fuzzer") {
-    sources = []
+    sources = [ "h265_parser_fuzzertest.cc" ]
     deps = [
       "//base",
       "//media",
@@ -124,7 +141,7 @@ if (enable_hevc_parser_and_hw_decoder) {
 }
 
 fuzzer_test("media_jpeg_parser_picture_fuzzer") {
-  sources = []
+  sources = [ "jpeg_parser_picture_fuzzertest.cc" ]
   deps = [
     ":parsers",
     "//base",
@@ -136,7 +153,7 @@ fuzzer_test("media_jpeg_parser_picture_fuzzer") {
 }
 
 fuzzer_test("media_vp8_parser_fuzzer") {
-  sources = []
+  sources = [ "vp8_parser_fuzzertest.cc" ]
   deps = [
     ":parsers",
     "//base",
@@ -148,7 +165,7 @@ fuzzer_test("media_vp8_parser_fuzzer") {
 }
 
 fuzzer_test("media_vp9_parser_fuzzer") {
-  sources = []
+  sources = [ "vp9_parser_fuzzertest.cc" ]
   deps = [
     ":parsers",
     "//base",
@@ -159,7 +176,7 @@ fuzzer_test("media_vp9_parser_fuzzer") {
 }
 
 fuzzer_test("media_vp9_parser_encrypted_fuzzer") {
-  sources = []
+  sources = [ "vp9_parser_encrypted_fuzzertest.cc" ]
   deps = [
     "//base",
     "//base/test:test_support",
@@ -170,7 +187,7 @@ fuzzer_test("media_vp9_parser_encrypted_fuzzer") {
 }
 
 fuzzer_test("media_webp_parser_fuzzer") {
-  sources = []
+  sources = [ "webp_parser_fuzzertest.cc" ]
   deps = [
     ":parsers",
     "//base",

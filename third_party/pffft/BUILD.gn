@@ -107,7 +107,7 @@ action("generate_pffft_fuzzer_corpus") {
 }
 
 fuzzer_test("pffft_complex_fuzzer") {
-  sources = []
+  sources = [ "pffft_fuzzer.cc" ]
   cflags = [ "-DTRANSFORM_COMPLEX" ]
   deps = [ ":pffft" ]
   seed_corpus = fuzzer_testdata_dir
@@ -115,7 +115,7 @@ fuzzer_test("pffft_complex_fuzzer") {
 }
 
 fuzzer_test("pffft_real_fuzzer") {
-  sources = []
+  sources = [ "pffft_fuzzer.cc" ]
   cflags = [ "-DTRANSFORM_REAL" ]
   deps = [ ":pffft" ]
   seed_corpus = fuzzer_testdata_dir
@@ -129,6 +129,8 @@ static_library("fftpack") {
   testonly = true
   configs += [ ":common_config" ]
   sources = [
+    "src/fftpack.c",
+    "src/fftpack.h",
   ]
   visibility = [ ":*" ]
 }
@@ -146,7 +148,7 @@ executable("pffft_benchmark") {
     ":common_config",
     ":pffft_benchmark_internal_config",
   ]
-  sources = []
+  sources = [ "src/test_pffft.c" ]
   deps = [
     ":fftpack",
     ":pffft",
@@ -155,7 +157,7 @@ executable("pffft_benchmark") {
 
 test("pffft_unittest") {
   testonly = true
-  sources = []
+  sources = [ "pffft_unittest.cc" ]
   deps = [
     ":fftpack",
     ":pffft",

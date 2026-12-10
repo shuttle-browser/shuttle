@@ -25,7 +25,7 @@ if (!is_ios) {
   source_set("url_ipc_unittests") {
     testonly = true
 
-    sources = []
+    sources = [ "url_param_traits_unittest.cc" ]
 
     deps = [
       ":url_ipc",

@@ -52,6 +52,10 @@ source_set("lib") {
 
   if (enable_print_preview) {
     sources += [
+      "pdf_nup_converter.cc",
+      "pdf_nup_converter.h",
+      "pdf_to_pwg_raster_converter.cc",
+      "pdf_to_pwg_raster_converter.h",
     ]
 
     deps += [

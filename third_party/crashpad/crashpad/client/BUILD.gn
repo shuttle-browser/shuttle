@@ -32,6 +32,9 @@ crashpad_static_library("client") {
 
   if (crashpad_is_ios) {
     sources += [
+      "crash_handler_base_ios.cc",
+      "crash_handler_base_ios.h",
+      "crashpad_client_ios.cc",
       "ios_handler/exception_processor.h",
       "ios_handler/exception_processor.mm",
       "ios_handler/in_process_handler.cc",
@@ -40,13 +43,19 @@ crashpad_static_library("client") {
       "ios_handler/in_process_intermediate_dump_handler.h",
       "ios_handler/prune_intermediate_dumps_and_crash_reports_thread.cc",
       "ios_handler/prune_intermediate_dumps_and_crash_reports_thread.h",
+      "simulate_crash_ios.h",
+      "upload_behavior_ios.h",
     ]
 
     if (!crashpad_is_tvos) {
       sources += [
+        "crash_handler_ios.cc",
+        "crash_handler_ios.h",
       ]
     } else {
       sources += [
+        "crash_handler_tvos.cc",
+        "crash_handler_tvos.h",
       ]
     }
   }
@@ -67,10 +76,13 @@ crashpad_static_library("client") {
 
   if (crashpad_is_win) {
     sources += [
+      "crashpad_client_win.cc",
+      "simulate_crash_win.h",
     ]
   }
 
   if (crashpad_is_fuchsia) {
+    sources += [ "crashpad_client_fuchsia.cc" ]
   }
 
   public_configs = [ "..:crashpad_config" ]
@@ -122,6 +134,8 @@ static_library("common") {
     "crash_report_database.h",
     "crashpad_info.cc",
     "crashpad_info.h",
+    "length_delimited_ring_buffer.h",
+    "ring_buffer_annotation.h",
     "settings.cc",
     "settings.h",
     "simple_address_range_bag.h",
@@ -132,6 +146,7 @@ static_library("common") {
     sources += [ "crash_report_database_mac.mm" ]
   }
   if (crashpad_is_win) {
+    sources += [ "crash_report_database_win.cc" ]
   }
   if (crashpad_is_linux || crashpad_is_android || crashpad_is_fuchsia) {
     sources += [
@@ -155,7 +170,7 @@ static_library("common") {
 
 crashpad_executable("ring_buffer_annotation_load_test") {
   testonly = true
-  sources = []
+  sources = [ "ring_buffer_annotation_load_test_main.cc" ]
   deps = [
     ":client",
     "$mini_chromium_source_parent:base",
@@ -167,16 +182,29 @@ source_set("client_test") {
   testonly = true
 
   sources = [
+    "annotation_list_test.cc",
+    "annotation_test.cc",
+    "crash_report_database_test.cc",
+    "crashpad_info_test.cc",
+    "length_delimited_ring_buffer_test.cc",
+    "prune_crash_reports_test.cc",
+    "ring_buffer_annotation_test.cc",
+    "settings_test.cc",
+    "simple_address_range_bag_test.cc",
+    "simple_string_dictionary_test.cc",
   ]
 
   if (crashpad_is_mac) {
+    sources += [ "simulate_crash_mac_test.cc" ]
   }
 
   if (crashpad_is_win) {
+    sources += [ "crashpad_client_win_test.cc" ]
   }
 
   if (crashpad_is_ios) {
     sources += [
+      "crashpad_client_ios_test.mm",
       "ios_handler/exception_processor_test.mm",
       "ios_handler/in_process_handler_test.cc",
       "ios_handler/in_process_intermediate_dump_handler_test.cc",
@@ -184,6 +212,7 @@ source_set("client_test") {
   }
 
   if (crashpad_is_linux || crashpad_is_android) {
+    sources += [ "crashpad_client_linux_test.cc" ]
   }
 
   deps = [
@@ -219,7 +248,7 @@ source_set("client_test") {
 
 if (crashpad_is_linux || crashpad_is_android) {
   source_set("pthread_create") {
-    sources = []
+    sources = [ "pthread_create_linux.cc" ]
 
     deps = [ ":client" ]
   }

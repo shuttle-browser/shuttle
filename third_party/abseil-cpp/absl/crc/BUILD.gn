@@ -56,7 +56,7 @@ absl_source_set("crc32c") {
 }
 
 absl_test("crc32c_test") {
-  sources = []
+  sources = [ "crc32c_test.cc" ]
   deps = [
     ":crc32c",
     "//third_party/abseil-cpp/absl/strings",
@@ -82,7 +82,7 @@ absl_source_set("non_temporal_memcpy") {
 }
 
 absl_test("crc_memcpy_test") {
-  sources = []
+  sources = [ "internal/crc_memcpy_test.cc" ]
   deps = [
     ":crc32c",
     ":crc_internal",
@@ -97,7 +97,7 @@ absl_test("crc_memcpy_test") {
 }
 
 absl_test("non_temporal_memcpy_test") {
-  sources = []
+  sources = [ "internal/non_temporal_memcpy_test.cc" ]
   deps = [ ":non_temporal_memcpy" ]
 }
 
@@ -117,7 +117,7 @@ absl_source_set("crc_cord_state") {
 }
 
 absl_test("crc_cord_state_test") {
-  sources = []
+  sources = [ "internal/crc_cord_state_test.cc" ]
   deps = [
     ":crc32c",
     ":crc_cord_state",

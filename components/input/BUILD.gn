@@ -186,6 +186,8 @@ mojom_component("mojom") {
 source_set("test_support") {
   testonly = true
   sources = [
+    "mock_input_router.cc",
+    "mock_input_router.h",
   ]
   deps = [
     ":input",

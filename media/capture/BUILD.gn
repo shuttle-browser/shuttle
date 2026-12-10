@@ -231,6 +231,14 @@ source_set("test_support") {
   testonly = true
 
   sources = [
+    "video/mock_device.cc",
+    "video/mock_device.h",
+    "video/mock_device_factory.cc",
+    "video/mock_device_factory.h",
+    "video/mock_video_capture_device_client.cc",
+    "video/mock_video_capture_device_client.h",
+    "video/mock_video_frame_receiver.cc",
+    "video/mock_video_frame_receiver.h",
   ]
 
   deps = [
@@ -261,9 +269,21 @@ test("capture_unittests") {
   use_xvfb = use_xvfb_in_this_config
 
   sources = [
+    "content/animated_content_sampler_unittest.cc",
+    "content/capture_resolution_chooser_unittest.cc",
+    "content/smooth_event_sampler_unittest.cc",
+    "content/video_capture_oracle_unittest.cc",
+    "run_all_unittests.cc",
+    "video/fake_video_capture_device_unittest.cc",
+    "video/video_capture_device_client_unittest.cc",
+    "video/video_capture_device_unittest.cc",
+    "video/video_capture_metrics_unittest.cc",
+    "video/video_capture_system_impl_unittest.cc",
+    "video_capture_types_unittest.cc",
   ]
 
   if (!is_android) {
+    sources += [ "video/file_video_capture_device_unittest.cc" ]
   }
 
   data = [ "//media/test/data/bear.mjpeg" ]

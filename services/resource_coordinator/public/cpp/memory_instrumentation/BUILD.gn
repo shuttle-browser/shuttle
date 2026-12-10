@@ -39,6 +39,7 @@ component("memory_instrumentation") {
 
   deps = []
   if (is_win) {
+    deps += [ "//base/win:pe_image" ]
   }
 
   public_deps = [

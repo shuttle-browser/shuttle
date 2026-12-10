@@ -42,6 +42,7 @@ source_set("metrics_internals") {
   if (structured_metrics_debug_enabled) {
     sources += [
       "structured_metrics_internals_handler.cc",
+      "structured_metrics_internals_handler.h",
     ]
     deps += [ "//components/metrics/debug/structured:debug" ]
   }

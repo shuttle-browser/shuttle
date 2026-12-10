@@ -686,10 +686,15 @@ component("gfx_switches") {
 static_library("test_support") {
   testonly = true
   sources = [
+    "animation/animation_test_api.cc",
+    "animation/animation_test_api.h",
     "animation/keyframe/test/animation_utils.cc",
     "animation/keyframe/test/animation_utils.h",
+    "animation/test_animation_delegate.h",
     "geometry/test/geometry_util.cc",
     "geometry/test/geometry_util.h",
+    "image/image_unittest_util.cc",
+    "image/image_unittest_util.h",
     "test/font_fallback_test_data.h",
     "test/scoped_default_font_description.h",
     "test/sk_color_eq.cc",
@@ -697,6 +702,7 @@ static_library("test_support") {
     "test/sk_gmock_support.h",
   ]
   if (is_apple) {
+    sources += [ "image/image_unittest_util_apple.mm" ]
   }
   if (is_android) {
     sources += [
@@ -723,6 +729,7 @@ static_library("test_support") {
   ]
 
   if (use_blink) {
+    sources += [ "render_text_test_api.h" ]
 
     deps += [ "//third_party/harfbuzz" ]
   }

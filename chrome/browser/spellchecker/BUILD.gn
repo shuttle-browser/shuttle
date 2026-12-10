@@ -84,6 +84,7 @@ source_set("impl") {
   }
 
   if (is_chromeos) {
+    deps += [ "//ash/constants" ]
   }
 }
 

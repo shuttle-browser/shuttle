@@ -315,6 +315,8 @@ source_set("renderer") {
 
   if (enable_platform_apps) {
     sources += [
+      "api/app_window_custom_bindings.cc",
+      "api/app_window_custom_bindings.h",
     ]
   }
 }

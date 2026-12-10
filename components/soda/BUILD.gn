@@ -37,6 +37,7 @@ component("soda") {
     ]
 
     deps += [
+      "//ash/constants",
       "//chromeos/ash/components/dbus/dlcservice",
       "//chromeos/ash/components/dbus/dlcservice:dlcservice_proto",
       "//ui/base",
@@ -81,6 +82,7 @@ source_set("utils") {
   ]
 
   if (is_chromeos) {
+    deps += [ "//ash/constants" ]
   }
 }
 
@@ -88,6 +90,8 @@ static_library("test_support") {
   testonly = true
 
   sources = [
+    "mock_soda_installer.cc",
+    "mock_soda_installer.h",
   ]
 
   deps = [

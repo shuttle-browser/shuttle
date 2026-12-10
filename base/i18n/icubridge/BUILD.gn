@@ -46,6 +46,11 @@ source_set("icubridge") {
 source_set("unittests") {
   testonly = true
   sources = [
+    "calendar_unittest.cc",
+    "date_time_formatter_unittest.cc",
+    "default_icu_locale_unittest.cc",
+    "normalizer_unittest.cc",
+    "supported_locales_unittest.cc",
   ]
   deps = [
     "//base",

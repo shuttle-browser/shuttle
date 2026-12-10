@@ -126,6 +126,8 @@ static_library("test_support") {
   testonly = true
 
   sources = [
+    "mock_mojo_video_encoder_metrics_provider_factory.cc",
+    "mock_mojo_video_encoder_metrics_provider_factory.h",
   ]
 
   deps = [
@@ -138,6 +140,14 @@ source_set("unit_tests") {
   testonly = true
 
   sources = [
+    "mojo_audio_decoder_unittest.cc",
+    "mojo_audio_encoder_unittest.cc",
+    "mojo_cdm_unittest.cc",
+    "mojo_decryptor_unittest.cc",
+    "mojo_gpu_video_accelerator_factories_unittest.cc",
+    "mojo_renderer_unittest.cc",
+    "mojo_video_encode_accelerator_unittest.cc",
+    "mojo_video_encoder_metrics_provider_unittest.cc",
   ]
 
   deps = [

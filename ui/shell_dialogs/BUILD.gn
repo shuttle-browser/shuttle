@@ -46,6 +46,7 @@ component("shell_dialogs") {
   ]
 
   if (is_chromeos || is_castos) {
+    sources += [ "shell_dialog_stub.cc" ]
   }
 
   if (is_linux && !is_castos) {

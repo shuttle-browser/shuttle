@@ -18,6 +18,8 @@ proto_library("url_proto") {
 
 source_set("url_proto_converter") {
   sources = [
+    "url_proto_converter.cc",
+    "url_proto_converter.h",
   ]
   deps = [
     ":url_proto",
@@ -28,12 +30,16 @@ source_set("url_proto_converter") {
 if (!is_cronet_build) {
   source_set("json_proto_converter") {
     sources = [
+      "json_proto_converter.cc",
+      "json_proto_converter.h",
     ]
     deps = [ ":json_proto" ]
   }
 
   static_library("skia_image_filter_converter") {
     sources = [
+      "skia_image_filter_proto_converter.cc",
+      "skia_image_filter_proto_converter.h",
     ]
     deps = [
       ":skia_image_filter_proto",

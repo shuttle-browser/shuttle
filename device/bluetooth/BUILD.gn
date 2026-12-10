@@ -214,6 +214,7 @@ component("bluetooth") {
 
   if (is_chromeos) {
     deps += [
+      "//ash/constants",
       "//chromeos/ash/services/nearby/public/cpp/",
       "//chromeos/ash/services/secure_channel/public/cpp/shared",
       "//chromeos/constants",
@@ -613,6 +614,7 @@ component("bluetooth") {
 
     if (!use_bluez) {
       defines += [ "NO_PLATFORM_BLUETOOTH" ]
+      sources += [ "bluetooth_adapter_stub.cc" ]
     }
   }
 }
@@ -620,6 +622,24 @@ component("bluetooth") {
 static_library("mocks") {
   testonly = true
   sources = [
+    "test/mock_bluetooth_adapter.cc",
+    "test/mock_bluetooth_adapter.h",
+    "test/mock_bluetooth_advertisement.cc",
+    "test/mock_bluetooth_advertisement.h",
+    "test/mock_bluetooth_device.cc",
+    "test/mock_bluetooth_device.h",
+    "test/mock_bluetooth_gatt_characteristic.cc",
+    "test/mock_bluetooth_gatt_characteristic.h",
+    "test/mock_bluetooth_gatt_connection.cc",
+    "test/mock_bluetooth_gatt_connection.h",
+    "test/mock_bluetooth_gatt_descriptor.cc",
+    "test/mock_bluetooth_gatt_descriptor.h",
+    "test/mock_bluetooth_gatt_notify_session.cc",
+    "test/mock_bluetooth_gatt_notify_session.h",
+    "test/mock_bluetooth_gatt_service.cc",
+    "test/mock_bluetooth_gatt_service.h",
+    "test/mock_bluetooth_socket.cc",
+    "test/mock_bluetooth_socket.h",
   ]
 
   if (is_chromeos) {
