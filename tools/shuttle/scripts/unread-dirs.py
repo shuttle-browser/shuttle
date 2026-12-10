@@ -105,9 +105,10 @@ def main():
     print(f"collecting used files: {a.out_dir}{'' if a.no_official else ' + release config'} ...", file=sys.stderr)
     used = used_set(a.out_dir, not a.no_official, tuple(a.targets.split(",")), a.read_list)
     if a.dump_read_set:
+        paths = sorted(u for u in used if not u.startswith(("..", "/", "out/")))  # source files only
         with open(a.dump_read_set, "w") as f:
-            f.write("".join(u + "\n" for u in sorted(u for u in used if not u.startswith(("..", "/", "out/")))))
-        print(f"{len(used)} read paths -> {a.dump_read_set}", file=sys.stderr)
+            f.write("".join(u + "\n" for u in paths))
+        print(f"{len(paths)} read source paths -> {a.dump_read_set}", file=sys.stderr)
         return
 
     if a.check:
