@@ -4,7 +4,6 @@
 
 #include "chrome/browser/ui/browser_actions.h"
 
-#include <array>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,6 +20,7 @@
 #include "base/metrics/user_metrics_action.h"
 #include "base/notreached.h"
 #include "base/strings/string_split.h"
+#include "base/time/time.h"
 #include "base/types/to_address.h"
 #include "build/branding_buildflags.h"
 #include "chrome/app/chrome_command_ids.h"
@@ -127,7 +127,7 @@
 #if BUILDFLAG(IS_CHROMEOS)
 #include "chrome/browser/ui/ash/multi_user/multi_user_context_menu.h"
 #include "chrome/browser/ui/browser_commands_chromeos.h"
-#include "chromeos/strings/grit/chromeos_strings.h"
+#include "chromeos/resources/grit/chromeos_strings.h"
 #endif
 #include "components/user_prefs/user_prefs.h"
 #include "components/vector_icons/vector_icons.h"
@@ -175,13 +175,15 @@ ui::Accelerator GetAcceleratorForCommandId(int command_id) {
   return ui::Accelerator();
 }
 
-// Splits the comma-separated synonym list stored in the string resource
-// `message_id` into individual search terms. Translators may delimit the list
-// with the Arabic ('،'), ideographic ('、') or fullwidth ('，') comma instead
-// of ',', so split on all of them.
+// Translators may separate terms with localized commas instead of ',' (Arabic
+// '،', ideographic '、', fullwidth '，', Amharic '፣', Burmese '၊').
+std::vector<std::u16string> SplitSynonyms(std::u16string_view synonyms) {
+  return base::SplitString(synonyms, u",،、，፣၊", base::TRIM_WHITESPACE,
+                           base::SPLIT_WANT_NONEMPTY);
+}
+
 std::vector<std::u16string> GetSynonymsForAction(int message_id) {
-  return base::SplitString(l10n_util::GetStringUTF16(message_id), u",،、，",
-                           base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
+  return SplitSynonyms(l10n_util::GetStringUTF16(message_id));
 }
 
 actions::ActionItem::ActionItemBuilder ChromeMenuAction(
@@ -206,6 +208,15 @@ actions::ActionItem::ActionItemBuilder ChromeMenuAction(
   return builder;
 }
 
+// Returns the time of the input event that invoked the action, or a null time
+// if unknown.
+base::TimeTicks GetInvocationEventTime(
+    const actions::ActionInvocationContext& context) {
+  const base::TimeTicks* event_time =
+      context.GetProperty(chrome::kActionInvocationEventTimeKey);
+  return event_time ? *event_time : base::TimeTicks();
+}
+
 }  // namespace
 
 DEFINE_USER_DATA(BrowserActions);
@@ -213,6 +224,12 @@ DEFINE_USER_DATA(BrowserActions);
 // static
 BrowserActions* BrowserActions::From(BrowserWindowInterface* browser) {
   return Get(browser->GetUnownedUserDataHost());
+}
+
+// static
+std::vector<std::u16string> BrowserActions::SplitSynonymsForTesting(
+    std::u16string_view synonyms) {
+  return SplitSynonyms(synonyms);
 }
 
 // static
@@ -245,58 +262,6 @@ void BrowserActions::InitializeBrowserActions() {
   InitializeToolbarAndMiscActions();
   InitializeNavigationActions();
   InitializeSubmenuActions();
-  PopulateSynonyms();
-}
-
-void BrowserActions::PopulateSynonyms() {
-  CHECK(root_action_item_);
-
-  // Maps an action to the string resource holding its comma-separated search
-  // synonyms. To add synonyms for an action, add a message to
-  // chrome/app/action_synonym_strings.grdp and list it here.
-  static constexpr auto kActionSynonymMessageIds = std::to_array<
-      std::pair<actions::ActionId, int>>({
-      {kActionShowPasswordManager, IDS_ACTION_SYNONYMS_SHOW_PASSWORD_MANAGER},
-      {kActionShowPaymentMethods, IDS_ACTION_SYNONYMS_SHOW_PAYMENT_METHODS},
-      {kActionShowContactInfo, IDS_ACTION_SYNONYMS_SHOW_CONTACT_INFO},
-      {kActionCustomizeChrome, IDS_ACTION_SYNONYMS_CUSTOMIZE_CHROME},
-      {kActionCloseProfile, IDS_ACTION_SYNONYMS_CLOSE_PROFILE},
-      {kActionManageGoogleAccount, IDS_ACTION_SYNONYMS_MANAGE_GOOGLE_ACCOUNT},
-      {kActionOpenGuestProfile, IDS_ACTION_SYNONYMS_OPEN_GUEST_PROFILE},
-      {kActionAddNewProfile, IDS_ACTION_SYNONYMS_ADD_NEW_PROFILE},
-      {kActionManageChromeProfiles, IDS_ACTION_SYNONYMS_MANAGE_CHROME_PROFILES},
-      {kActionShowHistory, IDS_ACTION_SYNONYMS_SHOW_HISTORY},
-      {kActionImportSettings, IDS_ACTION_SYNONYMS_IMPORT_SETTINGS},
-      {kActionExtensionsSubmenuManageExtensions,
-       IDS_ACTION_SYNONYMS_MANAGE_EXTENSIONS},
-      {kActionExtensionsSubmenuVisitChromeWebStore,
-       IDS_ACTION_SYNONYMS_VISIT_CHROME_WEB_STORE},
-      {kActionFind, IDS_ACTION_SYNONYMS_FIND},
-      {kActionSavePage, IDS_ACTION_SYNONYMS_SAVE_PAGE},
-      {kActionInstallPwa, IDS_ACTION_SYNONYMS_INSTALL_PWA},
-      {kActionCreateShortcut, IDS_ACTION_SYNONYMS_CREATE_SHORTCUT},
-      {kActionQrCodeGenerator, IDS_ACTION_SYNONYMS_QR_CODE_GENERATOR},
-      {kActionRouteMedia, IDS_ACTION_SYNONYMS_ROUTE_MEDIA},
-      {kActionTabSearch, IDS_ACTION_SYNONYMS_TAB_SEARCH},
-      {kActionNameWindow, IDS_ACTION_SYNONYMS_NAME_WINDOW},
-      {kActionToggleVerticalTabs, IDS_ACTION_SYNONYMS_TOGGLE_VERTICAL_TABS},
-      {kActionPerformance, IDS_ACTION_SYNONYMS_PERFORMANCE},
-      {kActionTaskManagerAppMenu, IDS_ACTION_SYNONYMS_TASK_MANAGER},
-      {kActionDevTools, IDS_ACTION_SYNONYMS_DEV_TOOLS},
-      {kActionNewIncognitoWindow, IDS_ACTION_SYNONYMS_NEW_INCOGNITO_WINDOW},
-      {kActionClearBrowsingData, IDS_ACTION_SYNONYMS_CLEAR_BROWSING_DATA},
-      {kActionOptions, IDS_ACTION_SYNONYMS_OPTIONS},
-      {kActionExit, IDS_ACTION_SYNONYMS_EXIT},
-  });
-
-  // TODO(crbug.com/581423314): Each entry costs a FindAction tree walk during
-  // window creation. Verify this stays performant as the synonym table grows.
-  for (const auto& [action_id, message_id] : kActionSynonymMessageIds) {
-    if (actions::ActionItem* action = actions::ActionManager::Get().FindAction(
-            action_id, root_action_item_)) {
-      action->AddSynonyms(GetSynonymsForAction(message_id));
-    }
-  }
 }
 
 void BrowserActions::InitializePageActionIconActions() {
@@ -389,6 +354,7 @@ void BrowserActions::InitializePageActionIconActions() {
                   ? omnibox::kFindInPageIcon
                   : omnibox::kFindInPageChromeRefreshOldIcon))
           .SetAccelerator(GetAcceleratorForCommandId(IDC_FIND))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_FIND))
           .Build());
 }
 
@@ -488,6 +454,8 @@ void BrowserActions::InitializeChromeMenuActions() {
           features::IsRoundedIconsEnabled() ? kDeleteIcon
                                             : kTrashCanRefreshOldIcon)
           .SetAccelerator(GetAcceleratorForCommandId(IDC_CLEAR_BROWSING_DATA))
+          .AddSynonyms(
+              GetSynonymsForAction(IDS_ACTION_SYNONYMS_CLEAR_BROWSING_DATA))
           .Build());
 
   if (chrome::CanOpenTaskManager()) {
@@ -517,6 +485,7 @@ void BrowserActions::InitializeChromeMenuActions() {
             /*is_pinnable=*/false)
             .SetAccelerator(
                 GetAcceleratorForCommandId(IDC_TASK_MANAGER_SHORTCUT))
+            .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_TASK_MANAGER))
             .Build());
     root_action_item_->AddChild(
         ChromeMenuAction(
@@ -575,6 +544,7 @@ void BrowserActions::InitializeChromeMenuActions() {
           features::IsRoundedIconsEnabled() ? kCodeIcon
                                             : kDeveloperToolsOldIcon)
           .SetAccelerator(GetAcceleratorForCommandId(IDC_DEV_TOOLS))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_DEV_TOOLS))
           .Build());
 
   root_action_item_->AddChild(
@@ -678,6 +648,8 @@ void BrowserActions::InitializeChromeMenuActions() {
               features::IsRoundedIconsEnabled()
                   ? vector_icons::kChromeExtensionIcon
                   : vector_icons::kExtensionChromeRefreshOldIcon))
+          .AddSynonyms(
+              GetSynonymsForAction(IDS_ACTION_SYNONYMS_MANAGE_EXTENSIONS))
           .Build());
 
   root_action_item_->AddChild(
@@ -697,6 +669,8 @@ void BrowserActions::InitializeChromeMenuActions() {
           .SetImage(ui::ImageModel::FromVectorIcon(
               vector_icons::kGoogleChromeWebstoreIcon, ui::kColorIcon))
 #endif
+          .AddSynonyms(
+              GetSynonymsForAction(IDS_ACTION_SYNONYMS_VISIT_CHROME_WEB_STORE))
           .Build());
 }
 
@@ -816,7 +790,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           base::BindRepeating(
               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                chrome::NewWindow(bwi);
+                chrome::NewWindow(bwi, GetInvocationEventTime(context));
               },
               bwi))
           .SetActionId(kActionNewWindow)
@@ -972,6 +946,8 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
               [](Profile* profile, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
                 PrefService* prefs = profile->GetPrefs();
+                CHECK(
+                    !prefs->IsManagedPreference(prefs::kUseCustomChromeFrame));
                 prefs->SetBoolean(
                     prefs::kUseCustomChromeFrame,
                     !prefs->GetBoolean(prefs::kUseCustomChromeFrame));
@@ -1094,6 +1070,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           .SetImage(ui::ImageModel::FromVectorIcon(
               features::IsRoundedIconsEnabled() ? kFullscreenIcon
                                                 : kFullscreenRefreshOldIcon))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_FULLSCREEN))
           .Build());
 
   root_action_item_->AddChild(
@@ -1111,6 +1088,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
                                                 : kExitMenuOldIcon,
               ui::kColorIcon))
           .SetAccelerator(GetAcceleratorForCommandId(IDC_EXIT))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_EXIT))
           .Build());
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
@@ -1190,6 +1168,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           .SetImage(ui::ImageModel::FromVectorIcon(
               features::IsRoundedIconsEnabled() ? kWebAssetIcon
                                                 : kNameWindowOldIcon))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_NAME_WINDOW))
           .Build());
 
 #if BUILDFLAG(IS_MAC)
@@ -1682,17 +1661,6 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           base::BindRepeating(
               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                chrome::ShowSettingsSubPage(bwi, chrome::kPeopleSubPage);
-              },
-              bwi))
-          .SetActionId(kActionRecentTabsLoginForDeviceTabs)
-          .Build());
-
-  root_action_item_->AddChild(
-      actions::ActionItem::Builder(
-          base::BindRepeating(
-              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-                 actions::ActionInvocationContext context) {
                 chrome::ShowHistorySubPage(bwi,
                                            chrome::kChromeUIHistorySyncedTabs);
               },
@@ -1809,6 +1777,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           .SetImage(ui::ImageModel::FromVectorIcon(
               features::IsRoundedIconsEnabled() ? kAddIcon
                                                 : kZoomPlusMenuRefreshOldIcon))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_ZOOM_PLUS))
           .Build());
 
   root_action_item_->AddChild(
@@ -1825,6 +1794,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           .SetImage(ui::ImageModel::FromVectorIcon(
               features::IsRoundedIconsEnabled() ? kRemoveIcon
                                                 : kZoomMinusMenuRefreshOldIcon))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_ZOOM_MINUS))
           .Build());
 
   root_action_item_->AddChild(
@@ -1860,7 +1830,9 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
                 if (!DevToolsWindow::AllowDevToolsFor(bwi->GetProfile(),
                                                       web_contents)) {
 #if !BUILDFLAG(IS_ANDROID)
-                  DevToolsPolicyDialog::Show(web_contents);
+                  DevToolsPolicyDialog::Show(
+                      web_contents, DevToolsWindow::GetBlockReasonFor(
+                                        bwi->GetProfile(), web_contents));
 #endif  // !BUILDFLAG(IS_ANDROID)
                 } else {
                   web_contents->GetPrimaryMainFrame()->ViewSource();
@@ -1887,6 +1859,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
                   ? kFileSaveIcon
                   : kFileSaveChromeRefreshOldIcon))
           .SetAccelerator(GetAcceleratorForCommandId(IDC_SAVE_PAGE))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_SAVE_PAGE))
           .Build());
 
 #if BUILDFLAG(ENABLE_PRINTING)
@@ -1970,6 +1943,8 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
               features::IsRoundedIconsEnabled()
                   ? kDriveShortcutIcon
                   : kDriveShortcutChromeRefreshOldIcon))
+          .AddSynonyms(
+              GetSynonymsForAction(IDS_ACTION_SYNONYMS_CREATE_SHORTCUT))
           .Build());
 
   root_action_item_->AddChild(
@@ -2044,6 +2019,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
                                                 : kSettingsMenuOldIcon,
               ui::kColorIcon))
           .SetAccelerator(GetAcceleratorForCommandId(IDC_OPTIONS))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_OPTIONS))
           .Build());
 
   root_action_item_->AddChild(
@@ -2124,6 +2100,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
               features::IsRoundedIconsEnabled()
                   ? vector_icons::kInfoIcon
                   : vector_icons::kInfoRefreshOldIcon))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_ABOUT))
           .Build());
 
 
@@ -2146,6 +2123,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
                   : vector_icons::kHistoryChromeRefreshOldIcon,
               ui::kColorIcon))
           .SetAccelerator(GetAcceleratorForCommandId(IDC_SHOW_HISTORY))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_SHOW_HISTORY))
           .Build());
 
   root_action_item_->AddChild(
@@ -2153,13 +2131,6 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           base::BindRepeating(
               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                if (context.GetProperty(chrome::kActionInvocationSourceKey) ==
-                    chrome::ActionInvocationSource::kAppMenu) {
-                  base::UmaHistogramEnumeration(
-                      "Download.OpenDownloadsFromMenu.PerProfileType",
-                      profile_metrics::GetBrowserProfileType(
-                          bwi->GetProfile()));
-                }
                 chrome::ShowDownloads(webui::GetBrowserForOpeningWebUi(bwi));
               },
               bwi))
@@ -2411,7 +2382,9 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
                 }
                 if (!DevToolsWindow::AllowDevToolsFor(bwi->GetProfile(),
                                                       web_contents)) {
-                  DevToolsPolicyDialog::Show(web_contents);
+                  DevToolsPolicyDialog::Show(
+                      web_contents, DevToolsWindow::GetBlockReasonFor(
+                                        bwi->GetProfile(), web_contents));
                 } else {
                   chrome::ToggleJavaScriptFromAppleEventsAllowed(bwi);
                 }
@@ -2471,6 +2444,7 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
           .SetImage(ui::ImageModel::FromVectorIcon(
               features::IsRoundedIconsEnabled() ? kSpeedIcon
                                                 : kPerformanceOldIcon))
+          .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_PERFORMANCE))
           .Build());
 
 #if BUILDFLAG(ENABLE_SPELLCHECK) && !BUILDFLAG(IS_MAC)

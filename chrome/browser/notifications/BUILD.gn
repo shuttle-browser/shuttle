@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/config/features.gni")
+import("//build/config/ui.gni")
 import("//chrome/common/features.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
@@ -158,6 +159,7 @@ source_set("notifications") {
 }
 
 source_set("impl") {
+  defines = []
   sources = [
     "metrics/notification_metrics_logger.cc",
     "metrics/notification_metrics_logger_factory.cc",
@@ -307,8 +309,14 @@ source_set("impl") {
 
       deps += [
         "//chrome/app/theme:chrome_unscaled_resources_grit",
+        "//chrome/browser:shell_integration_linux",
         "//chrome/browser/themes",
       ]
+
+      if (use_glib && use_gio) {
+        defines += [ "USE_GSETTINGS" ]
+        deps += [ "//ui/base/glib" ]
+      }
     }
   }
 
@@ -376,6 +384,7 @@ if (is_android) {
       "android/java/src/org/chromium/chrome/browser/notifications/channels/ChromeChannelDefinitions.java",
       "android/java/src/org/chromium/chrome/browser/notifications/channels/LocaleChangedBroadcastReceiver.java",
       "android/java/src/org/chromium/chrome/browser/notifications/channels/SiteChannelsManager.java",
+      "android/java/src/org/chromium/chrome/browser/notifications/permissions/NotificationPermissionChangeNotifier.java",
       "android/java/src/org/chromium/chrome/browser/notifications/permissions/NotificationPermissionChangeReceiver.java",
       "android/java/src/org/chromium/chrome/browser/notifications/permissions/NotificationPermissionController.java",
       "android/java/src/org/chromium/chrome/browser/notifications/permissions/NotificationPermissionRationaleDialogController.java",

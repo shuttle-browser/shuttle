@@ -79,7 +79,6 @@ export class SettingsUiElement extends SettingsUiElementBase {
       narrow_: {type: Boolean},
       lastSearchQuery_: {type: String},
       isSettingsRefresh2026_: {type: Boolean},
-      isSettingsSearch2026Enabled_: {type: Boolean},
     };
   }
 

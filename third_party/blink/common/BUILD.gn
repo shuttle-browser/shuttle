@@ -222,6 +222,7 @@ source_set("common") {
     "messaging/transferable_message_mojom_traits.cc",
     "messaging/web_message_port.cc",
     "mime_util/mime_util.cc",
+    "navigation/commit_url.cc",
     "navigation/navigation_params.cc",
     "navigation/navigation_policy.cc",
     "navigation/navigation_policy_mojom_traits.cc",

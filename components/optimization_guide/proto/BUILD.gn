@@ -23,6 +23,7 @@ fuzzable_proto_library("optimization_guide_proto") {
     "feature_configs.proto",
     "features/actions_data.proto",
     "features/actor_login.proto",
+    "features/agentic_autofill.proto",
     "features/amount_extraction.proto",
     "features/annotation_reducer_live_tab_resolver.proto",
     "features/annotation_reducer_one_p_resolver.proto",
@@ -58,6 +59,7 @@ fuzzable_proto_library("optimization_guide_proto") {
     "features/quick_answers.proto",
     "features/read_aloud_generate_text.proto",
     "features/read_aloud_synthesize.proto",
+    "features/record_replay.proto",
     "features/scam_detection.proto",
     "features/skills.proto",
     "features/smart_selection_suggestions.proto",
@@ -120,6 +122,7 @@ fuzzable_proto_library("optimization_guide_proto") {
 proto_extras("optimization_guide_proto_extras") {
   sources = [
     "common_types.proto",
+    "features/actions_data.proto",
     "features/common_quality_data.proto",
     "features/content_annotation.proto",
     "model_execution.proto",

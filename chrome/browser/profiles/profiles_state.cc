@@ -5,10 +5,13 @@
 #include "chrome/browser/profiles/profiles_state.h"
 
 #include "base/check.h"
+#include "base/check_op.h"
 #include "base/command_line.h"
 #include "base/feature_list.h"
 #include "base/files/file_path.h"
+#include "base/files/file_util.h"
 #include "base/logging.h"
+#include "base/not_fatal_until.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
@@ -21,7 +24,6 @@
 #include "chrome/browser/profiles/profile_selections.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/chrome_constants.h"
-#include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/grit/generated_resources.h"
@@ -36,7 +38,9 @@
 #include "ui/base/l10n/l10n_util.h"
 
 #if BUILDFLAG(IS_ANDROID)
+#include "base/android/shared_preferences/shared_preferences_manager.h"
 #include "chrome/browser/flags/android/chrome_feature_list.h"
+#include "chrome/browser/preferences/android/chrome_shared_preferences.h"
 #else
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #endif
@@ -57,6 +61,22 @@
 
 namespace profiles {
 
+#if BUILDFLAG(IS_ANDROID)
+namespace {
+
+// Returns whether `base_name` has an entry in ProfileAttributesStorage
+// (prefs::kProfileAttributes in `local_state`). It doesn't check the profile
+// directory on disk. Returns false for values that are not profile directory
+// names, such as "..", since they have no entry.
+bool DoesProfileExist(const PrefService& local_state,
+                      const base::FilePath& base_name) {
+  return local_state.GetDict(prefs::kProfileAttributes)
+      .contains(base_name.AsUTF8Unsafe());
+}
+
+}  // namespace
+#endif
+
 bool IsMultipleProfilesEnabled() {
 #if BUILDFLAG(IS_ANDROID)
   return base::FeatureList::IsEnabled(chrome::android::kAndroidMultiprofile);
@@ -64,13 +84,6 @@ bool IsMultipleProfilesEnabled() {
   return true;
 #endif
 }
-
-#if BUILDFLAG(IS_ANDROID)
-bool IsAndroidMultiprofileStartupDataEnabled() {
-  return base::FeatureList::IsEnabled(
-      features::kAndroidMultiprofileStartupData);
-}
-#endif
 
 base::FilePath GetDefaultProfileDir(const base::FilePath& user_data_dir) {
   base::FilePath default_profile_dir(user_data_dir);
@@ -89,18 +102,47 @@ base::FilePath GetLastUsedProfileBaseName(const PrefService& local_state) {
   }
 
 #if BUILDFLAG(IS_ANDROID)
-  // With AndroidMultiprofileStartupData, the startup profile is chosen from
-  // this value, so require a ProfileAttributesStorage entry. This also rejects
-  // deleted profiles and values that are not profile directory names, such as
-  // "..".
-  if (IsAndroidMultiprofileStartupDataEnabled() &&
-      !local_state.GetDict(prefs::kProfileAttributes)
-           .contains(base_name.AsUTF8Unsafe())) {
+  // With AndroidMultiprofile, the startup profile is chosen from this value, so
+  // require a `ProfileAttributesStorage` entry. This also rejects deleted
+  // profiles and values that are not profile directory names, such as "..".
+  if (IsMultipleProfilesEnabled() &&
+      !DoesProfileExist(local_state, base_name)) {
     return initial_profile;
   }
 #endif
 
   return base_name;
+}
+
+bool IsValidProfileDirectoryName(const base::FilePath& base_name) {
+  return !base_name.empty() && !base_name.IsAbsolute() &&
+         !base_name.EndsWithSeparator() && !base_name.ReferencesParent() &&
+         base_name.BaseName() == base_name &&
+         base_name.value() != base::FilePath::kCurrentDirectory;
+}
+
+base::FilePath GetProfileDirFromCommandLine(
+    const base::CommandLine& command_line,
+    const base::FilePath& user_data_dir) {
+  if (!IsMultipleProfilesEnabled() ||
+      !command_line.HasSwitch(switches::kProfileDirectory)) {
+    return base::FilePath();
+  }
+
+  base::FilePath profile_dir =
+      command_line.GetSwitchValuePath(switches::kProfileDirectory);
+  if (!IsValidProfileDirectoryName(profile_dir) ||
+      profile_dir.value() == chrome::kSystemProfileDir ||
+      profile_dir.value() == chrome::kGuestProfileDir) {
+    return base::FilePath();
+  }
+
+  if (command_line.HasSwitch(switches::kIgnoreProfileDirectoryIfNotExists) &&
+      !base::DirectoryExists(user_data_dir.Append(profile_dir))) {
+    return base::FilePath();
+  }
+
+  return profile_dir;
 }
 
 void RegisterPrefs(PrefRegistrySimple* registry) {
@@ -122,7 +164,33 @@ void SetLastUsedProfile(const base::FilePath& profile_dir) {
   PrefService* local_state = g_browser_process->local_state();
   CHECK(local_state, base::NotFatalUntil::M162);
   local_state->SetFilePath(prefs::kProfileLastUsed, profile_dir);
+
+#if BUILDFLAG(IS_ANDROID)
+  // Without AndroidMultiprofile, Chrome always starts with the initial profile,
+  // whose base name `StartupData` writes at startup.
+  if (IsMultipleProfilesEnabled()) {
+    // Record the profile that Chrome will start with, which falls back to the
+    // initial profile if `profile_dir` isn't a known profile.
+    WriteLastUsedProfileBaseName(GetLastUsedProfileBaseName(*local_state));
+  }
+#endif
 }
+
+#if BUILDFLAG(IS_ANDROID)
+void WriteLastUsedProfileBaseName(const base::FilePath& base_name) {
+  // See ProfileManager#getLastUsedProfileBaseName() for how Java uses it.
+  base::android::SharedPreferencesManager shared_prefs =
+      android::shared_preferences::GetChromeSharedPreferences();
+  // Avoid a write at every startup when the base name is already up to date.
+  if (shared_prefs.ReadString(kLastUsedProfileBaseNameSharedPreferenceKey,
+                              std::string()) == base_name.value()) {
+    return;
+  }
+
+  shared_prefs.WriteString(kLastUsedProfileBaseNameSharedPreferenceKey,
+                           base_name.value());
+}
+#endif
 
 bool IsRegularUserProfile(Profile* profile) {
   ProfileSelections selections =
@@ -134,6 +202,25 @@ bool IsRegularUserProfile(Profile* profile) {
           .WithAshInternals(ProfileSelection::kNone)
           .Build();
   return selections.ApplyProfileSelection(profile);
+}
+
+void RemoveBrowsingDataForProfile(const base::FilePath& profile_path) {
+#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+  // The BrowsingDataRemover relies on many objects that aren't created in unit
+  // tests. Previously this code would depend on content::ResourceDispatcherHost
+  // but that's gone, so do a similar hack for now.
+  if (!g_browser_process->safe_browsing_service()) {
+    return;
+  }
+#endif
+
+  Profile* profile =
+      g_browser_process->profile_manager()->GetProfileByPath(profile_path);
+  if (!profile) {
+    return;
+  }
+
+  profile->Wipe();
 }
 
 #if !BUILDFLAG(IS_ANDROID)
@@ -204,9 +291,17 @@ bool IsRegularOrGuestSession(const BrowserWindowInterface* browser) {
 }
 
 bool IsProfileLocked(const base::FilePath& profile_path) {
+  // `g_browser_process` or `profile_manager()` may be null during browser
+  // teardown or in unit tests that instantiate a standalone `TestingProfile`
+  // without a `ProfileManager`.
+  ProfileManager* profile_manager =
+      g_browser_process ? g_browser_process->profile_manager() : nullptr;
+  if (!profile_manager) {
+    return false;
+  }
+
   ProfileAttributesEntry* entry =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
+      profile_manager->GetProfileAttributesStorage()
           .GetProfileAttributesWithPath(profile_path);
   if (!entry) {
     return false;
@@ -215,22 +310,6 @@ bool IsProfileLocked(const base::FilePath& profile_path) {
   return entry->IsSigninRequired();
 }
 
-void RemoveBrowsingDataForProfile(const base::FilePath& profile_path) {
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  // The BrowsingDataRemover relies on many objects that aren't created in unit
-  // tests. Previously this code would depend on content::ResourceDispatcherHost
-  // but that's gone, so do a similar hack for now.
-  if (!g_browser_process->safe_browsing_service())
-    return;
-#endif
-
-  Profile* profile =
-      g_browser_process->profile_manager()->GetProfileByPath(profile_path);
-  if (!profile)
-    return;
-
-  profile->Wipe();
-}
 
 bool IsDemoSession() {
 #if BUILDFLAG(IS_CHROMEOS)
@@ -264,16 +343,23 @@ std::u16string GetDefaultNameForNewEnterpriseProfile(
 
 std::u16string GetDefaultNameForNewSignedInProfile(
     const AccountInfo& account_info) {
-  CHECK(account_info.IsValid(), base::NotFatalUntil::M162);
-  if (account_info.IsManaged() != signin::Tribool::kTrue) {
-    std::u16string given_name = base::UTF8ToUTF16(*account_info.GetGivenName());
-    CHECK(!given_name.empty());
-    return given_name;
+  CHECK_NE(account_info.IsManaged(), signin::Tribool::kUnknown,
+           base::NotFatalUntil::M165);
+  if (account_info.IsManaged() == signin::Tribool::kTrue) {
+    return GetDefaultNameForNewEnterpriseProfile(
+        account_info.GetHostedDomain());
   }
-  std::u16string default_name =
-      GetDefaultNameForNewEnterpriseProfile(account_info.GetHostedDomain());
-  CHECK(!default_name.empty());
-  return default_name;
+  std::optional<std::string_view> name = account_info.GetGivenName();
+  if (!name.has_value()) {
+    name = account_info.GetFullName();
+  }
+  if (name.has_value()) {
+    std::u16string profile_name = base::UTF8ToUTF16(*name);
+    CHECK(!profile_name.empty());
+    return profile_name;
+  }
+  return GetDefaultNameForNewSignedInProfileWithIncompleteInfo(
+      account_info.GetCoreAccountInfo());
 }
 
 std::u16string GetDefaultNameForNewSignedInProfileWithIncompleteInfo(

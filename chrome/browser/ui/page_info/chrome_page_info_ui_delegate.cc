@@ -4,6 +4,9 @@
 
 #include "chrome/browser/ui/page_info/chrome_page_info_ui_delegate.h"
 
+#include <optional>
+#include <utility>
+
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "chrome/browser/page_info/page_info_features.h"
@@ -42,6 +45,18 @@
 #if BUILDFLAG(IS_MAC)
 #include "base/mac/mac_util.h"
 #include "chrome/browser/media/webrtc/system_media_capture_permissions_mac.h"
+#endif
+
+#if !BUILDFLAG(IS_ANDROID)
+namespace {
+
+bool IsSidePanelAvailable(content::WebContents* web_contents) {
+  BrowserWindowInterface* browser =
+      GlobalBrowserCollection::GetInstance()->FindBrowserWithTab(web_contents);
+  return browser && browser->GetType() == BrowserWindowInterface::TYPE_NORMAL;
+}
+
+}  // namespace
 #endif
 
 ChromePageInfoUiDelegate::ChromePageInfoUiDelegate(

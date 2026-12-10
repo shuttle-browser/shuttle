@@ -22,7 +22,6 @@ import type {CrDrawerElement} from 'chrome://resources/cr_elements/cr_drawer/cr_
 import type {CrLazyRenderLitElement} from 'chrome://resources/cr_elements/cr_lazy_render/cr_lazy_render_lit.js';
 import type {CrPageSelectorElement} from 'chrome://resources/cr_elements/cr_page_selector/cr_page_selector.js';
 import {FindShortcutMixinLit} from 'chrome://resources/cr_elements/find_shortcut_mixin_lit.js';
-import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
 import {assert, assertNotReachedCase} from 'chrome://resources/js/assert.js';
 import {EventTracker} from 'chrome://resources/js/event_tracker.js';
 import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
@@ -36,6 +35,7 @@ import {BrowserProxyImpl} from './browser_proxy.js';
 import {HistoryPageViewHistogram} from './constants.js';
 import type {HistoryListElement} from './history_list.js';
 import type {HistoryToolbarElement} from './history_toolbar.js';
+import {eventToClickModifiers} from './mouse_event_util.js';
 import {Page, TABBED_PAGES} from './router.js';
 import type {HistoryRouterElement} from './router.js';
 import type {FooterInfo, HistorySideBarElement} from './side_bar.js';
@@ -77,7 +77,8 @@ function onDocumentClick(evt: Event) {
 
   if ((anchor.protocol === 'file:' || anchor.protocol === 'about:') &&
       (e.button === 0 || e.button === 1)) {
-    BrowserProxyImpl.getInstance().navigateToUrl(anchor.href, anchor.target, e);
+    BrowserProxyImpl.getInstance().handler.navigateToUrl(
+        anchor.href, anchor.target === '_blank', eventToClickModifiers(e));
     e.preventDefault();
   }
 }
@@ -95,8 +96,7 @@ export interface HistoryAppElement {
   };
 }
 
-const HistoryAppElementBase =
-    FindShortcutMixinLit(WebUiListenerMixinLit(CrLitElement));
+const HistoryAppElementBase = FindShortcutMixinLit(CrLitElement);
 
 export class HistoryAppElement extends HistoryAppElementBase {
   static get is() {
@@ -128,14 +128,17 @@ export class HistoryAppElement extends HistoryAppElementBase {
       selectedTab_: {type: Number},
       scrollTarget_: {type: Object},
       devices_: {type: Array},
+      domain_: {type: String},
       includeActorVisits_: {type: Boolean},
       includeUserVisits_: {type: Boolean},
       clientIds_: {type: Array},
-      isGlicWebActuationAvailable_: {type: Boolean},
-      isBrowsingHistoryFilterByDeviceEnabled_: {type: Boolean},
-      isBrowsingHistoryFilterByTimePeriodEnabled_: {type: Boolean},
       timePeriodOptions_: {type: Array},
       selectedTimePeriodOptionId_: {type: Number},
+      historyPageRefreshEnabled_: {
+        type: Boolean,
+        reflect: true,
+        attribute: 'history-page-refresh-enabled',
+      },
     };
   }
 
@@ -163,23 +166,29 @@ export class HistoryAppElement extends HistoryAppElementBase {
     includeActorVisits: true,
     clientIds: [],
     timePeriodOptionId: TimePeriodOptionId.kAllTime,
+    domain: '',
   };
   protected accessor selectedPage_: string = Page.HISTORY;
   protected accessor selectedTab_: number = 0;
   protected accessor scrollTarget_: HTMLElement = document.body;
   protected accessor devices_: Device[] = [];
+  protected accessor domain_: string = '';
   protected accessor includeActorVisits_: boolean = true;
   protected accessor includeUserVisits_: boolean = true;
   protected accessor clientIds_: string[] = [];
-  private accessor isGlicWebActuationAvailable_: boolean =
+  private readonly isGlicWebActuationAvailable_: boolean =
       loadTimeData.getBoolean('isGlicWebActuationAvailable');
-  private accessor isBrowsingHistoryFilterByDeviceEnabled_: boolean =
+  private readonly isBrowsingHistoryFilterByDeviceEnabled_: boolean =
       loadTimeData.getBoolean('isBrowsingHistoryFilterByDeviceEnabled');
-  private accessor isBrowsingHistoryFilterByTimePeriodEnabled_: boolean =
+  private readonly isBrowsingHistoryFilterByDomainEnabled_: boolean =
+      loadTimeData.getBoolean('isBrowsingHistoryFilterByDomainEnabled');
+  private readonly isBrowsingHistoryFilterByTimePeriodEnabled_: boolean =
       loadTimeData.getBoolean('isBrowsingHistoryFilterByTimePeriodEnabled');
   protected accessor timePeriodOptions_: TimePeriodOption[] = [];
   protected accessor selectedTimePeriodOptionId_: TimePeriodOptionId =
       TimePeriodOptionId.kAllTime;
+  private accessor historyPageRefreshEnabled_: boolean =
+      loadTimeData.getBoolean('isHistoryPageRefreshEnabled');
 
   private callbackRouter_: PageCallbackRouter;
   private eventTracker_: EventTracker = new EventTracker();
@@ -217,7 +226,7 @@ export class HistoryAppElement extends HistoryAppElementBase {
         document, 'record-history-link-click',
         this.onRecordHistoryLinkClick_.bind(this));
     this.shadowRoot.querySelector('history-query-manager')!.initialize();
-    BrowserProxyImpl.getInstance().getSyncedDevicesForFiltering().then(
+    BrowserProxyImpl.getInstance().handler.getSyncedDevicesForFiltering().then(
         ({devices}) => {
           this.devices_ = devices;
         });
@@ -571,23 +580,46 @@ export class HistoryAppElement extends HistoryAppElementBase {
     this.selectedTab_ = e.detail.value;
   }
 
+  protected async onDomainFilterSelected_(e: CustomEvent<{domain: string}>) {
+    this.domain_ = e.detail.domain;
+    this.fireChangeQuery_();
+
+    // Move focus to the search field, otherwise it is lost: selecting a domain
+    // triggers a re-query, which replaces the focused history entry.
+    // While history entries are selected, the toolbar is hidden behind the
+    // selection overlay and cannot take focus, so clear the selection first.
+    if (this.$.toolbar.count > 0) {
+      this.unselectAll();
+      await this.$.toolbar.updateComplete;
+    }
+    // `showAndFocus()` focuses asynchronously, after the entry menu closes.
+    this.$.toolbar.searchField.showAndFocus();
+  }
+
   protected onFilterChanged_(e: CustomEvent<{
     userVisits: boolean,
     actorVisits: boolean,
     clientIds: string[],
     timePeriodOptionId: TimePeriodOptionId,
+    domain: string,
   }>) {
     this.includeUserVisits_ = e.detail.userVisits;
     this.includeActorVisits_ = e.detail.actorVisits;
     this.clientIds_ = e.detail.clientIds;
     this.selectedTimePeriodOptionId_ = e.detail.timePeriodOptionId;
+    this.domain_ = e.detail.domain;
 
+    this.fireChangeQuery_();
+  }
+
+  private fireChangeQuery_() {
     this.fire('change-query', {
       search: this.queryState_.searchTerm,
       includeActorVisits: this.includeActorVisits_,
       includeUserVisits: this.includeUserVisits_,
       clientIds: this.clientIds_,
       timePeriodOptionId: this.selectedTimePeriodOptionId_,
+      domain: this.domain_,
     });
   }
 
@@ -600,6 +632,10 @@ export class HistoryAppElement extends HistoryAppElementBase {
         this.devices_.length > 1;
   }
 
+  protected showDomainFilter_(): boolean {
+    return this.isBrowsingHistoryFilterByDomainEnabled_ && this.domain_ !== '';
+  }
+
   protected showTimePeriodFilter_(): boolean {
     return this.isBrowsingHistoryFilterByTimePeriodEnabled_ &&
         this.timePeriodOptions_.length > 0;
@@ -607,7 +643,7 @@ export class HistoryAppElement extends HistoryAppElementBase {
 
   protected showFilterChips_(): boolean {
     return this.showActorFilter_() || this.showDeviceFilter_() ||
-        this.showTimePeriodFilter_();
+        this.showDomainFilter_() || this.showTimePeriodFilter_();
   }
 
   // TODO(crub.com/509908129): Add static stylesheet in history.html

@@ -208,6 +208,7 @@ component("google_apis") {
 }
 
 proto_library("proto") {
+  visibility = [ ":*" ]
   sources = [
     "gaia/bound_oauth_token.proto",
     "gaia/list_accounts_response.proto",

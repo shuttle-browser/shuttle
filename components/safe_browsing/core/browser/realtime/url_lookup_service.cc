@@ -12,6 +12,7 @@
 #include "base/time/time.h"
 #include "components/prefs/pref_service.h"
 #include "components/safe_browsing/buildflags.h"
+#include "components/safe_browsing/core/browser/client_side_detection/intelligent_scan_delegate/intelligent_scan_delegate.h"
 #include "components/safe_browsing/core/browser/db/sb_protocol_manager_util.h"
 #include "components/safe_browsing/core/browser/realtime/policy_engine.h"
 #include "components/safe_browsing/core/browser/referrer_chain_provider.h"
@@ -97,6 +98,11 @@ int RealTimeUrlLookupService::GetReferrerUserGestureLimit() const {
 
 bool RealTimeUrlLookupService::CanSendPageLoadToken() const {
   return true;
+}
+
+bool RealTimeUrlLookupService::CanIncludeIpAddressesInReferrerChain() const {
+  return pref_service_ && IsEnhancedProtectionEnabled(*pref_service_) &&
+         CanPerformFullURLLookup();
 }
 
 bool RealTimeUrlLookupService::CanIncludeSubframeUrlInReferrerChain() const {

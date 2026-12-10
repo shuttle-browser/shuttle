@@ -31,6 +31,7 @@
 #include "ui/gfx/color_utils.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/animation/ink_drop.h"
+#include "ui/views/border.h"
 #include "ui/views/controls/label.h"
 #include "ui/views/interaction/element_tracker_views.h"
 #include "ui/views/property_effects.h"
@@ -125,6 +126,10 @@ ContentSettingImageView::ContentSettingImageView(
       accessible_name, accessible_name.empty()
                            ? ax::mojom::NameFrom::kAttributeExplicitlyEmpty
                            : ax::mojom::NameFrom::kAttribute);
+
+  // Base class constructor calls UpdateBorder() non-polymorphically. Call it
+  // here so the overridden border insets take effect immediately.
+  UpdateBorder();
 
   // The chrome refresh version of this view has a ripple effect which is
   // configured by the background.
@@ -274,6 +279,19 @@ bool ContentSettingImageView::OnKeyPressed(const ui::KeyEvent& event) {
 void ContentSettingImageView::OnThemeChanged() {
   UpdateImage();
   IconLabelBubbleView::OnThemeChanged();
+}
+
+void ContentSettingImageView::SetBorder(std::unique_ptr<views::Border> b) {
+  has_custom_border_ = (b != nullptr);
+  IconLabelBubbleView::SetBorder(std::move(b));
+}
+
+void ContentSettingImageView::UpdateBorder() {
+  if (has_custom_border_) {
+    return;
+  }
+  IconLabelBubbleView::SetBorder(views::CreateEmptyBorder(
+      GetLayoutInsets(LOCATION_BAR_PAGE_ACTION_ICON_PADDING)));
 }
 
 bool ContentSettingImageView::ShouldShowSeparator() const {

@@ -30,6 +30,7 @@ source_set("signin") {
     "//components/account_id",
     "//components/metrics",
     "//components/signin/core/browser",
+    "//components/signin/public/browser",
     "//ui/base",
     "//ui/base/interaction",
     "//url",

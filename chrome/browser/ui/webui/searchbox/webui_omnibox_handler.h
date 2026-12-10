@@ -121,13 +121,6 @@ class WebuiOmniboxHandler : public SearchboxHandler,
                           tabs::TabInterface* tab) override;
 
  private:
-  // When the omnibox is hosted in a tab, e.g. for debug, it must remain
-  // connected with the host window's OmniboxController. These methods
-  // support disconnect and reconnect as the window changes to avoid UAF.
-  void OnTabWillDetach(tabs::TabInterface* tab,
-                       tabs::TabInterface::DetachReason reason);
-  void OnTabDidInsert(tabs::TabInterface* tab);
-
   void UpdateTabListObservation(TabListInterface* tab_list);
 
   // Observe `OmniboxEditModel` for updates that require updating the views.
@@ -136,9 +129,6 @@ class WebuiOmniboxHandler : public SearchboxHandler,
 
   base::ScopedObservation<TabListInterface, TabListInterfaceObserver>
       tab_list_observation_{this};
-
-  base::CallbackListSubscription tab_will_detach_subscription_;
-  base::CallbackListSubscription tab_did_insert_subscription_;
 
   raw_ptr<MetricsReporter> metrics_reporter_;
 

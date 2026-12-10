@@ -81,7 +81,8 @@
 
 #if !BUILDFLAG(IS_ANDROID)
 #include "components/enterprise/promotion_types.h"
-#endif  //! BUILDFLAG(IS_ANDROID)
+#include "components/policy/proto/device_management_backend.pb.h"
+#endif  // !BUILDFLAG(IS_ANDROID)
 
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 #include "base/time/time.h"

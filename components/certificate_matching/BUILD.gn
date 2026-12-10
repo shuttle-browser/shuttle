@@ -4,13 +4,15 @@
 
 component("certificate_matching") {
   sources = [
+    "auto_select_certificates.cc",
+    "auto_select_certificates.h",
     "certificate_principal_pattern.cc",
     "certificate_principal_pattern.h",
   ]
 
   defines = [ "IS_CERTIFICATE_MATCHING_IMPL" ]
 
-  deps = [
+  public_deps = [
     "//base",
     "//net",
   ]

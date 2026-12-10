@@ -31,6 +31,7 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
+#include "components/bidi_mapper/buildflags.h"
 #include "components/infobars/content/content_infobar_manager.h"
 #include "components/infobars/core/infobar_delegate.h"
 #include "components/network_session_configurator/common/network_switches.h"
@@ -65,6 +66,10 @@
 #else
 #include "components/tabs/public/tab_interface.h"
 #include "services/device/public/cpp/hid/hid_switches.h"
+#endif
+
+#if BUILDFLAG(ENABLE_BIDI_MAPPER)
+#include "components/bidi_mapper/host/features.h"
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
@@ -215,6 +220,12 @@ static const std::variant<const base::Feature*, const char*>
         // This feature is under development and currently has security
         // concerns.
         &blink::features::kPersistentWidgetAPI,
+
+#if BUILDFLAG(ENABLE_BIDI_MAPPER)
+        // This feature lets extensions automate the whole browser with the
+        // chrome.driver API.
+        &bidi_mapper::features::kChromeDriverExtensionApi,
+#endif
 };
 
 void ShowBadFlagsInfoBarHelper(
@@ -281,8 +292,9 @@ void ShowBadFlagsPrompt(content::WebContents* web_contents) {
   }
 #endif
 
+  std::string_view bad_flag_name;
   for (const auto& flag_or_feature : kBadFeatureFlagsInAboutFlags) {
-    std::string_view bad_flag_name = std::visit(
+    bad_flag_name = std::visit(
         absl::Overload{[](const base::Feature* feature) -> std::string_view {
                          if (feature &&
                              base::FeatureList::IsEnabled(*feature)) {
@@ -301,17 +313,21 @@ void ShowBadFlagsPrompt(content::WebContents* web_contents) {
         flag_or_feature);
 
     if (!bad_flag_name.empty()) {
-#if BUILDFLAG(IS_ANDROID)
-      ShowBadFlagsSnackbar(web_contents, l10n_util::GetStringFUTF16(
-                                             IDS_BAD_FEATURES_WARNING_MESSAGE,
-                                             base::UTF8ToUTF16(bad_flag_name)));
-#else
-      ShowBadFlagsInfoBarHelper(
-          ConfirmInfoBarCreationAllowlist::GetPassKeyForMigration(),
-          web_contents, IDS_BAD_FEATURES_WARNING_MESSAGE, bad_flag_name);
-#endif
-      return;
+      break;
     }
+  }
+
+  if (!bad_flag_name.empty()) {
+#if BUILDFLAG(IS_ANDROID)
+    ShowBadFlagsSnackbar(web_contents, l10n_util::GetStringFUTF16(
+                                           IDS_BAD_FEATURES_WARNING_MESSAGE,
+                                           base::UTF8ToUTF16(bad_flag_name)));
+#else
+    ShowBadFlagsInfoBarHelper(
+        ConfirmInfoBarCreationAllowlist::GetPassKeyForMigration(), web_contents,
+        IDS_BAD_FEATURES_WARNING_MESSAGE, bad_flag_name);
+#endif
+    return;
   }
 }
 

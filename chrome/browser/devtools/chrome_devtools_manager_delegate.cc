@@ -307,6 +307,16 @@ void ChromeDevToolsManagerDelegate::HandleCommand(
   it->second->HandleCommand(message, std::move(callback));
 }
 
+void ChromeDevToolsManagerDelegate::OnTargetCreated(
+    content::DevToolsAgentHostClientChannel* channel,
+    content::WebContents* web_contents) {
+#if BUILDFLAG(ENTERPRISE_CDP_ATTRIBUTION)
+  if (cdp_actor_session_tracker_) {
+    cdp_actor_session_tracker_->OnCommandHandled(channel, web_contents);
+  }
+#endif  // BUILDFLAG(ENTERPRISE_CDP_ATTRIBUTION)
+}
+
 std::string ChromeDevToolsManagerDelegate::GetTargetType(
     content::WebContents* web_contents) {
   if (tabs::TabInterface::MaybeGetFromContents(web_contents)) {
@@ -429,6 +439,17 @@ void ChromeDevToolsManagerDelegate::ClientAttached(
 void ChromeDevToolsManagerDelegate::ClientDetached(
     content::DevToolsAgentHostClientChannel* channel) {
   sessions_.erase(channel);
+}
+
+void ChromeDevToolsManagerDelegate::TargetCreatedFromHttpRequest(
+    content::DevToolsAgentHost* agent_host,
+    const net::IPEndPoint& remote_endpoint) {
+#if BUILDFLAG(ENTERPRISE_CDP_ATTRIBUTION)
+  if (cdp_actor_session_tracker_ && agent_host) {
+    cdp_actor_session_tracker_->OnHttpTargetCreated(
+        remote_endpoint, agent_host->GetWebContents());
+  }
+#endif  // BUILDFLAG(ENTERPRISE_CDP_ATTRIBUTION)
 }
 
 scoped_refptr<DevToolsAgentHost> ChromeDevToolsManagerDelegate::CreateNewTarget(

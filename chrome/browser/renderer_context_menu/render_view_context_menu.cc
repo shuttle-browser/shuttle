@@ -45,6 +45,7 @@
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
+#include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/download/download_stats.h"
@@ -72,6 +73,7 @@
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/spellchecker/spellcheck_service.h"
 #include "chrome/browser/ui/browser_commands.h"
+#include "chrome/browser/ui/browser_element_identifiers.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -277,7 +279,6 @@
 #include "chrome/browser/devtools/devtools_policy_dialog.h"
 #include "chrome/browser/ui/toasts/api/toast_id.h"
 #include "chrome/browser/ui/toasts/toast_controller.h"
-#include "chrome/browser/ui/toasts/toast_features.h"
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/tabs/public/split_tab_data.h"
@@ -560,7 +561,7 @@ int UmaEnumForCommand(int key, UmaEnumIdLookupType type) {
        {IDC_CONTENT_CONTEXT_ARCHIVE_GLIC, 158},
        // Removed: {IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_GEMINI, 159},
        {IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_DEVTOOLS, 160},
-       {IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_AT_MEMORY, 161},
+       // Removed: {IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_AT_MEMORY, 161},
        {IDC_CONTENT_CONTEXT_GLIC, 162},
        {IDC_CONTENT_CONTEXT_VIDEO_FRAME, 163},
        {IDC_CONTENT_CONTEXT_LISTEN_TO_THIS_PAGE, 164},
@@ -1043,11 +1044,12 @@ void RenderViewContextMenu::WriteURLToClipboard(const GURL& url, int id) {
   scw.WriteText(FormatURLForClipboard(url));
 
 #if !BUILDFLAG(IS_ANDROID)
-  if (id == IDC_CONTENT_CONTEXT_COPYLINKLOCATION &&
-      toast_features::IsEnabled(toast_features::kLinkCopiedToast)) {
+  if (id == IDC_CONTENT_CONTEXT_COPYLINKLOCATION) {
     auto* const toast_controller = GetToastController();
     if (toast_controller) {
-      toast_controller->MaybeShowToast(ToastParams(ToastId::kLinkCopied));
+      ToastParams params(ToastId::kLinkCopied);
+      params.body_string_cardinality_param = 1;
+      toast_controller->MaybeShowToast(std::move(params));
     }
   }
 #endif
@@ -2746,8 +2748,9 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     case IDC_CONTENT_CONTEXT_OPENAVNEWTAB:
       // Currently, a media element can be opened in a new tab iff it can
       // be saved. So rather than duplicating the MediaCanSave flag, we rely
-      // on that here.
-      return navigation_allowed &&
+      // on that here. `src_url` may be empty, e.g. for a data: URL too long to
+      // be sent over Mojo.
+      return navigation_allowed && params_.src_url.is_valid() &&
              !!(params_.media_flags & ContextMenuData::kMediaCanSave);
 
     case IDC_SAVE_PAGE:
@@ -3203,14 +3206,15 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       break;
 
     case IDC_VIEW_SOURCE:
-    case IDC_CONTENT_CONTEXT_VIEWFRAMESOURCE:
+    case IDC_CONTENT_CONTEXT_VIEWFRAMESOURCE: {
       // The policy on the source_web_contents_ applies; when performing the
       // action, do it on the appropriate target (the embedder_web_contents_ or
       // the RenderFrameHost, respectively).
-      if (!DevToolsWindow::AllowDevToolsFor(GetProfile(),
-                                            source_web_contents_)) {
+      const DevToolsBlockReason block_reason =
+          DevToolsWindow::GetBlockReasonFor(GetProfile(), source_web_contents_);
+      if (block_reason != DevToolsBlockReason::kNotBlocked) {
 #if !BUILDFLAG(IS_ANDROID)
-        DevToolsPolicyDialog::Show(source_web_contents_);
+        DevToolsPolicyDialog::Show(source_web_contents_, block_reason);
 #endif
       } else {
         if (id == IDC_VIEW_SOURCE) {
@@ -3220,6 +3224,7 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
         }
       }
       break;
+    }
 
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT:
       ExecInspectElement();
@@ -4306,6 +4311,22 @@ bool RenderViewContextMenu::ShouldUseSimplifiedTextSelection() const {
 
 bool RenderViewContextMenu::CanAppendRegionSearchItem() const {
 return false;
+}
+
+bool RenderViewContextMenu::CanAppendSearchWebForImageItem() const {
+  if (!params_.has_image_contents || !IsSearchAllowedByPolicy()) {
+    return false;
+  }
+
+  auto* entry_point_controller =
+      GetBrowser() ? lens::LensOverlayEntryPointController::From(GetBrowser())
+                   : nullptr;
+  if (entry_point_controller && entry_point_controller->IsEnabled() &&
+      lens::features::UseLensOverlayForImageSearch()) {
+    return entry_point_controller->AreVisible();
+  }
+
+  return GetImageSearchProvider() != nullptr;
 }
 
 bool RenderViewContextMenu::CanAppendGlicShareImageItem() const {

@@ -9,6 +9,7 @@
 #include "base/no_destructor.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/global_features.h"
 #include "chrome/browser/profiles/incognito_helpers.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/sql_init_error_message_ids.h"
@@ -61,7 +62,8 @@ std::unique_ptr<KeyedService> BuildWebDataService(
     content::BrowserContext* context) {
   const base::FilePath& profile_path = context->GetPath();
   return std::make_unique<WebDataServiceWrapper>(
-      profile_path, g_browser_process->GetApplicationLocale(),
+      profile_path,
+      g_browser_process->GetFeatures()->application_locale_storage()->GetTag(),
       content::GetUIThreadTaskRunner({}),
       base::BindRepeating(&ProfileErrorCallback),
       g_browser_process->os_crypt_async());

@@ -125,6 +125,7 @@ source_set("impl") {
       "//chrome/browser/search_engines",
       "//chrome/browser/spellchecker",
       "//chrome/browser/ui:browser_commands",
+      "//chrome/browser/ui:browser_element_identifiers",
       "//chrome/browser/ui:browser_window_header",
       "//chrome/browser/ui:chrome_pages",
       "//chrome/browser/ui:confirm_bubble",

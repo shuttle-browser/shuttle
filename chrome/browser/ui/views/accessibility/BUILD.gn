@@ -92,6 +92,7 @@ if (is_win) {
     ]
     deps = [
       "//base",
+      "//base/test:test_support",
       "//ui/accessibility",
       "//ui/views",
     ]

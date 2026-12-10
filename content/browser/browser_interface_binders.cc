@@ -275,9 +275,9 @@
 #endif
 
 #if BUILDFLAG(ENABLE_VRP_FLAGS)
-#include "components/vrp_flags/vrp_flags.h"                    // nogncheck
-#include "components/vrp_flags/vrp_flags_impl.h"               // nogncheck
-#include "content/browser/vrp_flags/vrp_flags_factory_impl.h"  // nogncheck
+#include "components/vrp_flags/vrp_flags.h"
+#include "components/vrp_flags/vrp_flags_impl.h"
+#include "content/browser/vrp_flags/vrp_flags_factory_impl.h"
 #endif
 
 namespace blink {
@@ -788,17 +788,19 @@ void BindCrossOriginStorageManager(
 void BindCrossOriginStorageManagerForDedicatedWorker(
     DedicatedWorkerHost* host,
     mojo::PendingReceiver<blink::mojom::CrossOriginStorageManager> receiver) {
-  CrossOriginStorageManagerImpl::BindForWorker(host, host->GetProcessHost(),
-                                               host->GetWorkerStorageKey(),
-                                               std::move(receiver));
+  CrossOriginStorageManagerImpl::BindForWorker(
+      host, host->GetProcessHost(), host->GetWorkerStorageKey(),
+      host->creator_cos_scope_ceiling(), host->creator_document(),
+      std::move(receiver));
 }
 
 void BindCrossOriginStorageManagerForSharedWorker(
     SharedWorkerHost* host,
     mojo::PendingReceiver<blink::mojom::CrossOriginStorageManager> receiver) {
-  CrossOriginStorageManagerImpl::BindForWorker(host, host->GetProcessHost(),
-                                               host->GetWorkerStorageKey(),
-                                               std::move(receiver));
+  CrossOriginStorageManagerImpl::BindForWorker(
+      host, host->GetProcessHost(), host->GetWorkerStorageKey(),
+      host->creator_cos_scope_ceiling(), host->creator_document(),
+      std::move(receiver));
 }
 
 void BindDevicePostureProvider(
@@ -832,6 +834,24 @@ void BindPictureInPictureService(
   }
 
   PictureInPictureServiceImpl::Create(host, std::move(receiver));
+}
+
+void BindWebOTPService(
+    RenderFrameHost* host,
+    mojo::PendingReceiver<blink::mojom::WebOTPService> receiver) {
+  // Blink checks the "otp-credentials" Permissions Policy before requesting
+  // WebOTPService, but a compromised renderer can skip that check.
+  if (!host->IsFeatureEnabled(
+          network::mojom::PermissionsPolicyFeature::kOTPCredentials)) {
+    bad_message::ReceivedBadMessage(
+        host->GetProcess(),
+        bad_message::BadMessageReason::
+            BIBI_BIND_WEBOTP_SERVICE_BLOCKED_BY_PERMISSIONS_POLICY);
+    return;
+  }
+
+  RenderFrameHostImpl::From(host)->BindWebOTPServiceReceiver(
+      std::move(receiver));
 }
 
 template <auto Method, typename Interface>
@@ -1402,9 +1422,7 @@ void PopulateBinderMapWithContext(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::GetWebAuthenticationService>);
   if (base::FeatureList::IsEnabled(features::kWebOTP)) {
-    map->Add<blink::mojom::WebOTPService>(
-        &BindRenderFrameHostImpl<
-            &RenderFrameHostImpl::BindWebOTPServiceReceiver>);
+    map->Add<blink::mojom::WebOTPService>(&BindWebOTPService);
   }
   map->Add<blink::mojom::DigitalIdentityRequest>(
       &BindRenderFrameHostImpl<
@@ -1816,6 +1834,8 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
                           base::Unretained(host)));
   map->Add<blink::mojom::ClipboardHost>(base::BindRepeating(
       &ServiceWorkerHost::BindClipboardHost, base::Unretained(host)));
+  map->Add<network::mojom::RestrictedCookieManager>(base::BindRepeating(
+      &ServiceWorkerHost::BindRestrictedCookieManager, base::Unretained(host)));
 
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindServiceWorkerReceiver(
@@ -1847,10 +1867,6 @@ void PopulateBinderMapWithContext(
       &RenderProcessHostImpl::CreatePaymentManagerForOrigin, host));
   map->Add<blink::mojom::PermissionService>(BindServiceWorkerReceiverForOrigin(
       &RenderProcessHostImpl::CreatePermissionService, host));
-  map->Add<network::mojom::RestrictedCookieManager>(
-      BindServiceWorkerReceiverForStorageKey(
-          &RenderProcessHostImpl::BindRestrictedCookieManagerForServiceWorker,
-          host));
 
   // RenderProcessHost binders taking a storage key
   map->Add<blink::mojom::OneShotBackgroundSyncService>(

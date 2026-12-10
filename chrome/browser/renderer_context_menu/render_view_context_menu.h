@@ -351,6 +351,7 @@ class RenderViewContextMenu
   void AppendSearchWebForImageItems();
   void AppendGlicShareImageItem();
   bool CanAppendRegionSearchItem() const;
+  bool CanAppendSearchWebForImageItem() const;
   bool CanAppendGlicShareImageItem() const;
   void AppendLensGeminiSection();
   void AppendRevisedTextSelectionSection();

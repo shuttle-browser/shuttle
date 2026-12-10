@@ -17,13 +17,13 @@
 #include "chrome/browser/ui/tab_ui_helper.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
+#include "chrome/browser/ui/tabs/tab_group_strings.h"
 #include "chrome/browser/ui/tabs/tab_group_theme.h"
 #include "chrome/browser/ui/tabs/tab_menu_model_delegate.h"
 #include "chrome/browser/ui/tabs/tab_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/views/tabs/groups/tab_group_accessibility.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tab_groups/tab_group_id.h"
@@ -150,15 +150,9 @@ ExistingTabGroupSubMenuModel::GetMenuItemsFromModel(
   for (const auto& group : groups) {
     const TabGroup* tab_group =
         current_model->group_model()->GetTabGroup(group);
-    const std::u16string group_title = tab_group->visual_data()->title();
-    // TODO(dljames): Add method to tab_group.cc to return displayed_title.
-    // TODO(dljames): Add unit tests for all of tab_group.h
-    const std::u16string displayed_title =
-        group_title.empty() ? tab_groups::GetGroupContentString(tab_group)
-                            : group_title;
-
     menu_item_infos.emplace_back(
-        CreateMenuItemInfo(displayed_title, tab_group->visual_data()->color()));
+        CreateMenuItemInfo(tab_groups::GetGroupDisplayedTitle(tab_group),
+                           tab_group->visual_data()->color()));
     menu_item_infos.back().may_have_mnemonics = false;
   }
 
@@ -326,15 +320,8 @@ void ExistingTabGroupSubMenuModel::AddSelectedTabsToOpenGroup(
     return;
   }
 
-  // Unpin the tabs before moving from end
-  for (int i = static_cast<int>(tabs.size()) - 1; i >= 0; --i) {
-    tabs::TabInterface* tab = tabs[i].Get();
-    if (tab && tab->IsPinned()) {
-      model()->SetTabPinned(model()->GetIndexOfTab(tab), false);
-    }
-  }
-  // Unpinning can move tabs; populate `selected_indices` for
-  // MoveToExistingWindow.
+  // `MoveToExistingWindow` clears pinned state when inserting into `group`, so
+  // avoid unpinning in place on the source model.
   std::vector<int> selected_indices;
   for (tabs::TabHandle tab : tabs) {
     tabs::TabInterface* tab_ptr = tab.Get();
@@ -343,7 +330,7 @@ void ExistingTabGroupSubMenuModel::AddSelectedTabsToOpenGroup(
     }
   }
   model()->delegate()->MoveToExistingWindow(selected_indices,
-                                            browser_index.value());
+                                            browser_index.value(), group);
 
   TabStripModel* const found_model =
       browsers[browser_index.value()]->GetTabStripModel();

@@ -532,22 +532,21 @@ void ShowPrivacySandboxAdMeasurementSettings(BrowserWindowInterface* browser) {
   ShowSettingsSubPage(browser, kPrivacySandboxMeasurementSubpage);
 }
 
-void ShowAllSitesSettingsFilteredByRwsOwner(
-    BrowserWindowInterface* browser,
-    const std::string& rws_owner_host_name) {
-  GURL url = GetSettingsUrl(kAllSitesSettingsSubpage);
-  if (!rws_owner_host_name.empty()) {
-    GURL::Replacements replacements;
-    std::string query("searchSubpage=");
-    query += base::EscapeQueryParamValue(
-        base::StrCat({"related:", rws_owner_host_name}),
-        /*use_plus=*/false);
-    replacements.SetQueryStr(query);
-    url = url.ReplaceComponents(replacements);
+#if BUILDFLAG(ENABLE_DICE_SUPPORT)
+void ShowEditProfile(BrowserWindowInterface* browser) {
+  // Editing the profile is not supported for non-regular profiles.
+  if (!browser->GetProfile()->IsRegularProfile()) {
+    return;
   }
-
-  ShowSingletonTabIgnorePathOverwriteNTP(browser, url);
+  // Shuttle: no profile customization dialog; always use the settings page.
+  ShowSettingsSubPage(browser, kManageProfileSubPage);
 }
+
+void ShowEditProfileForProfile(Profile* profile) {
+  // Shuttle: no profile customization dialog; always use the settings page.
+  ShowSettingsSubPageForProfile(profile, kManageProfileSubPage);
+}
+#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 void ShowEnterpriseManagementPageInTabbedBrowser(
     BrowserWindowInterface* browser) {

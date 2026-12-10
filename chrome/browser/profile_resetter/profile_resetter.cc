@@ -44,8 +44,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
 #include "components/search_engines/enterprise/enterprise_search_manager.h"
-#include "components/search_engines/search_engines_pref_names.h"
-#include "components/search_engines/template_url_prepopulate_data.h"
 #include "components/search_engines/template_url_service.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -149,7 +147,9 @@ void ProfileResetter::ResetSettings(
       master_settings = config_fetcher_->GetSettings();
       config_fetcher_.reset();
     } else {
-      CHECK(brandcode_.empty(), base::NotFatalUntil::M163);
+      // TODO(crbug.com/580636758): CHECK-exclusion: Convert to a
+      // CHECK once we are confident it won't be triggered.
+      DCHECK(brandcode_.empty());
     }
 
     // If failed to fetch BrandcodedDefaultSettings or this is an organic
@@ -254,16 +254,6 @@ void ProfileResetter::ResetDefaultSearchEngine() {
   if (template_url_service_->loaded()) {
     PrefService* prefs = profile_->GetPrefs();
     CHECK(prefs, base::NotFatalUntil::M163);
-    TemplateURLPrepopulateData::ClearPrepopulatedEnginesInPrefs(
-        profile_->GetPrefs());
-    std::optional<base::ListValue> search_engines(
-        master_settings_->GetSearchProviderOverrides());
-    if (search_engines.has_value()) {
-      // This Chrome distribution channel provides a custom search engine. We
-      // must reset to it.
-      prefs->SetList(prefs::kSearchProviderOverrides,
-                     std::move(search_engines).value());
-    }
 
     template_url_service_->RepairPrepopulatedSearchEngines();
     template_url_service_->RepairStarterPackEngines();

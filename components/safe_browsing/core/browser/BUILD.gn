@@ -4,10 +4,6 @@
 
 source_set("browser") {
   sources = [
-    "client_side_detection_host_base.cc",
-    "client_side_detection_host_base.h",
-    "credit_card_form_event.cc",
-    "credit_card_form_event.h",
     "ping_manager/ping_manager.cc",
     "ping_manager/ping_manager.h",
     "safe_browsing_hats_delegate.cc",
@@ -30,11 +26,7 @@ source_set("browser") {
   ]
 
   public_deps = [
-    # TODO(crbug.com/502615476): Remove this once all downstream targets depend
-    # on these directly.
-    ":client_side_detection_service_base",
     "//components/safe_browsing/core/browser/db:sb_protocol_config",
-    "//components/safe_browsing/core/common/fbs:client_model",
     "//google_apis",
   ]
 
@@ -42,10 +34,8 @@ source_set("browser") {
     ":verdict_cache_manager",
     "//base",
     "//components/content_settings/core/browser",
-    "//components/history/core/browser",
     "//components/keyed_service/core",
     "//components/prefs",
-    "//components/safe_browsing/core/browser:intelligent_scan_delegate",
     "//components/safe_browsing/core/browser:referring_app_info",
     "//components/safe_browsing/core/browser:token_fetcher",
     "//components/safe_browsing/core/browser/db:database_manager",
@@ -57,22 +47,17 @@ source_set("browser") {
     "//components/safe_browsing/core/browser/realtime:url_lookup_service_base",
     "//components/safe_browsing/core/browser/utils",
     "//components/safe_browsing/core/common",
-    "//components/safe_browsing/core/common:visual_utils",
     "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
-    "//components/safe_browsing/core/common/phishing_classifier",
-    "//components/safe_browsing/core/common/proto:client_model_proto",
     "//components/safe_browsing/core/common/proto:csd_proto",
     "//components/safe_browsing/core/common/proto:realtimeapi_proto",
     "//components/security_interstitials/core:unsafe_resource",
     "//components/sessions:session_id",
     "//components/unified_consent",
-    "//components/url_formatter",
     "//components/version_info",
     "//net",
     "//net:extras",
     "//services/network/public/cpp",
     "//services/network/public/mojom",
-    "//ui/gfx",
     "//url",
   ]
 }

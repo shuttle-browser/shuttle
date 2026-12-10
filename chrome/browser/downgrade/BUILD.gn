@@ -50,7 +50,6 @@ source_set("impl") {
     "//chrome/installer/util:with_no_strings",
     "//components/prefs",
     "//components/version_info",
-    "//content/public/browser",
   ]
 
   if (enable_downgrade_processing) {
@@ -64,6 +63,7 @@ source_set("impl") {
       "//components/history/core/browser",
       "//components/sessions",
       "//components/webdata/common",
+      "//content/public/browser",
     ]
   }
 
@@ -71,6 +71,10 @@ source_set("impl") {
     deps += [ "//chrome/installer/util:with_no_strings" ]
     if (enable_downgrade_processing) {
     }
+  }
+
+  if (!is_chromeos) {
+    deps += [ "//chrome/browser/first_run:test_support" ]
   }
 }
 

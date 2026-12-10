@@ -27,6 +27,7 @@
 #include <memory>
 
 #include "base/memory/raw_ptr.h"
+#include "build/branding_buildflags.h"
 #include "chrome/common/buildflags.h"
 #include "extensions/buildflags/buildflags.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
@@ -62,6 +63,7 @@ class CookieControlsBubbleCoordinator;
 class DesktopBrowserWindowCapabilities;
 class DevtoolsUIController;
 class EmbedderBrowserWindowFeatures;
+class ExclusiveAccessContext;
 class ExclusiveAccessManager;
 class ExtensionInstalledWatcher;
 class ExtensionKeybindingRegistryViews;
@@ -70,15 +72,19 @@ class FindBarOwner;
 class FullscreenControlHost;
 class ImmersiveModeController;
 class LocationBarModel;
+class OmniboxLatencyTracker;
 class OrganizerPanelController;
 class ScrimViewController;
 class SessionServiceBrowserHelper;
+class SplitViewCujController;
 class TabDragServiceFeature;
 class TabListBridge;
+class TabStripFocusAnnouncer;
 
 class TabMenuModelDelegate;
 class TabStripModel;
 class TabStripServiceFeature;
+class ToastController;
 class ToastService;
 class UnloadController;
 class UpgradeNotificationController;
@@ -238,6 +244,8 @@ class BrowserWindowFeatures {
   std::unique_ptr<DesktopBrowserWindowCapabilities>
       desktop_browser_window_capabilities_;
 
+  // The context must outlive the manager, which borrows it.
+  std::unique_ptr<ExclusiveAccessContext> exclusive_access_context_;
   std::unique_ptr<ExclusiveAccessManager> exclusive_access_manager_;
   std::unique_ptr<ExtensionInstalledWatcher> extension_installed_watcher_;
 
@@ -269,6 +277,7 @@ class BrowserWindowFeatures {
 
   std::unique_ptr<OrganizerPanelController> organizer_panel_controller_;
   std::unique_ptr<SessionServiceBrowserHelper> session_service_browser_helper_;
+  std::unique_ptr<SplitViewCujController> split_view_cuj_controller_;
   std::unique_ptr<TabDragServiceFeature> tab_drag_service_feature_;
   std::unique_ptr<TabMenuModelDelegate> tab_menu_model_delegate_;
 
@@ -279,8 +288,11 @@ class BrowserWindowFeatures {
   std::unique_ptr<tabs_api::TabStripUIControllerImpl> tab_strip_ui_controller_;
 
   std::unique_ptr<ToastService> toast_service_;
+  // Must be destroyed before toast_service_, which owns its registry.
+  std::unique_ptr<ToastController> toast_controller_;
   std::unique_ptr<UpgradeNotificationController>
       upgrade_notification_controller_;
+  std::unique_ptr<TabStripFocusAnnouncer> tab_strip_focus_announcer_;
 
   // Must come after fullscreen_controller_.
   std::unique_ptr<WindowFeatureController> window_feature_controller_;
@@ -301,6 +313,7 @@ class BrowserWindowFeatures {
   // tab-scoped extension side-panel manager.
 
   std::unique_ptr<FullscreenControlHost> fullscreen_control_host_;
+  std::unique_ptr<OmniboxLatencyTracker> omnibox_latency_tracker_;
   std::unique_ptr<omnibox::OmniboxPopupCloser> omnibox_popup_closer_;
   std::unique_ptr<ScrimViewController> scrim_view_controller_;
   std::unique_ptr<split_tabs::SplitTabHighlightController>

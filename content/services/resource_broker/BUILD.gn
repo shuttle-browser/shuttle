@@ -6,6 +6,11 @@ source_set("resource_broker") {
   sources = [
     "body_pump.cc",
     "body_pump.h",
+    "eligibility_evaluator.cc",
+    "eligibility_evaluator.h",
+    "observation_record.h",
+    "observation_table.cc",
+    "observation_table.h",
     "resource_broker_service_impl.cc",
     "resource_broker_service_impl.h",
   ]
@@ -18,8 +23,12 @@ source_set("resource_broker") {
     "//crypto",
     "//mojo/public/cpp/bindings",
     "//mojo/public/cpp/system",
+    "//services/network/public/mojom",
   ]
 
-  deps = [ "//net" ]
+  deps = [
+    "//net",
+    "//services/network/public/cpp",
+  ]
 }
 

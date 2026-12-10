@@ -195,8 +195,7 @@ void LayoutBoxModelObject::StyleDidChange(
     }
   }
 
-  if (RuntimeEnabledFeatures::AnnotationSpaceOnStartEnabled() &&
-      new_style.GetTextEmphasisMark() != TextEmphasisMark::kNone) {
+  if (new_style.GetTextEmphasisMark() != TextEmphasisMark::kNone) {
     View()->SetContainsAnnotations();
   }
 
@@ -315,7 +314,9 @@ void LayoutBoxModelObject::StyleDidChange(
   }
 
   if (old_style &&
-      old_style->BackfaceVisibility() != new_style.BackfaceVisibility()) {
+      (old_style->BackfaceVisibility() != new_style.BackfaceVisibility() ||
+       old_style->HasLayoutContainmentForOverscrollContainer() !=
+           new_style.HasLayoutContainmentForOverscrollContainer())) {
     SetNeedsPaintPropertyUpdate();
   }
 

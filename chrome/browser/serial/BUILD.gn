@@ -59,6 +59,7 @@ source_set("impl") {
     "//components/pref_registry",
     "//components/prefs",
     "//content/public/browser",
+    "//device/bluetooth/public/cpp",
     "//mojo/public/cpp/bindings",
     "//services/device/public/cpp/bluetooth",
     "//services/device/public/cpp/usb",

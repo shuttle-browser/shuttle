@@ -103,6 +103,7 @@ static_library("test_support") {
     "//ui/gfx:test_support",
     "//ui/gl:gl_unittest_utils",
     "//ui/gl:test_support",
+    "//ui/gl/init",
   ]
 
   if (is_fuchsia) {

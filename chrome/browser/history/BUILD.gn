@@ -102,20 +102,29 @@ if (is_android) {
     deps = [
       "//base:base_java",
       "//chrome/browser/flags:java",
+      "//third_party/androidx:androidx_annotation_annotation_java",
     ]
   }
 
   android_library("java") {
-    srcjar_deps = [ ":jni_headers" ]
+    srcjar_deps = [
+      ":jni_headers",
+      "//components/history/core/browser:time_period_option_id_java",
+    ]
     sources = [
     ]
 
     deps = [
+      ":features_java",
       ":java_resources",
       "//base:base_java",
       "//components/browser_ui/bottomsheet/android:java",
       "//third_party/androidx:androidx_annotation_annotation_java",
+      "//third_party/androidx:androidx_appcompat_appcompat_java",
+      "//third_party/androidx:androidx_appcompat_appcompat_resources_java",
+      "//third_party/androidx:androidx_core_core_java",
       "//third_party/androidx:androidx_recyclerview_recyclerview_java",
+      "//third_party/androidx:androidx_vectordrawable_vectordrawable_java",
       "//third_party/jni_zero:jni_zero_java",
     ]
     resources_package = "org.chromium.chrome.browser.history"
@@ -127,8 +136,30 @@ if (is_android) {
 
   android_resources("java_resources") {
     sources = [
+      "java/res/drawable/history_app_empty_state_illustration.xml",
+      "java/res/drawable/history_empty_state_illustration.xml",
+      "java/res/drawable/ic_block_red.xml",
+      "java/res/drawable/incognito_history_placeholder_image.xml",
+      "java/res/layout/date_view.xml",
       "java/res/layout/filter_sheet_content.xml",
       "java/res/layout/filter_sheet_header.xml",
+      "java/res/layout/history_clear_browsing_data_header.xml",
+      "java/res/layout/history_filter_chips.xml",
+      "java/res/layout/history_item_critical_action.xml",
+      "java/res/layout/history_item_critical_actions.xml",
+      "java/res/layout/history_item_view.xml",
+      "java/res/layout/history_main.xml",
+      "java/res/layout/history_main_desktop.xml",
+      "java/res/layout/history_privacy_disclaimer_header.xml",
+      "java/res/layout/history_toolbar.xml",
+      "java/res/layout/incognito_history_disclaimer_popup.xml",
+      "java/res/layout/incognito_history_placeholder.xml",
+      "java/res/layout/open_full_chrome_history_header.xml",
+      "java/res/menu/app_specific_history_manager_menu.xml",
+      "java/res/menu/history_manager_menu.xml",
+      "java/res/values/dimens.xml",
+      "java/res/values/ids.xml",
+      "java/res/values/styles.xml",
     ]
     deps = [
     ]
@@ -140,12 +171,29 @@ if (is_android) {
     sources = []
 
     deps = [
+      ":features_java",
       ":java",
       ":java_resources",
+      ":test_support_java",
       "//base:base_java",
+      "//base:base_java_test_support",
       "//base:base_junit_test_support",
       "//components/browser_ui/bottomsheet/android:java",
+      "//components/browser_ui/device_lock/android:java",
       "//components/browser_ui/theme/android:java_resources",
+      "//components/browser_ui/widget/android:java",
+      "//components/browsing_data/core:java",
+      "//components/critical_actions/core/browser:critical_actions_enums_java",
+      "//components/favicon/android:java",
+      "//components/feature_engagement/public:public_java",
+      "//components/prefs/android:java",
+      "//components/signin/public/android:java",
+      "//components/signin/public/android:signin_java_test_support",
+      "//components/sync/android:sync_java",
+      "//components/user_prefs/android:java",
+      "//content/public/android:content_full_java",
+      "//third_party/androidx:androidx_appcompat_appcompat_resources_java",
+      "//third_party/androidx:androidx_recyclerview_recyclerview_java",
       "//third_party/androidx:androidx_test_core_java",
       "//third_party/androidx:androidx_test_ext_junit_java",
       "//third_party/junit",

@@ -32,6 +32,7 @@ schema_sources_ = [
   "processes.idl",
   "search.idl",
   "sessions.json",
+  "sidebar.webidl",
   "tab_capture.idl",
   "tab_groups.json",
   "tabs.json",

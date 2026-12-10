@@ -132,6 +132,8 @@ static_library("test_support") {
       "fake_iasync_operation_win.h",
       "file_path_reparse_point_win.cc",
       "file_path_reparse_point_win.h",
+      "scoped_message_pump_for_io_factory_win.cc",
+      "scoped_message_pump_for_io_factory_win.h",
       "scoped_os_info_override_win.cc",
       "scoped_os_info_override_win.h",
       "test_file_util_win.cc",
@@ -186,6 +188,7 @@ static_library("test_support") {
     deps += [
       ":base_unittests_jni_headers",
       ":test_support_jni_headers",
+      "//base:base_java_test_support_uncommon_jni",
     ]
   }
 
@@ -239,6 +242,12 @@ static_library("test_support") {
       "launcher/test_results_tracker.cc",
       "launcher/unit_test_launcher.cc",
     ]
+    if (is_linux || is_chromeos) {
+      sources += [
+        "launcher/test_launcher_fork_server.cc",
+        "launcher/test_launcher_fork_server.h",
+      ]
+    }
   }
 
   sources += [
@@ -339,7 +348,6 @@ if (is_android) {
     sources = [
       "android/java/src/org/chromium/base/MainReturnCodeResult.java",
       "android/java/src/org/chromium/base/MultiprocessTestClientLauncher.java",
-      "android/javatests/src/org/chromium/base/test/task/ThreadPoolTestHelpers.java",
     ]
   }
 
@@ -518,7 +526,7 @@ if (!is_component_build && is_mac) {
 }
 
 if (is_android) {
-  android_library("public_transit_java") {
+  java_group("public_transit_java") {
     testonly = true
 
     deps = [

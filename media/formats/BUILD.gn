@@ -302,3 +302,20 @@ if (proprietary_codecs) {
 
 if (enable_platform_dts_audio) {
 }
+
+if (enable_dav2d_decoder) {
+  test("mp4_av2_box_fuzzer") {
+    sources = [ "mp4/mp4_av2_box_fuzzer.cc" ]
+    fuzztests = [
+      "Mp4Av2BoxFuzzTest.ParseOutOfBandConfig",
+      "Mp4Av2BoxFuzzTest.ParseInBandConfig",
+      "Mp4Av2BoxFuzzTest.ParseVideoSampleEntry",
+    ]
+    deps = [
+      "//base",
+      "//media",
+      "//testing/gtest",
+      "//third_party/fuzztest:fuzztest_gtest_main",
+    ]
+  }
+}

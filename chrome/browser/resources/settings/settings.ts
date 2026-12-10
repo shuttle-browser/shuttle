@@ -13,18 +13,14 @@ export type {LifetimeBrowserProxy} from '/shared/settings/lifetime_browser_proxy
 export {ProfileInfoBrowserProxyImpl} from '/shared/settings/people_page/profile_info_browser_proxy.js';
 export type {ProfileInfo, ProfileInfoBrowserProxy} from '/shared/settings/people_page/profile_info_browser_proxy.js';
 export {prefToString, stringToPrefValue} from '/shared/settings/prefs/pref_util.js';
+export {PrefKeyObserverMixinLit} from '/shared/settings/prefs2/pref_key_observer_mixin_lit.js';
+export type {PrefKeyObserverMixinLitInterface} from '/shared/settings/prefs2/pref_key_observer_mixin_lit.js';
 export {PrefService} from '/shared/settings/prefs2/pref_service.js';
-export {PrefServiceObserverMixin} from '/shared/settings/prefs2/pref_service_observer_mixin.js';
-export type {PrefServiceObserverMixinInterface} from '/shared/settings/prefs2/pref_service_observer_mixin.js';
 export {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
 export type {PrefServiceObserverMixinLitInterface} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
 export {PrefsBrowserProxy} from '/shared/settings/prefs2/prefs_browser_proxy.js';
-export {PrivacyPageBrowserProxyImpl} from '/shared/settings/privacy_page/privacy_page_browser_proxy.js';
-export type {MetricsReporting, PrivacyPageBrowserProxy} from '/shared/settings/privacy_page/privacy_page_browser_proxy.js';
 export {SecureDnsMode, SecureDnsUiManagementMode, SecurityPageBrowserProxyImpl} from '/shared/settings/security_page/security_page_browser_proxy.js';
 export type {ResolverOption, SecureDnsSetting, SecurityPageBrowserProxy} from '/shared/settings/security_page/security_page_browser_proxy.js';
-export {WebUiListenerMixin} from '/shared/settings/web_ui_listener_mixin.js';
-export type {WebUiListenerMixinInterface} from '/shared/settings/web_ui_listener_mixin.js';
 export {browserProxyFactory as customizeColorSchemeModeBrowserProxyFactory, ColorSchemeMode, CustomizeColorSchemeModeClientCallbackRouter, CustomizeColorSchemeModeClientRemote, CustomizeColorSchemeModeHandlerRemote} from 'chrome://resources/cr_components/customize_color_scheme_mode/customize_color_scheme_mode.mojom-webui.js';
 export type {BrowserProxy as CustomizeColorSchemeModeBrowserProxy} from 'chrome://resources/cr_components/customize_color_scheme_mode/customize_color_scheme_mode.mojom-webui.js';
 export {CrActionMenuElement} from 'chrome://resources/cr_elements/cr_action_menu/cr_action_menu.js';
@@ -68,6 +64,7 @@ export {DefaultBrowserBrowserProxyImpl} from './default_browser_page/default_bro
 export type {DefaultBrowserBrowserProxy, DefaultBrowserInfo} from './default_browser_page/default_browser_browser_proxy.js';
 export {SettingsDefaultBrowserPageElement} from './default_browser_page/default_browser_page.js';
 // </if>
+export {resetGlobalScrollTargetForTesting, setGlobalScrollTarget} from './global_scroll_target_mixin.js';
 export {loadTimeData} from './i18n_setup.js';
 // <if expr="not is_chromeos">
 export {convertLanguageCodeForChrome, convertLanguageCodeForTranslate, getBaseLanguage, isTranslateBaseLanguage} from './languages_page/languages_util.js';
@@ -88,7 +85,7 @@ export type {PrivacyPageVisibility} from './page_visibility.js';
 // </if>
 export {BATTERY_SAVER_MODE_PREF, SettingsBatteryPageElement} from './performance_page/battery_page.js';
 export {MEMORY_SAVER_MODE_AGGRESSIVENESS_PREF, MEMORY_SAVER_MODE_PREF, SettingsMemoryPageElement} from './performance_page/memory_page.js';
-export {PerformanceBrowserProxyImpl} from './performance_page/performance_browser_proxy.js';
+export {PerformanceBrowserProxyImpl, PerformanceFeedbackCategory} from './performance_page/performance_browser_proxy.js';
 export type {CpuPerformanceInfo, PerformanceBrowserProxy} from './performance_page/performance_browser_proxy.js';
 export {BatterySaverModeState, MemorySaverModeAggressiveness, MemorySaverModeExceptionListAction, MemorySaverModeState, PerformanceMetricsProxyImpl} from './performance_page/performance_metrics_proxy.js';
 export type {PerformanceMetricsProxy} from './performance_page/performance_metrics_proxy.js';
@@ -100,7 +97,10 @@ export {ExceptionEntryElement} from './performance_page/tab_discard/exception_en
 export {ExceptionListElement, TAB_DISCARD_EXCEPTIONS_OVERFLOW_SIZE} from './performance_page/tab_discard/exception_list.js';
 export {ExceptionAddDialogTabs, ExceptionTabbedAddDialogElement} from './performance_page/tab_discard/exception_tabbed_add_dialog.js';
 export {MAX_TAB_DISCARD_EXCEPTION_RULE_LENGTH, TAB_DISCARD_EXCEPTIONS_MANAGED_PREF, TAB_DISCARD_EXCEPTIONS_PREF} from './performance_page/tab_discard/exception_validation_mixin.js';
+export {PrefServiceObserverMixin} from './pref_service_observer_mixin.js';
 export {SettingsPrivacyPageElement} from './privacy_page/privacy_page.js';
+export {PrivacyPageBrowserProxyImpl} from './privacy_page/privacy_page_browser_proxy.js';
+export type {MetricsReporting, PrivacyPageBrowserProxy} from './privacy_page/privacy_page_browser_proxy.js';
 export {SettingsPrivacyPageIndexElement} from './privacy_page/privacy_page_index.js';
 export {SafeBrowsingSetting} from './privacy_page/security/safe_browsing_types.js';
 export {RelaunchMixinLit, RestartType} from './relaunch_mixin_lit.js';
@@ -133,7 +133,6 @@ export {SettingsViewMixinLit} from './settings_page/settings_view_mixin_lit.js';
 export {MAX_QUERY_LENGTH, SettingsUiElement} from './settings_ui/settings_ui.js';
 export {SiteFaviconElement} from './site_favicon.js';
 export {convertDateToWindowsEpoch} from './time.js';
-export {TooltipMixin} from './tooltip_mixin.js';
-export type {TooltipMixinInterface} from './tooltip_mixin.js';
+export {WebUiListenerMixin} from './web_ui_listener_mixin.js';
 export {WindowProxyImpl} from './window_proxy.js';
 export type {WindowProxy} from './window_proxy.js';

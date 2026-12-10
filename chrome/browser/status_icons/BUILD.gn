@@ -18,6 +18,11 @@ source_set("status_icons") {
   if (!is_android) {
     sources += [ "desktop_notification_balloon.h" ]
   }
+
+  if (is_win) {
+    sources += [ "status_tray_theme_watcher_win.h" ]
+    public_deps += [ "//ui/native_theme" ]
+  }
 }
 
 source_set("impl") {
@@ -37,6 +42,25 @@ source_set("impl") {
     deps += [
       "//chrome/browser/notifications",
       "//ui/message_center/public/cpp",
+    ]
+  }
+
+  if (is_win) {
+    sources += [ "status_tray_theme_watcher_win.cc" ]
+  }
+}
+
+if (is_win) {
+  source_set("test_support") {
+    testonly = true
+    sources = [
+      "status_tray_theme_watcher_win_test_util.cc",
+      "status_tray_theme_watcher_win_test_util.h",
+    ]
+    deps = [
+      ":status_icons",
+      "//base",
+      "//testing/gtest",
     ]
   }
 }

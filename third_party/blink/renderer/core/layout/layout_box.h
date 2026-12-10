@@ -208,11 +208,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   // affect anything that is anchored to it.
   bool TransformsChangeMayRequireLayout() const;
 
-  // Returns the LogicalRect of this box for LocationContainer()'s writing-mode.
-  // The coordinate origin is the border corner of the LocationContainer().
-  // This function doesn't take into account of TextDirection.
-  LogicalRect LogicalRectInContainer() const;
-
   // Returns the inline-size for this box's writing-mode.  It might be
   // different from container's writing-mode.
   LayoutUnit LogicalWidth() const {
@@ -254,9 +249,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
     frame_location_ = location;
     LocationChanged();
   }
-
-  // The ancestor box that this object's PhysicalLocation is relative to.
-  virtual LayoutBox* LocationContainer() const;
 
   // Note that those functions have their origin at this box's CSS border box.
   // As such their location doesn't account for 'top'/'left'.
@@ -1257,9 +1249,8 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   // The CSS border box rect for this box.
   //
   // The location is the distance from the border edge of the first fragment of
-  // this object, to the border edge of the first fragment of
-  // LocationContainer(). It doesn't include transforms, relative position
-  // offsets etc.
+  // this object, to the border edge of the first fragment of its containing
+  // box. It doesn't include transforms, relative position offsets etc.
   PhysicalOffset frame_location_;
 
  private:

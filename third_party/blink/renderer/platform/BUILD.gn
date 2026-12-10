@@ -19,6 +19,7 @@ import("//third_party/blink/public/public_features.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")
 import("//third_party/blink/renderer/config.gni")
 import("//third_party/blink/renderer/platform/platform_generated.gni")
+import("//third_party/harfbuzz/harfbuzz.gni")
 import("//third_party/jinja2/jinja2.gni")
 import("//third_party/libgav1/options.gni")
 import("//third_party/webrtc/webrtc.gni")
@@ -143,6 +144,7 @@ compiled_action("character_data") {
 
 executable("character_data_generator") {
   sources = [
+    "text/character_emoji_data.h",
     "text/character_property.h",
     "text/character_property_data.h",
     "text/character_property_data_generator.cc",
@@ -175,6 +177,7 @@ group("make_platform_generated") {
   public_deps = [
     ":bindings_buildflags",
     ":color_data",
+    ":font_buildflags",
     ":font_family_names",
     ":runtime_enabled_features",
     ":runtime_feature_state_override_context",
@@ -201,7 +204,6 @@ source_set("character_property_data") {
     ":platform_export",
     "//third_party/blink/renderer/platform/heap",
     "//third_party/blink/renderer/platform/instrumentation",
-    "//third_party/harfbuzz",
     "//third_party/icu",
   ]
 }
@@ -253,7 +255,6 @@ source_set("font_rust_support") {
     "//third_party/blink/renderer/platform/loader",
     "//third_party/blink/renderer/platform/network",
     "//third_party/blink/renderer/platform/scheduler",
-    "//third_party/harfbuzz",
     "//third_party/icu",
   ]
 }
@@ -311,6 +312,7 @@ group("blink_platform_public_deps") {
     "//third_party/blink/renderer/platform/network:make_generated",
     "//third_party/blink/renderer/platform/wtf",
     "//third_party/boringssl",
+    "//third_party/harfbuzz",
     "//third_party/libwebp",
     "//third_party/ots",
     "//third_party/woff2:woff2_dec",
@@ -347,6 +349,13 @@ buildflag_header("bindings_buildflags") {
     "BLINK_BINDINGS_TRACE_ENABLED=$enable_blink_bindings_tracing",
     "HAS_ZSTD_COMPRESSION=$has_zstd_compression",
   ]
+}
+
+buildflag_header("font_buildflags") {
+  header = "buildflags.h"
+  header_dir = "third_party/blink/renderer/platform/fonts"
+
+  flags = [ "ENABLE_HARFRUST=$enable_harfrust" ]
 }
 
 config("blink_platform_implementation") {
@@ -396,6 +405,21 @@ source_set("allow_discouraged_type") {
 
   visibility = []  # Allow re-assignment of list.
   visibility = [ "//third_party/blink/renderer/platform/*" ]
+}
+
+source_set("multi_token_hash_traits") {
+  public = [ "mojo/multi_token_hash_traits.h" ]
+
+  visibility = []  # Allow re-assignment of list.
+  visibility = [
+    ":*",
+    "//third_party/blink/public/mojom/tokens:*",
+  ]
+
+  public_deps = [
+    "//third_party/blink/public/common/tokens:tokens_headers",
+    "//third_party/blink/renderer/platform/wtf",
+  ]
 }
 
 source_set("image_headers") {
@@ -829,6 +853,7 @@ component("platform") {
     "fonts/shaping/harfbuzz_font_data.h",
     "fonts/shaping/harfbuzz_shaper.cc",
     "fonts/shaping/harfbuzz_shaper.h",
+    "fonts/shaping/hb_shim.h",
     "fonts/shaping/ng_shape_cache.h",
     "fonts/shaping/run_segmenter.cc",
     "fonts/shaping/run_segmenter.h",
@@ -944,8 +969,6 @@ component("platform") {
     "graphics/box_reflection.h",
     "graphics/canvas_2d_color_params.cc",
     "graphics/canvas_2d_color_params.h",
-    "graphics/canvas_2d_resource_provider.cc",
-    "graphics/canvas_2d_resource_provider.h",
     "graphics/canvas_drawable_paint_record.h",
     "graphics/canvas_drawable_paint_state.cc",
     "graphics/canvas_drawable_paint_state.h",
@@ -955,8 +978,6 @@ component("platform") {
     "graphics/canvas_image_provider.h",
     "graphics/canvas_non_2d_resource_provider.cc",
     "graphics/canvas_non_2d_resource_provider.h",
-    "graphics/canvas_resource.cc",
-    "graphics/canvas_resource.h",
     "graphics/canvas_resource_dispatcher.cc",
     "graphics/canvas_resource_dispatcher.h",
     "graphics/canvas_snapshot_info.h",
@@ -1514,6 +1535,8 @@ component("platform") {
     "peerconnection/webrtc_video_track_source.h",
     "region_capture_crop_id.cc",
     "region_capture_crop_id.h",
+    "renderer_process_security_state.cc",
+    "renderer_process_security_state.h",
     "resolution_units.h",
     "restriction_target_id.h",
     "runtime_enabled_feature_checks.cc",
@@ -1536,6 +1559,7 @@ component("platform") {
     "text/character_break_iterator.cc",
     "text/character_break_iterator.h",
     "text/character_emoji.cc",
+    "text/character_emoji_data.h",
     "text/character_property.h",
     "text/character_property_data.h",
     "text/character_variation_sequences.cc",
@@ -1816,6 +1840,7 @@ component("platform") {
   public_deps = [
     ":allow_discouraged_type",
     ":blink_platform_public_deps",
+    ":multi_token_hash_traits",
     ":platform_export",
     "//components/language_detection/core",
     "//gpu/command_buffer/client:raster_interface",
@@ -1884,13 +1909,13 @@ component("platform") {
     "//third_party/blink/renderer/platform/wtf",
     "//third_party/ced",
     "//third_party/emoji-segmenter",
-    "//third_party/harfbuzz",
     "//third_party/highway:libhwy",
     "//third_party/icu",
     "//third_party/libgav1:libgav1_parser",
     "//third_party/libgav1:libgav1_utils_constants",
     "//third_party/libyuv",
     "//third_party/one_euro_filter",
+    "//third_party/rust/harfrust_capi",
     "//third_party/webrtc_overrides:webrtc_component",
     "//third_party/zlib/google:compression_utils",
     "//ui/base/cursor/mojom:cursor_type_blink",
@@ -2028,7 +2053,6 @@ static_library("test_support") {
   defines = [ "BLINK_PLATFORM_TEST_IMPLEMENTATION" ]
 
   sources = [
-    "graphics/test/fake_gles2_interface.h",
     "graphics/test/fake_web_graphics_context_3d_provider.h",
     "graphics/test/gpu_compositing_test_platform.h",
     "graphics/test/gpu_test_utils.cc",
@@ -2115,6 +2139,13 @@ static_library("test_support") {
     ]
   }
 
+  if (use_dawn) {
+    sources += [
+      "graphics/gpu/webgpu_native_test_support.cc",
+      "graphics/gpu/webgpu_native_test_support.h",
+    ]
+  }
+
   configs += [
     ":blink_platform_pch",
     "//third_party/blink/renderer:config",
@@ -2155,6 +2186,9 @@ static_library("test_support") {
     "//third_party/blink/renderer/modules",
     "//third_party/blink/renderer/platform/network:test_support",
   ]
+  if (use_dawn) {
+    deps += [ "//third_party/dawn/src/dawn/native" ]
+  }
   allow_circular_includes_from =
       [ "//third_party/blink/renderer/platform/loader:test_support" ]
 
@@ -2232,7 +2266,7 @@ if (current_cpu == "x86" || current_cpu == "x64") {
 }
 
 if (is_android) {
-  java_group("blink_fuzzer_test_support_assets") {
+  java_group("blink_fuzzer_test_support_java") {
     testonly = true
     visibility = []  # Allow re-assignment of list.
     visibility = [ "*" ]

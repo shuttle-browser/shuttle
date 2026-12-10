@@ -43,7 +43,6 @@ BASE_DECLARE_FEATURE_PARAM(
 BASE_DECLARE_FEATURE(kOnClobberSuggestIOS);
 BASE_DECLARE_FEATURE(kHideContextualGroupHeaders);
 BASE_DECLARE_FEATURE(kHideSuggestionGroupHeaders);
-BASE_DECLARE_FEATURE(kLocalHistoryZeroSuggestBeyondNTP);
 BASE_DECLARE_FEATURE(kZeroSuggestPrefetchDebouncing);
 BASE_DECLARE_FEATURE(kZeroSuggestPrefetchingOnSRP);
 BASE_DECLARE_FEATURE(kZeroSuggestPrefetchingOnWeb);
@@ -103,13 +102,11 @@ BASE_DECLARE_FEATURE(kOmniboxFullWebUIHeightWorkarounds);
 BASE_DECLARE_FEATURE(kOmniboxWebUIPopupStabilizeStartupShow);
 BASE_DECLARE_FEATURE(kOmniboxWebUIDetachWebContentsOnHide);
 BASE_DECLARE_FEATURE(kOmniboxFullWebUIDetachWebContentsOnHide);
-BASE_DECLARE_FEATURE(kOmniboxWebUIPopupMarkAsHidden);
 BASE_DECLARE_FEATURE(kOmniboxWebUIEvictOnHide);
 BASE_DECLARE_FEATURE(kOmniboxFullWebUIEvictOnHide);
 BASE_DECLARE_FEATURE(kOmniboxFullWebUIShadow);
 BASE_DECLARE_FEATURE(kOmniboxWebUISizeWebViewToPreferredHeight);
 BASE_DECLARE_FEATURE(kOmniboxFullWebUISizeWebViewToPreferredHeight);
-BASE_DECLARE_FEATURE(kOmniboxWebUIPopupHideOnCreation);
 BASE_DECLARE_FEATURE(kOmniboxWebUIPopupCreateWidgetOnShow);
 BASE_DECLARE_FEATURE(kOmniboxFullWebUIDestroyWidgetOnHide);
 BASE_DECLARE_FEATURE(kOmniboxAimDestroyWidgetOnHide);
@@ -217,6 +214,7 @@ inline constexpr base::FeatureParam<int> kTruncateSearchUrlQLength{
 BASE_DECLARE_FEATURE(kOmniboxMobileParityUpdate);
 BASE_DECLARE_FEATURE(kOmniboxMobileParityUpdateV2);
 BASE_DECLARE_FEATURE(kOmniboxXGeoFailClosedOnPreciseLeak);
+BASE_DECLARE_FEATURE(kOmniboxValidateDeletionUrl);
 BASE_DECLARE_FEATURE(kExactMatchFavicons);
 
 // Omnibox suggestions tuning
@@ -271,6 +269,14 @@ BASE_DECLARE_FEATURE(kOmniboxVoicePlateIntent);
 // gfx::VectorIcon definitions (shared with desktop) instead of being sourced
 // from Android XML drawables.
 BASE_DECLARE_FEATURE(kOmniboxNativeVectorIcons);
+// If enabled, Fusebox icons identified by IconResourceIds (e.g. tool and model
+// icons) are rendered from the native OmniboxIconSource, falling back to the
+// bundled Android drawables when an icon is unavailable.
+BASE_DECLARE_FEATURE(kOmniboxFuseboxNativeIcons);
+// If enabled, the AI Mode button in the desktop omnibox is stateful: it stays
+// visible in AI Mode, and turns into a send button once there is something to
+// submit.
+BASE_DECLARE_FEATURE(kOmniboxStatefulAiModeButton);
 #endif  // BUILDFLAG(IS_ANDROID)
 
 // If enabled, X-Geo headers are sent for all search navigations on all

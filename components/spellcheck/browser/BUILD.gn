@@ -51,6 +51,10 @@ source_set("browser") {
     "//services/network/public/mojom",
   ]
 
+  if (enable_spelling_service) {
+    deps += [ "//components/enterprise/connectors/core" ]
+  }
+
   if (is_mac) {
     sources += [ "spellcheck_platform_mac.mm" ]
   }

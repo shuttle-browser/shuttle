@@ -15,6 +15,8 @@ source_set("icubridge") {
     "icu_bridge.cc",
     "icu_bridge.h",
     "icu_bridge_helpers.h",
+    "list_formatter.cc",
+    "list_formatter.h",
     "normalizer.cc",
     "normalizer.h",
     "supported_locales.cc",

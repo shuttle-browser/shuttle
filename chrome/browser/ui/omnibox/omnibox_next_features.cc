@@ -9,6 +9,7 @@
 #include "base/feature_list.h"
 #include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
+#include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "third_party/blink/public/common/features_generated.h"
@@ -95,14 +96,16 @@ bool ShouldUseWebUIOmniboxFullHandler() {
              omnibox::kWebUISearchboxWithoutModelController);
 }
 
-bool IsWebUIOmniboxInBrowserViewEnabled() {
-  return internal::IsWebUIOmniboxFullPopupEnabled() &&
-         kWebUIOmniboxFullPopupUseBrowserView.Get();
-}
-
 bool ShouldHostUnboundedOmniboxInLocationBar() {
-  // TODO(crbug.com/584371333): WebUILocationBar doesn't host the omnibox in
-  // the location bar yet.
+#if !BUILDFLAG(IS_ANDROID)
+  // TODO(crbug.com/584371333): Host the omnibox in `WebUILocationBar` too.
+  // Until then it keeps using `OmniboxPopupFullPresenter`, so the page must not
+  // use the unbounded layout, unless enabled for development.
+  if (features::IsWebUILocationBarEnabled() &&
+      !kWebUIOmniboxFullPopupHostUnboundedInWebUILocationBar.Get()) {
+    return false;
+  }
+#endif
   // The page needs HTMLElement.showUnboundedElement() to pop its dropdown out
   // of the location bar. Without it the dropdown would be clipped.
   return internal::IsWebUIOmniboxFullPopupEnabled() &&
@@ -121,11 +124,13 @@ const base::FeatureParam<bool> kShowLensSearchChip(
     &internal::kWebUIOmniboxSimplification,
     "Omnibox_ShowLensSearchChip",
     false);
-const base::FeatureParam<bool> kWebUIOmniboxFullPopupUseBrowserView{
-    &internal::kWebUIOmniboxFullPopup, "Omnibox_UseBrowserView", false};
 const base::FeatureParam<bool> kWebUIOmniboxFullPopupHostUnboundedInLocationBar{
     &internal::kWebUIOmniboxFullPopup, "Omnibox_HostUnboundedInLocationBar",
     false};
+const base::FeatureParam<bool>
+    kWebUIOmniboxFullPopupHostUnboundedInWebUILocationBar{
+        &internal::kWebUIOmniboxFullPopup,
+        "Omnibox_HostUnboundedInWebUILocationBar", false};
 const base::FeatureParam<bool> kWebUIOmniboxFullPopupMultiline{
     &internal::kWebUIOmniboxFullPopup, "Omnibox_Multiline", false};
 const base::FeatureParam<bool> kWebUIOmniboxFullPopupDogfoodFeedback{

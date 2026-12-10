@@ -66,7 +66,6 @@
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_location_bar_host.h"
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_presenter.h"
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_presenter_base.h"
-#include "chrome/browser/ui/views/omnibox/omnibox_popup_view_browser_view.h"
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_view_full_webui.h"
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_view_views.h"
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_view_webui.h"
@@ -353,9 +352,6 @@ void LocationBarView::Init() {
           /*controller=*/omnibox_controller_.get(), /*location_bar=*/this,
           std::move(presenter));
       omnibox_popup_view_ = std::move(popup_view);
-    } else if (omnibox::IsWebUIOmniboxInBrowserViewEnabled()) {
-      omnibox_popup_view_ =
-          std::make_unique<OmniboxPopupViewBrowserView>(this, browser_);
     } else if (is_full_webui_omnibox_) {
       std::unique_ptr<OmniboxPopupHost> popup_host;
       if (omnibox::ShouldHostUnboundedOmniboxInLocationBar()) {
@@ -478,8 +474,7 @@ void LocationBarView::Init() {
       .icon_insets = GetLayoutInsets(LOCATION_BAR_PAGE_ACTION_ICON_PADDING),
       .between_icon_spacing = kBetweenIconSpacing,
       .icon_label_bubble_delegate = this,
-      .font_list = &page_action_font_list,
-      .should_bridge_containers = false,
+      .font_list = page_action_font_list,
       .hide_icon_on_space_constraint = false};
   page_action_container_ =
       AddChildView(std::make_unique<page_actions::PageActionContainerView>(
@@ -1040,8 +1035,7 @@ void LocationBarView::Update(WebContents* contents) {
     base::AutoReset<bool> in_update(&in_update_, skip_redundant_updates);
     if (contents) {
       omnibox_view_->OnTabChanged(contents);
-      if (is_full_webui_omnibox_ &&
-          !omnibox::IsWebUIOmniboxInBrowserViewEnabled()) {
+      if (is_full_webui_omnibox_) {
         omnibox_popup_view_->OnTabChanged(contents);
       }
     } else {
@@ -1666,6 +1660,7 @@ bool LocationBarView::IsContentSettingImageVisible(size_t index) {
 
 void LocationBarView::OnBoundsChanged(const gfx::Rect& previous_bounds) {
   RefreshBackground();
+  bounds_in_widget_ = ConvertRectToWidget(GetLocalBounds());
   NotifyBoundsChanged();
 }
 
@@ -1676,6 +1671,16 @@ bool LocationBarView::GetNeedsNotificationWhenVisibleBoundsChange() const {
 void LocationBarView::OnVisibleBoundsChanged() {
   if (GetOmniboxController()->IsPopupOpen()) {
     omnibox_popup_view_->UpdatePopupAppearance();
+  }
+
+  // An ancestor's layout can move this view within the widget without changing
+  // its own bounds, so `OnBoundsChanged()` isn't called. E.g. in a narrow
+  // window, resizing the vertical tab strip moves the toolbar, while the
+  // toolbar's other children absorb the width change.
+  const gfx::Rect bounds_in_widget = ConvertRectToWidget(GetLocalBounds());
+  if (bounds_in_widget != bounds_in_widget_) {
+    bounds_in_widget_ = bounds_in_widget;
+    NotifyBoundsChanged();
   }
 }
 
@@ -1710,9 +1715,14 @@ void LocationBarView::VisibilityChanged(views::View* starting_from,
       OmniboxPopupState::kNone) {
     return;
   }
+  // `OmniboxPopupViewFullWebUI::ReshowPopup()` only restores the edit model's
+  // user text, which doesn't include an inline autocompletion yet. Accept it
+  // into the user text now so the reopened popup still shows it.
+  OmniboxPopupViewFullWebUI::AcceptDraftForBlur(
+      *GetOmniboxController()->edit_model());
   // Close the popup, which also blurs the omnibox (see `OnPopupStateChanged()`)
-  // but keeps any draft in the edit model. `ReshowPopup()` reopens it for that
-  // draft.
+  // but keeps any draft in the edit model.
+  // `OmniboxPopupViewFullWebUI::ReshowPopup()` reopens it for that draft.
   const bool had_focus = GetOmniboxController()->edit_model()->has_focus();
   GetOmniboxController()->popup_state_manager()->SetPopupState(
       OmniboxPopupState::kNone);
@@ -1983,6 +1993,20 @@ void LocationBarView::OnPopupStateChanged(OmniboxPopupState old_state,
           }
         }
         GetOmniboxController()->edit_model()->OnKillFocus();
+      } else if (old_state == OmniboxPopupState::kAim &&
+                 GetOmniboxController()->edit_model()->has_focus()) {
+        // When the AIM popup closes without returning focus (or stored focus)
+        // to `omnibox_view_`, run the full logical blur so the edit model and
+        // view do not stay in a focused state.
+        auto* focus_manager = GetFocusManager();
+        const bool omnibox_will_hold_focus =
+            omnibox_view_->HasFocus() ||
+            (focus_manager &&
+             (focus_manager->GetFocusedView() == omnibox_view_.get() ||
+              focus_manager->GetStoredFocusView() == omnibox_view_.get()));
+        if (!omnibox_will_hold_focus) {
+          omnibox_view_->HandleLogicalBlur();
+        }
       }
       break;
   }

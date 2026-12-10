@@ -52,4 +52,11 @@ BrowserWindowInterface* FindBrowserToShowAnimation(
     download::DownloadItem* item,
     Profile* profile);
 
+// Returns the last active browser for `profile`, for deciding which window
+// shows the download bubble. If that browser is an undocked DevTools window,
+// returns the browser containing the inspected tab instead (or nullptr if there
+// is none), since DevTools windows have no visible toolbar to anchor the bubble
+// to.
+BrowserWindowInterface* GetLastActiveBrowserForDownloadBubble(Profile* profile);
+
 #endif  // CHROME_BROWSER_DOWNLOAD_BUBBLE_DOWNLOAD_BUBBLE_UTILS_H_

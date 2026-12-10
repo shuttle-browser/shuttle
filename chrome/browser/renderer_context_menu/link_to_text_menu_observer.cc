@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
 #include "base/metrics/user_metrics.h"
 #include "base/metrics/user_metrics_action.h"
@@ -19,7 +20,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/toasts/api/toast_id.h"
 #include "chrome/browser/ui/toasts/toast_controller.h"
-#include "chrome/browser/ui/toasts/toast_features.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/renderer_context_menu/render_view_context_menu_proxy.h"
@@ -292,7 +292,7 @@ void LinkToTextMenuObserver::StartLinkGenerationRequestWithTimeout() {
 void LinkToTextMenuObserver::ExecuteCopyLinkToText() {
   CHECK(generated_link_.has_value(), base::NotFatalUntil::M163);
 
-  CopyTextToClipboard(generated_link_.value());
+  CopyTextToClipboard(generated_link_.value(), base::DoNothing());
 
   LogDesktopLinkGenerationCopiedLinkType(
       shared_highlighting::LinkGenerationCopiedLinkType::
@@ -387,7 +387,7 @@ void LinkToTextMenuObserver::OnGetExistingSelectorsComplete(
   url_to_share =
       shared_highlighting::AppendSelectors(url_to_share, aggregated_selectors);
 
-  CopyTextToClipboard(url_to_share.spec());
+  CopyTextToClipboard(url_to_share.spec(), base::DoNothing());
 
   LogDesktopLinkGenerationCopiedLinkType(
       shared_highlighting::LinkGenerationCopiedLinkType::
@@ -431,7 +431,9 @@ LinkToTextMenuObserver::GetRemote() {
   return remote_;
 }
 
-void LinkToTextMenuObserver::CopyTextToClipboard(const std::string& text) {
+void LinkToTextMenuObserver::CopyTextToClipboard(
+    const std::string& text,
+    base::OnceCallback<void(bool copied)> callback) {
   auto* rfh = content::RenderFrameHost::FromID(render_frame_host_id_);
   CHECK(rfh);
 
@@ -442,6 +444,7 @@ void LinkToTextMenuObserver::CopyTextToClipboard(const std::string& text) {
           ui::DataTransferEndpointOptions{
               .off_the_record = rfh->GetBrowserContext()->IsOffTheRecord()}));
   scw.WriteText(base::UTF8ToUTF16(text));
+  std::move(callback).Run(/*copied=*/true);
 }
 
 std::u16string LinkToTextMenuObserver::GetCopyLinkToTextLabel() const {

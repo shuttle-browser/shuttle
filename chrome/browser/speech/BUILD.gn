@@ -10,6 +10,7 @@ import("//extensions/buildflags/buildflags.gni")
 source_set("speech") {
   public = [
     "chrome_speech_recognition_manager_delegate.h",
+    "speech_audio_level_observer.h",
   ]
 
   public_deps = [
@@ -82,6 +83,7 @@ source_set("speech") {
 source_set("impl") {
   sources = [
     "chrome_speech_recognition_manager_delegate.cc",
+    "speech_audio_level_observer.cc",
   ]
 
   deps = [

@@ -7,6 +7,7 @@ import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
+import("//components/on_device_translation/buildflags/features.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//content/browser/devtools/features.gni")
 import("//pdf/features.gni")
@@ -20,6 +21,7 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 group("resources") {
   public_deps = [
+    "//components/browser_apis/tab_strip/resources",
   ]
 
   if (enable_webui_ntp) {
@@ -41,7 +43,6 @@ group("resources") {
       "certificate_manager:resources",
       "content_settings:resources",
       "craft:resources",
-      "downloads:resources",
       "inspect:resources",
       "key_value_pair_viewer_shared:resources",
       "omnibox_popup:resources",
@@ -55,6 +56,8 @@ group("resources") {
         ":preinstalled_web_apps_resources",
       ]
     }
+  } else {
+    public_deps += [ "tabstrip_ntb:resources" ]
   }
 
   if (is_chromeos) {
@@ -134,16 +137,16 @@ group("resources") {
     public_deps += [ "certificate_viewer:resources" ]
   }
 
+  if (enable_webui_bookmarks) {
+    public_deps += [ "bookmarks:resources" ]
+  }
+
+  if (enable_webui_downloads) {
+    public_deps += [ "downloads:resources" ]
+  }
+
   if (enable_webui_history) {
     public_deps += [ "history:resources" ]
-  }
-
-  if (enable_webui_tabstrip_ntb) {
-    public_deps += [ "tabstrip_ntb:resources" ]
-  }
-
-  if (!is_android || enable_webui_tabstrip_ntb) {
-    public_deps += [ "//components/browser_apis/tab_strip/resources" ]
   }
 
   if (enable_compose) {
@@ -157,6 +160,12 @@ if (enable_webui_generate_code_cache) {
   group("code_cache_resources") {
     public_deps = [
     ]
+    if (enable_webui_ntp) {
+      public_deps += [
+        "new_tab_page:code_cache_resources",
+        "new_tab_page:eager_code_cache_resources",
+      ]
+    }
   }
 }
 
@@ -332,6 +341,10 @@ group("dev_ui_resources") {
     public_deps += [ "//chrome/browser/resources/sandbox_internals:resources" ]
   }
 
+  if (enable_on_device_translation && !is_chromeos) {
+    public_deps += [ "on_device_translation_internals:resources" ]
+  }
+
   if (enable_session_service) {
     public_deps += [ "tab_strip_internals:resources" ]
   }
@@ -394,6 +407,11 @@ repack("dev_ui_paks") {
 
   if (is_android || is_linux || is_chromeos || is_win) {
     sources += [ "$root_gen_dir/chrome/sandbox_internals_resources.pak" ]
+  }
+
+  if (enable_on_device_translation && !is_chromeos) {
+    sources +=
+        [ "$root_gen_dir/chrome/on_device_translation_internals_resources.pak" ]
   }
 
   if (enable_session_service) {

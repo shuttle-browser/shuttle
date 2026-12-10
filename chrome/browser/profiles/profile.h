@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "base/files/file_path.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
@@ -34,7 +35,6 @@ class TestingProfile;
 class ThemeService;
 
 namespace base {
-class FilePath;
 class SequencedTaskRunner;
 class Time;
 }
@@ -92,7 +92,9 @@ class Profile : public content::BrowserContext {
   // Key used to bind profile to the widget with which it is associated.
   static const char kProfileKey[];
 
-  Profile();
+  // `path` is the directory where this profile's data is stored (see
+  // `GetPath()`). It is fixed for the lifetime of the profile.
+  explicit Profile(const base::FilePath& path);
   Profile(const Profile&) = delete;
   Profile& operator=(const Profile&) = delete;
   ~Profile() override;
@@ -121,7 +123,7 @@ class Profile : public content::BrowserContext {
   // content::BrowserContext implementation ------------------------------------
 
   // Returns the path of the directory where this context's data is stored.
-  base::FilePath GetPath() const override = 0;
+  base::FilePath GetPath() const final;
 
   // Returns the base name of the profile, which is the profile directory name
   // within the user data directory, e.g. "Default", "Profile 1", "Profile 2".
@@ -256,6 +258,15 @@ class Profile : public content::BrowserContext {
   // off-the-record profile that is used for incognito mode.
   bool IsIncognitoProfile() const;
 
+  // Returns whether this profile uses Incognito branding: either the primary
+  // Incognito profile or (on Android) an Incognito Custom Tab profile. All
+  // Incognito-branded profiles return true for `IsOffTheRecord()`, but not
+  // every off-the-record profile (e.g. Ephemeral Custom Tabs) is Incognito
+  // branded. Use this for features or UI that should apply exclusively to
+  // Incognito-themed sessions. On Android, Java `Profile.isIncognitoBranded()`
+  // returns the same value.
+  bool IsIncognitoBranded() const;
+
   // Returns whether this profile is an Enterprise Isolated Mode session.
   bool IsEnterpriseIsolatedModeProfile() const;
 
@@ -296,10 +307,6 @@ class Profile : public content::BrowserContext {
   bool ShouldSendAccessibilityEvents() {
     return 0 == accessibility_pause_level_;
   }
-
-  // Returns the LOM profile ID for this profile, generating one if it doesn't
-  // exist yet.
-  virtual uint64_t GetLomProfileId();
 
   // Returns whether the profile is new.  A profile is new if the browser has
   // not been shut down since the profile was created.
@@ -372,6 +379,8 @@ class Profile : public content::BrowserContext {
   }
 
  private:
+  const base::FilePath path_;
+
   LifecycleState lifecycle_state_ = LifecycleState::kNotRegistered;
 
   bool restored_last_session_ = false;
@@ -406,11 +415,13 @@ class Profile : public content::BrowserContext {
   std::unique_ptr<variations::VariationsClient> chrome_variations_client_;
 
 #if BUILDFLAG(IS_ANDROID)
-  void InitJavaObject();
   void NotifyJavaOnProfileWillBeDestroyed();
   void DestroyJavaObject();
 
-  jni_zero::ScopedJavaGlobalRef<jobject> j_obj_;
+  bool notified_java_will_be_destroyed_ = false;
+  // Created lazily by GetJavaObject() so that subclasses have set the profile
+  // type (and thus `IsIncognitoBranded()`) before it is passed to Java.
+  mutable jni_zero::ScopedJavaGlobalRef<jobject> j_obj_;
 #endif
   base::WeakPtrFactory<Profile> weak_factory_{this};
 };

@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/config/sanitizers/sanitizers.gni")
 import("//components/guest_view/buildflags/buildflags.gni")
 
 source_set("storage_access_api") {
@@ -25,6 +26,7 @@ source_set("storage_access_api") {
   ]
 
   deps = [
+    "//base:fuzzing_buildflags",
     "//chrome/browser:bad_message",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/webid",
@@ -41,6 +43,25 @@ source_set("storage_access_api") {
 
   if (enable_guest_view) {
     deps += [ "//components/guest_view/browser" ]
+  }
+
+  # Private Insights reporting. Not built for fuzzing: Federated Compute
+  # conflicts with libprotobuf-mutator; see //chrome/browser/private_insights.
+  # TODO(b/587049226): Remove this special-casing once Private Insights
+  # supports fuzzing builds.
+  if (!use_fuzzing_engine) {
+    sources += [
+      "storage_access_metrics.cc",
+      "storage_access_metrics.h",
+    ]
+    deps += [
+      "//chrome/browser/private_insights",
+      "//chrome/common:channel_info",
+      "//components/private_insights",
+      "//components/private_insights/events:storage_access_log_event_proto",
+      "//components/version_info",
+      "//net",
+    ]
   }
 }
 

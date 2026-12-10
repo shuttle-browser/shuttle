@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import type {Device, PageHandlerRemote, TimePeriodOption} from 'chrome://resources/cr_components/history/history.mojom-webui.js';
+import type {PageHandlerRemote, TimePeriodOption} from 'chrome://resources/cr_components/history/history.mojom-webui.js';
 import {PageCallbackRouter, PageHandler} from 'chrome://resources/cr_components/history/history.mojom-webui.js';
 
 export type RemoveVisitsRequest = Array<{
@@ -21,8 +21,6 @@ export interface BrowserProxy {
   recordAction(action: string): void;
   recordTime(histogram: string, time: number): void;
   recordLongTime(histogram: string, time: number): void;
-  navigateToUrl(url: string, target: string, e: MouseEvent): void;
-  getSyncedDevicesForFiltering(): Promise<{devices: Device[]}>;
   getTimePeriodOptions(): Promise<{options: TimePeriodOption[]}>;
 }
 
@@ -57,16 +55,6 @@ export class BrowserProxyImpl implements BrowserProxy {
 
   recordLongTime(histogram: string, time: number) {
     chrome.metricsPrivate.recordLongTime(histogram, time);
-  }
-
-  navigateToUrl(url: string, target: string, e: MouseEvent) {
-    chrome.send(
-        'navigateToUrl',
-        [url, target, e.button, e.altKey, e.ctrlKey, e.metaKey, e.shiftKey]);
-  }
-
-  getSyncedDevicesForFiltering() {
-    return this.handler.getSyncedDevicesForFiltering();
   }
 
   getTimePeriodOptions() {

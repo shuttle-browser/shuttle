@@ -25,6 +25,7 @@
 #include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
+#include "base/numerics/safe_conversions.h"
 #include "base/strings/escape.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
@@ -74,7 +75,6 @@
 #include "components/policy/policy_constants.h"
 #include "components/prefs/scoped_user_pref_update.h"
 #include "components/search_engines/util.h"
-#include "components/signin/public/base/signin_switches.h"
 #include "components/signin/public/identity_manager/account_info.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -206,6 +206,21 @@ std::string_view GetUserColorSource(Profile* profile) {
   }
 #endif
   return "baseline-default";
+}
+
+std::optional<int> GetCaretBlinkIntervalMs(
+    const ui::NativeTheme* native_theme) {
+  if (!native_theme) {
+    native_theme = ui::NativeTheme::GetInstanceForNativeUi();
+  }
+  if (!native_theme) {
+    return std::nullopt;
+  }
+  const base::TimeDelta interval = native_theme->caret_blink_interval();
+  if (!interval.is_positive() || interval.is_max()) {
+    return 0;
+  }
+  return base::saturated_cast<int>(interval.InMillisecondsRoundedUp());
 }
 
 base::DictValue CreateFileSystemValue(
@@ -905,6 +920,10 @@ DevToolsUIBindings::DevToolsUIBindings(content::WebContents* web_contents)
               profile_->GetOriginalProfile())) {
     template_url_service_observation_.Observe(template_url_service);
   }
+  if (auto* native_theme = ui::NativeTheme::GetInstanceForNativeUi()) {
+    native_theme_observation_.Observe(native_theme);
+    last_sent_caret_blink_interval_ms_ = GetCaretBlinkIntervalMs(native_theme);
+  }
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   if (auto* registry = extensions::ExtensionRegistry::Get(profile_)) {
     extension_registry_observation_.Observe(registry);
@@ -920,6 +939,7 @@ DevToolsUIBindings::DevToolsUIBindings(content::WebContents* web_contents)
 }
 
 DevToolsUIBindings::~DevToolsUIBindings() {
+  native_theme_observation_.Reset();
   if (!session_id_for_logging_.is_empty()) {
     metrics::structured::StructuredMetricsClient::Record(
         metrics::structured::events::v2::dev_tools::SessionEnd()
@@ -1111,10 +1131,9 @@ void DevToolsUIBindings::OnAidaConversationRequest(
   // Set a maximum timeout value, individual features may send a shorter timeout
   // in the DevTools repo.
   base::TimeDelta timeout = base::Seconds(120);
-  auto response_handler_callback =
-      base::BindOnce(&DevToolsUIBindings::OnAidaConversationResponse,
-                     base::Unretained(this), std::move(callback), stream_id,
-                     request, delay, resource_request, base::TimeTicks::Now());
+  auto response_handler_callback = base::BindOnce(
+      &DevToolsUIBindings::OnAidaConversationResponse, base::Unretained(this),
+      std::move(callback), stream_id, request, delay, resource_request);
   NetworkResourceLoader::Create(
       stream_id, this, resource_request,
       AidaServiceHandler::TrafficAnnotation(), std::move(url_loader_factory),
@@ -1159,7 +1178,6 @@ void DevToolsUIBindings::OnAidaConversationResponse(
     base::TimeDelta delay,
     std::variant<network::ResourceRequest, std::string>
         resource_request_or_error,
-    base::TimeTicks start_time,
     const base::Value* response) {
   int response_code =
       response->is_dict()
@@ -1178,8 +1196,6 @@ void DevToolsUIBindings::OnAidaConversationResponse(
         std::move(callback), stream_id, request,
         NetworkResourceLoader::GetNextExponentialBackoffDelay(delay)));
   } else {
-    base::UmaHistogramTimes("DevTools.AidaResponseTime",
-                            base::TimeTicks::Now() - start_time);
     std::move(callback).Run(response);
   }
 }
@@ -1487,22 +1503,34 @@ void DevToolsUIBindings::SaveToFile(const std::string& url,
                                     const std::string& content,
                                     bool save_as,
                                     bool is_base64) {
-  if (!is_local_frontend_) {
-    CanceledFileSaveAs(url);
-    return;
+  const bool is_remote = !is_local_frontend_;
+  if (is_remote) {
+    if (pending_remote_save_dialog_) {
+      CanceledFileSaveAs(url, /*is_remote=*/false);
+      return;
+    }
+    // Remote frontends may only write to files the user picks in a Save As
+    // dialog shown for this save.
+    file_helper_.RestrictToUserMediatedSaves();
+    pending_remote_save_dialog_ = true;
   }
   file_helper_.Save(
       url, content, save_as, is_base64,
       base::BindOnce(&DevToolsSelectFileDialog::SelectFile, web_contents_,
                      ui::SelectFileDialog::SELECT_SAVEAS_FILE),
       base::BindOnce(&DevToolsUIBindings::FileSavedAs,
-                     weak_factory_.GetWeakPtr(), url),
+                     weak_factory_.GetWeakPtr(), url, is_remote),
       base::BindOnce(&DevToolsUIBindings::CanceledFileSaveAs,
-                     weak_factory_.GetWeakPtr(), url));
+                     weak_factory_.GetWeakPtr(), url, is_remote));
 }
 
 void DevToolsUIBindings::AppendToFile(const std::string& url,
                                       const std::string& content) {
+  if (!is_local_frontend_) {
+    // Drops files saved while the frontend was still local, so that a remote
+    // frontend can only append to files the user picked for it.
+    file_helper_.RestrictToUserMediatedSaves();
+  }
   file_helper_.Append(url, content,
                       base::BindOnce(&DevToolsUIBindings::AppendedTo,
                                      weak_factory_.GetWeakPtr(), url));
@@ -2122,6 +2150,11 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
 
   response_dict.Set("isOffTheRecord", profile->IsOffTheRecord());
   response_dict.Set("userColorSource", GetUserColorSource(profile));
+  if (const std::optional<int> caret_blink_interval_ms =
+          GetCaretBlinkIntervalMs(ui::NativeTheme::GetInstanceForNativeUi());
+      caret_blink_interval_ms.has_value()) {
+    response_dict.Set("caretBlinkInterval", *caret_blink_interval_ms);
+  }
 
   base::DictValue origin_bound_cookies_dict;
   origin_bound_cookies_dict.Set(
@@ -2333,11 +2366,22 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
           "enabled", base::FeatureList::IsEnabled(
                          ::features::kDevToolsAiNaturalLanguageInterface)));
 
+  response_dict.Set(
+      "devToolsAiAssistanceFirstPromptConsent",
+      base::DictValue().Set(
+          "enabled", base::FeatureList::IsEnabled(
+                         ::features::kDevToolsAiAssistanceFirstPromptConsent)));
+
   return response_dict;
 }
 
 void DevToolsUIBindings::GetHostConfig(DispatchCallback callback) {
-  base::Value response(GetHostConfigDictionary(profile_));
+  base::DictValue config = GetHostConfigDictionary(profile_);
+  if (std::optional<int> caret_blink_interval_ms =
+          config.FindInt("caretBlinkInterval")) {
+    last_sent_caret_blink_interval_ms_ = *caret_blink_interval_ms;
+  }
+  base::Value response(std::move(config));
   std::move(callback).Run(&response);
 }
 
@@ -2669,12 +2713,21 @@ void DevToolsUIBindings::DevicesUpdated(const std::string& source,
 }
 
 void DevToolsUIBindings::FileSavedAs(const std::string& url,
+                                     bool is_remote,
                                      const std::string& file_system_path) {
+  if (is_remote) {
+    pending_remote_save_dialog_ = false;
+  }
+  // Do not expose local filesystem paths to remote frontends.
   CallClientMethod("DevToolsAPI", "savedURL", base::Value(url),
-                   base::Value(file_system_path));
+                   base::Value(is_local_frontend_ ? file_system_path : ""));
 }
 
-void DevToolsUIBindings::CanceledFileSaveAs(const std::string& url) {
+void DevToolsUIBindings::CanceledFileSaveAs(const std::string& url,
+                                            bool is_remote) {
+  if (is_remote) {
+    pending_remote_save_dialog_ = false;
+  }
   CallClientMethod("DevToolsAPI", "canceledSaveURL", base::Value(url));
 }
 
@@ -3156,6 +3209,22 @@ void DevToolsUIBindings::OnThemeChanged() {
                    base::Value(GetUserColorSource(profile_)));
 }
 #endif
+
+void DevToolsUIBindings::OnNativeThemeUpdated(ui::NativeTheme* observed_theme) {
+  if (!frontend_host_ ||
+      !web_contents_->GetPrimaryMainFrame()->IsRenderFrameLive()) {
+    return;
+  }
+  const std::optional<int> caret_blink_interval_ms =
+      GetCaretBlinkIntervalMs(observed_theme);
+  if (!caret_blink_interval_ms.has_value() ||
+      last_sent_caret_blink_interval_ms_ == caret_blink_interval_ms) {
+    return;
+  }
+  last_sent_caret_blink_interval_ms_ = caret_blink_interval_ms;
+  CallClientMethod("DevToolsAPI", "caretBlinkIntervalChanged",
+                   base::Value(*caret_blink_interval_ms));
+}
 
 void DevToolsUIBindings::CallClientMethod(
     const std::string& object_name,

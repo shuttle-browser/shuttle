@@ -18,7 +18,10 @@ source_set("shortcuts") {
   ]
 
   if (!is_chromeos) {
-    public += [ "create_shortcut_for_current_web_contents_task.h" ]
+    public += [
+      "create_shortcut_for_current_web_contents_task.h",
+      "shortcut_creator.h",
+    ]
 
     sources += [
       "create_shortcut_for_current_web_contents_task.cc",
@@ -27,7 +30,6 @@ source_set("shortcuts") {
       "icon_badging.cc",
       "icon_badging.h",
       "shortcut_creator.cc",
-      "shortcut_creator.h",
     ]
 
     deps += [
@@ -38,7 +40,10 @@ source_set("shortcuts") {
       "//chrome/common:channel_info",
       "//chrome/common:chrome_features",
       "//content/public/browser",
+      "//content/public/common",
       "//crypto",
+      "//extensions/buildflags",
+      "//extensions/common:common_constants",
       "//mojo/public/cpp/bindings",
       "//skia",
       "//third_party/blink/public/common",

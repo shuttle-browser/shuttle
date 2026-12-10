@@ -206,13 +206,13 @@ if (!is_android && !is_mac) {
         ":chrome_dll",
         ":chrome_exe_version",
         ":copy_first_run",
-        ":copy_minibranch",
         ":visual_elements_resources",
         "//base",
         "//build:branding_buildflags",
         "//build/config/compiler:compiler_buildflags",
         "//chrome/app:chrome_exe_main_exports",
         "//chrome/app:exit_code_watcher",
+        "//chrome/app:startup_timestamps_win",
         "//chrome/app/version_assembly:chrome_exe_manifest",
         "//chrome/browser:active_use_util",
         "//chrome/browser/policy:path_parser",
@@ -226,6 +226,7 @@ if (!is_android && !is_mac) {
         "//components/activity_reporter:buildflags",
         "//components/crash/core/app",
         "//components/crash/core/app:run_as_crashpad_handler",
+        "//components/startup_metric_utils/common:constants",
         "//components/version_info:channel",
         "//content:sandbox_helper_win",
         "//content/public/common:static_switches",
@@ -328,6 +329,12 @@ if (!is_android && !is_mac) {
       ]
 
       data_deps += [ "//components/crash/core/app:chrome_crashpad_handler" ]
+
+      if (is_chrome_branded) {
+        data_deps += [
+          "//chrome/common/request_header_integrity/internal:chromecompaneros",
+        ]
+      }
 
       ldflags = []
 
@@ -440,6 +447,7 @@ if (is_win) {
       ":dependencies",
       "//chrome/app:chrome_dll_resources",
       "//chrome/app:command_ids",
+      "//chrome/app:startup_timestamps_win",
       "//chrome/app/theme:chrome_unscaled_resources",
       "//chrome/browser:chrome_content_browser_client",
       "//chrome/browser:chrome_process_singleton",
@@ -485,13 +493,6 @@ if (is_win) {
       sources = [ compatible_versions_file ]
       outputs = [ "$root_out_dir/COMPATIBLE_VERSIONS" ]
     }
-  }
-
-  # TODO(crbug.com/562102239): Remove along with //build/util/MINIBRANCH.dummy
-  # once src-internal archives COMPATIBLE_VERSIONS instead of MINIBRANCH.
-  copy("copy_minibranch") {
-    sources = [ "//build/util/MINIBRANCH.dummy" ]
-    outputs = [ "$root_out_dir/MINIBRANCH" ]
   }
 } else if (is_mac) {
   chrome_helper_name = chrome_product_full_name + " Helper"
@@ -633,6 +634,8 @@ if (is_win) {
         "@executable_path/../Frameworks/$chrome_framework_name.framework/Versions/$chrome_framework_version/Libraries/libaperitif.dylib",
         "--allow",
         "@executable_path/../Frameworks/$chrome_framework_name.framework/Versions/$chrome_framework_version/$chrome_framework_name",
+        "--allow",
+        "/usr/lib/libc++abi.dylib",
         "--allow",
         "/usr/lib/libSystem.B.dylib",
       ]
@@ -815,19 +818,7 @@ if (is_win) {
         "CHROMIUM_HELPER_BUNDLE_ID_SUFFIX=${invoker.helper_bundle_id_suffix}",
       ]
 
-      _is_aperitif_helper =
-          defined(invoker.is_aperitif_helper) && invoker.is_aperitif_helper
-
-      sources = []
-      if (_is_aperitif_helper) {
-        sources += [ "app/chrome_exe_main_mac.c" ]
-      } else {
-        sources += [
-          "app/chrome_exe_main_mac.cc",
-          "app/llvm_profile_util.cc",
-          "app/llvm_profile_util.h",
-        ]
-      }
+      sources = [ "app/chrome_exe_main_mac.c" ]
 
       defines = [ "HELPER_EXECUTABLE" ]
       if (defined(invoker.defines)) {
@@ -836,16 +827,16 @@ if (is_win) {
 
       deps = [
         "//base:compiler_specific",
-        "//base/allocator:early_zone_registration_apple",
         "//build:branding_buildflags",
         "//build/config/compiler:compiler_buildflags",
-        "//chrome/common:version_header",
-        "//sandbox/mac:seatbelt",
+        "//content/public/app:aperitif",
       ]
 
-      if (_is_aperitif_helper) {
-        deps += [ "//content/public/app:aperitif" ]
-      }
+      # Links the framework's shared library directly, after libaperitif, so
+      # that the framework's load command follows libaperitif's. `+link` can't
+      # be used: it adds the framework as `-framework`, which the Apple link
+      # rule places before all shared libraries.
+      deps += [ ":chrome_framework+link_nested" ]
 
       if (defined(invoker.deps)) {
         deps += invoker.deps
@@ -857,10 +848,6 @@ if (is_win) {
 
       ldflags = []
 
-      if (_is_aperitif_helper || is_component_build) {
-        deps += [ ":chrome_framework+link_nested" ]
-      }
-
       if (is_component_build) {
         ldflags += [
           # The helper is in Chromium.app/Contents/Frameworks/Chromium
@@ -868,9 +855,7 @@ if (is_win) {
           # Helper.app/Contents/MacOS
 
           # Set up an rpath to the Contents/Frameworks directory so that
-          # Chromium.framework will be found there. This matches the path that
-          # chrome_exe_main_mac.cc uses with `dlopen` and avoids loading the
-          # framework into memory twice.
+          # Chromium.framework will be found there.
           "-Wl,-rpath,@executable_path/../../../../../../..",
 
           # Add an rpath to the Libraries directory in the versioned framework
@@ -880,7 +865,7 @@ if (is_win) {
           # Add an rpath up to the base for all other libraries.
           "-Wl,-rpath,@loader_path/../../../../../../../../../..",
         ]
-      } else if (_is_aperitif_helper) {
+      } else {
         ldflags += [ "-Wcrl,installnametool,-change,@executable_path/../Frameworks/$chrome_framework_name.framework/Versions/$chrome_version_full/Libraries/libaperitif.dylib,@executable_path/../../../../Libraries/libaperitif.dylib,-change,@executable_path/../Frameworks/$chrome_framework_name.framework/Versions/$chrome_version_full/$chrome_framework_name,@executable_path/../../../../$chrome_framework_name" ]
       }
 
@@ -916,28 +901,19 @@ if (is_win) {
     ".alerts",
     " (Alerts)",
   ]
-  aperitif_alert_helper_params = [
-    "aperitif_alerts",
-    ".alerts",
-    " (Aperitif Alerts)",
-  ]
 
   # Merge all helper apps needed by //content and //chrome.
-  chrome_mac_helpers = content_mac_helpers + content_mac_aperitif_helpers + [
-                         alert_helper_params,
-                         aperitif_alert_helper_params,
-                       ]
+  chrome_mac_helpers = content_mac_helpers + [ alert_helper_params ]
 
   # Create all helper apps required by //content.
   foreach(helper_params, content_mac_helpers) {
     chrome_helper_app("chrome_helper_app_${helper_params[0]}") {
       helper_name_suffix = helper_params[2]
       helper_bundle_id_suffix = helper_params[1]
-      is_aperitif_helper = false
       if (enable_separate_renderer_binary && helper_params[0] == "renderer") {
         # TODO(crbug.com/534570563): Accommodate Apéritif when
         # enable_separate_renderer_binary is true by updating
-        # chrome_exe_main_mac.cc to link librenderer.dylib directly.
+        # chrome_exe_main_mac.c to link librenderer.dylib directly.
         defines = [ "RENDERER_HELPER_EXECUTABLE" ]
         data_deps = [ ":chrome_renderer" ]
       }
@@ -967,31 +943,10 @@ if (is_win) {
     public_deps = [ ":chrome_helper_app_alerts_plist_strings" ]
   }
 
-  # Create all aperitif helper apps.
-  foreach(helper_params, content_mac_aperitif_helpers) {
-    chrome_helper_app("chrome_helper_app_${helper_params[0]}") {
-      helper_name_suffix = helper_params[2]
-      helper_bundle_id_suffix = helper_params[1]
-      is_aperitif_helper = true
-    }
-  }
-
   chrome_helper_app("chrome_helper_app_${alert_helper_params[0]}") {
     helper_name_suffix = alert_helper_params[2]
     helper_bundle_id_suffix = alert_helper_params[1]
     info_plist_target = ":chrome_helper_app_alerts_plist"
-    deps = [
-      ":chrome_app_icon",
-      ":chrome_asset_catalog",
-      ":chrome_helper_app_alerts_resources",
-    ]
-  }
-
-  chrome_helper_app("chrome_helper_app_${aperitif_alert_helper_params[0]}") {
-    helper_name_suffix = aperitif_alert_helper_params[2]
-    helper_bundle_id_suffix = aperitif_alert_helper_params[1]
-    info_plist_target = ":chrome_helper_app_alerts_plist"
-    is_aperitif_helper = true
     deps = [
       ":chrome_app_icon",
       ":chrome_asset_catalog",
@@ -1004,14 +959,6 @@ if (is_win) {
       _helper_target = helper_params[0]
       _helper_bundle_id = helper_params[1]
       _helper_suffix = helper_params[2]
-
-      _is_aperitif_helper = false
-      foreach(aperitif_params,
-              content_mac_aperitif_helpers + [ aperitif_alert_helper_params ]) {
-        if (helper_params[0] == aperitif_params[0]) {
-          _is_aperitif_helper = true
-        }
-      }
 
       action("verify_libraries_chrome_helper_app_${_helper_target}") {
         script = "//chrome/tools/build/mac/verify_dynamic_libraries.py"
@@ -1030,27 +977,13 @@ if (is_win) {
 
         # Do not --allow more libraries here without consulting with the
         # security team (security-dev@chromium.org).
-        if (_is_aperitif_helper) {
-          if (is_component_build) {
-            args += [
-              "--allow",
-              "@rpath/libaperitif.dylib",
-              "--allow",
-              "@rpath/$chrome_framework_name.framework/$chrome_framework_name",
-            ]
-          } else {
-            args += [
-              "--allow",
-              "@executable_path/../../../../Libraries/libaperitif.dylib",
-              "--allow",
-              "@executable_path/../../../../$chrome_framework_name",
-            ]
-          }
-        }
-
         args += [
           "--allow",
-          "/usr/lib/libsandbox.1.dylib",
+          "@executable_path/../../../../Libraries/libaperitif.dylib",
+          "--allow",
+          "@executable_path/../../../../$chrome_framework_name",
+          "--allow",
+          "/usr/lib/libc++abi.dylib",
           "--allow",
           "/usr/lib/libSystem.B.dylib",
         ]
@@ -1163,6 +1096,8 @@ if (is_win) {
 
         # Do not --allow more libraries here without consulting with the
         # security team (security-dev@chromium.org).
+        "--allow",
+        "/usr/lib/libc++abi.dylib",
         "--allow",
         "/usr/lib/libsandbox.1.dylib",
         "--allow",
@@ -1871,6 +1806,9 @@ if (is_linux || is_chromeos) {
       if (!is_chromeos && angle_shared_libvulkan) {
         deps += [ ":angle_libvulkan_symbols" ]
       }
+      if (is_chrome_branded) {
+        deps += [ ":chromecompaneros_symbols" ]
+      }
       if (build_with_internal_optimization_guide) {
         deps += [ ":optimization_guide_symbols" ]
       }
@@ -1985,6 +1923,21 @@ if (is_linux || is_chromeos) {
         }
 
         deps = [ "//components/optimization_guide/internal:optimization_guide_internal" ]
+      }
+    }
+    if (is_chrome_branded) {
+      extract_symbols("chromecompaneros_symbols") {
+        binary = "$root_out_dir/libchromecompaneros.so"
+        if (current_cpu == "x86") {
+          # GYP used "ia32" so keep that naming for back-compat.
+          symbol_file = "$root_out_dir/chromecompaneros.breakpad.ia32"
+        } else {
+          symbol_file = "$root_out_dir/chromecompaneros.breakpad.$current_cpu"
+        }
+
+        deps = [
+          "//chrome/common/request_header_integrity/internal:chromecompaneros",
+        ]
       }
     }
     if (build_with_internal_shape_detection) {
@@ -2114,6 +2067,7 @@ if (enable_separate_renderer_binary) {
       if (is_win) {
         deps += [
           ":chrome_renderer_dll_version",
+          "//chrome/app:startup_timestamps_win",
           "//chrome/chrome_elf",
           "//chrome/install_static:secondary_module",
         ]

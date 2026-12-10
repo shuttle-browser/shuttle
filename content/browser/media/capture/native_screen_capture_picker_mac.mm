@@ -9,24 +9,33 @@
 #import <CoreVideo/CoreVideo.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 
+#include <algorithm>
 #include <atomic>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 
 #include "base/check.h"
 #include "base/containers/span.h"
 #include "base/features.h"
+#include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
+#include "base/location.h"
 #include "base/logging.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
+#include "base/strings/strcat.h"
 #include "base/task/bind_post_task.h"
+#include "base/time/time.h"
+#include "base/timer/elapsed_timer.h"
 #include "base/timer/timer.h"
 #include "content/browser/media/capture/desktop_capture_util_mac.h"
 #include "content/browser/media/capture/native_screen_capture_picker.h"
 #include "content/browser/media/capture/screen_capture_kit_device_mac.h"
+#include "content/browser/screenlock_monitor/screenlock_monitor.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/desktop_media_id.h"
+#include "media/base/media_switches.h"
 #include "media/capture/video/video_capture_device.h"
 #include "skia/ext/skia_utils_mac.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
@@ -324,6 +333,67 @@ void LogSessionEvent(SCContentSharingPickerSessionEvent event) {
       "Media.ScreenCaptureKit.SCContentSharingPicker.SessionEvent", event);
 }
 
+std::string_view GetPickerTypeHistogramSuffix(DesktopMediaID::Type type) {
+  switch (type) {
+    case DesktopMediaID::Type::TYPE_SCREEN:
+      return "Screen";
+    case DesktopMediaID::Type::TYPE_WINDOW:
+      return "Window";
+    case DesktopMediaID::Type::TYPE_NONE:
+    case DesktopMediaID::Type::TYPE_WEB_CONTENTS:
+      NOTREACHED();
+  }
+}
+
+// LINT.IfChange(SCContentSharingPickerRequestOutcomeSuffix)
+std::string_view GetRequestOutcomeHistogramSuffix(
+    SCContentSharingPickerRequestOutcome outcome) {
+  switch (outcome) {
+    case SCContentSharingPickerRequestOutcome::kSelected:
+      return "Selected";
+    case SCContentSharingPickerRequestOutcome::kCancelledByUser:
+      return "CancelledByUser";
+    case SCContentSharingPickerRequestOutcome::kFailedWithError:
+      return "FailedWithError";
+    case SCContentSharingPickerRequestOutcome::kClosedBeforeResponse:
+      return "ClosedBeforeResponse";
+    case SCContentSharingPickerRequestOutcome::kScreenLockedBeforeResponse:
+      return "ScreenLockedBeforeResponse";
+    case SCContentSharingPickerRequestOutcome::kDestroyedBeforeResponse:
+      return "DestroyedBeforeResponse";
+    case SCContentSharingPickerRequestOutcome::kRejectedAlreadyPending:
+      return "RejectedAlreadyPending";
+  }
+}
+// LINT.ThenChange(//tools/metrics/histograms/metadata/media/histograms.xml:SCContentSharingPickerRequestOutcomeSuffix)
+
+void LogPickerRequestTracking(DesktopMediaID::Type type,
+                              SCContentSharingPickerRequestTracking step) {
+  base::UmaHistogramEnumeration(
+      base::StrCat(
+          {"Media.ScreenCaptureKit.SCContentSharingPicker.RequestTracking.",
+           GetPickerTypeHistogramSuffix(type)}),
+      step);
+}
+
+void LogPickerRequestOutcome(DesktopMediaID::Type type,
+                             SCContentSharingPickerRequestOutcome outcome,
+                             base::TimeDelta elapsed) {
+  LogPickerRequestTracking(
+      type, SCContentSharingPickerRequestTracking::kOutcomeRecorded);
+  const std::string_view type_suffix = GetPickerTypeHistogramSuffix(type);
+  base::UmaHistogramEnumeration(
+      base::StrCat(
+          {"Media.ScreenCaptureKit.SCContentSharingPicker.RequestOutcome.",
+           type_suffix}),
+      outcome);
+  base::UmaHistogramLongTimes(
+      base::StrCat(
+          {"Media.ScreenCaptureKit.SCContentSharingPicker.TimeToOutcome.",
+           type_suffix, ".", GetRequestOutcomeHistogramSuffix(outcome)}),
+      elapsed);
+}
+
 API_AVAILABLE(macos(14.0))
 NativeScreenCapturePickerMac::GetWindowOwnerPidCallback& GetTestingCallback() {
   static base::NoDestructor<
@@ -375,6 +445,15 @@ CGFloat GetBackingScaleFactorForRect(CGRect rect) {
 
 API_AVAILABLE(macos(14.0))
 std::atomic<NativeScreenCapturePickerMac*> g_instance{nullptr};
+
+base::TimeDelta GetMaxCachedSessionIdleTimeout() {
+  const base::TimeDelta max_timeout =
+      media::kMacNativeScreenCapturePickerSessionCacheMaxIdleTimeout.Get();
+  return (max_timeout.is_positive() && !max_timeout.is_inf())
+             ? max_timeout
+             : media::kMacNativeScreenCapturePickerSessionCacheMaxIdleTimeout
+                   .default_value;
+}
 }  // namespace
 
 // static
@@ -398,9 +477,19 @@ NativeScreenCapturePickerMac::NativeScreenCapturePickerMac()
   CHECK(!g_instance.load())
       << "Only one instance of NativeScreenCapturePickerMac is allowed.";
   g_instance.store(this);
+  if (ScreenlockMonitor* monitor = ScreenlockMonitor::Get()) {
+    monitor->AddObserver(this);
+  }
 }
 
 NativeScreenCapturePickerMac::~NativeScreenCapturePickerMac() {
+  if (picker_callback_) {
+    RecordPendingPickerOutcome(
+        SCContentSharingPickerRequestOutcome::kDestroyedBeforeResponse);
+  }
+  if (ScreenlockMonitor* monitor = ScreenlockMonitor::Get()) {
+    monitor->RemoveObserver(this);
+  }
   g_instance.store(nullptr);
 }
 
@@ -416,9 +505,15 @@ void NativeScreenCapturePickerMac::Open(
   CHECK(type == DesktopMediaID::Type::TYPE_SCREEN ||
         type == DesktopMediaID::Type::TYPE_WINDOW);
   if (@available(macOS 14.0, *)) {
+    LogPickerRequestTracking(type,
+                             SCContentSharingPickerRequestTracking::kOpened);
     if (picker_callback_) {
       // The system picker is already showing for another request; reject this
       // one rather than displacing the in-flight selection.
+      CHECK(active_picker_timer_.has_value());
+      LogPickerRequestOutcome(
+          type, SCContentSharingPickerRequestOutcome::kRejectedAlreadyPending,
+          active_picker_timer_->Elapsed());
       std::move(error_callback).Run();
       return;
     }
@@ -429,6 +524,7 @@ void NativeScreenCapturePickerMac::Open(
     picker_callback_ = std::move(picker_callback);
     cancel_callback_ = std::move(cancel_callback);
     error_callback_ = std::move(error_callback);
+    active_picker_timer_.emplace();
 
     // Ensure the session entry exists and store the stop_audio_callback.
     auto& session = GetOrCreateCaptureSession(active_picker_source_id_);
@@ -606,6 +702,7 @@ void NativeScreenCapturePickerMac::OnPickerObserverUpdated(
     session.received_first_response = true;
     LogUpdateToUma(active_picker_type_);
   }
+  RecordPendingPickerOutcome(SCContentSharingPickerRequestOutcome::kSelected);
 
   cancel_callback_.Reset();
   error_callback_.Reset();
@@ -650,6 +747,10 @@ void NativeScreenCapturePickerMac::OnPickerObserverCancelled(SCStream* stream) {
     session.received_first_response = true;
     LogCancelToUma(active_picker_type_);
   }
+  if (picker_callback_) {
+    RecordPendingPickerOutcome(
+        SCContentSharingPickerRequestOutcome::kCancelledByUser);
+  }
   picker_callback_.Reset();
   error_callback_.Reset();
   std::move(cancel_callback_).Run();
@@ -677,6 +778,10 @@ void NativeScreenCapturePickerMac::OnPickerObserverEncounteredError(
     session.received_first_response = true;
     LogErrorToUma(active_picker_type_);
   }
+  if (picker_callback_) {
+    RecordPendingPickerOutcome(
+        SCContentSharingPickerRequestOutcome::kFailedWithError);
+  }
   picker_callback_.Reset();
   cancel_callback_.Reset();
   std::move(error_callback_).Run();
@@ -688,9 +793,13 @@ void NativeScreenCapturePickerMac::UpdateStreamMap(DesktopMediaID::Id id,
   CHECK(device_task_runner_->RunsTasksInCurrentSequence(),
         base::NotFatalUntil::M160);
   if (@available(macOS 14.0, *)) {
-    if (!stream) {
+    // This callback is posted, so it can arrive after Close() or
+    // OnScreenLocked() already dropped the session. Registering the stream
+    // then would keep it alive with nothing left to release it.
+    if (!stream || !active_source_ids_.contains(id)) {
       return;
     }
+    EraseStreamsForSession(id);
     stream_to_id_map_[stream] = id;
 
     VLOG(1) << "NSCPM::UpdateStreamMap: for source id = " << id;
@@ -699,21 +808,61 @@ void NativeScreenCapturePickerMac::UpdateStreamMap(DesktopMediaID::Id id,
   }
 }
 
+void NativeScreenCapturePickerMac::EraseStreamsForSession(
+    DesktopMediaID::Id id) {
+  absl::erase_if(stream_to_id_map_, [id](const auto& stream_to_id_pair) {
+    return stream_to_id_pair.second == id;
+  });
+}
+
 void NativeScreenCapturePickerMac::Close(DesktopMediaID device_id) {
   CHECK(device_task_runner_->RunsTasksInCurrentSequence(),
         base::NotFatalUntil::M160);
   if (@available(macOS 14.0, *)) {
     if (device_id.id == active_picker_source_id_) {
+      if (picker_callback_) {
+        RecordPendingPickerOutcome(
+            SCContentSharingPickerRequestOutcome::kClosedBeforeResponse);
+      }
       picker_callback_.Reset();
       cancel_callback_.Reset();
       error_callback_.Reset();
     }
+    EraseStreamsForSession(device_id.id);
     ScheduleCleanup(device_id.id);
     active_source_ids_.erase(device_id.id);
     MaybeDeactivatePicker();
     VLOG(1) << "NSCPM::Close: for source id = " << device_id.id;
   } else {
     NOTREACHED();
+  }
+}
+
+void NativeScreenCapturePickerMac::OnScreenLocked() {
+  CHECK(device_task_runner_->RunsTasksInCurrentSequence(),
+        base::NotFatalUntil::M160);
+  if (@available(macOS 14.0, *)) {
+    VLOG(1) << "NSCPM::OnScreenLocked: clearing " << sessions_.size()
+            << " session(s), " << stream_to_id_map_.size()
+            << " stream mapping(s), pending picker = "
+            << static_cast<bool>(cancel_callback_);
+    if (picker_callback_) {
+      RecordPendingPickerOutcome(
+          SCContentSharingPickerRequestOutcome::kScreenLockedBeforeResponse);
+    }
+    picker_callback_.Reset();
+    error_callback_.Reset();
+    base::OnceClosure cancel_callback = std::move(cancel_callback_);
+    sessions_.clear();
+    stream_to_id_map_.clear();
+    active_source_ids_.clear();
+    MaybeDeactivatePicker();
+    // Run the cancel callback last. It may call back into this object (for
+    // example, to Open() a new picker), and that new state must not be wiped
+    // by the clearing above.
+    if (cancel_callback) {
+      std::move(cancel_callback).Run();
+    }
   }
 }
 
@@ -743,7 +892,22 @@ NativeScreenCapturePickerMac::CreateDevice(const DesktopMediaID& source) {
   CHECK(device_task_runner_->RunsTasksInCurrentSequence(),
         base::NotFatalUntil::M160);
 
-  auto& session = GetOrCreateCaptureSession(source.id);
+  // The launcher reaches here several thread hops after the session was
+  // picked, so OnScreenLocked() or a cleanup may have dropped it by now.
+  // Recreating it would mark the source active with no Close() to follow.
+  // Returning null makes the launch fail or abort cleanly instead.
+  auto it = sessions_.find(source.id);
+  if (it == sessions_.end() || !it->second->filter) {
+    VLOG(1) << "NSCPM::CreateDevice: no session for source.id = " << source.id;
+    return nullptr;
+  }
+  CaptureSession& session = *it->second;
+  if (session.is_retained_for_screenshots) {
+    VLOG(1) << "NSCPM::CreateDevice: session is retained for screenshots, "
+               "source.id = "
+            << source.id;
+    return nullptr;
+  }
   session.cleanup_timer.Stop();
   active_source_ids_.insert(source.id);
   SCContentSharingPicker* picker = [SCContentSharingPicker sharedPicker];
@@ -762,9 +926,15 @@ NativeScreenCapturePickerMac::CreateDevice(const DesktopMediaID& source) {
 void NativeScreenCapturePickerMac::ScheduleCleanup(DesktopMediaID::Id id) {
   CHECK(device_task_runner_->RunsTasksInCurrentSequence(),
         base::NotFatalUntil::M160);
+  // Don't bring back a session that was already dropped, for example by
+  // OnScreenLocked() before a delayed Close() arrived.
+  auto it = sessions_.find(id);
+  if (it == sessions_.end()) {
+    return;
+  }
   // We need to retain the content filter for some time in case the device is
   // restarted, e.g., when ApplyConstraints is called on a MediaStreamTrack.
-  GetOrCreateCaptureSession(id).cleanup_timer.Start(
+  it->second->cleanup_timer.Start(
       FROM_HERE, base::Seconds(60),
       base::BindOnce(
           &NativeScreenCapturePickerMac::CleanupContentFilter,
@@ -776,13 +946,18 @@ void NativeScreenCapturePickerMac::CleanupContentFilter(DesktopMediaID::Id id) {
   CHECK(device_task_runner_->RunsTasksInCurrentSequence(),
         base::NotFatalUntil::M160);
   sessions_.erase(id);
-  absl::erase_if(stream_to_id_map_, [&](const auto& stream_to_id_pair) {
-    return stream_to_id_pair.second == id;
-  });
+  EraseStreamsForSession(id);
 
   VLOG(1) << "NSCPM::CleanupContentFilter: source id = " << id
           << ", sessions_.count = " << sessions_.size()
           << ", stream_to_id_map_.count = " << stream_to_id_map_.size();
+}
+
+void NativeScreenCapturePickerMac::OnRetainedSessionIdleTimeout(
+    DesktopMediaID::Id id) {
+  CHECK(device_task_runner_->RunsTasksInCurrentSequence());
+  CleanupContentFilter(id);
+  MaybeDeactivatePicker();
 }
 
 NativeScreenCapturePickerMac::CaptureSession&
@@ -794,6 +969,48 @@ NativeScreenCapturePickerMac::GetOrCreateCaptureSession(DesktopMediaID::Id id) {
     session = std::make_unique<CaptureSession>();
   }
   return *session;
+}
+
+bool NativeScreenCapturePickerMac::RetainSessionForScreenshots(
+    DesktopMediaID::Id session_id,
+    base::TimeDelta idle_timeout) {
+  CHECK(device_task_runner_->RunsTasksInCurrentSequence());
+  if (!idle_timeout.is_positive()) {
+    return false;
+  }
+
+  // Look the session up without creating it. A session created here for an
+  // unknown id would have neither a filter nor a timer to clean it up.
+  auto it = sessions_.find(session_id);
+  if (it == sessions_.end() || !it->second->filter) {
+    VLOG(1) << "NSCPM::RetainSessionForScreenshots: no content filter for "
+               "source id = "
+            << session_id;
+    return false;
+  }
+
+  // Retained sessions are mutually exclusive with active capture devices so the
+  // idle timer cannot drop the filter or stream mapping of a live capture.
+  if (active_source_ids_.contains(session_id)) {
+    VLOG(1) << "NSCPM::RetainSessionForScreenshots: active capture device for "
+               "source id = "
+            << session_id;
+    return false;
+  }
+
+  CaptureSession& session = *it->second;
+  session.is_retained_for_screenshots = true;
+  session.idle_timeout =
+      std::min(idle_timeout, GetMaxCachedSessionIdleTimeout());
+  session.cleanup_timer.Start(
+      FROM_HERE, session.idle_timeout,
+      base::BindOnce(
+          &NativeScreenCapturePickerMac::OnRetainedSessionIdleTimeout,
+          // Passing `this` is safe since `sessions_` is owned by `this`.
+          base::Unretained(this), session_id));
+  VLOG(1) << "NSCPM::RetainSessionForScreenshots: source id = " << session_id
+          << ", idle timeout = " << session.idle_timeout;
+  return true;
 }
 
 void NativeScreenCapturePickerMac::CaptureScreenshot(
@@ -878,11 +1095,23 @@ void NativeScreenCapturePickerMac::OnScreenshotCaptured(
 void NativeScreenCapturePickerMac::MaybeDeactivatePicker() {
   CHECK(device_task_runner_->RunsTasksInCurrentSequence(),
         base::NotFatalUntil::M160);
-  // Don't deactivate the picker if there are any active capture sessions.
-  if (active_source_ids_.empty()) {
+  // Don't deactivate the picker if there are any active capture sessions, or
+  // while a picker request is waiting for the user to choose a surface. Every
+  // path that ends a pending request resets `picker_callback_` first.
+  if (active_source_ids_.empty() && !picker_callback_) {
     SCContentSharingPicker* picker = [SCContentSharingPicker sharedPicker];
     picker.active = false;
   }
+}
+
+void NativeScreenCapturePickerMac::RecordPendingPickerOutcome(
+    SCContentSharingPickerRequestOutcome outcome) {
+  CHECK(device_task_runner_->RunsTasksInCurrentSequence());
+  CHECK(picker_callback_);
+  CHECK(active_picker_timer_.has_value());
+  const base::TimeDelta elapsed = active_picker_timer_->Elapsed();
+  active_picker_timer_.reset();
+  LogPickerRequestOutcome(active_picker_type_, outcome, elapsed);
 }
 
 void CaptureScreenshotFromMacNativePicker(

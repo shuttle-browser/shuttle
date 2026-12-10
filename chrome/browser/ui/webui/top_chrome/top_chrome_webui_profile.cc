@@ -27,13 +27,10 @@ Profile* GetTopChromeWebUIProfile() {
   return nullptr;
 }
 
-Profile& GetProfileForTopChromeWebUIContents(Profile* user_profile) {
+Profile& GetProfileForTopChromeWebUIContents(Profile* user_profile,
+                                             const GURL& url) {
   CHECK(user_profile);
   return *user_profile;
-}
-
-bool IsWebUIDataSourceShared(content::WebUI* web_ui) {
-  return Profile::FromWebUI(web_ui)->IsTopChromeWebUIProfile();
 }
 
 ScopedTopChromeWebUIProfileForTesting::ScopedTopChromeWebUIProfileForTesting() {

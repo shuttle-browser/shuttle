@@ -79,10 +79,10 @@ source_set("management") {
       "//chrome/browser/ash/policy/uploading",
       "//chrome/browser/bitmap_fetcher",
       "//chrome/browser/chromeos/policy/dlp",
-      "//chrome/browser/chromeos/reporting",
       "//chrome/browser/net",
       "//chrome/browser/policy:onc",
       "//chromeos/ash/components/browser_context_helper",
+      "//chromeos/ash/components/metrics_reporting",
       "//chromeos/ash/components/settings",
       "//net",
     ]

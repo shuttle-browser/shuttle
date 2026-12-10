@@ -647,7 +647,7 @@ void TaskManagerView::Init() {
   tab_table->SetGrouper(this);
   tab_table->SetGrouperVisibility(false);
   tab_table->SetSortOnPaint(true);
-  tab_table->set_observer(this);
+  tab_table->SetObserver(this);
   tab_table->SetSelectOnFocus(true);
   tab_table->set_context_menu_controller(this);
   set_context_menu_controller(this);

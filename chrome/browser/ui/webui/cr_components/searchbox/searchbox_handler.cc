@@ -255,12 +255,8 @@ std::string GetBase64UrlVariations(Profile* profile) {
   std::string variations_decoded;
   base::Base64Decode(variations_base64, &variations_decoded);
 
-  std::string variations_base64url;
-  base::Base64UrlEncode(variations_decoded,
-                        base::Base64UrlEncodePolicy::OMIT_PADDING,
-                        &variations_base64url);
-
-  return variations_base64url;
+  return base::Base64UrlEncode(variations_decoded,
+                               base::Base64UrlEncodePolicy::OMIT_PADDING);
 }
 
 BASE_FEATURE(kDropMismatchedSelections, base::FEATURE_ENABLED_BY_DEFAULT);
@@ -459,10 +455,6 @@ std::string SearchboxHandler::VectorIconToResourceName(
   } else if (icon.name == (features::IsRoundedIconsEnabled()
                                ? omnibox::kConversionPathIcon.name
                                : omnibox::kJourneysChromeRefreshOldIcon.name)) {
-    resource_name = kJourneysIconResourceName;
-  } else if (icon.name == (features::IsRoundedIconsEnabled()
-                               ? omnibox::kConversionPathIcon.name
-                               : omnibox::kJourneysOldIcon.name)) {
     resource_name = kJourneysIconResourceName;
   } else if (icon.name == (features::IsRoundedIconsEnabled()
                                ? omnibox::kNotesSparkIcon.name
@@ -1011,6 +1003,9 @@ SearchboxHandler::SearchboxHandler(
   if (web_contents_) {
     PermissionPromptObserver::CreateForWebContents(web_contents_);
     PermissionPromptObserver::FromWebContents(web_contents_)->AddObserver(this);
+    speech::SpeechAudioLevelObserver::CreateForWebContents(web_contents_);
+    speech::SpeechAudioLevelObserver::FromWebContents(web_contents_)
+        ->AddObserver(this);
   }
 
   if (profile_ && profile_->GetPrefs()) {
@@ -1035,6 +1030,10 @@ SearchboxHandler::~SearchboxHandler() {
     if (auto* observer =
             PermissionPromptObserver::FromWebContents(web_contents_)) {
       observer->RemoveObserver(this);
+    }
+    if (auto* speech_observer =
+            speech::SpeechAudioLevelObserver::FromWebContents(web_contents_)) {
+      speech_observer->RemoveObserver(this);
     }
   }
   template_url_service_observation_.Reset();
@@ -1439,6 +1438,16 @@ void SearchboxHandler::SetPopupSelection(
     if (popup_selection.IsNonMatchSelection() ||
         popup_selection.IsControlPresentOnMatch(result)) {
       edit_model()->SetPopupSelection(popup_selection, false, false, false);
+    } else if (!result.empty() &&
+               popup_selection.line == OmniboxPopupSelection::kNoMatch &&
+               popup_selection.state ==
+                   OmniboxPopupSelection::LineState::kNormal) {
+      // The WebUI moved its selection off the matches (e.g. to the "+" button)
+      // and shows only the typed text, so drop the temporary text and inline
+      // autocompletion too, or blurring would keep them as the draft. Empty
+      // results also reset the WebUI's selection but keep the inline
+      // autocompletion, hence `!result.empty()`.
+      edit_model()->ClearPopupSelection();
     }
   }
 }
@@ -1742,6 +1751,12 @@ void SearchboxHandler::OnPermissionPromptChanged(bool is_showing,
   if (omnibox_delegate_) {
     omnibox_delegate_->OnEmbeddedPermissionDialogChanged(is_showing,
                                                          size_with_buffer);
+  }
+}
+
+void SearchboxHandler::OnSpeechAudioLevelChanged(float level) {
+  if (page_) {
+    page_->OnSpeechAudioLevelChanged(level);
   }
 }
 

@@ -55,6 +55,7 @@ source_set("impl") {
       "//chrome/app:command_ids",
       "//chrome/browser:browser_process",
       "//chrome/browser/prefs",
+      "//chrome/browser/profiles",
       "//chrome/browser/profiles:profile_manager",
       "//chrome/browser/signin",
       "//chrome/browser/subscription_eligibility",

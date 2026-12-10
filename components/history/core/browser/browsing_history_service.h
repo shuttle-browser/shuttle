@@ -154,6 +154,13 @@ class BrowsingHistoryService : public HistoryServiceObserver {
   virtual void QueryHistory(const std::u16string& search_text,
                             const QueryOptions& options);
 
+  // If a retry of a failed Web History request is waiting for the current
+  // query, resets the backoff and runs the retry right away. Otherwise does
+  // nothing. Results arrive through the driver's pending request. Call this
+  // only in response to a user action (e.g. scrolling), never from automatic
+  // loading, so that automatic requests still wait out the backoff delay.
+  virtual void RetryPendingWebHistoryNow();
+
   // Fetch all the app IDs used in the database.
   void GetAllAppIds();
 
@@ -229,6 +236,22 @@ class BrowsingHistoryService : public HistoryServiceObserver {
 
   // Core implementation of history querying.
   void QueryHistoryInternal(scoped_refptr<QueryHistoryState> state);
+
+  // Entry point for a continuation requested by the driver. Records the end
+  // times at the start of the page, so that a continuation that made no
+  // progress can be detected, then calls `QueryHistoryInternal()`.
+  void ContinueQuery(scoped_refptr<QueryHistoryState> state);
+
+  // Returns whether the page in `state` should be held back and Web History
+  // retried instead of returning `results` to the driver.
+  static bool ShouldRetryWebHistory(const QueryHistoryState& state,
+                                    const std::vector<HistoryEntry>& results);
+
+  // Schedules a retry of the Web History request for `state` with backoff.
+  void ScheduleWebHistoryRetry(scoped_refptr<QueryHistoryState> state);
+
+  // Cancels a pending Web History retry, if any, and resets the backoff.
+  void CancelWebHistoryRetry();
 
   // Callback from the history system when a history query has completed.
   void QueryComplete(scoped_refptr<QueryHistoryState> state,

@@ -4,6 +4,8 @@
 
 #include "chrome/browser/ui/webui/cr_components/history/history_util.h"
 
+#include "base/feature_list.h"
+#include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ui/webui/favicon_source.h"
@@ -75,6 +77,8 @@ content::WebUIDataSource* HistoryUtil::PopulateCommonSourceForHistory(
       {"searchResult", IDS_HISTORY_SEARCH_RESULT},
       {"searchResults", IDS_HISTORY_SEARCH_RESULTS},
       {"sourceFilterAllActors", IDS_HISTORY_ACTOR_FILTER_ALL_ACTORS},
+      // Shuttle: the non-Gemini label.
+      {"sourceFilterChipActor", IDS_HISTORY_SOURCE_FILTER_CHIP_ACTOR},
       {"sourceFilterChipsAriaLabel",
        IDS_HISTORY_SOURCE_FILTER_CHIPS_ARIA_LABEL},
       {"sourceFilterChipUser", IDS_HISTORY_SOURCE_FILTER_CHIP_USER},
@@ -85,10 +89,6 @@ content::WebUIDataSource* HistoryUtil::PopulateCommonSourceForHistory(
       {"title", IDS_HISTORY_TITLE},
   };
   source->AddLocalizedStrings(kStrings);
-
-  source->AddLocalizedString(
-      "sourceFilterChipActor",
-      IDS_HISTORY_SOURCE_FILTER_CHIP_ACTOR);
 
   source->AddString("myActivityGeminiAppsUrl",
                     chrome::kMyActivityGeminiAppsUrl);

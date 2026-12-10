@@ -510,6 +510,7 @@ source_set("extensions") {
     "//chrome/browser/ui/webui:favicon_source",
     "//chrome/browser/ui/webui:theme_source",
     "//chrome/browser/ui/webui:webui_util",
+    "//chrome/browser/ui/webui/sanitized_image:sanitized_image_source",
     "//chrome/browser/update_client",
     "//chrome/common",
     "//chrome/common/extensions/api:extensions_features",
@@ -764,6 +765,13 @@ source_set("extensions") {
       ]
     }
 
+    if (is_linux || is_mac || is_win || is_android) {
+      sources += [
+        "api/proxy_override_rules/proxy_override_rules_modifiability_observer.cc",
+        "api/proxy_override_rules/proxy_override_rules_modifiability_observer.h",
+      ]
+    }
+
     allow_circular_includes_from += [
       # TODO(crbug.com/41437292): Remove this circular dependency.
       "//chrome/browser/safe_browsing",
@@ -808,7 +816,6 @@ source_set("extensions") {
       "//chrome/app/vector_icons",
       "//chrome/browser:font_pref",
       "//chrome/browser:primitives",
-      "//chrome/browser/accessibility/tree_fixing:prefs",
       "//chrome/browser/chooser_controller",
       "//chrome/browser/device_identity",
       "//chrome/browser/language",
@@ -1093,6 +1100,7 @@ source_set("extensions") {
       "//ash/constants",
       "//ash/keyboard/ui:resources_grit_grit",
       "//ash/public/cpp",
+      "//ash/strings",
       "//ash/webui/camera_app_ui",
       "//ash/webui/camera_app_ui:mojo_bindings",
       "//ash/webui/file_manager/untrusted_resources:file_manager_untrusted_resources",
@@ -1158,7 +1166,6 @@ source_set("extensions") {
       # TODO(crbug.com/40230380): Find an appropriate spot for vpn_provider.
       "//chrome/browser/chromeos/extensions/vpn_provider",
       "//chrome/browser/chromeos/extensions/wm",
-      "//chrome/browser/chromeos/platform_keys",
       "//chrome/browser/chromeos/policy/dlp",
       "//chrome/browser/devtools",
       "//chrome/browser/nearby_sharing/common",
@@ -1204,6 +1211,7 @@ source_set("extensions") {
       "//chromeos/ash/experiences/arc",
       "//chromeos/ash/experiences/arc:arc_app_constants",
       "//chromeos/ash/experiences/guest_os/virtual_machines",
+      "//chromeos/ash/experiences/settings_ui",
       "//chromeos/ash/services/assistant/public/cpp",
       "//chromeos/ash/services/ime/public/mojom",
       "//chromeos/components/disks:prefs",
@@ -1225,9 +1233,11 @@ source_set("extensions") {
       "//chromeos/ui/base",
       "//chromeos/ui/clipboard_history",
       "//chromeos/version",
+      "//components/account_id",
       "//components/constrained_window",
       "//components/crash/content/browser/error_reporting",
       "//components/drive",
+      "//components/session_manager/core",
       "//components/user_manager",
       "//extensions/browser/api/virtual_keyboard_private:virtual_keyboard_delegate",
       "//media/capture:capture_lib",
@@ -1365,6 +1375,8 @@ source_set("chrome_extensions_browser_client") {
     "//chrome/browser/usb",
     "//components/content_settings/core/browser",
     "//components/embedder_support:user_agent",
+    "//components/enterprise/buildflags",
+    "//components/policy/core/common:common_constants",
     "//components/privacy_sandbox:privacy_sandbox_prefs",
     "//components/proxy_config",
     "//components/safe_browsing/content/browser",

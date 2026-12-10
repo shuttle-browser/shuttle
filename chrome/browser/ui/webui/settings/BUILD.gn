@@ -105,6 +105,7 @@ source_set("settings") {
 
   if (is_chrome_branded) {
     sources += [ "on_device_ai_settings_handler.h" ]
+    public_deps += [ "//components/optimization_guide/core:ondevice" ]
   }
 
   if (is_mac) {
@@ -195,6 +196,7 @@ source_set("impl") {
     "//chrome/browser/obsolete_system",
     "//chrome/browser/permissions",
     "//chrome/browser/permissions/system",
+    "//chrome/browser/policy",
     "//chrome/browser/prefs",
     "//chrome/browser/preloading",
     "//chrome/browser/privacy_sandbox:headers",
@@ -258,6 +260,8 @@ source_set("impl") {
     "//components/media_effects",
     "//components/performance_manager",
     "//components/permissions:permissions_common",
+    "//components/policy:generated",
+    "//components/policy/core/common",
     "//components/prefs",
     "//components/privacy_sandbox",
     "//components/safe_browsing/core/browser:safe_browsing_metrics_collector",
@@ -292,6 +296,10 @@ source_set("impl") {
 
   if (is_chrome_branded) {
     sources += [ "on_device_ai_settings_handler.cc" ]
+    deps += [
+      "//chrome/browser/optimization_guide",
+      "//components/optimization_guide/core:ondevice",
+    ]
   }
 
   if (is_mac) {

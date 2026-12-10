@@ -130,10 +130,11 @@ if (enable_desktop_android_extensions) {
       "//base",
       "//base/test:test_support",
       "//chrome/browser/extensions",
-      "//chrome/test:test_support",
+      "//chrome/browser/extensions:test_support",
       "//content/test:test_support",
       "//extensions:test_support",
       "//extensions/browser",
+      "//extensions/browser:test_support",
       "//extensions/common",
       "//testing/gtest",
     ]

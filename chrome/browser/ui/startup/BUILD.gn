@@ -6,6 +6,7 @@ import("//build/buildflag_header.gni")
 import("//build/config/chrome_build.gni")
 import("//build/config/ozone.gni")
 import("//build/config/ui.gni")
+import("//components/bidi_mapper/buildflags.gni")
 import("//components/signin/features.gni")
 import("//extensions/buildflags/buildflags.gni")
 import("//rlz/buildflags/buildflags.gni")
@@ -149,6 +150,7 @@ source_set("impl") {
     "//chrome/common:chrome_features",
     "//chrome/common:constants",
     "//chrome/common:non_code_constants",
+    "//components/bidi_mapper:buildflags",
     "//components/infobars/content",
     "//components/infobars/core",
     "//components/network_session_configurator/common",
@@ -174,6 +176,10 @@ source_set("impl") {
     "//url",
   ]
   public_deps = [ "//ui/base/unowned_user_data" ]
+
+  if (enable_bidi_mapper) {
+    deps += [ "//components/bidi_mapper/host:features" ]
+  }
 
   if (!is_android) {
     sources += [

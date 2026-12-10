@@ -465,8 +465,7 @@ void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
     SetTextEmphasisAnnotationMetrics(column_list, *line_box);
     line_info->SetAnnotationBlockStartAdjustment(SetAnnotationOverflow(
         *line_info, *line_box, line_box_metrics, annotation_metrics));
-  } else if (RuntimeEnabledFeatures::AnnotationSpaceOnStartEnabled() &&
-             GetConstraintSpace().ContainsAnnotations() &&
+  } else if (GetConstraintSpace().ContainsAnnotations() &&
              line_info->IsLastLine() && !line_info->IsEmptyLine()) {
     line_info->SetAnnotationBlockStartAdjustment(SetAnnotationOverflow(
         *line_info, *line_box, line_box_metrics, std::nullopt));
@@ -474,12 +473,11 @@ void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
 
   // Truncate the line if:
   //  - 'text-overflow: ellipsis' is set and we *aren't* a line-clamp context.
-  //  - If we've reached the line-clamp limit.
+  //  - If we've reached the line-clamp limit (for legacy -webkit-line-clamp)
   const LineClampState line_clamp_state = GetLineClampState(line_info);
   if (line_clamp_state == LineClampState::kTextOverflowEllipsis ||
       (line_clamp_state == LineClampState::kLineClampEllipsis &&
-       !RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled()))
-      [[unlikely]] {
+       !RuntimeEnabledFeatures::CSSLineClampEnabled())) [[unlikely]] {
     DCHECK(!line_info->IsBlockInInline());
     LineTruncator truncator(
         *line_info,
@@ -796,7 +794,8 @@ void InlineLayoutAlgorithm::PlaceBlockInInline(const InlineItem& item,
   }
 
   line_box->AddChild(std::move(item_result->layout_result),
-                     /* offset */ LogicalOffset(), item_result->inline_size,
+                     /* offset */ LogicalOffset(),
+                     /* margins */ PhysicalBoxStrut(), item_result->inline_size,
                      /* children_count */ 0, item.BidiLevel());
 }
 
@@ -948,6 +947,8 @@ void InlineLayoutAlgorithm::PlaceFloatingObjects(
       }
       if (!break_token || !break_token->IsBreakBefore()) {
         child.layout_result = std::move(positioned_float.layout_result);
+        child.margins = positioned_float.margins.ConvertToPhysical(
+            GetConstraintSpace().GetWritingDirection());
         child.bfc_offset = positioned_float.bfc_offset;
         child.unpositioned_float = nullptr;
       }
@@ -1112,7 +1113,7 @@ bool InlineLayoutAlgorithm::AddAnyClearanceAfterLine(
 // static
 InlineLayoutAlgorithm::LineClampEllipsis
 InlineLayoutAlgorithm::ShapeLineClampEllipsis(const InlineNode& node) {
-  DCHECK(RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled());
+  DCHECK(RuntimeEnabledFeatures::CSSLineClampEnabled());
   const Font* font = node.Style().GetFont();
   const SimpleFontData* font_data = font->PrimaryFont();
   DCHECK(font_data);
@@ -1307,7 +1308,7 @@ const LayoutResult* InlineLayoutAlgorithm::Layout() {
           leading_floats, break_token, column_spanner_path_,
           context_->GetFragmentedOofContainer(), &GetExclusionSpace());
       line_break_strategy.SetupLineBreaker(context_, line_breaker);
-      if (RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled() &&
+      if (RuntimeEnabledFeatures::CSSLineClampEnabled() &&
           GetLineClampState(nullptr) == LineClampState::kLineClampEllipsis) {
         LayoutUnit ellipsis_width = SetupLineClampEllipsis();
         line_breaker.SetLineClampEllipsisWidth(ellipsis_width);
@@ -1815,7 +1816,7 @@ void InlineLayoutAlgorithm::PositionLeadingFloats(
 
   const InlineItems& items = Node().ItemsData(/* is_first_line */ false).items;
 
-  unsigned index = GetBreakToken() ? GetBreakToken()->StartItemIndex() : 0;
+  wtf_size_t index = GetBreakToken() ? GetBreakToken()->StartItemIndex() : 0;
   for (; index < items.size(); ++index) {
     const InlineItem& item = *items[index];
 

@@ -56,7 +56,14 @@ namespace searchbox {
 
 InteractionMetricsTracker::InteractionMetricsTracker() = default;
 
-InteractionMetricsTracker::~InteractionMetricsTracker() = default;
+InteractionMetricsTracker::~InteractionMetricsTracker() {
+  // Flush pending navigation metrics on teardown in case the searchbox is
+  // destroyed by navigation without firing a blur event (e.g., virtual focus
+  // keeping DOM focus in the input on match click).
+  if (focus_resulted_in_navigation_) {
+    FocusChanged(false);
+  }
+}
 
 void InteractionMetricsTracker::FocusChanged(bool focused) {
   if (focused) {
@@ -567,6 +574,15 @@ KeywordLabelNames GetKeywordLabelNames(const std::u16string& keyword,
   return names;
 }
 
+const gfx::VectorIcon& GetSearchSparkIcon() {
+#if BUILDFLAG(IS_IOS)
+  return gfx::VectorIcon::EmptyIcon();
+#else
+  return features::IsRoundedIconsEnabled() ? omnibox::kSearchSparkIcon
+                                           : omnibox::kSearchSparkOldIcon;
+#endif
+}
+
 const gfx::VectorIcon& GetKeywordVectorIcon(const TemplateURL& turl) {
 #if BUILDFLAG(IS_IOS)
   return gfx::VectorIcon::EmptyIcon();
@@ -578,8 +594,7 @@ const gfx::VectorIcon& GetKeywordVectorIcon(const TemplateURL& turl) {
     case StarterPackId::kGemini:
       return omnibox::kSparkIcon;
     case StarterPackId::kAiMode:
-      return features::IsRoundedIconsEnabled() ? omnibox::kSearchSparkIcon
-                                               : omnibox::kSearchSparkOldIcon;
+      return GetSearchSparkIcon();
     case StarterPackId::kBookmarks:
       return features::IsRoundedIconsEnabled()
                  ? omnibox::kStarFilledIcon
