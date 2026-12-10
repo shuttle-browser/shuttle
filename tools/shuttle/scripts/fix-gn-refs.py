@@ -96,7 +96,9 @@ def main():
             m = ONLY.match(line)
             m1 = ASSIGN1.match(line)
             m2 = LIST1.match(line)
-            if m and is_dead(m.group(1), f):
+            # a lone string continuing `x =` / `f(` (gn format wraps long values) is not a list entry
+            cont = out and out[-1].split("#")[0].rstrip().endswith(("=", "("))
+            if m and not cont and is_dead(m.group(1), f):
                 removed += 1
                 changed = True
                 if a.apply:
