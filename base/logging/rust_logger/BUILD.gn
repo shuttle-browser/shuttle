@@ -43,26 +43,3 @@ rust_static_library("rust_logger") {
     "print_rust_log.rs",
   ]
 }
-
-rust_static_library("test_support") {
-  allow_unsafe = true  # Unsafe needed for FFI
-  testonly = true
-  deps = [ "//third_party/rust/log/v0_4:lib" ]
-  crate_root = "test_support.rs"
-  sources = [ crate_root ]
-  cxx_bindings = [ crate_root ]
-  visibility = [ ":*" ]
-}
-
-source_set("unittests") {
-  visibility = [ "//base:*" ]
-  testonly = true
-  sources = []
-  deps = [
-    ":test_support",
-    "//base/logging:log_severity",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

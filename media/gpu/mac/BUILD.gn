@@ -74,28 +74,3 @@ source_set("mac") {
     "//ui/gl",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  frameworks = [
-    "CoreFoundation.framework",
-    "CoreMedia.framework",
-  ]
-  deps = [
-    "//base/test:test_support",
-    "//gpu:test_support",
-    "//media:test_support",
-    "//media/gpu:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (media_use_ffmpeg) {
-    deps += [ "//third_party/ffmpeg" ]
-  }
-
-  sources = [
-  ]
-  if (enable_hevc_parser_and_hw_decoder) {
-  }
-}

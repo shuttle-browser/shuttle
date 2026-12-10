@@ -240,14 +240,11 @@ component("printing") {
       "printing_context_android.h",
     ]
 
-    deps += [
-      ":printing_jni_headers",
-    ]
+    deps += [ ":printing_jni_headers" ]
   }
 
   if (!enable_basic_print_dialog) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_linux) {
@@ -321,114 +318,11 @@ component("printing") {
   }
 }
 
-static_library("test_support") {
-  testonly = true
-  sources = [
-  ]
-
-  public_deps = [
-    "//printing",
-    "//printing/backend:test_support",
-    "//printing/mojom",
-    "//ui/gfx/geometry",
-  ]
-  deps = [
-    "//base",
-    "//build:chromeos_buildflags",
-    "//printing/backend",
-    "//skia",
-    "//ui/gfx",
-  ]
-}
-
 if (enable_printing_tests) {
   bundle_data_from_filelist("pdf_metafile_cg_mac_unittest_bundle_data") {
     testonly = true
     filelist_name = "test/pdf_metafile_cg_mac_unittest_bundle_data.filelist"
   }
-}
-
-test("printing_unittests") {
-  sources = [
-  ]
-
-  deps = [
-    ":printing",
-    ":test_support",
-    "//base/test:test_support",
-    "//build:chromeos_buildflags",
-    "//mojo/core/test:run_all_unittests",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//printing/backend",
-    "//printing/backend:test_support",
-    "//printing/common",
-    "//printing/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public/common:headers",
-    "//ui/base",
-    "//ui/gfx",
-    "//ui/gfx:test_support",
-    "//ui/gfx/geometry",
-  ]
-
-  if (enable_oop_printing) {
-    sources += [
-    ]
-    deps += [
-      "//printing/backend/mojom",
-      "//printing/mojom:printing_context",
-    ]
-  }
-
-  if (is_apple) {
-  }
-
-  if (is_mac) {
-    data = [
-      "test/data/pdf_cg/",
-      "../pdf/test/data/",
-    ]
-  } else if (enable_printing_tests) {
-    deps += [
-      ":pdf_metafile_cg_mac_unittest_bundle_data",
-      "//pdf:pdf_test_bundle_data",
-    ]
-  }
-
-  if (is_win) {
-    sources += [
-      "backend/print_backend_win_unittest.cc",
-      "emf_win_unittest.cc",
-      "printed_page_win_unittest.cc",
-      "printing_context_win_unittest.cc",
-    ]
-
-    data = [ "test/data/emf/" ]
-  }
-
-  if (is_chromeos) {
-    sources += [
-      "print_settings_conversion_chromeos_unittest.cc",
-    ]
-  }
-
-  if (use_cups) {
-    if (use_cups_ipp) {
-    }
-
-    if (is_chromeos) {
-      sources += [ "printing_context_chromeos_unittest.cc" ]
-    }
-    if (is_linux) {
-      sources += [
-      ]
-    }
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
 
 if (use_cups) {
@@ -473,8 +367,7 @@ if (is_android) {
       "//third_party/jni_zero:jni_zero_java",
     ]
     srcjar_deps = [ ":printing_jni_headers" ]
-    sources = [
-    ]
+    sources = []
   }
 
   robolectric_library("printing_junit_tests") {

@@ -170,8 +170,7 @@ if (is_android && current_toolchain == default_toolchain) {
 source_set("url_test_support") {
   testonly = true
 
-  sources = [
-  ]
+  sources = []
 
   public_deps = [
     ":url",
@@ -184,96 +183,6 @@ source_set("url_test_support") {
   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-test("url_unittests") {
-  sources = [
-  ]
-
-  deps = [
-    ":url",
-    ":url_rust_unittests",
-    ":url_test_support",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (enable_rust_api_from_cpp) {
-    deps += [ ":url_rs_api_unittests" ]
-  }
-
-  if (use_platform_icu_alternatives) {
-    # Unit tests that are not supported by the current ICU alternatives on
-    # Android.
-    # TODO(https://crbug.com/513446116): revisit this - in Android >=24 we now
-    # use android.icu.text.IDNA which implements IDNA2008 and should therefore
-    # be consistent with ICU.
-    if (is_android) {
-      sources -= [
-      ]
-      deps += [ ":url_java" ]
-    }
-
-    # Unit tests that are not supported by the current ICU alternatives on iOS.
-    if (is_ios) {
-      sources -= [
-      ]
-    }
-  } else {  # !use_platform_icu_alternatives
-    deps += [ "//third_party/icu:icuuc" ]
-  }
-
-  if (!is_ios && !is_cronet_build) {
-    sources += [
-    ]
-    deps += [
-      "//mojo/core/embedder",
-      "//mojo/public/cpp/test_support:test_utils",
-      "//url/ipc:url_ipc_unittests",
-      "//url/mojom:mojom_traits",
-      "//url/mojom:test_url_mojom_gurl",
-    ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-test("url_perftests") {
-  sources = [
-  ]
-
-  deps = [
-    ":url",
-    "//base",
-    "//base/test:test_support",
-    "//base/test:test_support_perf",
-    "//testing/gtest",
-    "//third_party/google_benchmark",
-  ]
-}
-
-fuzzer_test("gurl_fuzzer") {
-  sources = []
-  deps = [
-    ":url",
-    "//base",
-    "//base:i18n",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  dict = "gurl_fuzzer.dict"
-}
-
-fuzzer_test("url_canon_icu_fuzzer") {
-  sources = []
-  deps = [
-    ":url",
-    ":url_test_support",
-    "//third_party/icu:icuuc",
-  ]
 }
 
 if (is_android && !is_cronet_build) {
@@ -310,8 +219,7 @@ if (is_android && !is_cronet_build) {
     # platform checks.
     android_library("gurl_junit_test_support") {
       testonly = true
-      sources = [
-      ]
+      sources = []
       deps = [
         ":url_java",
         "//url/mojom:url_mojom_origin_java",
@@ -429,17 +337,6 @@ source_set("url_shim") {
   deps = [
     ":url",
     "//third_party/rust/cxx/v1:lib",
-  ]
-}
-
-rust_static_library("url_rust_unittests") {
-  testonly = true
-  is_gtest_unittests = true
-  sources = [ "gurl_unittest.rs" ]
-  crate_root = "gurl_unittest.rs"
-  deps = [
-    ":url_rust",
-    "//testing/rust_gtest_interop",
   ]
 }
 

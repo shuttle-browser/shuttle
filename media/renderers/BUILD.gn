@@ -73,38 +73,3 @@ source_set("renderers") {
 
   configs += [ "//media:subcomponent_config" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-  configs += [ "//media:media_config" ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/gfx",
-  ]
-
-  if (is_win) {
-    sources += [
-      "win/media_foundation_protection_manager_unittest.cc",
-      "win/media_foundation_renderer_unittest.cc",
-      "win/media_foundation_source_wrapper_unittest.cc",
-      "win/media_foundation_stream_wrapper_unittest.cc",
-    ]
-    libs = [
-      "mfuuid.lib",  # For MFMediaType_Video etc
-    ]
-
-    if (media_use_ffmpeg) {
-      sources += [ "win/media_foundation_renderer_integration_test.cc" ]
-      deps += [ "//media/test:pipeline_integration_test_base" ]
-    }
-  }
-
-  if (media_use_iamf_tools) {
-  }
-}

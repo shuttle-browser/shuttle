@@ -76,27 +76,6 @@ blink_platform_sources("network") {
   ]
 }
 
-source_set("unit_tests") {
-  visibility = [ "//third_party/blink/renderer/platform:*" ]
-  testonly = true
-
-  sources = [
-  ]
-
-  configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
-
-  deps = [
-    "//mojo/public/cpp/test_support:test_utils",
-    "//testing/gtest",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-  public_deps = [ "//third_party/blink/renderer/platform" ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 source_set("test_support") {
   visibility = [ "//third_party/blink/renderer/platform:test_support" ]
   testonly = true

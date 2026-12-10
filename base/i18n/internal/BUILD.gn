@@ -73,15 +73,3 @@ action("bcp47_variants_gen") {
   outputs = [ "$root_gen_dir/base/i18n/internal/bcp47_variants.inc" ]
   args = rebase_path(outputs, root_build_dir) + [ "variant" ]
 }
-
-source_set("unittests") {
-  testonly = true
-  sources = [
-  ]
-  deps = [
-    ":internal",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-}

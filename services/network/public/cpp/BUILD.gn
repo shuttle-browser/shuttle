@@ -734,16 +734,10 @@ if (is_p2p_enabled) {
   }
 }
 
-mojom("test_interfaces") {
-  sources = [ "network_traits_test_service.mojom" ]
-  public_deps = [ "//services/network/public/mojom" ]
-}
-
 source_set("test_support") {
   testonly = true
 
-  sources = [
-  ]
+  sources = []
 
   public_deps = [
     ":cpp",
@@ -754,8 +748,3 @@ source_set("test_support") {
     "//url:url_test_support",
   ]
 }
-
-
-
-
-

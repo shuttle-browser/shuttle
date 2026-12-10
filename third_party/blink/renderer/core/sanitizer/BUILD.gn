@@ -92,15 +92,3 @@ blink_core_sources("generated") {
     ":generate_builtins_default_config",
   ]
 }
-
-# The "all known" config is large, and is only used at build time, not runtime.
-# So we don't want to include it in the binary. But we do want to write some
-# tests to sanity check its content, so we have a testonly target for it.
-source_set("unit_test_support") {
-  testonly = true
-  sources = get_target_outputs(":generate_builtins_all_known_config")
-  deps = [
-    ":generate_builtins_all_known_config",
-    "//third_party/blink/renderer/core",
-  ]
-}

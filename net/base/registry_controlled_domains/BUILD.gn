@@ -90,13 +90,3 @@ foreach(_item, _gperf_files) {
 group("registry_controlled_domains") {
   public_deps = _generated_reversed_targets
 }
-
-group("registry_controlled_domains_test_dafsas") {
-  public_deps = _generated_reversed_test_targets
-  testonly = true
-}
-
-group("lookup_strings_test_sets") {
-  public_deps = _generated_lookup_string_test_set_targets
-  testonly = true
-}

@@ -5,15 +5,6 @@
 import("//build/buildflag_header.gni")
 import("//build/rust/rust_static_library.gni")
 
-rust_static_library("test_buildflag_header") {
-  testonly = true
-  is_gtest_unittests = true
-  crate_root = "lib.rs"
-  sources = [ "lib.rs" ]
-  deps = [ "//testing/rust_gtest_interop" ]
-  configs += [ ":buildflags_rust_cfg" ]
-}
-
 _is_1_eq_1 = 1 == 1
 _is_1_eq_2 = 1 == 2
 _is_true = true

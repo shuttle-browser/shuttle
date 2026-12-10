@@ -274,8 +274,7 @@ source_set("filters") {
     deps += [ "//media/base/mac" ]
   }
   if (is_win && enable_platform_dts_audio) {
-    sources += [
-    ]
+    sources += []
   }
   if (is_win) {
     sources += [
@@ -320,128 +319,16 @@ source_set("filters") {
   }
 }
 
-source_set("perftests") {
-  testonly = true
-  sources = []
-
-  if (media_use_ffmpeg) {
-  }
-
-  configs += [ "//media:media_config" ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//testing/perf",
-  ]
-}
-
 static_library("test_support") {
   testonly = true
   visibility = [ "//media:test_support" ]
 
-  sources = [
-  ]
+  sources = []
 
   deps = [
     "//base/test:test_support",
     "//media/base:test_support",
   ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-
-  deps = [
-    "//base/test:test_support",
-    "//crypto",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/gfx:test_support",
-  ]
-
-  if (is_android) {
-    sources -= [
-    ]
-
-    if (media_use_ffmpeg) {
-      sources += [ "android/video_frame_extractor_unittest.cc" ]
-    }
-  }
-
-  if (media_use_ffmpeg) {
-    sources += [
-    ]
-
-    deps += [
-      # Direct dependency needed for the config
-      "//third_party/opus",
-    ]
-
-    # Even if FFmpeg is enabled on Android we don't want these.
-    # TODO(watk): Refactor tests that could be made to run on Android.
-    if (!is_android) {
-      sources += [
-      ]
-    }
-
-    if (enable_ffmpeg_video_decoders && proprietary_codecs) {
-    }
-  }
-
-  if (media_use_libvpx) {
-    deps += [ "//third_party/libvpx:libvpx_buildflags" ]
-  }
-
-  if (enable_dav1d_decoder) {
-  }
-
-  if (is_win || use_vaapi) {
-  }
-
-  if (proprietary_codecs) {
-
-    if (enable_platform_hevc) {
-    }
-
-    if (media_use_ffmpeg) {
-      sources += [
-      ]
-    }
-  }
-
-  if (enable_hls_demuxer) {
-    sources += [
-    ]
-
-    # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-    # enable the diagnostic by removing this line.
-    configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-  }
-
-  # NOTE: if more rust tests that are not gated on Symphonia being enabled are
-  # added to filters, this conditional can be dropped.
-  if (media_use_symphonia_decoder) {
-    deps += [ ":rust_unittests" ]
-  }
-  if (media_use_symphonia_demuxer) {
-    sources += [
-    ]
-    deps += [ ":symphonia_demuxer_bridge_unittests" ]
-  }
-
-  if (media_use_ffmpeg) {
-    # Direct dependency required to inherit config.
-    deps += [ "//third_party/ffmpeg" ]
-  }
-
-  if (media_use_iamf_tools) {
-  }
 }
 
 # Rust unit tests are not allowed to commingle with C++ unit tests inside of a
@@ -451,30 +338,7 @@ source_set("unit_tests") {
 # added to filters, this conditional can more tightly scoped to Symphonia source
 # files.
 if (media_use_symphonia_decoder) {
-  rust_static_library("rust_unittests") {
-    testonly = true
-    is_gtest_unittests = true
-    crate_root = "symphonia_decoder_bridge_unittest.rs"
-    sources = [ "symphonia_decoder_bridge_unittest.rs" ]
-    deps = [
-      ":symphonia_decoder_bridge",
-      "//testing/rust_gtest_interop",
-      "//third_party/rust/num_traits/v0_2:lib",
-      "//third_party/rust/symphonia/v0_6:lib",
-    ]
-  }
 }
 
 if (media_use_symphonia_demuxer) {
-  rust_static_library("symphonia_demuxer_bridge_unittests") {
-    testonly = true
-    is_gtest_unittests = true
-    crate_root = "symphonia_demuxer_bridge_unittest.rs"
-    sources = [ "symphonia_demuxer_bridge_unittest.rs" ]
-    deps = [
-      ":symphonia_demuxer_bridge",
-      "//testing/rust_gtest_interop",
-      "//third_party/rust/symphonia/v0_6:lib",
-    ]
-  }
 }

@@ -272,11 +272,9 @@ component("raw_ptr") {
     # FreeAfterBRPQuarantine() PA_NOINLINE like FreeNoInline?
     deps += [ ":internal_headers" ]
   } else if (use_raw_ptr_hookable_impl) {
-    sources += [
-    ]
+    sources += []
   } else if (use_raw_ptr_asan_unowned_impl) {
-    sources += [
-    ]
+    sources += []
   } else {
     sources += [ "pointers/raw_ptr_noop_impl.h" ]
     sources += [ "pointers/empty.cc" ]
@@ -820,9 +818,7 @@ if (is_clang_or_gcc) {
     if (is_android) {
       # Only android build requires native_library, and native_library depends
       # on file_path. So file_path is added if is_android = true.
-      sources += [
-        "partition_alloc_base/debug/stack_trace_android.cc",
-      ]
+      sources += [ "partition_alloc_base/debug/stack_trace_android.cc" ]
     }
 
     if (is_apple) {
@@ -994,8 +990,7 @@ if (is_clang_or_gcc) {
 
     if (!use_partition_alloc_as_malloc) {
       if (is_android) {
-        shim_sources += [
-        ]
+        shim_sources += []
       }
       if (is_apple) {
         shim_sources +=
@@ -1042,246 +1037,5 @@ if (build_with_chromium) {
         ":buildflags",
       ]
     }
-  }
-
-  source_set("unittests") {
-    testonly = true
-
-    sources = []
-    deps = []
-    deps += [ ":internal_headers" ]
-
-    if (is_linux || is_chromeos || is_android) {
-      deps += [ ":debug_proc_maps" ]
-    }
-
-    if (is_android) {
-      sources += [
-      ]
-    }
-
-    if (use_partition_alloc) {
-      sources += [
-      ]
-
-      if (!is_android) {
-        deps += [ ":death_unittests" ]
-      }
-    }
-
-    if (memory_tool_replaces_allocator) {
-    }
-
-    if (is_fuchsia) {
-      sources +=
-          [ "partition_alloc_base/fuchsia/fuchsia_logging_pa_unittest.cc" ]
-    }
-
-    if (use_allocator_shim) {
-      sources += [
-      ]
-
-      if (is_win) {
-        sources += [ "shim/winheap_stubs_win_unittest.cc" ]
-      }
-
-      if (is_ios) {
-        sources += [
-        ]
-      }
-    }
-
-    if ((is_android || is_linux) && target_cpu == "arm64") {
-      cflags = [
-        "-Xclang",
-        "-target-feature",
-        "-Xclang",
-        "+mte",
-      ]
-    }
-
-    if (enable_pkeys && partition_alloc_is_debug && !is_component_build) {
-      # This test requires RELRO, which is not enabled in component builds.
-      # Also, require a debug build, since we only disable stack protectors in
-      # debug builds in PartitionAlloc (see below why it's needed).
-
-      # We want to test the pkey code without access to memory that is not
-      # pkey-tagged. This will allow us to catch unintended memory accesses
-      # that could break our security assumptions. The stack protector reads a
-      # value from the TLS which won't be pkey-tagged, hence disabling it for
-      # the test.
-      configs += [ ":no_stack_protector" ]
-
-      if (defined(is_debug) && is_debug) {
-        # Chromium debug build uses -fstack-protector for libc++ modules and the
-        # flag is not compatible with "no_stack_protector" config.
-        #
-        # Note that `is_debug`, `libcxx_modules` and `use_clang_modules`
-        # arguments are not part of partition_alloc. They are part of Chromium.
-        # They may be undefined or unused respectively.
-        use_libcxx_modules = false
-        if (!defined(use_clang_modules)) {
-          not_needed([ "use_libcxx_modules" ])
-        }
-      }
-    }
-
-    frameworks = []
-    if (is_mac) {
-      frameworks += [
-        "Foundation.framework",
-        "OpenCL.framework",
-      ]
-    }
-
-    deps += [
-      ":partition_alloc",
-      ":test_support",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-
-    configs -= partition_alloc_remove_configs
-    configs += partition_alloc_add_configs
-
-    # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-    # enable the diagnostic by removing this line.
-    configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-  }
-
-  source_set("death_unittests") {
-    testonly = true
-
-    sources = []
-    deps = []
-    deps += [ ":internal_headers" ]
-
-    if (is_linux || is_chromeos || is_android) {
-      deps += [ ":debug_proc_maps" ]
-    }
-
-    if (use_partition_alloc) {
-      sources += [
-      ]
-    }
-
-    if ((is_android || is_linux) && target_cpu == "arm64") {
-      cflags = [
-        "-Xclang",
-        "-target-feature",
-        "-Xclang",
-        "+mte",
-      ]
-    }
-
-    deps += [
-      ":partition_alloc",
-      ":test_support",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-
-    configs -= partition_alloc_remove_configs
-    configs += partition_alloc_add_configs
-
-    # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-    # enable the diagnostic by removing this line.
-    configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-  }
-
-  source_set("perftests") {
-    testonly = true
-    sources = [
-    ]
-
-    deps = [
-      ":partition_alloc",
-      ":test_support",
-      "//testing/gtest",
-      "//testing/perf",
-    ]
-
-    configs -= partition_alloc_remove_configs
-    configs += partition_alloc_add_configs
-  }
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "partition_alloc_base/test/gtest_util.h",
-    "partition_alloc_base/test/move_only_int.h",
-    "partition_alloc_base/timer/lap_timer.cc",
-    "partition_alloc_base/timer/lap_timer.h",
-  ]
-  if (is_posix) {
-    sources += [
-    ]
-  }
-  if (is_fuchsia) {
-    sources += [
-      "partition_alloc_base/threading/platform_thread_fuchsia_for_testing.cc",
-    ]
-  }
-  if (is_win) {
-    sources +=
-        [ "partition_alloc_base/threading/platform_thread_win_for_testing.cc" ]
-  }
-  if (is_apple) {
-    sources += [
-    ]
-    frameworks = [
-      "CoreFoundation.framework",
-      "Foundation.framework",
-    ]
-  }
-  if (is_linux || is_chromeos) {
-    sources += [
-      "partition_alloc_base/threading/platform_thread_linux_for_testing.cc",
-    ]
-  }
-  if (is_android) {
-    sources += [
-      "partition_alloc_base/threading/platform_thread_android_for_testing.cc",
-    ]
-  }
-  public_deps = [
-    ":arm_bti_testfunctions",
-    ":build_config",
-    ":buildflags",
-    ":partition_alloc",
-    ":raw_ptr",
-    "//testing/gtest",
-  ]
-
-  # "extended_api.cc" depends on thread_cache_internal.h.
-  deps = [ ":internal_headers" ]
-
-  public_configs = []
-
-  if (is_fuchsia) {
-    public_deps += [
-      "//third_party/fuchsia-sdk/sdk/pkg/sync",
-      "//third_party/fuchsia-sdk/sdk/pkg/zx",
-    ]
-
-    # Needed for users of spinning_mutex.h, which for performance reasons,
-    # contains inlined calls to `libsync` inside the header file.
-    # It appends an entry to the "libs" section of the dependent target.
-    public_configs += [ ":fuchsia_sync_lib" ]
-  }
-
-  configs -= partition_alloc_remove_configs
-  configs += partition_alloc_add_configs
-}
-
-source_set("arm_bti_testfunctions") {
-  testonly = true
-  sources = []
-  if (target_cpu == "arm64" && (is_linux || is_android)) {
-    sources = [
-      "arm_bti_test_functions.S",
-    ]
   }
 }

@@ -350,8 +350,7 @@ source_set("common") {
   }
 
   if (is_android) {
-    deps += [
-    ]
+    deps += []
 
     libs += [ "android" ]
   }
@@ -455,7 +454,6 @@ mojom("mojo_bindings") {
   }
 
   if (is_android) {
-    sources += [ "gin_java_bridge.mojom" ]
   }
 
   if (is_win) {

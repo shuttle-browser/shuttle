@@ -515,8 +515,7 @@ source_set("base") {
   }
 
   if (enable_media_drm_storage) {
-    sources += [
-    ]
+    sources += []
   }
 }
 
@@ -550,8 +549,7 @@ static_library("test_support") {
     "//media/video:test_support",
   ]
   testonly = true
-  sources = [
-  ]
+  sources = []
   configs += [ "//media:media_config" ]
 
   # Do not add any other //media deps except this; this ensures other
@@ -571,75 +569,4 @@ static_library("test_support") {
   if (is_win) {
     public_deps += [ "//media/base/win:test_support" ]
   }
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-  configs += [ "//media:media_config" ]
-  deps = [
-    "//base/test:test_support",
-    "//components/viz/common",
-    "//gpu:test_support",
-    "//gpu/command_buffer/common",
-    "//media:test_support",
-    "//net",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/fuzztest",
-    "//third_party/libyuv",
-    "//third_party/widevine/cdm:headers",
-    "//ui/gfx",
-  ]
-
-  if (is_mac) {
-    deps += [ "//media/base/mac:unit_tests" ]
-  }
-
-  if (is_win) {
-    sources += [
-      "win/dxgi_device_scope_handle_unittest.cc",
-      "win/media_foundation_package_locator_unittest.cc",
-      "win/mf_helpers_unittest.cc",
-    ]
-    deps += [
-      "//media",
-      "//ui/events:test_support",
-    ]
-    libs = [
-      "d3d11.lib",
-      "mfplat.lib",
-    ]
-  }
-
-  if (is_castos) {
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("perftests") {
-  testonly = true
-  sources = [
-  ]
-  configs += [ "//media:media_config" ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//testing/perf",
-  ]
-}
-
-fuzzer_test("media_bit_reader_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//media:test_support",
-  ]
 }

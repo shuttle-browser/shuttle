@@ -31,21 +31,6 @@ static_library("common") {
   ]
 }
 
-source_set("data_driven_testing") {
-  testonly = true
-  sources = [
-  ]
-  data = [
-    "//components/test/data/shared_highlighting/",
-    "//third_party/text-fragments-polyfill/src/test/data-driven/input/",
-  ]
-  deps = [
-    "//base",
-    "//testing/data_driven_testing",
-    "//testing/gtest",
-  ]
-}
-
 if (is_ios) {
   bundle_data("data_driven_testing_data") {
     testonly = true

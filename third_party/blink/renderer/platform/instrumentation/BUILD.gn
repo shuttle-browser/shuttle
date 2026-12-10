@@ -61,21 +61,3 @@ component("histogram") {
     "//third_party/blink/renderer/platform/wtf",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    "//base",
-    "//base/allocator:buildflags",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/renderer/platform",
-  ]
-
-  configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
-}

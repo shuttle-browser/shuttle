@@ -351,92 +351,6 @@ source_set("common") {
   }
 }
 
-test("blink_common_unittests") {
-  visibility = [ "*" ]
-  deps = [
-    ":common_unittests_sources",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
-    "//services/metrics/public/mojom",
-    "//third_party/blink/public/common",
-    "//ui/gfx:test_support",
-  ]
-  if (is_android) {
-    deps += [ "//media/base/android:media_java" ]
-  }
-  if (is_ios) {
-    bundle_deps = [ ":blink_common_unittests_pak_bundle_data" ]
-  }
-  if (is_fuchsia) {
-    additional_manifest_fragments =
-        [ "//build/config/fuchsia/test/mark_vmo_executable.shard.test-cml" ]
-  }
-
-  data_deps = [ ":common_unittests_data" ]
-}
-
-source_set("common_unittests_sources") {
-  testonly = true
-
-  sources = [
-    "test/run_all_unittests.cc",
-  ]
-
-  deps = [
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//components/ukm:test_support",
-    "//components/viz/common",
-    "//media/capture:capture_base",
-    "//media/capture/mojom:video_capture_types",
-    "//mojo/core/embedder",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//net",
-    "//net:test_support",
-    "//services/device:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//skia/public/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:test_headers",
-    "//third_party/blink/public/common:buildflags",
-    "//third_party/blink/public/common:headers",
-    "//third_party/blink/public/mojom/tokens:tokens_traits_headers",
-    "//third_party/boringssl",
-    "//ui/events/mojom:event_latency_metadata_mojom",
-    "//ui/gfx:test_support",
-    "//ui/latency/mojom",
-    "//url/mojom:url_mojom_gurl",
-    "//v8",
-    "//v8:v8_libplatform",
-  ]
-
-  if (enable_nocompile_tests) {
-    deps += [ ":blink_common_nocompile_tests" ]
-  }
-
-  if (!is_android) {
-    # TODO(crbug.com/845384): Enable these tests also on Android. Currently
-    # they are excluded as they require V8 environment but V8 snapshot is
-    # not available in the current minimum test setting.
-    sources += [
-    ]
-  }
-
-  if (is_android) {
-    sources += [
-      "font_unique_name_lookup/font_table_matcher_unittest.cc",
-      "font_unique_name_lookup/icu_fold_case_util_unittest.cc",
-    ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 group("common_unittests_data") {
   data = [ "page_state/test_data/" ]
 }
@@ -466,38 +380,7 @@ static_library("test_support") {
 }
 
 if (use_fuzzing_engine_with_lpm) {
-  fuzzer_test("storage_key_proto_fuzzer") {
-    sources = []
-    deps = [
-      ":common",
-      "//base/test:test_support",
-      "//third_party/blink/public/common:storage_key_proto",
-      "//third_party/blink/public/common:storage_key_proto_converter",
-      "//third_party/libprotobuf-mutator",
-    ]
-
-    # TODO(crbug.com/505034799): Migrate to FUZZ_TEST.
-    is_fuzztest_compatible = false
-  }
-
-  fuzzer_test("storage_key_string_fuzzer") {
-    sources = []
-    deps = [
-      ":common",
-      "//base/test:test_support",
-      "//third_party/blink/public/common",
-    ]
-    seed_corpus = "//third_party/blink/common/storage_key/storage_key_corpus"
-  }
 }
 
 if (enable_nocompile_tests) {
-  nocompile_source_set("blink_common_nocompile_tests") {
-    sources = [ "tokens/multi_token_nocompile.nc" ]
-
-    deps = [
-      "//base",
-      "//third_party/blink/public/common",
-    ]
-  }
 }

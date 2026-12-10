@@ -61,17 +61,3 @@ static_library("common") {
     "//url",
   ]
 }
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-  ]
-  public_deps = [ ":common" ]
-  deps = [
-    "//base",
-    "//net",
-    "//testing/gtest",
-    "//third_party/protobuf:protobuf_lite",
-  ]
-}
-

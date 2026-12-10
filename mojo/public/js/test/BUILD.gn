@@ -6,15 +6,6 @@ import("//mojo/public/tools/bindings/mojom.gni")
 import("//third_party/closure_compiler/closure_args.gni")
 import("//third_party/closure_compiler/compile_js.gni")
 
-mojom("test_mojom") {
-  testonly = true
-  sources = [
-    "module_a.test-mojom",
-    "module_b_1.test-mojom",
-    "module_b_2.test-mojom",
-  ]
-}
-
 if (generate_mojom_closure_libraries) {
   js_binary("compile_test") {
     outputs = [ "$target_gen_dir/compile_test.js" ]

@@ -73,8 +73,7 @@ component("services") {
   ]
 
   if (enable_playback_events_recorder) {
-    sources += [
-    ]
+    sources += []
   }
 
   defines = [ "IS_MEDIA_MOJO_IMPL" ]
@@ -133,13 +132,11 @@ component("services") {
   }
 
   if (is_android) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (enable_media_drm_storage) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (enable_library_cdms) {
@@ -170,14 +167,12 @@ component("services") {
   }
 
   if (is_win) {
-    sources += [
-    ]
+    sources += []
     deps += [ "//ui/gfx/mojom:dxgi_info" ]
   }
 
   if (enable_oop_video_decoder) {
-    sources += [
-    ]
+    sources += []
 
     public_deps += [ "//media/mojo/mojom" ]
 
@@ -190,8 +185,7 @@ component("services") {
   }
 
   if (is_fuchsia) {
-    sources += [
-    ]
+    sources += []
 
     public_deps += [ "//third_party/fuchsia-sdk/sdk/fidl/fuchsia.media.drm:fuchsia.media.drm_hlcpp" ]
     deps += [
@@ -204,8 +198,7 @@ component("services") {
 source_set("test_support") {
   visibility = [ "//media:test_support" ]
   testonly = true
-  sources = [
-  ]
+  sources = []
   configs += [ "//media:media_config" ]
   public_deps = [
     "//base",
@@ -215,67 +208,6 @@ source_set("test_support") {
     ":services",
     "//media",
   ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  if (enable_playback_events_recorder) {
-  }
-
-  deps = [
-    ":services",
-    "//base",
-    "//base/test:test_support",
-    "//components/ukm:test_support",
-    "//media:test_support",
-    "//media/mojo:test_support",
-    "//media/mojo/clients",
-    "//media/mojo/common",
-    "//media/mojo/mojom",
-    "//mojo/core/embedder",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//mojo/public/interfaces/bindings/tests:test_interfaces",
-    "//services/metrics/public/cpp:ukm_builders",
-    "//services/service_manager/public/cpp",
-    "//services/service_manager/public/cpp/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (enable_library_cdms) {
-    sources += [
-    ]
-
-    deps += [
-      "//media/cdm:cdm_api",
-      "//media/cdm:cdm_paths",
-    ]
-  }
-
-  if (is_android) {
-    deps += [ "//third_party/widevine/cdm:headers" ]
-  }
-
-  if (is_chromeos) {
-    deps += [
-      "//components/chromeos_camera:mjpeg_decode_accelerator_service_unittest",
-    ]
-  }
-
-  if (enable_oop_video_decoder) {
-    deps += [ "//gpu:test_support" ]
-  }
-
-  if (is_fuchsia) {
-    sources += [
-    ]
-
-    deps += [ "//third_party/fuchsia-sdk/sdk/pkg/fit-promise" ]
-  }
 }
 
 mojolpm_fuzzer_test("webrtc_video_perf_mojolpm_fuzzer") {

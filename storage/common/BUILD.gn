@@ -36,23 +36,6 @@ component("common") {
   ]
 }
 
-source_set("unittests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    ":common",
-    "//base/test:test_support",
-    "//mojo/core/embedder",
-    "//testing/gtest",
-    "//third_party/snappy",
-    "//third_party/zstd:decompress",
-    "//url",
-  ]
-}
-
 rust_static_library("storage_common_rust") {
   crate_root = "file_system/file_system_types.rs"
   sources = [ "file_system/file_system_types.rs" ]

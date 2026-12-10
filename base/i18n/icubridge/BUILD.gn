@@ -42,17 +42,3 @@ source_set("icubridge") {
     "//base/i18n:*",
   ]
 }
-
-source_set("unittests") {
-  testonly = true
-  sources = [
-  ]
-  deps = [
-    "//base",
-    "//base:i18n",
-    "//base/i18n:test_support",
-    "//base/i18n/internal:canonical_language_tags",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-}

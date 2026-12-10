@@ -12,98 +12,14 @@ import("//third_party/protobuf/proto_library.gni")
 group("fuzzers") {
 }
 
-mojom("fuzz_mojom") {
-  sources = [ "fuzz.mojom" ]
-}
-
-source_set("test_support") {
-  sources = [
-  ]
-  deps = [ "//mojo/public/cpp/bindings" ]
-  testonly = true
-}
-
-fuzzer_test("mojo_parse_message_fuzzer") {
-  sources = [
-  ]
-  deps = [
-    ":fuzz_mojom",
-    ":test_support",
-    "//base",
-    "//mojo/core/embedder",
-  ]
-  if (is_android) {
-    deps += [ "//base/test:test_support" ]
-  }
-  seed_corpus = "//mojo/public/tools/fuzzers/message_corpus"
-}
-
 # MessageDumper is not meant to work on Windows.
 if (!is_win) {
   executable("mojo_fuzzer_message_dump") {
-    sources = [
-    ]
+    sources = []
     deps = [
       ":fuzz_mojom",
       "//base",
       "//mojo/core/embedder",
     ]
   }
-}
-
-fuzzer_test("mojo_parse_message_proto_fuzzer") {
-  sources = [
-  ]
-  deps = [
-    ":fuzz_mojom",
-    ":mojo_fuzzer_proto",
-    ":test_support",
-    "//base",
-    "//mojo/core/embedder",
-    "//third_party/libprotobuf-mutator",
-  ]
-  if (is_android) {
-    deps += [ "//base/test:test_support" ]
-  }
-  seed_corpus = "//mojo/public/tools/fuzzers/mojo_parse_message_proto_corpus"
-}
-
-proto_library("mojo_fuzzer_proto") {
-  sources = [ "mojo_fuzzer.proto" ]
-}
-
-proto_library("mojolpm_proto") {
-  # Work relative to src (//) instead of (by default) the BUILD file.
-  proto_in_dir = "//"
-
-  sources = [ "mojolpm.proto" ]
-  generate_python = false
-
-  testonly = true
-}
-
-static_library("mojolpm") {
-  sources = [
-  ]
-  deps = [
-    ":mojolpm_proto",
-    "//base",
-    "//mojo/public/cpp/bindings",
-  ]
-  testonly = true
-}
-
-proto_library("mojolpm_unittest_proto") {
-  sources = [ "mojolpm_unittest.proto" ]
-}
-
-source_set("mojolpm_tests") {
-  testonly = true
-  sources = []
-  deps = [
-    ":mojolpm",
-    ":mojolpm_unittest_proto",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
 }

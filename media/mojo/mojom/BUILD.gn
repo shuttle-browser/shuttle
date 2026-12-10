@@ -48,14 +48,10 @@ mojom("mojom") {
   ]
 
   if (enable_media_drm_storage) {
-    sources += [ "media_drm_storage.mojom" ]
   }
 
   if (is_android) {
-    sources += [
-      "android_overlay.mojom",
-      "mediadrm_support.mojom",
-    ]
+    sources += []
   } else {
     sources += [ "speech_recognition_service.mojom" ]
   }
@@ -63,22 +59,14 @@ mojom("mojom") {
   # TODO(crbug.com/1293520): Revisit this after the cast renderer has been
   # deprecated and removed.
   if (is_castos || is_cast_android) {
-    sources += [ "cast_application_media_info_manager.mojom" ]
   }
 
   if (is_win) {
-    sources += [
-      "dcomp_surface_registry.mojom",
-      "media_foundation_preferences.mojom",
-      "media_foundation_service.mojom",
-    ]
+    sources += [ "dcomp_surface_registry.mojom" ]
   }
 
   if (enable_oop_video_decoder) {
-    sources += [
-      "cdm_context_for_oopvd.mojom",
-      "video_decoder_factory_process.mojom",
-    ]
+    sources += [ "cdm_context_for_oopvd.mojom" ]
   }
 
   public_deps = [
@@ -398,8 +386,6 @@ mojom("mojom") {
   }
 
   if (is_fuchsia) {
-    sources += [ "fuchsia_media.mojom" ]
-
     shared_typemaps += [
       {
         types = [
@@ -1114,48 +1100,6 @@ mojom("remoting") {
   public_deps = [
     ":mojom",
     ":remoting_common",
-  ]
-}
-
-mojom("test_interfaces") {
-  testonly = true
-  sources = [ "traits_test_service.test-mojom" ]
-  public_deps = [ ":mojom" ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = []
-  deps = []
-
-  if (is_linux || is_chromeos) {
-    sources += [
-    ]
-    deps += [ "//base/test:test_support" ]
-  }
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  if (!is_android) {
-  }
-
-  deps = [
-    ":speech_recognition",
-    ":speech_recognition_recognition_context",
-    "//base",
-    "//base/test:test_support",
-    "//gpu:test_support",
-    "//media:test_support",
-    "//media/mojo:test_support",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/gfx:test_support",
   ]
 }
 

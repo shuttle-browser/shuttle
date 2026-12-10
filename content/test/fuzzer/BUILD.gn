@@ -14,21 +14,11 @@ import("//third_party/protobuf/proto_library.gni")
 group("fuzzer") {
 }
 
-
-
-
-
-
-
-
-
-
 if (enable_mojom_fuzzer) {
   source_set("mojolpm_fuzzer_support") {
     testonly = true
 
-    sources = [
-    ]
+    sources = []
 
     deps = [ "//mojo/core/embedder" ]
 
@@ -59,8 +49,7 @@ content_mojolpm_fuzzer_test("code_cache_host_mojolpm_fuzzer") {
 
   proto_deps = [ "//third_party/blink/public/mojom:mojom_platform_mojolpm" ]
 
-  seed_corpus_sources = [
-  ]
+  seed_corpus_sources = []
 }
 
 content_mojolpm_fuzzer_test("dom_storage_mojolpm_fuzzer") {
@@ -78,8 +67,7 @@ content_mojolpm_fuzzer_test("dom_storage_mojolpm_fuzzer") {
 
   proto_deps = [ "//third_party/blink/public/mojom:mojom_platform_mojolpm" ]
 
-  seed_corpus_sources = [
-  ]
+  seed_corpus_sources = []
 }
 
 content_mojolpm_fuzzer_test("file_system_manager_mojolpm_fuzzer") {
@@ -115,8 +103,6 @@ content_mojolpm_fuzzer_test("audio_context_manager_mojolpm_fuzzer") {
   proto_deps = [ "//third_party/blink/public/mojom:mojom_platform_mojolpm" ]
 }
 
-
-
 if (use_fuzzing_engine) {
   source_set("first_party_set_parser_fuzzer_support") {
     public_deps = [
@@ -132,9 +118,7 @@ if (use_fuzzing_engine) {
   }
 }
 
-
 if (use_fuzzing_engine_with_lpm) {
-
   fuzzable_proto_library("related_website_sets_proto") {
     sources =
         [ "../../browser/first_party_sets/test/related_website_sets.proto" ]
@@ -238,8 +222,7 @@ if (enable_mojom_fuzzer) {
     # generated rules
     visibility = [ ":*" ]
 
-    sources = [
-    ]
+    sources = []
 
     deps = [
       ":controller_presentation_service_delegate_for_fuzzing_proto",
@@ -252,21 +235,4 @@ if (enable_mojom_fuzzer) {
 
     testonly = true
   }
-
-  proto_library("controller_presentation_service_delegate_for_fuzzing_proto") {
-    # Should only be used in the fuzzer this was made for, and its
-    # generated rules
-    visibility = [ "//content/test/fuzzer:*" ]
-
-    proto_in_dir = "//"
-
-    sources = [ "controller_presentation_service_delegate_for_fuzzing.proto" ]
-    generate_python = false
-
-    deps = [ "//third_party/blink/public/mojom:mojom_platform_mojolpm_proto" ]
-
-    import_dirs = [ root_gen_dir ]
-    testonly = true
-  }
 }
-

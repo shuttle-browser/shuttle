@@ -73,8 +73,7 @@ component("typemap_traits") {
   ]
 
   if (is_android) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_win) {
@@ -175,38 +174,4 @@ component("protobuf_support_traits") {
     "//mojo/public/mojom/base:protobuf_support_shared",
     "//third_party/abseil-cpp:absl",
   ]
-}
-
-proto_library("test_proto") {
-  testonly = true
-  sources = [ "test.proto" ]
-  cc_generator_options = "lite"
-}
-
-source_set("tests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  public_deps = [
-    ":base",
-    ":protobuf_support",
-    ":protobuf_support_traits",
-    ":shared_typemap_traits",
-    ":test_proto",
-    "//base",
-    "//base:i18n",
-    "//base/test:test_support",
-    "//build:blink_buildflags",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//mojo/public/mojom/base",
-    "//mojo/public/mojom/base:protobuf_support",
-    "//testing/gtest",
-    "//third_party/abseil-cpp:absl",
-  ]
-
-  if (is_fuchsia) {
-    public_deps += [ "//mojo/public/cpp/base/fuchsia:unittests" ]
-  }
 }

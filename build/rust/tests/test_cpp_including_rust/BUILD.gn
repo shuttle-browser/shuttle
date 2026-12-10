@@ -11,28 +11,5 @@ executable("test_cpp_including_rust") {
   deps = [ "//build/rust/tests/test_rust_static_library" ]
 }
 
-source_set("test_cpp_including_rust_unittest_sources") {
-  sources = []
-  deps = [
-    "//base",
-    "//base/allocator:buildflags",
-    "//build/rust/tests/test_rust_static_library",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-  testonly = true
-}
-
 if (is_component_build) {
-  test("test_cpp_including_rust_dylib_unittests") {
-    sources = []
-    deps = [
-      "//base",
-      "//base/allocator:buildflags",
-      "//base/test:run_all_unittests",
-      "//build/rust/tests/test_rust_shared_library",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-  }
 }

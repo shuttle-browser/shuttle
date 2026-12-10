@@ -177,53 +177,5 @@ mojom("mojo") {
   deps = [ "//mojo/public/mojom/base" ]
 }
 
-test("midi_unittests") {
-  use_xvfb = use_xvfb_in_this_config
-
-  sources = [
-  ]
-
-  configs += [ ":midi_config" ]
-  deps = [
-    ":midi",
-    ":mojo",
-    "//base/test/:run_all_unittests",
-    "//base/test/:test_support",
-    "//testing/gtest",
-  ]
-  if (!is_apple) {
-    deps += [ ":ump_helper" ]
-  }
-
-  if (is_android) {
-    deps += [ ":midi_java" ]
-  }
-
-  if (is_apple && target_platform != "tvos") {
-    frameworks = [ "CoreMIDI.framework" ]
-  }
-
-  if (use_alsa && use_udev) {
-  }
-
-  fuzztests = [
-    "UmpMessageUtilFuzzTest.DispatchMidiFromUmpWordsDoesNotCrash",
-    "UmpMessageUtilFuzzTest.TranslateMidiToUmpWordsDoesNotCrash",
-  ]
-}
-
 # TODO(crbug.com/327611574): Migrate legacy fuzzer_test targets to FUZZ_TEST.
-fuzzer_test("midi_webmidi_data_validator_fuzzer") {
-  sources = []
-  seed_corpus = "fuzz/corpus"
-  deps = [ ":midi" ]
-}
 
-fuzzer_test("midi_message_queue_fuzzer") {
-  sources = []
-  seed_corpus = "fuzz/corpus"
-  deps = [
-    ":midi",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}

@@ -85,23 +85,6 @@ source_set("test_support") {
   public_deps = [ "//base:i18n" ]
 }
 
-source_set("unittests") {
-  testonly = true
-  sources = [
-  ]
-  deps = [
-    "//base",
-    "//base/i18n:language_tag",
-    "//base/i18n/internal:unittests",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (is_android) {
-  }
-}
-
 if (is_win) {
   component("win_i18n") {
     output_name = "win_i18n"

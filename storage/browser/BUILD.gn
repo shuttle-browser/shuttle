@@ -253,41 +253,6 @@ executable("dump_file_system") {
   ]
 }
 
-source_set("unittests") {
-  testonly = true
-
-  sources = [
-    # This target is in the process of being populated. See
-    # http://crbug.com/653751
-    "test/mock_quota_manager_unittest.cc",
-  ]
-
-  deps = [
-    ":browser",
-    ":test_support",
-    "//base/test:test_support",
-    "//build:chromeos_buildflags",
-    "//components/file_access",
-    "//components/file_access:test_support",
-    "//components/services/filesystem/public/mojom",
-    "//components/services/storage/public/cpp",
-    "//mojo/public/cpp/system",
-    "//net:test_support",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-    "//sql:test_support",
-    "//storage/browser/quota:mojo_bindings",
-    "//testing/gtest",
-    "//third_party/blink/public/common",
-    "//third_party/leveldatabase",
-    "//third_party/sqlite",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 static_library("test_support") {
   testonly = true
 

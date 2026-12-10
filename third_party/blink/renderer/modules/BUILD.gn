@@ -238,8 +238,7 @@ source_set("modules_testing") {
   ]
 
   if (enable_compute_pressure) {
-    sources += [
-    ]
+    sources += []
   }
 
   configs += [
@@ -357,133 +356,6 @@ blink_modules_sources("modules_generated") {
   }
 }
 
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  if (enable_compute_pressure) {
-    sources += [
-    ]
-  }
-
-  if (!is_android) {
-    sources += [
-      # Inline text box tests do not apply to Android, which only loads
-      # AXInlineTextBox tests for the focused node.
-    ]
-  }
-
-  if (!is_android && !is_ios) {
-    sources += [
-
-      # CaptureController is not Web-exposed on Android and iOS,
-      # so most of the logic is compile-guarded away on Android and iOS,
-      # preventing meaningful testing.
-    ]
-  }
-
-  # Installed App is excluded on iOS (see sub_modules above).
-  if (!is_ios) {
-  }
-
-  configs += [
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-    "//third_party/blink/renderer/core:blink_core_pch",
-  ]
-
-  deps = [
-    ":modules",
-    ":modules_testing",
-    "//base",
-    "//base/test:test_support",
-    "//build:chromecast_buildflags",
-    "//components/schema_org/common:mojom_blink",
-    "//components/ukm:test_support",
-    "//media:test_support",
-    "//media/capture/mojom:image_capture_blink",
-    "//media/gpu",
-    "//media/mojo:buildflags",
-    "//media/mojo:test_support",
-    "//media/mojo/mojom",
-    "//media/mojo/services",
-    "//media/webrtc",
-    "//mojo/public/cpp/bindings",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//net:test_support",
-    "//services/device/public/cpp:test_support",
-    "//services/metrics/public/cpp:ukm_builders",
-    "//services/network:test_support",
-    "//skia",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:blink_headers",
-    "//third_party/blink/public:test_headers",
-    "//third_party/blink/public/strings:strings_grit",
-    "//third_party/blink/renderer/controller:blink_bindings_test_sources",
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/core:fuzztest_utils",
-    "//third_party/blink/renderer/core:testing",
-    "//third_party/blink/renderer/core:unit_test_support",
-    "//third_party/blink/renderer/core:unit_tests",
-    "//third_party/blink/renderer/modules/breakout_box:unit_tests",
-    "//third_party/blink/renderer/modules/clipboard:unit_tests",
-    "//third_party/blink/renderer/modules/file_system_access:unit_tests",
-    "//third_party/blink/renderer/modules/gamepad:unit_tests",
-    "//third_party/blink/renderer/modules/hid:unit_tests",
-    "//third_party/blink/renderer/modules/idle:unit_tests",
-    "//third_party/blink/renderer/modules/indexeddb:unit_tests",
-    "//third_party/blink/renderer/modules/mediastream:test_support",
-    "//third_party/blink/renderer/modules/peerconnection:test_support",
-    "//third_party/blink/renderer/modules/permissions:unit_tests",
-    "//third_party/blink/renderer/modules/shapedetection:unit_tests",
-    "//third_party/blink/renderer/modules/spell_check_custom_dictionary:unit_tests",
-    "//third_party/blink/renderer/modules/storage:unit_tests",
-    "//third_party/blink/renderer/modules/storage_access:unit_tests",
-    "//third_party/blink/renderer/modules/web_install:unit_tests",
-    "//third_party/blink/renderer/modules/webcodecs:unit_tests",
-    "//third_party/blink/renderer/modules/webgl:unit_tests",
-    "//third_party/blink/renderer/modules/webgpu:unit_tests",
-    "//third_party/blink/renderer/modules/webtransport:unit_tests",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-    "//third_party/blink/renderer/platform/wtf",
-    "//third_party/fuzztest",
-    "//third_party/googletest:gmock",
-    "//third_party/opus",
-    "//third_party/webrtc_overrides:logging_test",
-    "//third_party/webrtc_overrides:webrtc_component",
-    "//ui/accessibility",
-    "//ui/strings:ax_strings_grit",
-    "//v8",
-  ]
-
-  # This uses target_os rather than current_os (which is what is_android is set
-  # from) for the case of generating the v8 context snapshot for android. When
-  # generating the snapshot for android, blink is compiled with
-  # current_os="linux" and target_os="android". Using target_os is necessary as
-  # we need to compile in the same way as would happen when
-  # current_os="android".
-  if (!target_os_is_android) {
-    deps += [
-      "//third_party/blink/renderer/modules/direct_sockets:unit_tests",
-      "//third_party/blink/renderer/modules/serial:unit_tests",
-      "//third_party/blink/renderer/modules/smart_card:unit_tests",
-    ]
-  }
-
-  data_deps = [
-    ":accessibility_unittests_data",
-    ":mediastream_unittests_data",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 if (is_ios) {
   bundle_data_from_filelist("accessibility_selection_test_bundle_data") {
     testonly = true
@@ -527,8 +399,7 @@ blink_fuzzer_test("media_capabilities_fuzzer") {
 }
 
 blink_fuzzer_test("webcodecs_video_frame_copy_to_fuzzer") {
-  sources = [
-  ]
+  sources = []
 
   seed_corpus = "webcodecs/fuzzer_seed_corpus/video_frame_copy_to"
 
@@ -543,8 +414,7 @@ blink_fuzzer_test("webcodecs_video_frame_copy_to_fuzzer") {
 }
 
 blink_fuzzer_test("webcodecs_audio_data_copy_to_fuzzer") {
-  sources = [
-  ]
+  sources = []
 
   seed_corpus = "webcodecs/fuzzer_seed_corpus/audio_data_copy_to"
 
@@ -559,8 +429,7 @@ blink_fuzzer_test("webcodecs_audio_data_copy_to_fuzzer") {
 }
 
 blink_fuzzer_test("webcodecs_video_decoder_fuzzer") {
-  sources = [
-  ]
+  sources = []
 
   seed_corpus = "webcodecs/fuzzer_seed_corpus/video_decoder"
 
@@ -583,10 +452,7 @@ action("generate_image_decoder_fuzzer_corpus") {
 
   data = [ "//third_party/blink/web_tests/images/resources/" ]
 
-  deps = [
-    "//third_party/blink/renderer/modules/webcodecs:fuzzer_protos",
-    "//third_party/protobuf:py_proto",
-  ]
+  deps = [ "//third_party/protobuf:py_proto" ]
 
   pyproto_path = "$root_out_dir/pyproto"
 
@@ -608,8 +474,7 @@ action("generate_image_decoder_fuzzer_corpus") {
 }
 
 blink_fuzzer_test("webcodecs_image_decoder_fuzzer") {
-  sources = [
-  ]
+  sources = []
 
   seed_corpus = image_decoder_fuzzer_seed_corpus_dir
   seed_corpus_deps = [ ":generate_image_decoder_fuzzer_corpus" ]
@@ -625,8 +490,7 @@ blink_fuzzer_test("webcodecs_image_decoder_fuzzer") {
 }
 
 blink_fuzzer_test("webcodecs_audio_decoder_fuzzer") {
-  sources = [
-  ]
+  sources = []
 
   seed_corpus = "webcodecs/fuzzer_seed_corpus/audio_decoder"
 
@@ -641,8 +505,7 @@ blink_fuzzer_test("webcodecs_audio_decoder_fuzzer") {
 }
 
 blink_fuzzer_test("webcodecs_video_encoder_fuzzer") {
-  sources = [
-  ]
+  sources = []
 
   seed_corpus = "webcodecs/fuzzer_seed_corpus/video_encoder"
 
@@ -658,8 +521,7 @@ blink_fuzzer_test("webcodecs_video_encoder_fuzzer") {
 }
 
 blink_fuzzer_test("webcodecs_audio_encoder_fuzzer") {
-  sources = [
-  ]
+  sources = []
 
   seed_corpus = "webcodecs/fuzzer_seed_corpus/audio_encoder"
 

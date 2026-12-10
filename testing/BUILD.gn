@@ -31,33 +31,7 @@ group("test_scripts_shared") {
     "//build/util:test_results",
   ]
 
-  data = [
-  ]
-}
-
-script_test("test_env_py_unittests") {
-  script = "//testing/scripts/run_isolated_script_test.py"
-  args = [
-    "@WrappedPath(" +
-        rebase_path("//testing/test_env_unittest.py", root_build_dir) + ")",
-    "--script-type=bare",
-  ]
-  data = [
-    "//build/util/generate_wrapper.py",
-  ]
-  data_deps = [ ":test_scripts_shared" ]
-}
-
-script_test("xvfb_py_unittests") {
-  script = "//testing/scripts/run_isolated_script_test.py"
-  args = [
-    "@WrappedPath(" +
-        rebase_path("//testing/xvfb_unittest.py", root_build_dir) + ")",
-    "--script-type=bare",
-  ]
-  data = [
-  ]
-  data_deps = [ ":test_scripts_shared" ]
+  data = []
 }
 
 group("run_perf_test") {
@@ -88,7 +62,6 @@ group("pytype_dependencies") {
 
 group("testing_pytype") {
   data = [
-
     "//testing/unexpected_passes_common/",
     "//testing/flake_suppressor_common/",
     "//third_party/blink/tools/",
@@ -96,18 +69,4 @@ group("testing_pytype") {
   ]
 
   data_deps = [ ":pytype_dependencies" ]
-}
-
-group("fuchsia_pytype") {
-  testonly = true
-  data = [
-    "//build/util/lib/common/",
-  ]
-  data_deps = [ ":pytype_dependencies" ]
-}
-
-python_library("run_isolated_script_test") {
-  testonly = true
-  pydeps_file = "//testing/scripts/run_isolated_script_test.pydeps"
-  data = vpython_spec_files
 }

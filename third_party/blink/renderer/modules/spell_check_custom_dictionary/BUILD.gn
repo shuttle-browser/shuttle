@@ -12,20 +12,3 @@ blink_modules_sources("spell_check_custom_dictionary") {
     "spell_check_custom_dictionary.h",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  if (!is_mac && !is_android) {
-    sources = []
-  }
-
-  deps = [
-    "//components/spellcheck/renderer",
-    "//components/spellcheck/renderer:unit_tests",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public/common:headers",
-    "//third_party/blink/renderer/core:unit_test_support",
-    "//third_party/blink/renderer/modules",
-  ]
-}

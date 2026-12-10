@@ -56,8 +56,7 @@ source_set("ipc_common_sources") {
   ]
 
   if (is_win) {
-    sources += [
-    ]
+    sources += []
     libs = [
       "d3d11.lib",
       "dxguid.lib",
@@ -716,20 +715,6 @@ if (enable_vulkan) {
   }
 }
 
-mojom("test_interfaces") {
-  testonly = true
-  sources = [ "traits_test_service.test-mojom" ]
-
-  public_deps = [
-    ":gpu_preferences_interface",
-    ":interfaces",
-  ]
-
-  if (enable_vulkan) {
-    public_deps += [ ":vulkan_interface" ]
-  }
-}
-
 source_set("mojom_traits") {
   # External dependents on these traits should depend on //gpu/ipc/common.
   visibility = [ ":*" ]
@@ -770,8 +755,7 @@ source_set("mojom_traits") {
 
 source_set("test_support") {
   testonly = true
-  sources = [
-  ]
+  sources = []
   public_deps = [
     ":common",
     "//testing/gmock",
