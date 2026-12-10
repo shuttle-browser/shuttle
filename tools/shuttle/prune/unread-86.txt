@@ -4,7 +4,7 @@
 # (--dump-read-set, deps logs included) and Linux out/Dev. Kept on purpose: tools/shuttle, third_party/rust (fork 88),
 # build/ (except android/fuchsia), buildtools, packaging (chrome/installer, mac_alias, ds_store, libdmg-hfsplus except
 # its tests, dpkg-shlibdeps), chrome/build (PGO profiles for LTO releases), chrome/app/theme (rebrand output),
-# .claude/.vscode, LICENSE/README files, .proto/.mojom (with their targets in a later batch), non-test .py/.txt/.json
+# tools/clang/dsymutil + third_party/mig (Mac tools actions run undeclared), .claude/.vscode, LICENSE/README files, .proto/.mojom (with their targets in a later batch), non-test .py/.txt/.json
 # (scripts import and read them without declaring inputs).
 remove third_party/libdmg-hfsplus/src/test
 remove third_party/closure_compiler/compiler
@@ -93,7 +93,6 @@ remove tools/clang/ast_rewriter
 remove third_party/blink/renderer/core/scheduler/images
 remove build/android/location_rewriter
 remove components/neterror/resources/sounds
-remove third_party/mig
 remove third_party/pipewire/conf
 remove tools/clang/translation_unit
 remove tools/clang/unsafe_pragma_rewriter
@@ -166,7 +165,6 @@ remove tools/binary_size/libsupersize/viewer/imports
 remove third_party/blink/renderer/build/linux
 remove build/android/knowledge_base
 remove third_party/libxslt/linux/libexslt
-remove tools/clang/dsymutil
 remove build/android/gyp/test
 remove chrome/updater/posix
 remove third_party/libunwind
