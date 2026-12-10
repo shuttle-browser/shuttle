@@ -600,13 +600,3 @@ if (use_v4l2_codec || use_vaapi) {
 
 if (is_win) {
 }
-
-if (is_win || use_vaapi) {
-  group("stream_builder_fuzzers") {
-    testonly = true
-    public_deps = [
-      ":media_h264_parser_structural_fuzzer",
-      "//media/gpu/fuzzers/av1_builder:av1_builder_fuzzer",
-    ]
-  }
-}

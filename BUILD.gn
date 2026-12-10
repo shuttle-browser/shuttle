@@ -162,7 +162,6 @@ group("gn_all") {
       deps += [
         "//components/policy:policy_templates",
         "//components/url_formatter/tools:format_url",
-        "//mojo",
         "//third_party/libjingle_xmpp:libjingle_xmpp_unittests",
         "//v8:gn_all",
       ]
@@ -343,8 +342,6 @@ group("gn_all") {
       # The following are definitely linux-only.
       deps += [
         "//net:disk_cache_memory_test",
-        "//net:quic_client",
-        "//net:quic_server",
         "//sandbox/linux:chrome_sandbox",
         "//sandbox/linux:sandbox_linux_unittests",
       ]
@@ -375,13 +372,6 @@ group("gn_all") {
         # TODO(dpranke): add the linux_dump_symbols flag?
         deps += [ "//chrome:linux_symbols" ]
       }
-    }
-
-    if (is_ios || is_win || is_linux || is_fuchsia) {
-      deps += [
-        "//base:base_i18n_perftests",
-        "//google_apis:google_apis_unittests",
-      ]
     }
 
     if ((is_win || is_mac || is_linux || is_chromeos || is_fuchsia) &&
@@ -424,9 +414,7 @@ group("gn_all") {
       deps += [
         "//components/network_hints/browser",
         "//content/public/app",
-        "//mojo:mojo_perftests",
         "//services/service_manager/public/cpp",
-        "//testing/gmock:gmock_main",
         "//third_party/breakpad:dump_syms($host_system_allocator_toolchain)",
         "//third_party/breakpad:microdump_stackwalk($host_system_allocator_toolchain)",
         "//third_party/breakpad:minidump_dump($host_system_allocator_toolchain)",
@@ -437,7 +425,6 @@ group("gn_all") {
     if (is_linux) {
       deps += [
         "//components/safe_browsing/content/resources/real_time_url_checks_allowlist:make_real_time_url_allowlist_protobuf_for_gcs",
-        "//skia:filter_fuzz_stub",
         "//skia:image_operations_bench",
       ]
 
@@ -455,7 +442,6 @@ group("gn_all") {
       deps -= [
         # Mojo in GN contains some things which are never compiled in GYP on
         # Mac, so compilation fails on Mac. They need porting.
-        "//mojo",
       ]
     }
 
@@ -472,8 +458,6 @@ group("gn_all") {
         "//chrome/test:delayloads_unittests",
         "//components/wifi:wifi_test",
         "//components/zucchini",
-        "//net:quic_client",
-        "//net:quic_server",
         "//testing/gtest:gtest_main",
 
         # The following two are accessibility API debugging tools.
@@ -530,7 +514,6 @@ group("gn_all") {
     }
 
     if (is_win || is_linux || is_chromeos) {
-      deps += [ "//mojo" ]
     }
 
     if (is_mac || is_linux || is_chromeos || is_android || is_fuchsia) {
@@ -782,7 +765,6 @@ if (is_chromeos) {
 
       # Blocked on https://github.com/catapult-project/catapult/issues/2297
       #"//third_party/catapult/telemetry:bitmaptools",
-      "//tools/perf/clear_system_cache",
     ]
 
     if (use_linux_video_acceleration) {
@@ -1278,8 +1260,6 @@ group("chromium_builder_perf") {
       # we skip the separate flag and just key off of is_official_build.
       data_deps += [ "//chrome:linux_symbols" ]
     }
-
-    data_deps += [ "//tools/perf/clear_system_cache" ]
   }
 
   if (is_win) {

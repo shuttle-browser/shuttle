@@ -158,7 +158,6 @@ if (build_epoll_based_tools) {
 
     deps = [
       ":epoll_tool_support",
-      ":quic_client_core",
       ":quiche_tool_support",
       "//base",
       "//net",
@@ -179,7 +178,6 @@ if (build_epoll_based_tools) {
 
     deps = [
       ":epoll_tool_support",
-      ":quic_server_core",
       ":quiche_tool_support",
       "//base",
       "//net",

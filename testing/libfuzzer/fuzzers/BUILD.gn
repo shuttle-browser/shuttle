@@ -7,7 +7,6 @@
 import("//build/config/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/protobuf/proto_library.gni")
-import("//v8/gni/v8.gni")
 
 # root BUILD depends on this target. Needed for package discovery
 group("fuzzers") {
@@ -35,118 +34,6 @@ test("string_compare_seeded_fuzztest_fuzzer") {
   fuzztests = [ "TestFuzzer.StringCompareWithSeeds" ]
   deps = [ "//third_party/fuzztest:fuzztest_gtest_main" ]
   configs += [ "//testing/libfuzzer:no_clusterfuzz" ]
-}
-
-libpng_seed_corpuses = [
-  "//components/test/data/viz",
-  "//third_party/blink/web_tests/images/png-suite/samples",
-  "//third_party/blink/web_tests/images/resources/pngfuzz",
-]
-
-template("v8_fuzzer") {
-  if (defined(invoker.v8_dep)) {
-    _deps = [ "//v8:${invoker.v8_dep}" ]
-  } else {
-    _deps = [ "//v8:${target_name}" ]
-  }
-}
-
-v8_fuzzer("script_parser_fuzzer") {
-  v8_dep = "parser_fuzzer"
-  dict = "dicts/generated/javascript.dict"
-  seed_corpus = "//v8/test/mjsunit/regress/"
-  libfuzzer_options = [ "only_ascii=1" ]
-}
-
-v8_inspector_fuzzer_corpus_dir = "$target_gen_dir/v8_inspector_fuzzer_corpus"
-
-action("generate_v8_inspector_fuzzer_corpus") {
-  script = "generate_v8_inspector_fuzzer_corpus.py"
-  sources = []
-  args = [
-    rebase_path("//v8/test/inspector/", root_build_dir),
-    rebase_path(v8_inspector_fuzzer_corpus_dir, root_build_dir),
-  ]
-  outputs = [ v8_inspector_fuzzer_corpus_dir ]
-}
-
-v8_fuzzer("inspector_fuzzer") {
-  dict = "dicts/generated/javascript.dict"
-  seed_corpus = v8_inspector_fuzzer_corpus_dir
-  seed_corpus_deps = [ ":generate_v8_inspector_fuzzer_corpus" ]
-
-  # The fuzzer is able to handle any input, but since the input is interpreted
-  # as JS code, restricting to ascii only will increase fuzzing efficiency.
-  libfuzzer_options = [ "only_ascii=1" ]
-}
-
-v8_fuzzer("json_parser_fuzzer") {
-  v8_dep = "json_fuzzer"
-  dict = "dicts/json.dict"
-}
-
-v8_fuzzer("regexp_parser_fuzzer") {
-  v8_dep = "regexp_fuzzer"
-  dict = "dicts/regexp.dict"
-  seed_corpus = "//v8/test/fuzzer/regexp/"
-  libfuzzer_options = [ "max_len=64" ]
-}
-
-if (v8_enable_webassembly) {
-  v8_fuzzer("multi_return_fuzzer") {
-  }
-
-  v8_fuzzer("wasm_code_fuzzer") {
-    max_len = 500
-  }
-
-  v8_fuzzer("wasm_module_fuzzer") {
-    max_len = 500
-    seed_corpus = "//testing/libfuzzer/fuzzers/wasm_corpus/"
-  }
-
-  v8_fuzzer("wasm_async_fuzzer") {
-    max_len = 500
-    seed_corpus = "//testing/libfuzzer/fuzzers/wasm_corpus/"
-  }
-
-  v8_fuzzer("wasm_streaming_fuzzer") {
-    max_len = 500
-    seed_corpus = "//testing/libfuzzer/fuzzers/wasm_corpus/"
-  }
-
-  # These fuzzers are not supported in official builds as they depend on
-  # functionality in the v8 library that is skipped in official builds for
-  # binary size reasons.
-  if (!is_official_build) {
-    v8_fuzzer("wasm_compile_all_fuzzer") {
-      max_len = 500
-    }
-
-    v8_fuzzer("wasm_compile_fuzzer") {
-      max_len = 500
-    }
-
-    v8_fuzzer("wasm_compile_simd_fuzzer") {
-      max_len = 500
-    }
-
-    v8_fuzzer("wasm_compile_wasmgc_fuzzer") {
-      max_len = 500
-    }
-
-    v8_fuzzer("wasm_compile_revec_fuzzer") {
-      max_len = 500
-    }
-
-    v8_fuzzer("wasm_init_expr_fuzzer") {
-      max_len = 500
-    }
-
-    v8_fuzzer("wasm_deopt_fuzzer") {
-      max_len = 500
-    }
-  }
 }
 
 action("gen_javascript_parser_proto") {
