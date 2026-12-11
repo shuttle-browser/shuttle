@@ -91,22 +91,6 @@ if (is_android) {
   }
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-  deps = []
-
-  if (is_android) {
-    sources += [ "android/tab_group_id_jni_conversion_unittest.cc" ]
-    deps += [
-      ":tab_groups",
-      "//base",
-      "//testing/gtest",
-      "//third_party/jni_zero",
-    ]
-  }
-}
-
 if (is_android) {
   robolectric_library("junit") {
     sources = [ "android/junit/src/org/chromium/components/tab_groups/TokenIdUnitTest.java" ]

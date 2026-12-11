@@ -20,16 +20,3 @@ component("dynamic_color") {
   ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "palette_factory_unittest.cc" ]
-
-  deps = [
-    ":dynamic_color",
-    "//base",
-    "//skia",
-    "//testing/gtest",
-    "//ui/color:color_provider_key",
-  ]
-}

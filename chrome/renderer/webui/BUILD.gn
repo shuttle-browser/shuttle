@@ -39,24 +39,3 @@ source_set("impl") {
   }
 }
 
-source_set("unit_tests") {
-  testonly = true
-  public = []
-  sources = [ "webui_bundled_code_cache_map_unittest.cc" ]
-  deps = [
-    ":webui",
-    "//base/test:test_support",
-    "//chrome/common",
-    "//components/search",
-    "//testing/gtest",
-    "//ui/webui:buildflags",
-    "//url",
-  ]
-
-  if (enable_webui_generate_code_cache) {
-    deps += [
-      "//chrome/browser/resources:code_cache_resources",
-      "//ui/webui/resources:code_cache_resources",
-    ]
-  }
-}

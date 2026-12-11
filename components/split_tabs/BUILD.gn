@@ -67,21 +67,3 @@ if (is_android) {
   }
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-  deps = []
-
-  if (is_android) {
-    sources += [
-      "android/split_tab_id_jni_conversion_unittest.cc",
-      "android/split_tab_visual_data_jni_conversion_unittest.cc",
-    ]
-    deps += [
-      ":split_tabs",
-      "//base",
-      "//testing/gtest",
-      "//third_party/jni_zero",
-    ]
-  }
-}

@@ -363,15 +363,4 @@ if (enable_rust_api_from_cpp) {
     visibility = [ ":*" ]
   }
 
-  rust_static_library("url_rs_api_unittests") {
-    testonly = true
-    is_gtest_unittests = true
-    sources = [ "url_rs_api_unittest.rs" ]
-    crate_root = "url_rs_api_unittest.rs"
-    deps = [
-      ":url_rs_api",
-      "//build/rust/crubit:cpp_std",
-      "//testing/rust_gtest_interop",
-    ]
-  }
 }

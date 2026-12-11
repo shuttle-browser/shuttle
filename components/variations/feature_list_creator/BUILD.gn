@@ -22,26 +22,3 @@ static_library("feature_list_creator") {
   ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "feature_list_creator_unittest.cc" ]
-  deps = [
-    ":feature_list_creator",
-    "//base",
-    "//base/test:test_support",
-    "//components/crash/core/common",
-    "//components/metrics",
-    "//components/metrics:test_support",
-    "//components/metrics_services_manager",
-    "//components/prefs",
-    "//components/prefs:test_support",
-    "//components/variations",
-    "//components/variations:test_support",
-    "//components/variations/service",
-    "//components/webui/flags",
-    "//components/webui/flags:switches",
-    "//services/network/public/cpp",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

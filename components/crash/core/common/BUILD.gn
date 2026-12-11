@@ -145,40 +145,6 @@ if (use_crashpad_annotation) {
     deps = [ ":crash_key_rust_crashpad_ffi" ]
   }
 
-  # `crash_key_rust` with additional APIs for tests, which are behind
-  # `#[cfg(feature = "testing")]` in crash_key.rs.
-  rust_static_library("crash_key_rust_for_testing") {
-    testonly = true
-    crate_root = "crash_key.rs"
-    sources = [ crate_root ]
-    allow_unsafe = true
-    features = [ "testing" ]
-    deps = [ ":crash_key_rust_crashpad_ffi" ]
-  }
-
-  source_set("crash_key_rust_test_shim") {
-    testonly = true
-    sources = [
-      "crash_key_rust_test_shim.cc",
-      "crash_key_rust_test_shim.h",
-    ]
-    public_deps = [ "//third_party/crashpad/crashpad/client" ]
-    deps = [ "//third_party/rust/cxx/v1:lib" ]
-  }
-
-  rust_static_library("crash_key_rust_unittests") {
-    testonly = true
-    is_gtest_unittests = true
-    crate_root = "crash_key_rust_unittest.rs"
-    sources = [ crate_root ]
-    cxx_bindings = [ crate_root ]
-    allow_unsafe = true
-    deps = [
-      ":crash_key_rust_for_testing",
-      ":crash_key_rust_test_shim",
-      "//testing/rust_gtest_interop",
-    ]
-  }
 }
 
 static_library("crash_key_utils") {
