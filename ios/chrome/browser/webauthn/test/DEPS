@@ -1,3 +1,0 @@
-include_rules = [
-  "+components/trusted_vault/trusted_vault_key_and_version.h",
-]

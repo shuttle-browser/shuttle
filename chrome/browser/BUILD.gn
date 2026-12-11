@@ -1074,7 +1074,6 @@ source_set("core") {
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tabs/tab_group_home:constants",
-    "//chrome/browser/ui/waap:waap_utils",
     "//chrome/browser/ui/webid",
     "//chrome/browser/ui/webui:chrome_web_ui_controller_factory",
     "//chrome/browser/ui/webui:configs",
@@ -1798,7 +1797,6 @@ source_set("core") {
 
     if (is_android) {
       deps += [ "//components/webxr/android" ]
-
       # vr/chrome_xr_integration_client.cc unconditionally includes JNI headers
       # from the per-runtime modules.
     }
@@ -2628,9 +2626,7 @@ source_set("browser") {
     assert(toolkit_views)
     assert(use_aura)
     libs += [ "crypt32.lib" ]
-    public_deps += [
-      "//chrome/browser/ui/startup:buildflags",
-    ]
+    public_deps += [ "//chrome/browser/ui/startup:buildflags" ]
     deps += [
       ":font_prewarmer_tab_helper",
       "//chrome/browser/taskbar",
@@ -2718,11 +2714,8 @@ source_set("browser") {
     ]
   }
   if (is_win || is_mac || is_linux || is_chromeos || is_desktop_android) {
-    public_deps += [
-      "//chrome/browser/ui/webui/discards:mojo_bindings",
-    ]
-    deps += [
-    ]
+    public_deps += [ "//chrome/browser/ui/webui/discards:mojo_bindings" ]
+    deps += []
   }
   if (enable_downgrade_processing) {
     public_deps += [ "//chrome/browser/downgrade:impl" ]
@@ -2761,10 +2754,8 @@ source_set("browser") {
     deps += [ "//chrome/browser/captive_portal" ]
   }
   if (enable_dice_support) {
-    public_deps += [
-    ]
-    deps += [
-    ]
+    public_deps += []
+    deps += []
   }
   if (is_mac) {
     deps += [
@@ -2825,9 +2816,7 @@ source_set("browser") {
     ]
   }
   if (enable_extensions) {
-    public_deps += [
-      "//chrome/browser/controlled_frame",
-    ]
+    public_deps += [ "//chrome/browser/controlled_frame" ]
     deps += [
       "//chrome/browser/controlled_frame:media_access_handler_impl",
       "//chrome/browser/extensions/api/web_navigation",
@@ -2858,8 +2847,7 @@ source_set("browser") {
     ]
   }
   if (enable_offline_pages) {
-    deps += [
-    ]
+    deps += []
   }
   if (enable_on_device_translation) {
     deps += [ "//chrome/browser/on_device_translation" ]
@@ -2886,9 +2874,7 @@ source_set("browser") {
     ]
   }
   if (is_linux || is_mac) {
-    deps += [
-      "//chrome/browser/ui/views:first_run_dialog",
-    ]
+    deps += [ "//chrome/browser/ui/views:first_run_dialog" ]
   }
   if (enable_spellcheck) {
     deps += [
@@ -2926,9 +2912,7 @@ source_set("browser") {
     deps += [ "//third_party/fontconfig" ]
   }
   if (is_win || is_linux || is_chromeos) {
-    deps += [
-      "//chrome/browser/ui/views:bluetooth_dialogs",
-    ]
+    deps += [ "//chrome/browser/ui/views:bluetooth_dialogs" ]
   }
   if (is_win || is_linux) {
     deps += [

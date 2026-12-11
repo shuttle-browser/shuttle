@@ -443,19 +443,6 @@
     "expiry_milestone": 160
   },
   {
-    "name": "api-contextual-tasks-private",
-    "owners": [
-      "juanmojica@google.com",
-      "mercerd@google.com"
-    ],
-    "expiry_milestone": 164
-  },
-  {
-    "name": "api-contextual-tasks-private-aba",
-    "owners": [ "juanmojica@google.com", "chrome-contextual-tasks-eng@google.com" ],
-    "expiry_milestone": 164
-  },
-  {
     "name": "api-mime-handler",
     "owners": [
       "msisov@igalia.com",
@@ -1273,11 +1260,6 @@
     "name": "cups-ipp-printing-backend",
     "owners": [ "thestig@chromium.org", "//printing/OWNERS" ],
     "expiry_milestone": 160
-  },
-  {
-    "name": "customize-chrome-refresh",
-    "owners": [ "ruoxih@google.com", "rtatum@google.com", "chrome-desktop-ntp@google.com" ],
-    "expiry_milestone": 166
   },
   {
     "name": "cws-info-fast-check",
@@ -3683,11 +3665,6 @@
     "name": "ntp-simplification-bookmark-bar",
     "owners": ["jennserrano@google.com"],
     "expiry_milestone": 151
-  },
-  {
-    "name": "ntp-threads-rail-brandmark-overlay",
-    "owners": [ "bofengchen@google.com", "chrome-desktop-ntp@google.com" ],
-    "expiry_milestone": 162
   },
   {
     "name": "ntp-vision",

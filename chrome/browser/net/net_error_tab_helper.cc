@@ -6,7 +6,6 @@
 
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "chrome/browser/dino/dino_metrics.h"
 #include "chrome/browser/net/dns_probe_service.h"
 #include "chrome/browser/net/dns_probe_service_factory.h"
 #include "chrome/browser/net/net_error_diagnostics_dialog.h"
@@ -58,30 +57,6 @@ namespace {
 
 static NetErrorTabHelper::TestingState testing_state_ =
     NetErrorTabHelper::TESTING_DEFAULT;
-
-void MaybeRecordDinoImpressionSource(
-    content::NavigationHandle* navigation_handle) {
-  if (!navigation_handle->HasCommitted() ||
-      navigation_handle->IsSameDocument() ||
-      !navigation_handle->IsErrorPage()) {
-    return;
-  }
-
-  const GURL& url = navigation_handle->GetURL();
-  if (url.SchemeIs(content::kChromeUIScheme) &&
-      url.host() == content::kChromeUIDinoHost) {
-    dino::RecordDinoImpressionSource(
-        dino::GetDinoImpressionSourceFromTransition(
-            navigation_handle->GetPageTransition()));
-    return;
-  }
-
-  if (navigation_handle->GetNetErrorCode() == net::ERR_INTERNET_DISCONNECTED &&
-      !url.SchemeIs(content::kChromeUIScheme)) {
-    dino::RecordDinoImpressionSource(
-        dino::DinoImpressionSource::kNetworkErrorPage);
-  }
-}
 
 }  // namespace
 
@@ -163,8 +138,6 @@ void NetErrorTabHelper::DidFinishNavigation(
   if (!navigation_handle->IsInPrimaryMainFrame()){
     return;
   }
-
-  MaybeRecordDinoImpressionSource(navigation_handle);
 
   if (net::IsHostnameResolutionError(navigation_handle->GetNetErrorCode())) {
     dns_error_active_ = true;

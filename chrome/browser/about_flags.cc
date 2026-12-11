@@ -6389,16 +6389,6 @@ const FeatureEntry kFeatureEntries[] = {
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-    {"api-contextual-tasks-private",
-     flag_descriptions::kApiContextualTasksPrivateName,
-     flag_descriptions::kApiContextualTasksPrivateDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kApiContextualTasksPrivate)},
-
-    {"api-contextual-tasks-private-aba",
-     flag_descriptions::kApiContextualTasksPrivateAbaName,
-     flag_descriptions::kApiContextualTasksPrivateAbaDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kApiContextualTasksPrivateAba)},
-
     {"api-mime-handler", flag_descriptions::kApiMimeHandlerName,
      flag_descriptions::kApiMimeHandlerDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(extensions_features::kApiMimeHandler)},
@@ -9266,16 +9256,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kDisableAddAccountWhenRestrictedDescription, kOsAndroid,
      FEATURE_VALUE_TYPE(switches::kDisableAddAccountWhenRestricted)},
 #endif  // BUILDFLAG(IS_ANDROID)
-    {"customize-chrome-refresh", flag_descriptions::kCustomizeChromeRefreshName,
-     flag_descriptions::kCustomizeChromeRefreshDescription, kOsAll,
-     FEATURE_VALUE_TYPE(ntp_features::kCustomizeChromeRefresh)},
-
-    {"ntp-threads-rail-brandmark-overlay",
-     flag_descriptions::kNtpThreadsRailBrandmarkOverlayName,
-     flag_descriptions::kNtpThreadsRailBrandmarkOverlayDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(ntp_features::kNtpThreadsRailBrandmarkOverlay)},
-
     // Add new entries above this line.
     // NOTE: Adding a new flag requires adding a corresponding entry to enum
     // "LoginCustomFlags" in tools/metrics/histograms/enums.xml. See "Flag

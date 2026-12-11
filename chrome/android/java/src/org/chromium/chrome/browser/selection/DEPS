@@ -1,5 +1,0 @@
-specific_include_rules = {
-  "TextSelectionActionMenuDelegate\\.java": [
-    "+components/android_autofill/browser/java/src/org/chromium/components/autofill",
-  ],
-}

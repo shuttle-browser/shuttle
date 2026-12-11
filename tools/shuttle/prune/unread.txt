@@ -1703,13 +1703,7 @@ remove third_party/chevron
 remove third_party/chromium-bidi/.vscode
 remove third_party/chromium-bidi/build_overrides
 remove third_party/chromium-bidi/licenses
-remove third_party/chromium-bidi/src/bidiMapper
-remove third_party/chromium-bidi/src/bidiTab
-remove third_party/chromium-bidi/src/cdp
-remove third_party/chromium-bidi/src/protocol
-remove third_party/chromium-bidi/src/protocol-parser
-remove third_party/chromium-bidi/src/utils
-remove third_party/chromium-bidi/tools/build/scripts
+# 160: chromium-bidi src/ + tools/build/scripts kept (BiDi mapper built into chrome since 160, Toby keep 2026-12-11)
 remove third_party/cldr
 remove third_party/cloud_authenticator/cbor/src
 remove third_party/cloud_authenticator/chromesync/src

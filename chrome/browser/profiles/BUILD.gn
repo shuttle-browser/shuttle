@@ -162,9 +162,7 @@ source_set("misc") {
       "//content/public/browser",
     ]
   } else {
-    deps += [
-      "//chrome/browser/ui/dialogs:browser_dialogs",
-    ]
+    deps += [ "//chrome/browser/ui/dialogs:browser_dialogs" ]
   }
 
   if (!is_chromeos) {
@@ -191,9 +189,7 @@ source_set("misc") {
       "profile_shortcut_manager_win.cc",
       "profile_shortcut_manager_win.h",
     ]
-    deps += [
-      "//chrome/browser/policy:path_parser",
-    ]
+    deps += [ "//chrome/browser/policy:path_parser" ]
   }
 
   if (is_chromeos) {
@@ -621,7 +617,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser:chrome_browser_main",
     "//chrome/browser:font_pref",
     "//chrome/browser/accessibility",
-    "//chrome/browser/shuttle",
     "//chrome/browser/autocomplete",
     "//chrome/browser/background",
     "//chrome/browser/background_fetch",
@@ -643,7 +638,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/hid",
     "//chrome/browser/history",
     "//chrome/browser/language",
-    "//chrome/browser/launchpad",
     "//chrome/browser/loader",
     "//chrome/browser/login_detection",
     "//chrome/browser/lookalikes",
@@ -682,12 +676,12 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/search_provider_logos",
     "//chrome/browser/serial",
     "//chrome/browser/sessions",
+    "//chrome/browser/shuttle",
     "//chrome/browser/signin",
     "//chrome/browser/speech",
     "//chrome/browser/ssl",
     "//chrome/browser/storage",
     "//chrome/browser/storage_access_api",
-    "//chrome/browser/stream_transport",
     "//chrome/browser/subresource_filter",
     "//chrome/browser/subscription_eligibility",
     "//chrome/browser/themes",
@@ -781,15 +775,12 @@ source_set("profiles_extra_parts_impl") {
   if (is_win || is_mac || is_linux) {
     deps += [
       "//chrome/browser/browser_switcher",
-      "//chrome/browser/dino",
       "//chrome/browser/search_integrity",
     ]
   }
 
   if (is_win) {
-    deps += [
-      "//chrome/browser/ui/search_promotion",
-    ]
+    deps += [ "//chrome/browser/ui/search_promotion" ]
   }
 
   if (enable_spellcheck) {
@@ -841,4 +832,3 @@ if (is_android) {
     ]
   }
 }
-

@@ -34,7 +34,6 @@ source_set("signin_prefs_internal") {
   visibility = [
     ":base",
     ":unit_tests",
-    "//chrome/browser/ui/webui/signin_prefs_internals",
   ]
   sources = [
     "signin_prefs_accessor.cc",
@@ -43,9 +42,7 @@ source_set("signin_prefs_internal") {
     "signin_prefs_registry.cc",
     "signin_prefs_registry.h",
   ]
-  public_deps = [
-    "//base",
-  ]
+  public_deps = [ "//base" ]
   deps = [
     "//components/prefs",
     "//google_apis",
@@ -117,8 +114,7 @@ static_library("base") {
   }
 
   if (enable_dice_support) {
-    sources += [
-    ]
+    sources += []
     public_deps += [ "//components/unexportable_keys" ]
   }
 }

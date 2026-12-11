@@ -9,12 +9,7 @@ import("//ui/webui/webui_features.gni")
 assert((!is_android && !is_ios) || is_desktop_android)
 
 mojom("mojo_bindings") {
-  sources = [
-    "history.mojom",
-  ]
-  if (!is_android) {
-    sources += [ "history_cross_device_signin_promo.mojom" ]
-  }
+  sources = [ "history.mojom" ]
   public_deps = [
     "//mojo/public/mojom/base",
     "//ui/base/mojom",
@@ -28,13 +23,7 @@ build_webui("build") {
   ts_files = [ "constants.ts" ]
 
   mojo_files_deps = [ ":mojo_bindings_ts__generator" ]
-  mojo_files = [
-    "$target_gen_dir/history.mojom-webui.ts",
-  ]
-  if (!is_android) {
-    mojo_files +=
-        [ "$target_gen_dir/history_cross_device_signin_promo.mojom-webui.ts" ]
-  }
+  mojo_files = [ "$target_gen_dir/history.mojom-webui.ts" ]
 
   ts_out_dir = "$root_gen_dir/ui/webui/resources/tsc/cr_components/history"
   ts_composite = true

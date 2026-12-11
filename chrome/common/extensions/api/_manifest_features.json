@@ -38,12 +38,6 @@
     "channel": "stable",
     "extension_types": "all"
   },
-  "sidebar": {
-    "channel": "trunk",
-    "extension_types": ["extension"],
-    "feature_flag": "ApiSidebar",
-    "min_manifest_version": 3
-  },
   "storage": {
     "channel": "stable",
     "extension_types": [

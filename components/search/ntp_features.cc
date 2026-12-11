@@ -14,8 +14,6 @@ namespace ntp_features {
 // If enabled, the customizable widget platform will be rendered on the NTP.
 BASE_FEATURE(kNtpWidgetPlatform, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// If enabled, the Launchpad widget will be shown on the NTP.
-BASE_FEATURE(kNtpLaunchpadWidget, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // If enabled, lazily pins the most recently committed desktop
 // `chrome://new-tab-page/` renderer process per profile for warm reuse,

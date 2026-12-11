@@ -62,37 +62,6 @@ source_set("browser") {
   ]
 }
 
-source_set("client_side_detection_service_base") {
-  sources = [
-    "client_side_detection_feature_cache_base.cc",
-    "client_side_detection_feature_cache_base.h",
-    "client_side_detection_service_base.cc",
-    "client_side_detection_service_base.h",
-  ]
-
-  public_deps = [
-    "//components/safe_browsing/core/browser/client_side_detection:client_side_phishing_model",
-    "//components/safe_browsing/core/common/fbs:client_model",
-  ]
-
-  deps = [
-    "//base",
-    "//components/keyed_service/core",
-    "//components/prefs",
-    "//components/safe_browsing/core/common",
-    "//components/safe_browsing/core/common:features",
-    "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/safe_browsing/core/common/phishing_classifier",
-    "//components/safe_browsing/core/common/proto:client_model_proto",
-    "//components/safe_browsing/core/common/proto:csd_proto",
-    "//google_apis",
-    "//net",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-    "//url",
-  ]
-}
-
 # NOTE: This target is separated from :browser as
 # //components/safe_browsing/core/browser/realtime:url_lookup_service_base,
 # which :browser depends on, depends on this.
@@ -149,19 +118,6 @@ source_set("referring_app_info") {
   ]
 }
 
-source_set("intelligent_scan_delegate") {
-  sources = [
-    "intelligent_scan_delegate.cc",
-    "intelligent_scan_delegate.h",
-  ]
-
-  deps = [
-    "//base",
-    "//components/keyed_service/core",
-    "//components/safe_browsing/core/common/proto:csd_proto",
-  ]
-}
-
 source_set("safe_browsing_metrics_collector") {
   sources = [
     "metrics_collector/safe_browsing_metrics_collector.cc",
@@ -191,4 +147,3 @@ source_set("suspicious_site_warning_allowlist") {
     "//url",
   ]
 }
-

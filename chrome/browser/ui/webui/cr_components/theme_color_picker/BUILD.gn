@@ -75,6 +75,4 @@ if (!is_android || enable_webui_ntp) {
       "//ui/webui/resources/cr_components/theme_color_picker:mojom",
     ]
   }
-
-if (!is_android) {
 }

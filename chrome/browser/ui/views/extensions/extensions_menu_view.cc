@@ -90,7 +90,6 @@ ExtensionsMenuView::ExtensionsMenuView(
                                    ? extensions_container_views->GetPopupArrow()
                                    : views::BubbleBorder::Arrow::TOP_RIGHT),
       browser_(browser),
-      dismissal_tracker_(browser),
       extensions_container_(CHECK_DEREF(extensions_container)),
       extensions_container_views_(extensions_container_views),
       toolbar_model_(ToolbarActionsModel::Get(browser_->GetProfile())),
@@ -146,7 +145,6 @@ ExtensionsMenuView::ExtensionsMenuView(
 }
 
 ExtensionsMenuView::~ExtensionsMenuView() {
-  dismissal_tracker_.Reset();
   if (!g_allow_testing_dialogs) {
     CHECK_EQ(g_extensions_dialog, this, base::NotFatalUntil::M162);
   }
@@ -615,7 +613,6 @@ views::Widget* ExtensionsMenuView::ShowBubble(
       std::move(on_back_button_clicked));
   views::Widget* widget =
       views::BubbleDialogDelegateView::CreateBubble(g_extensions_dialog);
-  g_extensions_dialog->dismissal_tracker_.Observe(widget);
   widget->Show();
   return widget;
 }

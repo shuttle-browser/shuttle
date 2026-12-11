@@ -45,9 +45,9 @@ source_set("configs") {
   deps = [
     ":net_export_ui",
     ":webui",
-    "//chrome/browser/ui/webui/agents",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/accessibility",
+    "//chrome/browser/ui/webui/agents",
     "//chrome/browser/ui/webui/bluetooth_internals",
     "//chrome/browser/ui/webui/chrome_urls",
     "//chrome/browser/ui/webui/components",
@@ -121,9 +121,7 @@ source_set("configs") {
   }
 
   if (is_win || is_mac || is_linux || is_chromeos) {
-    deps += [
-      "//chrome/browser/ui/webui/settings",
-    ]
+    deps += [ "//chrome/browser/ui/webui/settings" ]
 
     if (!is_chromeos) {
       deps += []
@@ -139,8 +137,7 @@ source_set("configs") {
   }
 
   if (enable_dice_support) {
-    deps += [
-    ]
+    deps += []
   }
 
   if (enable_session_service) {
@@ -174,9 +171,7 @@ source_set("configs") {
   }
 
   if (enable_extensions_core) {
-    deps += [
-      "//chrome/browser/ui/webui/extensions",
-    ]
+    deps += [ "//chrome/browser/ui/webui/extensions" ]
   }
 
   if (enable_extensions) {
@@ -211,8 +206,7 @@ source_set("configs") {
   }
 
   if (enable_webui_ntp) {
-    deps += [
-    ]
+    deps += []
   }
 
   if (enable_webui_history) {
@@ -368,8 +362,7 @@ source_set("theme_source") {
   }
 
   if (is_chromeos) {
-    deps += [
-    ]
+    deps += []
   }
 
   # ThemeSource uses InstantService::ShouldServiceRequest() and InstantService
@@ -427,7 +420,6 @@ if (!is_android) {
       "//chrome/browser/ui/webui/util",
     ]
   }
-
 }
 
 source_set("plural_string_handler") {
@@ -502,9 +494,7 @@ source_set("chrome_web_ui_controller_factory") {
   ]
 
   if (is_android) {
-    deps += [
-      "//chrome/browser/ui/webui/management",
-    ]
+    deps += [ "//chrome/browser/ui/webui/management" ]
   } else {
     deps += [
       "//chrome/browser/shuttle",
@@ -547,9 +537,7 @@ source_set("chrome_web_ui_controller_factory") {
   }
 
   if (!is_android || is_desktop_android) {
-    deps += [
-      "//chrome/browser/ui/webui/management",
-    ]
+    deps += [ "//chrome/browser/ui/webui/management" ]
   }
 
   if (is_chromeos) {
@@ -658,7 +646,6 @@ if (!is_android) {
       "//chrome/browser/ui/browser_window",
       "//chrome/browser/ui/browser_window:create_browser_window",
       "//chrome/browser/ui/navigator",
-      "//chrome/browser/ui/waap:window_creation",
       "//components/captive_portal/core:buildflags",
       "//content/public/browser",
       "//ui/base",
@@ -749,4 +736,3 @@ source_set("net_export_ui") {
 
 if (!is_android) {
 }
-

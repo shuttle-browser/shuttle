@@ -28,7 +28,6 @@
     BUILDFLAG(IS_ANDROID)
 #include "base/check.h"
 #include "base/metrics/histogram_functions.h"
-#include "components/enterprise/net/core/proxy_policy_utils.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/policy_namespace.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) ||
@@ -207,17 +206,9 @@ proxy_config::ProxyPlatformAffiliationImpact ComputePlatformAffiliationImpact(
     return proxy_config::ProxyPlatformAffiliationImpact::kUnaffected;
   }
 
-  const policy::PolicyMap& policies = policy_service->GetPolicies(
-      policy::PolicyNamespace(policy::POLICY_DOMAIN_CHROME, std::string()));
-  if (!policies.GetDeviceAffiliationIds().empty() ||
-      !enterprise_net::IsDevicePlatformManaged()) {
-    return proxy_config::ProxyPlatformAffiliationImpact::kUnaffected;
-  }
-
-  return enterprise_net::IsUnaffiliatedUserProxyPolicyAllowed(policies)
-             ? proxy_config::ProxyPlatformAffiliationImpact::
-                   kAllowedByForAllUsers
-             : proxy_config::ProxyPlatformAffiliationImpact::kWouldBeBlocked;
+  // Shuttle: enterprise_net::IsDevicePlatformManaged() (components/enterprise/net,
+  // removed) is always false here, so affiliation never applies.
+  return proxy_config::ProxyPlatformAffiliationImpact::kUnaffected;
 }
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) ||
         // BUILDFLAG(IS_ANDROID)

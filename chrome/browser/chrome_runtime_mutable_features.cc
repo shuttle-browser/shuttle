@@ -12,7 +12,6 @@
 #include "base/functional/callback_helpers.h"
 #include "build/build_config.h"
 #include "chrome/browser/chrome_browser_field_trials.h"
-#include "components/password_manager/core/browser/features/password_features.h"
 #include "components/performance_manager/public/features.h"
 #include "components/variations/platform_field_trials.h"
 
@@ -25,11 +24,6 @@ void ChromeBrowserFieldTrials::EnableRuntimeMutableFeatures(
   variations::PlatformFieldTrials::EnableRuntimeMutableFeatures(feature_list);
 
   // Add calls to enable runtime-mutable features here.
-#if !BUILDFLAG(IS_ANDROID)
-  // Defined on desktop only (see password_features.h).
-  feature_list->EnableRuntimeMutability(
-      password_manager::features::kPasskeyUnlockPromo, base::DoNothing());
-#endif  // !BUILDFLAG(IS_ANDROID)
   feature_list->EnableRuntimeMutability(
       performance_manager::features::kPMWithheldFromViewVoter,
       base::DoNothing());

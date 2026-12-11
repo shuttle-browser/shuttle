@@ -198,20 +198,6 @@ inline constexpr char kAndroidProgressBarVisualUpdateName[] =
 inline constexpr char kAndroidProgressBarVisualUpdateDescription[] =
     "Enable the new updated progress bar";
 
-inline constexpr char kApiContextualTasksPrivateName[] =
-    "Extensions Contextual Tasks API";
-inline constexpr char kApiContextualTasksPrivateDescription[] =
-    "Enables the contextualTasksPrivate API and contextual tasks component "
-    "extension.";
-
-inline constexpr char kApiContextualTasksPrivateAbaName[] =
-    "Extensions Contextual Tasks API for ABA search journeys";
-inline constexpr char kApiContextualTasksPrivateAbaDescription[] =
-    "Loads the contextual tasks component extension and enables "
-    "contextualTasksPrivate.registerAimThreadForPromo, which ABA search "
-    "journeys need to restore an AI Overview in the side panel. Use with "
-    "#aba-search-journeys.";
-
 inline constexpr char kApiMimeHandlerName[] =
     "Enable chrome.mimeHandler extension API";
 inline constexpr char kApiMimeHandlerDescription[] =
@@ -398,12 +384,6 @@ inline constexpr char kCSSGridLanesLayoutDescription[] =
     "`grid-row`, "
     "etc.). More details on grid-lanes syntax can be found at "
     "https://www.w3.org/TR/css-grid-3/#masonry-model.";
-
-inline constexpr char kCustomizeChromeRefreshName[] =
-    "Customize Chrome UI Refresh";
-inline constexpr char kCustomizeChromeRefreshDescription[] =
-    "Enables the updated design of the Customize Chrome side panel on Desktop "
-    "and Android desktop.";
 
 inline constexpr char
     kCustomizeChromeWallpaperSearchInspirationCardDescription[] =
@@ -5046,12 +5026,6 @@ inline constexpr char kNtpDriveModuleSegmentationName[] =
 inline constexpr char kNtpDriveModuleSegmentationDescription[] =
     "Uses segmentation data to decide whether to show the Drive module on the "
     "New Tab Page.";
-
-inline constexpr char kNtpThreadsRailBrandmarkOverlayName[] =
-    "NTP Threads Rail Brandmark Overlay";
-inline constexpr char kNtpThreadsRailBrandmarkOverlayDescription[] =
-    "Enables the persistent animated Google brandmark overlay above the "
-    "folded and expanded Threads Rail on the NTP.";
 
 inline constexpr char kNtpSimplificationBookmarkBarName[] =
     "NTP Simplification Bookmark Bar";

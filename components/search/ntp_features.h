@@ -23,7 +23,6 @@ BASE_DECLARE_FEATURE(kNtpShortcutsRedesign);
 BASE_DECLARE_FEATURE(kNtpSimplificationBookmarkBar);
 BASE_DECLARE_FEATURE(kNtpLazyLoadComposebox);
 BASE_DECLARE_FEATURE(kNtpWidgetPlatform);
-BASE_DECLARE_FEATURE(kNtpLaunchpadWidget);
 BASE_DECLARE_FEATURE(kKeepNtpRendererAlive);
 
 // Parameters of kRealboxCr23Theming.
