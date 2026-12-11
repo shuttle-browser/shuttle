@@ -30,7 +30,6 @@
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/views/app_menu/app_menu_action_item.h"
 #include "chrome/browser/ui/views/app_menu/app_menu_search_bar_view.h"
-#include "chrome/browser/ui/views/app_menu/bookmarks_dynamic_menu.h"
 #include "chrome/browser/ui/views/app_menu/recent_tabs_dynamic_menu.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/grit/generated_resources.h"
@@ -512,9 +511,8 @@ void AppMenuSearchController::FlattenHierarchyRecursive(
   // Bookmarks and recent tabs show the domain of the page they open instead of
   // where they live in the menu.
   const GURL* url = nullptr;
-  if (item_type == AppMenuSearchItem::Type::kBookmark) {
-    url = BookmarksDynamicMenu::GetBookmarkUrl(action);
-  } else if (item_type == AppMenuSearchItem::Type::kRecentTabs) {
+  // Shuttle: no bookmarks menu (bookmarks_dynamic_menu pruned).
+  if (item_type == AppMenuSearchItem::Type::kRecentTabs) {
     url = RecentTabsDynamicMenu::GetTabUrl(action);
     // Only the tabs are searchable, not the commands that restore a whole
     // window, group or split.

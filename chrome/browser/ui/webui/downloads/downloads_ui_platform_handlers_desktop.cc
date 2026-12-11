@@ -11,7 +11,6 @@
 #include "chrome/browser/download/download_commands.h"
 #include "chrome/browser/download/download_item_model.h"
 #include "chrome/browser/download/download_item_warning_data.h"
-#include "chrome/browser/download/download_warning_desktop_hats_utils.h"
 #include "chrome/browser/download/drag_download_item.h"
 #include "chrome/browser/icon_loader.h"
 #include "chrome/browser/icon_manager.h"
@@ -20,8 +19,6 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/browser/ui/hats/trust_safety_sentiment_service.h"
-#include "chrome/browser/ui/hats/trust_safety_sentiment_service_factory.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/webui/downloads/downloads_ui_platform_handlers.h"
 #include "chrome/browser/ui/webui/fileicon_source.h"
@@ -44,21 +41,6 @@
 #endif
 
 namespace downloads {
-
-namespace {
-
-DownloadWarningHatsType ToHatsType(WarningSurveyType survey_type) {
-  switch (survey_type) {
-    case WarningSurveyType::kBypass:
-      return DownloadWarningHatsType::kDownloadsPageBypass;
-    case WarningSurveyType::kHeed:
-      return DownloadWarningHatsType::kDownloadsPageHeed;
-    case WarningSurveyType::kIgnore:
-      return DownloadWarningHatsType::kDownloadsPageIgnore;
-  }
-}
-
-}  // namespace
 
 void NotifyDownloadOpened(content::WebContents* web_contents) {
   if (!web_contents) {
@@ -146,39 +128,14 @@ void MaybeTriggerDownloadWarningHatsSurvey(download::DownloadItem* item,
                                            Profile* profile,
                                            WarningSurveyType survey_type,
                                            int num_page_warnings) {
-  CHECK(item);
-  CHECK(profile);
-  if (!CanShowDownloadWarningHatsSurvey(item)) {
-    return;
-  }
-
-  auto psd = DownloadWarningHatsProductSpecificData::Create(
-      ToHatsType(survey_type), item);
-  psd.AddNumPageWarnings(num_page_warnings);
-
-  MaybeLaunchDownloadWarningHatsSurvey(profile, psd);
+  // Shuttle: no HaTS surveys (chrome/browser/ui/hats pruned).
 }
 
 void MaybeTriggerTrustSafetySurvey(
     download::DownloadItem* item,
     DownloadItemWarningData::WarningSurface surface,
     DownloadItemWarningData::WarningAction action) {
-  CHECK(item);
-  CHECK(surface == DownloadItemWarningData::WarningSurface::DOWNLOADS_PAGE ||
-        surface == DownloadItemWarningData::WarningSurface::DOWNLOAD_PROMPT);
-  CHECK(action == DownloadItemWarningData::WarningAction::PROCEED ||
-        action == DownloadItemWarningData::WarningAction::DISCARD);
-  if (Profile* profile = Profile::FromBrowserContext(
-          content::DownloadItemUtils::GetBrowserContext(item));
-      profile &&
-      safe_browsing::IsSafeBrowsingSurveysEnabled(*profile->GetPrefs())) {
-    TrustSafetySentimentService* trust_safety_sentiment_service =
-        TrustSafetySentimentServiceFactory::GetForProfile(profile);
-    if (trust_safety_sentiment_service) {
-      trust_safety_sentiment_service->InteractedWithDownloadWarningUI(surface,
-                                                                      action);
-    }
-  }
+  // Shuttle: no HaTS surveys (chrome/browser/ui/hats pruned).
 }
 
 void RegisterFileIconSource(Profile* profile) {
