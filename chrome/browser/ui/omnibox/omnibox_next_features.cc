@@ -97,15 +97,6 @@ bool ShouldUseWebUIOmniboxFullHandler() {
 }
 
 bool ShouldHostUnboundedOmniboxInLocationBar() {
-#if !BUILDFLAG(IS_ANDROID)
-  // TODO(crbug.com/584371333): Host the omnibox in `WebUILocationBar` too.
-  // Until then it keeps using `OmniboxPopupFullPresenter`, so the page must not
-  // use the unbounded layout, unless enabled for development.
-  if (features::IsWebUILocationBarEnabled() &&
-      !kWebUIOmniboxFullPopupHostUnboundedInWebUILocationBar.Get()) {
-    return false;
-  }
-#endif
   // The page needs HTMLElement.showUnboundedElement() to pop its dropdown out
   // of the location bar. Without it the dropdown would be clipped.
   return internal::IsWebUIOmniboxFullPopupEnabled() &&

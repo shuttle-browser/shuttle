@@ -535,7 +535,7 @@ void ShowPrivacySandboxAdMeasurementSettings(BrowserWindowInterface* browser) {
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 void ShowEditProfile(BrowserWindowInterface* browser) {
   // Editing the profile is not supported for non-regular profiles.
-  if (!browser->GetProfile()->IsRegularProfile()) {
+  if (browser->GetProfile()->IsOffTheRecord()) {
     return;
   }
   // Shuttle: no profile customization dialog; always use the settings page.

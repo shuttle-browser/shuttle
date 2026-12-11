@@ -5,7 +5,6 @@
 #include "chrome/browser/signin/signin_util.h"
 
 #include <memory>
-#include <optional>
 #include <string_view>
 
 #include "base/feature_list.h"
@@ -287,7 +286,7 @@ SwitchPrimaryAccountWithinProfileResult SwitchPrimaryAccountWithinProfile(
   // TODO(crbug.com/587799673): Extract and reuse a shared non-UI sign-in
   // eligibility helper (shared with `CanOfferSignin()`) for the generic profile
   // and account eligibility checks below.
-  if (!profile || !profile->IsRegularProfile()) {
+  if (!profile || profile->IsOffTheRecord()) {
     return SwitchPrimaryAccountWithinProfileResult::kInvalidProfile;
   }
 
@@ -395,17 +394,8 @@ SwitchPrimaryAccountWithinProfileResult SwitchPrimaryAccountWithinProfile(
         kAccountSignedInOnOtherProfile;
   }
 
-  // Lock `AccountReconcilor` across the two-step switch so that it does not
-  // reconcile in cookie-based consistency mode during the transient signed-out
-  // state between clearing the old primary account and setting the new one
-  // (which could otherwise revoke refresh tokens for accounts not currently
-  // valid in cookies).
-  std::optional<AccountReconcilor::Lock> reconcilor_lock;
-  if (AccountReconcilor* account_reconcilor =
-          AccountReconcilorFactory::GetForProfile(profile)) {
-    reconcilor_lock.emplace(account_reconcilor);
-  }
-
+  // Shuttle: no AccountReconcilor (account reconciliation removed), so no
+  // reconcilor lock across the two-step switch.
   if (!primary_account_mutator->RemovePrimaryAccountButKeepTokens(
           signin_metrics::ProfileSignout::kSignoutForAccountSwitching) ||
       identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSignin)) {

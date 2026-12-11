@@ -34,7 +34,7 @@ bool CanCreateShortcutForWebContents(content::WebContents* web_contents) {
       Profile::FromBrowserContext(web_contents->GetBrowserContext());
 
   // Only allow regular profiles.
-  if (!profile || !profile->IsRegularProfile()) {
+  if (!profile || profile->IsOffTheRecord()) {
     return false;
   }
 

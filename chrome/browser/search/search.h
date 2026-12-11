@@ -76,12 +76,6 @@ bool IsThirdPartyNewTabPageOrigin(const GURL& url);
 bool IsThirdPartyNewTabPageSecurityPrincipal(
     const content::SecurityPrincipal& security_principal);
 
-// Returns true if `url` or `security_principal` has the remote New Tab Page
-// scheme and host (`chrome-search://remote-ntp`).
-bool IsRemoteNTPOrigin(const GURL& url);
-bool IsRemoteNTPSecurityPrincipal(
-    const content::SecurityPrincipal& security_principal);
-
 // Returns true if `url` has any of the three top-level `chrome://` WebUI New
 // Tab Page hosts (`chrome://newtab`, `chrome://new-tab-page`, or
 // `chrome://new-tab-page-third-party`). Does not match `chrome-untrusted://`.

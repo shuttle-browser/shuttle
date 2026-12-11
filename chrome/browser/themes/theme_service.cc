@@ -148,6 +148,25 @@ const DefaultThemeProviderDelegate& GetDefaultThemeProviderDelegate() {
   return *kDefaultDelegate;
 }
 
+// Shuttle: local copy of theme_service_utils' helper (that file is pruned with
+// theme sync). Returns `std::nullopt` for `BrowserColorVariant::kSystem`.
+std::optional<ui::ColorProviderKey::SchemeVariant>
+BrowserColorVariantToSchemeVariant(
+    ui::mojom::BrowserColorVariant color_variant) {
+  switch (color_variant) {
+    case ui::mojom::BrowserColorVariant::kSystem:
+      return std::nullopt;
+    case ui::mojom::BrowserColorVariant::kTonalSpot:
+      return ui::ColorProviderKey::SchemeVariant::kTonalSpot;
+    case ui::mojom::BrowserColorVariant::kNeutral:
+      return ui::ColorProviderKey::SchemeVariant::kNeutral;
+    case ui::mojom::BrowserColorVariant::kVibrant:
+      return ui::ColorProviderKey::SchemeVariant::kVibrant;
+    case ui::mojom::BrowserColorVariant::kExpressive:
+      return ui::ColorProviderKey::SchemeVariant::kExpressive;
+  }
+}
+
 }  // namespace
 
 // ThemeService::ThemeObserver ------------------------------------------------

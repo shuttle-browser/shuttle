@@ -47,18 +47,6 @@
 #include "chrome/browser/media/webrtc/system_media_capture_permissions_mac.h"
 #endif
 
-#if !BUILDFLAG(IS_ANDROID)
-namespace {
-
-bool IsSidePanelAvailable(content::WebContents* web_contents) {
-  BrowserWindowInterface* browser =
-      GlobalBrowserCollection::GetInstance()->FindBrowserWithTab(web_contents);
-  return browser && browser->GetType() == BrowserWindowInterface::TYPE_NORMAL;
-}
-
-}  // namespace
-#endif
-
 ChromePageInfoUiDelegate::ChromePageInfoUiDelegate(
     content::WebContents* web_contents,
     const GURL& site_url)

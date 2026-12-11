@@ -649,8 +649,6 @@ void OmniboxPopupViewViews::OnContentsChanged() {
 
 void OmniboxPopupViewViews::OnMatchRichImageUpdated(size_t match_index) {
   if (IsOpen() && HasMatchAt(match_index) &&
-      controller()->popup_state_manager()->popup_state() !=
-          OmniboxPopupState::kAim &&
       !omnibox_view_->IsImeShowingPopup() &&
       OmniboxMatchCellView::ShouldDisplayImage(GetMatchAtIndex(match_index))) {
     OmniboxResultView* result_view = result_view_at(match_index);

@@ -131,9 +131,8 @@ base::FilePath GetProfileDirFromCommandLine(
 
   base::FilePath profile_dir =
       command_line.GetSwitchValuePath(switches::kProfileDirectory);
-  if (!IsValidProfileDirectoryName(profile_dir) ||
-      profile_dir.value() == chrome::kSystemProfileDir ||
-      profile_dir.value() == chrome::kGuestProfileDir) {
+  // Shuttle: no System/Guest profile directories to reject.
+  if (!IsValidProfileDirectoryName(profile_dir)) {
     return base::FilePath();
   }
 

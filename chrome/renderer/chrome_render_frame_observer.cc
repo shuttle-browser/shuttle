@@ -319,10 +319,6 @@ void ChromeRenderFrameObserver::OnDestruct() {
   delete this;
 }
 
-void ChromeRenderFrameObserver::OnFrameDetached() {
-  translate_agent_ = nullptr;
-}
-
 void ChromeRenderFrameObserver::WillDetach(blink::DetachReason detach_reason) {
 #if BUILDFLAG(IS_ANDROID)
   base::AutoLock auto_lock(GetFrameHeaderMapLock());

@@ -2898,7 +2898,7 @@ void TabStripModel::LogTabGroupFocusMetrics(
 
 void TabStripModel::StartOrContinueFocusCujSession(
     std::optional<TabGroupFocusEntryPoint> entry_point) {
-  if (!profile_ || !profile_->IsRegularProfile() || closing_all_ || empty()) {
+  if (!profile_ || profile_->IsOffTheRecord() || closing_all_ || empty()) {
     AbortFocusCujSession();
     return;
   }

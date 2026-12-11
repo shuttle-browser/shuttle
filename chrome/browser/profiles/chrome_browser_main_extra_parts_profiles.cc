@@ -814,9 +814,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   WebApkInstallServiceFactory::GetInstance();
 #endif
 #if !BUILDFLAG(IS_ANDROID)
-  if (base::FeatureList::IsEnabled(device::kWebAuthnLocalGpmPasskeys)) {
-    webauthn::GpmPinServiceFactory::GetInstance();
-  }
   webauthn::ImmediateRequestRateLimiterFactory::GetInstance();
 #endif
   WebDataServiceFactory::GetInstance();

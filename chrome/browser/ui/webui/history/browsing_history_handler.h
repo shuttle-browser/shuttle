@@ -150,8 +150,6 @@ class BrowsingHistoryHandler : public history::mojom::PageHandler,
 
   std::unique_ptr<history::BrowsingHistoryService> browsing_history_service_;
 
-  std::unique_ptr<HistoryIdentityStateWatcher> history_identity_state_watcher_;
-
   std::vector<base::OnceClosure> deferred_callbacks_;
 
   QueryHistoryCallback query_history_callback_;

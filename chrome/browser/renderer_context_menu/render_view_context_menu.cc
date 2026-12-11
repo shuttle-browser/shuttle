@@ -279,6 +279,7 @@
 #include "chrome/browser/devtools/devtools_policy_dialog.h"
 #include "chrome/browser/ui/toasts/api/toast_id.h"
 #include "chrome/browser/ui/toasts/toast_controller.h"
+#include "chrome/browser/ui/toasts/toast_features.h"
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/tabs/public/split_tab_data.h"
@@ -4316,14 +4317,6 @@ return false;
 bool RenderViewContextMenu::CanAppendSearchWebForImageItem() const {
   if (!params_.has_image_contents || !IsSearchAllowedByPolicy()) {
     return false;
-  }
-
-  auto* entry_point_controller =
-      GetBrowser() ? lens::LensOverlayEntryPointController::From(GetBrowser())
-                   : nullptr;
-  if (entry_point_controller && entry_point_controller->IsEnabled() &&
-      lens::features::UseLensOverlayForImageSearch()) {
-    return entry_point_controller->AreVisible();
   }
 
   return GetImageSearchProvider() != nullptr;

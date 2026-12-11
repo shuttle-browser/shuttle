@@ -89,7 +89,6 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
   void WillDetach(blink::DetachReason detach_reason) override;
 
   // blink::WebLocalFrameObserver:
-  void OnFrameDetached() override;
   void DidSetPageLifecycleState(
       blink::BFCacheStateChange bfcache_change) override;
 

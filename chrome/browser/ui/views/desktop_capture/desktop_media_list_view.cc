@@ -7,8 +7,6 @@
 #include <algorithm>
 #include <string>
 
-#include "base/feature_list.h"
-#include "chrome/browser/enterprise/data_protection/data_protection_features.h"
 #include "chrome/browser/media/webrtc/desktop_media_list.h"
 #include "chrome/browser/media/webrtc/window_icon_util.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -65,10 +63,10 @@ DesktopMediaSourceView* AsDesktopMediaSourceView(views::View* view) {
 }
 
 // Returns true if sharing `source` is blocked by screenshot protection.
+// Shuttle: the enterprise data protection features are pruned; upstream's
+// kEnableTabSharingProtection is enabled by default, so no gate.
 bool IsSharingBlocked(const DesktopMediaList::Source& source) {
-  return base::FeatureList::IsEnabled(
-             enterprise_data_protection::kEnableTabSharingProtection) &&
-         source.is_sharing_blocked;
+  return source.is_sharing_blocked;
 }
 
 // Returns the number of rows, each of size `num_columns`, required to display

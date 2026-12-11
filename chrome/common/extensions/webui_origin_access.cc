@@ -121,20 +121,8 @@ constexpr WebUIOriginGrant kWebUIOriginGrants[] = {
      .audience = kComponentExtensionsAndPlatformApps,
      .gate = kHostPermission},
 
-    // chrome-untrusted:// subframes embedded by the New Tab Page. The embedded
-    // sources must also allow the extension as a frame ancestor.
-    {.uses = {kFrameNavigation},
-     .scheme = content::kChromeUIUntrustedScheme,
-     .host = chrome::kChromeUINewTabPageHost,
-     .audience = kComponentExtensions,
-     .gate = kExtensionId,
-     .extension_id = extension_misc::kNewTabPageExtensionId},
-    {.uses = {kFrameNavigation},
-     .scheme = content::kChromeUIUntrustedScheme,
-     .host = chrome::kChromeUIUntrustedNtpMicrosoftAuthHost,
-     .audience = kComponentExtensions,
-     .gate = kExtensionId,
-     .extension_id = extension_misc::kNewTabPageExtensionId},
+    // Shuttle: no chrome-untrusted:// New Tab Page subframe grants (the New
+    // Tab Page and its component extension are removed).
 
     // Icons for extensions and apps.
     {.uses = {kFrameSubresource, kFrameNavigation},

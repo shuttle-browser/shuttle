@@ -89,17 +89,6 @@ bool IsThirdPartyNewTabPageSecurityPrincipal(
   return false;
 }
 
-bool IsRemoteNTPOrigin(const GURL& url) {
-  return url.is_valid() && url.SchemeIs(chrome::kChromeSearchScheme) &&
-         url.host() == chrome::kChromeSearchRemoteNtpHost;
-}
-
-bool IsRemoteNTPSecurityPrincipal(
-    const content::SecurityPrincipal& security_principal) {
-  return security_principal.SchemeIs(chrome::kChromeSearchScheme) &&
-         security_principal.GetHost() == chrome::kChromeSearchRemoteNtpHost;
-}
-
 bool IsWebUINewTabPageOrigin(const GURL& url) {
   return IsNewTabOrigin(url) || IsNewTabPageOrigin(url) ||
          IsThirdPartyNewTabPageOrigin(url);

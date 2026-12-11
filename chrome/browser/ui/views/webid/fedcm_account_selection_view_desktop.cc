@@ -705,8 +705,6 @@ void FedCmAccountSelectionView::ShowUrl(LinkType link_type, const GURL& url) {
   if (base::FeatureList::IsEnabled(features::kFedCmOpaqueInitiatorOrigin)) {
     params.initiator_origin = url::Origin();
   }
-  params.web_app_navigation_data.emplace();
-  params.web_app_navigation_data->SetNavigationCapturingForceOff(true);
   Navigate(&params);
 
   switch (link_type) {

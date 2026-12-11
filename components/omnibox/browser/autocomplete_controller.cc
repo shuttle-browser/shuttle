@@ -476,7 +476,6 @@ AutocompleteController::~AutocompleteController() {
   // `published_result_` (whose matches also hold `raw_ptr`s to providers),
   // destroying `providers_` here before member destruction requires clearing
   // those references first to avoid dangling `raw_ptr`s.
-  bookmark_provider_ = nullptr;
   history_quick_provider_ = nullptr;
   document_provider_ = nullptr;
   history_url_provider_ = nullptr;
@@ -488,9 +487,7 @@ AutocompleteController::~AutocompleteController() {
   clipboard_provider_ = nullptr;
   voice_suggest_provider_ = nullptr;
   open_tab_provider_ = nullptr;
-  tab_group_provider_ = nullptr;
   featured_search_provider_ = nullptr;
-  contextual_search_provider_ = nullptr;
   internal_result_.Reset();
   published_result_.Reset();
   while (!providers_.empty()) {

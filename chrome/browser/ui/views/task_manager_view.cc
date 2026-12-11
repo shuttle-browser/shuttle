@@ -660,7 +660,7 @@ void TaskManagerView::Init() {
         agent_model_.get(), AgentUsageTableModel::GetColumns(),
         views::TableType::kTextOnly, /*single_selection=*/true);
     agent_table_ = agent_table.get();
-    agent_table->set_observer(this);
+    agent_table->SetObserver(this);
     agent_table->SetSelectOnFocus(true);
   }
 

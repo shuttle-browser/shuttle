@@ -35,7 +35,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/extensions/activity_log_policy_util.h"
 #include "chrome/common/pref_names.h"
-#include "components/enterprise/isolated_mode/isolated_mode_features.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
@@ -575,18 +574,16 @@ void SetActivityHandlers() {
 }
 
 // Returns true if `profile` has telemetry separate from its original profile.
+// Shuttle: Enterprise Isolated Mode is pruned (the profile check is always
+// false).
 bool UsesIsolatedModeTelemetry(const Profile& profile) {
-  return enterprise_isolated_mode::
-             IsExtensionTelemetryEnabledInIsolatedMode() &&
-         profile.IsEnterpriseIsolatedModeProfile();
+  return profile.IsEnterpriseIsolatedModeProfile();
 }
 
 // Returns true if `action` should only go to Isolated Mode subscribers. It
 // reaches no telemetry subscriber if the Isolated Mode profile has none.
 bool IsIsolatedModeAction(const Action& action) {
-  return enterprise_isolated_mode::
-             IsExtensionTelemetryEnabledInIsolatedMode() &&
-         action.isolated_mode();
+  return action.isolated_mode();
 }
 
 }  // namespace

@@ -76,14 +76,15 @@ value_store::ValueStore* SyncValueStoreCache::GetStorage(
   value_store_util::ModelType model_type =
       extension->is_app() ? value_store_util::ModelType::APP
                           : value_store_util::ModelType::EXTENSION;
-  std::unique_ptr<value_store::ValueStore> store =
+  std::unique_ptr<value_store::QuotaEnforcer> store =
       value_store_util::CreateSettingsStore(settings_namespace::SYNC,
                                             model_type, extension->id(),
                                             storage_factory_);
-  auto storage =
-      std::make_unique<SettingsStorageQuotaEnforcer>(quota_, std::move(store));
-  value_store::ValueStore* storage_ptr = storage.get();
-  storage_map_[extension->id()] = std::move(storage);
+  DCHECK(store);
+  store->SetQuotaLimits(quota_);
+
+  value_store::ValueStore* storage_ptr = store.get();
+  storage_map_[extension->id()] = std::move(store);
   return storage_ptr;
 }
 
