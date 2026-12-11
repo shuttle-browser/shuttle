@@ -11,7 +11,6 @@
 #include "base/version_info/version_info.h"
 #include "build/build_config.h"
 #include "components/policy/core/common/cloud/cloud_policy_constants.h"
-#include "components/policy/core/common/cloud/network_name_cache.h"
 #include "components/policy/proto/device_management_backend.pb.h"
 #include "net/base/network_interfaces.h"
 
@@ -316,20 +315,9 @@ std::string GetDeviceFqdn() {
   return net::GetHostName();
 }
 
-std::string GetNetworkName(NetworkNameCache* network_name_cache) {
-  if (!base::FeatureList::IsEnabled(kUseCachedNetworkName)) {
-#if BUILDFLAG(IS_WIN)
-    // On Windows 11 24H2+, the synchronous WLAN API calls made by
-    // `net::GetWifiSSID()` can hang the calling thread, so skip querying it
-    // when the `kUseCachedNetworkName` kill switch is disabled.
-    if (base::win::GetVersion() >= base::win::Version::WIN11_24H2) {
-      return std::string();
-    }
-#endif  // BUILDFLAG(IS_WIN)
-    return net::GetWifiSSID();
-  }
-  return network_name_cache ? network_name_cache->GetNetworkName()
-                            : std::string();
+// Shuttle: NetworkNameCache pruned (m157); always the synchronous query.
+std::string GetNetworkName() {
+  return net::GetWifiSSID();
 }
 
 #if BUILDFLAG(IS_WIN)

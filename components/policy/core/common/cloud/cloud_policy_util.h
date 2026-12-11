@@ -24,8 +24,6 @@ enum Channel : int;
 
 namespace policy {
 
-class NetworkNameCache;
-
 #if BUILDFLAG(IS_ANDROID)
 // Enables reporting the Android device name (falling back to the hardware model
 // name when unset) in `policy::GetMachineName()`. Used as a kill switch.
@@ -80,17 +78,7 @@ GetBrowserDeviceIdentifier();
 POLICY_EXPORT std::string GetDeviceFqdn();
 
 // Returns the name of the network the device is connected to.
-//
-// If `kUseCachedNetworkName` is enabled, returns the value cached by
-// `network_name_cache` without blocking. In that case, the result is empty if
-// `network_name_cache` is null, or while the name is not known yet (e.g. on the
-// first call, or right after a network change), and this must be called on the
-// sequence that owns `network_name_cache` (the UI thread in the browser).
-//
-// If `kUseCachedNetworkName` is disabled, `network_name_cache` is ignored and
-// the network name is queried synchronously, except on Windows 11 24H2+ where
-// that can hang, in which case an empty string is returned.
-POLICY_EXPORT std::string GetNetworkName(NetworkNameCache* network_name_cache);
+POLICY_EXPORT std::string GetNetworkName();
 
 #if BUILDFLAG(IS_WIN)
 // Get browser device identifier for non-CrOS platforms, in a background thread.

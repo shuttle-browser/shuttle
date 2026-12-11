@@ -1657,7 +1657,7 @@ remove third_party/blink/public/common/font_unique_name_lookup
 remove third_party/blink/public/common/mobile_metrics
 remove third_party/blink/public/common/net
 remove third_party/blink/public/common/storage_key/proto
-remove third_party/blink/public/devtools_protocol/scripts
+# 160: devtools_protocol/scripts kept (chromium-bidi protocol .d.ts, BiDi keep)
 remove third_party/blink/public/mojom/dwrite_font_proxy
 remove third_party/blink/public/mojom/net
 remove third_party/blink/public/mojom/remote_objects

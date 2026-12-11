@@ -34,8 +34,6 @@ source_set("util") {
   sources = [
     "cloud/cloud_policy_util.cc",
     "cloud/cloud_policy_util.h",
-    "cloud/network_name_cache.cc",
-    "cloud/network_name_cache.h",
   ]
 
   configs += [ "//components/policy:component_implementation" ]
@@ -44,8 +42,6 @@ source_set("util") {
     ":common_constants",
     "//components/policy/proto",
     "//components/version_info",
-
-    # network_name_cache.h includes net/base/network_change_notifier.h.
     "//net",
   ]
 
@@ -211,7 +207,6 @@ source_set("internal") {
     ]
   }
 
-
   # Compile on Linux for fuzzer and since code is reused on Chrome OS.
   if (is_win || is_linux || is_chromeos) {
     sources += [
@@ -254,8 +249,7 @@ source_set("internal") {
       "policy_scheduler.cc",
       "policy_scheduler.h",
     ]
-    sources -= [
-    ]
+    sources -= []
   }
   if (is_apple) {
     sources += [
@@ -323,4 +317,3 @@ source_set("policy_path_constants") {
   # minimal dependencies.
   deps = [ "//build:branding_buildflags" ]
 }
-

@@ -11,7 +11,6 @@ source_set("groups") {
   public = [
     "color_picker_view.h",
     "ephemeral_tab_group_promotion_bubble_view.h",
-    "tab_group_accessibility.h",
     "tab_group_editor_bubble_tracker.h",
     "tab_group_editor_bubble_view.h",
     "tab_group_editor_title_field.h",
@@ -40,7 +39,6 @@ source_set("impl") {
   sources = [
     "color_picker_view.cc",
     "ephemeral_tab_group_promotion_bubble_view.cc",
-    "tab_group_accessibility.cc",
     "tab_group_editor_bubble_tracker.cc",
     "tab_group_editor_bubble_view.cc",
     "tab_group_editor_title_field.cc",
@@ -97,4 +95,3 @@ source_set("impl") {
     deps += [ "//ui/ozone" ]
   }
 }
-
