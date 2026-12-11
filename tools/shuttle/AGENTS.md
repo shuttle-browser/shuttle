@@ -109,7 +109,8 @@ Worked for 154 → 155 (first merge, 2026-10-14; log in TOOLING "Upstream merges
    sub-agents per area with a shared brief and `scripts/merge-hunks.py show|take` (compact hunks). Keep DEPS
    `version_file`s (gclient reads them even when unused). Respin onto the full-stable tag before building.
 2. `gclient sync -j 4` from the gclient root (default -j hits googlesource HTTP 429).
-3. Delete upstream additions in directories the fork deleted entirely; judge brand-new dirs; rerun `prune/m155.txt`
+3. Delete upstream additions in directories the fork deleted entirely (they merge without conflicts: diff
+   `--diff-filter=A <base> chromium` against dirs absent at `github/main`, TOOLING 160 log); judge brand-new dirs; rerun `prune/m155.txt`
    and other remove-only manifests (`prune/unread.txt`, `prune/third-party-data.txt`), then `scripts/prune-deps.py
    --apply prune/*.txt` (a DEPS conflict: take upstream's DEPS, keep the V8 lines, rerun it) and, after the green
    build, `scripts/unread-dirs.py` for new unread dirs (`--check` on Mac and Linux before applying).
@@ -184,4 +185,5 @@ Helpers: `scripts/test-browser.sh [close]` (manual test browser on 9333 with two
 - Keep branded surfaces consistent with `docs/BRANDING.md`.
 - No secrets in tracked files: API keys go in the environment or `_docs/.env`, signing material stays in the keychain.
 - Before pushing the fork (it is public): secret scan of `tools/shuttle/` and the new commits (gitleaks, low priority:
-  `nice -n 19`, `GOMAXPROCS=2`, scoped to `tools/shuttle/` + `github/main..HEAD`, never the full Chromium history).
+  `nice -n 19`, `GOMAXPROCS=2`, scoped to `tools/shuttle/` + `github/main..HEAD`, never the full Chromium history;
+  on a merge branch add `^chromium` so the upstream snapshot commit is skipped).
