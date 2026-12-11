@@ -1821,10 +1821,6 @@ source_set("core") {
   if (is_chrome_for_testing) {
     deps += [ "//chrome/browser/chrome_for_testing:browser" ]
   }
-
-  if (enable_webui_tabstrip_ntb) {
-    deps += [ "//chrome/browser/ui/webui/tabstrip_ntb" ]
-  }
 }
 
 # This target no longer has any sources of its own; it only aggregates
@@ -2021,8 +2017,6 @@ source_set("browser") {
     "//chrome/browser/profiles:renderer_updater",
     "//chrome/browser/push_messaging",
     "//chrome/browser/push_messaging:impl",
-    "//chrome/browser/readaloud",
-    "//chrome/browser/readaloud:impl",
     "//chrome/browser/reader_mode",
     "//chrome/browser/reader_mode:impl",
     "//chrome/browser/regional_capabilities:metrics_provider_impl",

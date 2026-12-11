@@ -55,10 +55,7 @@ source_set("storage_access_api") {
       "storage_access_metrics.h",
     ]
     deps += [
-      "//chrome/browser/private_insights",
       "//chrome/common:channel_info",
-      "//components/private_insights",
-      "//components/private_insights/events:storage_access_log_event_proto",
       "//components/version_info",
       "//net",
     ]

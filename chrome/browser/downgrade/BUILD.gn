@@ -72,9 +72,4 @@ source_set("impl") {
     if (enable_downgrade_processing) {
     }
   }
-
-  if (!is_chromeos) {
-    deps += [ "//chrome/browser/first_run:test_support" ]
-  }
 }
-

@@ -52,7 +52,6 @@ source_set("browser") {
   ]
 
   if (enable_spelling_service) {
-    deps += [ "//components/enterprise/connectors/core" ]
   }
 
   if (is_mac) {
@@ -68,4 +67,3 @@ source_set("browser") {
     deps += [ "android:jni_headers" ]
   }
 }
-

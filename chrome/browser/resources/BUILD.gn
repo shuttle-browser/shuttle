@@ -20,19 +20,14 @@ assert(!is_ios, "Chromium/iOS shouldn't use anything in //chrome")
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 group("resources") {
-  public_deps = [
-    "//components/browser_apis/tab_strip/resources",
-  ]
+  public_deps = [ "//components/browser_apis/tab_strip/resources" ]
 
   if (enable_webui_ntp) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (enable_extensions_core) {
-    public_deps += [
-      ":component_extension_resources",
-    ]
+    public_deps += [ ":component_extension_resources" ]
   }
 
   if (!is_android) {
@@ -52,9 +47,7 @@ group("resources") {
       "webui_gallery:resources",
     ]
     if (is_chrome_branded) {
-      public_deps += [
-        ":preinstalled_web_apps_resources",
-      ]
+      public_deps += [ ":preinstalled_web_apps_resources" ]
     }
   } else {
     public_deps += [ "tabstrip_ntb:resources" ]
@@ -70,9 +63,7 @@ group("resources") {
   }
 
   if (enable_extensions) {
-    public_deps += [
-      "accessibility:reading_mode_gdocs_extension_resources",
-    ]
+    public_deps += [ "accessibility:reading_mode_gdocs_extension_resources" ]
   }
 
   if (is_mac) {
@@ -100,21 +91,18 @@ group("resources") {
   }
 
   if (!is_android && !is_chromeos) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (is_win) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (enable_dice_support || is_chromeos) {
   }
 
   if (enable_dice_support) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (enable_extensions_core) {
@@ -138,7 +126,6 @@ group("resources") {
   }
 
   if (enable_webui_bookmarks) {
-    public_deps += [ "bookmarks:resources" ]
   }
 
   if (enable_webui_downloads) {
@@ -158,13 +145,9 @@ group("resources") {
 
 if (enable_webui_generate_code_cache) {
   group("code_cache_resources") {
-    public_deps = [
-    ]
+    public_deps = []
     if (enable_webui_ntp) {
-      public_deps += [
-        "new_tab_page:code_cache_resources",
-        "new_tab_page:eager_code_cache_resources",
-      ]
+      public_deps += []
     }
   }
 }
@@ -285,8 +268,6 @@ if (!is_android) {
     ]
     output_dir = "$root_gen_dir/chrome"
   }
-
-
 }
 
 group("dev_ui_resources") {
@@ -326,8 +307,7 @@ group("dev_ui_resources") {
   }
 
   if (is_android) {
-    public_deps += [
-    ]
+    public_deps += []
   } else {
     public_deps += [
       "color_pipeline_internals:resources",

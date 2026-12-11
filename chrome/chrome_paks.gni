@@ -20,15 +20,8 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 # WebUI code cache paks. They are merged into resources.pak, except on Mac
 # where they form the per-architecture `webui_code_cache_pak_filename`.
-_webui_code_cache_paks = [
-  "$root_gen_dir/ui/webui/resources/webui_code_cache_resources.pak",
-]
-if (enable_webui_ntp) {
-  _webui_code_cache_paks += [
-    "$root_gen_dir/chrome/new_tab_page_code_cache_resources.pak",
-    "$root_gen_dir/chrome/new_tab_page_eager_code_cache_resources.pak",
-  ]
-}
+_webui_code_cache_paks =
+    [ "$root_gen_dir/ui/webui/resources/webui_code_cache_resources.pak" ]
 _webui_code_cache_pak_deps = [
   "//chrome/browser/resources:code_cache_resources",
   "//ui/webui/resources:code_cache_resources",
@@ -157,8 +150,7 @@ template("chrome_extra_paks") {
     ]
 
     if (enable_webui_ntp) {
-      sources += [
-      ]
+      sources += []
     }
 
     deps = [
@@ -230,8 +222,7 @@ template("chrome_extra_paks") {
         "//content/browser/tracing:resources",
       ]
       if (is_chrome_branded) {
-        sources += [
-        ]
+        sources += []
       }
       if (!optimize_webui) {
         # Only add when optimize_webui=false, since in other cases the same
@@ -434,12 +425,8 @@ template("chrome_extra_paks") {
     }
 
     if (is_win || is_mac || is_linux || is_chromeos || is_desktop_android) {
-      sources += [
-        "$root_gen_dir/chrome/discards_resources.pak",
-      ]
-      deps += [
-        "//chrome/browser/resources/discards:resources",
-      ]
+      sources += [ "$root_gen_dir/chrome/discards_resources.pak" ]
+      deps += [ "//chrome/browser/resources/discards:resources" ]
     }
 
     if (enable_extensions_core) {
@@ -476,11 +463,6 @@ template("chrome_extra_paks") {
       deps += [ "//chrome/browser/resources/certificate_viewer:resources" ]
     }
 
-    if (enable_webui_bookmarks) {
-      sources += [ "$root_gen_dir/chrome/bookmarks_resources.pak" ]
-      deps += [ "//chrome/browser/resources/bookmarks:resources" ]
-    }
-
     if (enable_webui_downloads) {
       sources += [ "$root_gen_dir/chrome/downloads_resources.pak" ]
       deps += [ "//chrome/browser/resources/downloads:resources" ]
@@ -506,10 +488,8 @@ template("chrome_extra_paks") {
     }
 
     if (enable_dice_support) {
-      sources += [
-      ]
-      deps += [
-      ]
+      sources += []
+      deps += []
     }
 
     # On Mac the code cache goes into its own per-architecture pak, see
@@ -529,7 +509,6 @@ template("chrome_extra_paks") {
     if (is_win) {
       sources += [ "$root_gen_dir/chrome/visual_guided_setter_resources.pak" ]
     }
-
   }
 }
 

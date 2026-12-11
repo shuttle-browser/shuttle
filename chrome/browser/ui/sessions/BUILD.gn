@@ -48,23 +48,3 @@ source_set("sessions") {
     deps += [ "//ui/ozone" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "session_tab_group_utils_unittest.cc" ]
-
-  deps = [
-    ":session_tab_group_utils",
-    "//base/test:test_support",
-    "//chrome/browser/ui:ui_features",
-    "//chrome/browser/ui/tabs:tab_group",
-    "//chrome/browser/ui/tabs:tab_model",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/tabs:test_support",
-    "//chrome/test:test_support",
-    "//components/tab_groups",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
-}

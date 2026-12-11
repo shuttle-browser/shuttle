@@ -20,5 +20,3 @@ rust_static_library("cbor") {
     h_out = "${target_gen_dir}/cbor_rust.h"
   }
 }
-
-}
