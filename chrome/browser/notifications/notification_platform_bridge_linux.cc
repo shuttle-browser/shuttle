@@ -59,10 +59,6 @@
 #include "chrome/browser/shell_integration_linux.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
-#include "chrome/browser/web_applications/os_integration/web_app_shortcut_linux.h"
-#include "chrome/browser/web_applications/web_app_filter.h"
-#include "chrome/browser/web_applications/web_app_provider.h"
-#include "chrome/browser/web_applications/web_app_registrar.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/notifications/notification_operation.h"
 #include "chrome/grit/branded_strings.h"
@@ -401,11 +397,8 @@ NotificationResources WriteNotificationResourceFiles(
     const base::FilePath& profile_path,
     const std::string& web_app_id) {
   NotificationResources result;
-  if (!profile_path.empty() && !web_app_id.empty()) {
-    std::unique_ptr<base::Environment> env = base::Environment::Create();
-    result.web_app_desktop_entry = web_app::GetInstalledAppDesktopEntryId(
-        env.get(), profile_path, web_app_id);
-  }
+  // Shuttle: web apps are pruned, so there is no installed web-app desktop
+  // entry to attribute the notification to (profile_path/web_app_id unused).
   base::ScopedTempDir temp_dir;
   if (!temp_dir.CreateUniqueTempDir()) {
     return result;
@@ -556,28 +549,7 @@ class NotificationPlatformBridgeLinuxImpl : public NotificationPlatformBridge {
         notification_image =
             ResizeImageToFdoMaxSize(copy_notification->image());
       }
-      if (base::FeatureList::IsEnabled(kLinuxWebAppNotificationAttribution) &&
-          !is_incognito &&
-          copy_notification->notifier_id().web_app_id.has_value() &&
-          !copy_notification->notifier_id().web_app_id->empty()) {
-        const std::string& candidate_web_app_id =
-            *copy_notification->notifier_id().web_app_id;
-        auto* provider = web_app::WebAppProvider::GetForWebApps(profile);
-        if (provider && provider->is_registry_ready() &&
-            provider->registrar_unsafe().AppMatches(
-                candidate_web_app_id,
-                web_app::WebAppFilter::SupportsOsNotifications())) {
-          profile_path = profile->GetPath();
-          web_app_id = candidate_web_app_id;
-          web_app_name =
-              provider->registrar_unsafe().GetAppShortName(web_app_id);
-          if (web_app_name.empty() &&
-              copy_notification->notifier_id().title.has_value()) {
-            web_app_name =
-                base::UTF16ToUTF8(*copy_notification->notifier_id().title);
-          }
-        }
-      }
+      // Shuttle: web-app notification attribution removed (web apps pruned).
       per_profile_desktop_entry =
           shell_integration_linux::GetInstalledPerProfileDesktopId(
               profile->GetOriginalProfile()->GetPath());
