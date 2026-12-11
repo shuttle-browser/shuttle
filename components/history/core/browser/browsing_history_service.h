@@ -242,17 +242,6 @@ class BrowsingHistoryService : public HistoryServiceObserver {
   // progress can be detected, then calls `QueryHistoryInternal()`.
   void ContinueQuery(scoped_refptr<QueryHistoryState> state);
 
-  // Returns whether the page in `state` should be held back and Web History
-  // retried instead of returning `results` to the driver.
-  static bool ShouldRetryWebHistory(const QueryHistoryState& state,
-                                    const std::vector<HistoryEntry>& results);
-
-  // Schedules a retry of the Web History request for `state` with backoff.
-  void ScheduleWebHistoryRetry(scoped_refptr<QueryHistoryState> state);
-
-  // Cancels a pending Web History retry, if any, and resets the backoff.
-  void CancelWebHistoryRetry();
-
   // Callback from the history system when a history query has completed.
   void QueryComplete(scoped_refptr<QueryHistoryState> state,
                      QueryResults results);

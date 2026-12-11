@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {MetricsReporterImpl} from '//resources/js/metrics_reporter/metrics_reporter.js';
-import type {LatencyJourney, OmniboxInputState} from 'chrome://omnibox-popup.top-chrome/shared/omnibox_popup.mojom-webui.js';
+import type {LatencyJourney, OmniboxInputState} from './omnibox_popup.mojom-webui.js';
 
 // A journey that waits for the document to become visible, with what the
 // recorder needs to know of the state that it ends on.

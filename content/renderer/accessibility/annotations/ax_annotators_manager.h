@@ -58,10 +58,6 @@ class CONTENT_EXPORT AXAnnotatorsManager {
   // The RenderAccessibilityManager that owns us.
   raw_ptr<RenderAccessibilityImpl> render_accessibility_;
 
-  // Whether AXCanvasAnnotator has already been added to `ax_annotators_` (or
-  // suppressed by ClearAnnotatorsForTesting()).
-  bool did_create_canvas_annotator_ = false;
-
   std::vector<std::unique_ptr<AXAnnotator>> ax_annotators_;
 };
 

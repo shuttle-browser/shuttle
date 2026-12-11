@@ -274,7 +274,7 @@ export class SettingsAppearancePageElement extends
   protected readonly showGlassEffectEnabled_: boolean =
       loadTimeData.getBoolean('showGlassEffectEnabled');
   // </if>
-  protected readonly showOrganizerPanelEnabled_: boolean =
+  private readonly showOrganizerPanelEnabled_: boolean =
       loadTimeData.getBoolean('showOrganizerPanelEnabled');
   private readonly showEverythingMenuEnabled_: boolean =
       loadTimeData.getBoolean('showEverythingMenuEnabled');
@@ -599,12 +599,6 @@ export class SettingsAppearancePageElement extends
     this.metricsBrowserProxy_.recordAction(
         event.detail ? 'Settings_Appearance_TabScrollButtons_Pinned' :
                        'Settings_Appearance_TabScrollButtons_Unpinned');
-  }
-
-  protected onShowOrganizerPanelButtonChange_(event: CustomEvent<boolean>) {
-    this.metricsBrowserProxy_.recordAction(
-        event.detail ? 'TabStripComboButton.OrganizerPanel.Pinned' :
-                       'TabStripComboButton.OrganizerPanel.Unpinned');
   }
 
   protected onShowEverythingMenuButtonChange_(event: CustomEvent<boolean>) {

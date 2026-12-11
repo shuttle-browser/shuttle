@@ -48,7 +48,6 @@ export class SettingsSearchPageIndexElement extends
   static override get properties() {
     return {
       routes_: {type: Object},
-      searchSettingsUpdateEnabled_: {type: Boolean},
     };
   }
 

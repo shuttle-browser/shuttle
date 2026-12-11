@@ -2231,14 +2231,6 @@ export class OmniboxPopupSearchboxElement extends
     this.maybeRequestAimHint_();
   }
 
-  protected onComposeButtonFocusin_() {
-    this.aimButtonFocused_ = true;
-  }
-
-  protected onComposeButtonFocusout_() {
-    this.aimButtonFocused_ = false;
-  }
-
   protected computeInputPlaceholderText_(): string {
     if (this.aimButtonFocused_) {
       return this.dsePlaceholderText_;

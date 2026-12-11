@@ -18,6 +18,7 @@ build_webui("build") {
     "app.ts",
     "full_app.html.ts",
     "full_app.ts",
+    "latency_journey_recorder.ts",
     "omnibox_popup.ts",
     "omnibox_popup_classic.ts",
     "omnibox_popup_searchbox.html.ts",
@@ -41,6 +42,7 @@ build_webui("build") {
   ]
 
   ts_definitions = [
+    "//tools/typescript/definitions/chrome_request_presentation_time.d.ts",
     "//tools/typescript/definitions/chrome_send.d.ts",
     "//tools/typescript/definitions/pending.d.ts",
   ]

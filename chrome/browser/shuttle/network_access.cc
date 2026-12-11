@@ -33,10 +33,8 @@ State& GetState() {
 }
 
 std::string NewToken() {
-  std::string token;
-  base::Base64UrlEncode(crypto::RandBytesAsVector(kTokenBytes),
-                        base::Base64UrlEncodePolicy::OMIT_PADDING, &token);
-  return token;
+  return base::Base64UrlEncode(crypto::RandBytesAsVector(kTokenBytes),
+                               base::Base64UrlEncodePolicy::OMIT_PADDING);
 }
 
 // Tokens are used in URLs and headers: base64url characters only.

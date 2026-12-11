@@ -63,31 +63,9 @@ enum QuerySourceStatus {
 };
 
 bool CanRetry(QuerySourceStatus status) {
-  // `FAILURE` and `TIMED_OUT` may have more results. With
-  // `kBrowsingHistoryRetryWebHistory`, a page that makes no progress because of
-  // them is retried by the service itself (see `ShouldRetryWebHistory()`).
+  // `FAILURE` and `TIMED_OUT` may have more results.
   return status == UNINITIALIZED || status == MORE_RESULTS ||
          status == FAILURE || status == TIMED_OUT;
-}
-
-bool RemoteFailedOrTimedOut(QuerySourceStatus status) {
-  return status == FAILURE || status == TIMED_OUT;
-}
-
-net::BackoffEntry::Policy CreateWebHistoryRetryPolicy() {
-  return {
-      .num_errors_to_ignore = 0,
-      .initial_delay_ms =
-          kBrowsingHistoryRetryWebHistoryInitialDelay.Get().InMilliseconds(),
-      .multiply_factor = 2.0,
-      // Shortens each delay by a random amount of up to 20%, so clients that
-      // fail at the same time don't retry in sync.
-      .jitter_factor = 0.2,
-      .maximum_backoff_ms =
-          kBrowsingHistoryRetryWebHistoryMaxDelay.Get().InMilliseconds(),
-      .entry_lifetime_ms = -1,
-      .always_use_initial_delay = false,
-  };
 }
 
 // Returns whether remote (Web History) results can ever be part of a query
@@ -249,8 +227,6 @@ BrowsingHistoryService::~BrowsingHistoryService() {
 
 void BrowsingHistoryService::QueryHistory(const std::u16string& search_text,
                                           const QueryOptions& options) {
-  CancelWebHistoryRetry();
-
   scoped_refptr<QueryHistoryState> state =
       base::MakeRefCounted<QueryHistoryState>();
   state->search_text = search_text;
@@ -269,58 +245,8 @@ void BrowsingHistoryService::ContinueQuery(
   QueryHistoryInternal(std::move(state));
 }
 
-// static
-bool BrowsingHistoryService::ShouldRetryWebHistory(
-    const QueryHistoryState& state,
-    const std::vector<HistoryEntry>& results) {
-  if (!base::FeatureList::IsEnabled(kBrowsingHistoryRetryWebHistory)) {
-    return false;
-  }
-  if (!state.is_continuation || !results.empty() ||
-      !RemoteFailedOrTimedOut(state.remote_status)) {
-    return false;
-  }
-  // Look at the end times, not just whether the page is empty: an empty page
-  // that still moved an end time is progress and is returned as before.
-  return state.local_end_time_for_continuation ==
-             state.local_end_time_at_page_start &&
-         state.remote_end_time_for_continuation ==
-             state.remote_end_time_at_page_start;
-}
-
-void BrowsingHistoryService::ScheduleWebHistoryRetry(
-    scoped_refptr<QueryHistoryState> state) {
-  if (!retry_backoff_) {
-    retry_policy_ = CreateWebHistoryRetryPolicy();
-    retry_backoff_ = std::make_unique<net::BackoffEntry>(&retry_policy_);
-  }
-  retry_backoff_->InformOfRequest(/*succeeded=*/false);
-  // Local history is already used up for this query, so this only re-queries
-  // Web History. Calls `QueryHistoryInternal()` (not `ContinueQuery()`) to keep
-  // the end times recorded at the start of the page.
-  retry_timer_.Start(
-      FROM_HERE, retry_backoff_->GetTimeUntilRelease(),
-      base::BindOnce(&BrowsingHistoryService::QueryHistoryInternal,
-                     weak_factory_.GetWeakPtr(), std::move(state)));
-}
-
-void BrowsingHistoryService::CancelWebHistoryRetry() {
-  retry_timer_.Stop();
-  if (retry_backoff_) {
-    retry_backoff_->Reset();
-  }
-}
-
 void BrowsingHistoryService::RetryPendingWebHistoryNow() {
-  // Nothing to do if no retry is waiting, e.g. because the last page made
-  // progress or a request is already in flight.
-  if (!retry_timer_.IsRunning()) {
-    return;
-  }
-  CHECK(retry_backoff_);
-  // Start over at the initial delay if this retry fails too.
-  retry_backoff_->Reset();
-  retry_timer_.FireNow();
+  // Shuttle: Web History (remote results) is removed, nothing to retry.
 }
 
 void BrowsingHistoryService::QueryHistoryInternal(
