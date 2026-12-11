@@ -633,6 +633,31 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     `--shuttle-update-check-url=http://127.0.0.1:<port>/latest.json` (`open -g -n`, temp profile), and reload
     `chrome://agents` until the banner text appears (shadow DOM: walk shadow roots for the text).
 
+- **160 merge (159.0.8154.76 → 160.0.8195.37, 2026-12-10/11, branch `sh/merge-160`, unbuilt at wrapup)**: 32,627
+  modify/delete + 696 content conflicts (169 files + 259 gn hunks by script, 527 files by 5 agents in ~37 min); gn gen
+  green on Mac and Linux one session after the merge. Gotchas:
+  - **Pure upstream additions in fork-deleted dirs merge silently** (no conflict): 5,578 files (iOS, Android,
+    web_tests, glic, actor, ttc, NTP modules...). List `git diff --diff-filter=A <base> chromium` ∩ HEAD whose dir is
+    absent at `github/main`, split by whether the dir existed at the base snapshot (fork deleted it: remove wholesale)
+    or is new upstream (judge each; 160 kept bidi_mapper, login_detection, script_tools, new Rust crate versions).
+    A reference-count classifier is useless here (PRESUBMIT/DEPS/.gn mention everything).
+  - **Upstream moved files into subdirectories** (Safe Browsing CSD, intelligent_scan_delegate): the rename targets
+    came back with upstream contents and the old BUILD targets stayed. Align file by file with what `main` had at
+    the old path; `intelligent_scan_delegate` looked new but `main` had it under the old name.
+  - **A kept feature can need a pruned tree**: BiDi mapper is built into chrome since 160, but 86's unread pass had
+    pruned `third_party/chromium-bidi/src` and `devtools_protocol/scripts` (rules dropped from `prune/unread.txt`).
+    Check new keep decisions against the remove-only manifests (grep without `head`).
+  - **prune.py's used set comes from the last build's deps log**: right after a merge it is the old major's, so a rule
+    whose file the build still compiles passes (`passkey_detail_view`); check-ninja-inputs catches it.
+  - **Duplicate paths across manifests stop `prune.py --apply` mid-run** (`git rm` of an already removed file):
+    commit and rerun until exit 0.
+  - **gitleaks on `github/main..HEAD` scans the upstream snapshot commit** (9 hits in 160): use
+    `--log-opts="github/main..HEAD ^chromium"`.
+  - **New upstream unit/browser test targets in kept dirs load `//chrome/test`** (empty `test_proto`): remove them by
+    hand before prune-tests (renderer_host, ui/sessions, login_detection, bidi_mapper/host).
+  - **Unguarded-include sweep**: resolve includes by suffix against `git ls-files` (gen headers by pattern); found
+    Private Insights, bookmarks menu and HaTS leftovers in compiled merge-touched files.
+
 ## Gotchas
 
 - **fix-gn-refs on file-level prunes** (2026-12-10, fork 84): three bugs that whole-directory prunes never hit, all

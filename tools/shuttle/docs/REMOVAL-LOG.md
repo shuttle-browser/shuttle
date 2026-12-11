@@ -1677,3 +1677,20 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   Linux release green + VM headless smoke 19/19. VM cost ~$0.76 (stockout retries free).
 - Review: SH-Review (`_docs/reviews/REVIEW-prune-86.md`): F1 (compile_car.py) resolved in fix 2; manifest audit clean
   at fix 2 and fix 3 (no retained path matches a rule, every deletion covered).
+
+## Fork commit 87 + Chromium 160.0.8195.37 merge (2026-12-10/11, branch `sh/merge-160`, unbuilt)
+
+- 87 (`208001becc`, `a7c2f65fe2` Linux gen fix): test and fuzzer targets in Chromium-owned in-tree dirs
+  (prune-tests scope widened), 158 unread .proto/.mojom with 44 targets (`prune/unread-87.txt`), webgpu-cts leftovers.
+- Merge `9724f8e75f` + fixes up to `055616f8d1`. Maintainer's feature calls (2026-12-11, `keep/drop as proposed`):
+  dropped Launchpad (NTP widget, WebUI, keyed service), voice settings, stream_transport, dino bookmark IPH/metrics,
+  `chrome.sidebar` extension API, Settings home page placeholder, signin-internals prefs tab, Gemma 4 files, Safe
+  Browsing CSD intelligent scan/host/service, GPM PIN service, flags `customize-chrome-refresh`,
+  `ntp-threads-rail-brandmark-overlay`, `api-contextual-tasks-private(-aba)`, extensions menu dismissal tracker. Kept:
+  WebMCP growth, WebDriver BiDi mapper (`third_party/chromium-bidi` src restored), login detection, Tab Copy Links,
+  history refresh, the new security/AI flags.
+- 4,769 upstream additions in dirs the fork had deleted removed; remove-only manifests rerun (56 files), prune-tests
+  (55 targets, 205 files); pruned-feature leftovers stubbed (waap window creation, Private Insights, HaTS hooks,
+  bookmarks menu search, enterprise proxy affiliation, legacy avatar migration).
+- Verified so far: Mac + Linux gn gen green, check-ninja-inputs 0 (release: the 4 known rustc-demangle files),
+  sweep-undeclared clean. Builds, smokes and SH-Review pending.
