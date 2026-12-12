@@ -180,7 +180,6 @@ ChromeRenderFrameObserver::ChromeRenderFrameObserver(
     content::RenderFrame* render_frame,
     web_cache::WebCacheImpl* web_cache_impl)
     : content::RenderFrameObserver(render_frame),
-      blink::WebLocalFrameObserver(render_frame->GetWebFrame()),
       web_cache_impl_(web_cache_impl) {
   render_frame->GetAssociatedInterfaceRegistry()
       ->AddInterface<chrome::mojom::ChromeRenderFrame>(base::BindRepeating(
@@ -317,10 +316,6 @@ void ChromeRenderFrameObserver::DidMeaningfulLayout(
 
 void ChromeRenderFrameObserver::OnDestruct() {
   delete this;
-}
-
-void ChromeRenderFrameObserver::OnFrameDetached() {
-  // Shuttle: nothing to release (the translate agent is pruned).
 }
 
 void ChromeRenderFrameObserver::WillDetach(blink::DetachReason detach_reason) {
