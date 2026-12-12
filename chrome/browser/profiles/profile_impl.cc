@@ -1454,8 +1454,8 @@ void ProfileImpl::UpdateAvatarInStorage() {
                                       ->GetProfileAttributesStorage()
                                       .GetProfileAttributesWithPath(GetPath());
   if (entry) {
-    // Shuttle: there is no profile avatar UI, the index is always 0.
-    entry->SetAvatarIconIndex(0);
+    // Shuttle: no avatar UI, always the placeholder.
+    entry->SetAvatarIconIndex(kShuttleAvatarIconIndex);
     entry->SetIsUsingDefaultAvatar(
         GetPrefs()->GetBoolean(prefs::kProfileUsingDefaultAvatar));
     entry->SetIsUsingGAIAPicture(

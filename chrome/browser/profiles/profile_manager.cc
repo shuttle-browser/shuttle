@@ -986,7 +986,7 @@ void ProfileManager::InitProfileUserPrefs(Profile* profile) {
       avatar_index = entry->GetAvatarIconIndex();
       profile_name = base::UTF16ToUTF8(entry->GetLocalProfileName());
     } else {
-      avatar_index = 0;
+      avatar_index = kShuttleAvatarIconIndex;
 #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
       profile_name = base::UTF16ToUTF8(storage.ChooseNameForNewProfile());
 #else
@@ -1702,8 +1702,8 @@ void ProfileManager::AddProfileToStorage(Profile* profile) {
   init_params.profile_name =
       base::UTF8ToUTF16(profile->GetPrefs()->GetString(prefs::kProfileName));
 
-  // Shuttle: there is no profile avatar UI, the index is always 0.
-  init_params.icon_index = 0;
+  // Shuttle: no avatar UI, always the placeholder.
+  init_params.icon_index = kShuttleAvatarIconIndex;
 
 #if BUILDFLAG(IS_CHROMEOS)
   user_manager::User* user =

@@ -727,8 +727,8 @@ bool ProfileAttributesStorage::IsDefaultProfileName(
 }
 
 size_t ProfileAttributesStorage::ChooseAvatarIconIndexForNewProfile() const {
-  // Shuttle: there is no profile avatar UI, the index is always 0.
-  return 0;
+  // Shuttle: no avatar UI, always the placeholder.
+  return kShuttleAvatarIconIndex;
 }
 
 const gfx::Image* ProfileAttributesStorage::LoadAvatarPictureFromPath(
