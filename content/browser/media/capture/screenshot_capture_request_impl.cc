@@ -4,11 +4,11 @@
 
 #include "content/browser/media/capture/screenshot_capture_request_impl.h"
 
+#include <optional>
 #include <utility>
 
 #include "base/check.h"
 #include "base/memory/ref_counted.h"
-#include "base/memory/weak_ptr.h"
 #include "base/no_destructor.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -24,7 +24,10 @@
 #include "third_party/webrtc/modules/desktop_capture/desktop_frame.h"
 
 #if BUILDFLAG(IS_MAC)
+#include "base/feature_list.h"
+#include "base/mac/mac_util.h"
 #include "content/browser/media/capture/native_screen_capture_picker_mac.h"
+#include "media/base/media_switches.h"
 #endif
 
 namespace content::desktop_capture {
@@ -32,27 +35,19 @@ namespace content::desktop_capture {
 namespace {
 
 #if BUILDFLAG(IS_MAC)
-class MacScreenshotCaptureRequest : public ScreenshotCaptureRequest {
- public:
-  explicit MacScreenshotCaptureRequest(
-      base::OnceCallback<void(const SkBitmap&)> callback)
-      : callback_(std::move(callback)) {}
-  ~MacScreenshotCaptureRequest() override = default;
+// Minimum macOS version supporting native picker session caching. Keep in sync
+// with `MaybeCreateNativeScreenCapturePicker()` in
+// `content/browser/media/capture/native_screen_capture_picker.cc` and
+// `ShouldUseSCContentSharingPicker()` in
+// `chrome/browser/media/webrtc/desktop_media_picker_utils.cc`.
+constexpr int kMinMacOSVersionForSessionCache = 26'04'00;
 
-  void OnResult(const SkBitmap& bitmap) {
-    if (callback_) {
-      std::move(callback_).Run(bitmap);
-    }
-  }
+constinit std::optional<int> g_macos_version_override;
 
-  base::WeakPtr<MacScreenshotCaptureRequest> GetWeakPtr() {
-    return weak_ptr_factory_.GetWeakPtr();
-  }
-
- private:
-  base::OnceCallback<void(const SkBitmap&)> callback_;
-  base::WeakPtrFactory<MacScreenshotCaptureRequest> weak_ptr_factory_{this};
-};
+int GetMacOSVersionForSessionCache() {
+  return g_macos_version_override.has_value() ? *g_macos_version_override
+                                              : base::mac::MacOSVersion();
+}
 #endif  // BUILDFLAG(IS_MAC)
 
 class ScreenshotCaptureRequestImpl : public ScreenshotCaptureRequest {
@@ -198,6 +193,24 @@ void SetRetainNativeScreenCaptureSessionCallbackForTesting(  // IN-TEST
   current = std::move(callback);
 }
 
+#if BUILDFLAG(IS_MAC)
+ScopedMacOSVersionOverrideForTesting::ScopedMacOSVersionOverrideForTesting(
+    std::optional<int> macos_version)
+    : previous_version_(
+          std::exchange(g_macos_version_override, macos_version)) {
+  if (BrowserThread::IsThreadInitialized(BrowserThread::UI)) {
+    CHECK_CURRENTLY_ON(BrowserThread::UI);
+  }
+}
+
+ScopedMacOSVersionOverrideForTesting::~ScopedMacOSVersionOverrideForTesting() {
+  if (BrowserThread::IsThreadInitialized(BrowserThread::UI)) {
+    CHECK_CURRENTLY_ON(BrowserThread::UI);
+  }
+  g_macos_version_override = previous_version_;
+}
+#endif  // BUILDFLAG(IS_MAC)
+
 std::unique_ptr<ScreenshotCaptureRequest> CreateScreenshotCaptureRequest(
     DesktopMediaID source,
     base::OnceCallback<void(const ::SkBitmap&)> callback) {
@@ -209,12 +222,7 @@ std::unique_ptr<ScreenshotCaptureRequest> CreateScreenshotCaptureRequest(
   // takes precedence so tests can mock frame capture without OS dependencies.
   if (!capturer &&
       source.id_type == DesktopMediaID::IdType::kNativePickerSession) {
-    auto request =
-        std::make_unique<MacScreenshotCaptureRequest>(std::move(callback));
-    CaptureScreenshotFromMacNativePicker(
-        source.id, base::BindOnce(&MacScreenshotCaptureRequest::OnResult,
-                                  request->GetWeakPtr()));
-    return request;
+    return CaptureScreenshotFromMacNativePicker(source.id, std::move(callback));
   }
 #endif
 
@@ -239,21 +247,31 @@ std::unique_ptr<RetainedNativeScreenCaptureSession>
 CreateRetainedNativeScreenCaptureSession(DesktopMediaID source,
                                          base::TimeDelta idle_timeout) {
   CHECK_CURRENTLY_ON(BrowserThread::UI);
-  // Upper bounds on `idle_timeout` are enforced by the platform backend (e.g.
+  // Reject infinite timeouts upfront; finite upper bounds on `idle_timeout` are
+  // enforced by the platform backend (e.g.
   // `media::kMacNativeScreenCapturePickerSessionCacheMaxIdleTimeout` on
   // macOS).
   if (source.id_type != DesktopMediaID::IdType::kNativePickerSession ||
       source.is_null() || source.id == DesktopMediaID::kNullId ||
-      !idle_timeout.is_positive()) {
+      !idle_timeout.is_positive() || idle_timeout.is_max()) {
     return nullptr;
   }
   if (const auto& testing_callback = GetRetainSessionTestingCallback()) {
     return testing_callback.Run(source, idle_timeout);
   }
-  // TODO(crbug.com/575410002): Wire up macOS session retention via
-  // `NativeScreenCapturePickerMac` (rejecting duplicate retains and
-  // guaranteeing async UI-thread callbacks on missing filters).
+#if BUILDFLAG(IS_MAC)
+  // Window sessions are never cached; only screen sessions on macOS 26.4+ can
+  // be retained.
+  if (source.type != DesktopMediaID::TYPE_SCREEN ||
+      GetMacOSVersionForSessionCache() < kMinMacOSVersionForSessionCache ||
+      !base::FeatureList::IsEnabled(
+          media::kMacNativeScreenCapturePickerSessionCache)) {
+    return nullptr;
+  }
+  return CreateMacRetainedNativeScreenCaptureSession(source.id, idle_timeout);
+#else
   return nullptr;
+#endif
 }
 
 }  // namespace content::desktop_capture

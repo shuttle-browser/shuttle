@@ -580,14 +580,18 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
         const bool chro_menu_search_enabled =
             base::FeatureList::IsEnabled(features::kChroMenuSearch);
         if (!chro_menu_search_enabled) {
-          section.AddSubmenu(kActionFindAndEditSubmenu,
-                             [](AppMenuBuilder& sub) {
-                               sub.AddAction(kActionFind)
-                                   .AddDivider()
-                                   .AddAction(actions::kActionCut)
-                                   .AddAction(actions::kActionCopy)
-                                   .AddAction(actions::kActionPaste);
-                             });
+          section.AddSubmenu(
+              kActionFindAndEditSubmenu,
+              [](AppMenuBuilder& sub) {
+                sub.AddAction(kActionFind)
+                    .AddDivider()
+                    .AddAction(actions::kActionCut,
+                               {.element_id = AppMenuModel::kCutMenuItem})
+                    .AddAction(actions::kActionCopy)
+                    .AddAction(actions::kActionPaste,
+                               {.element_id = AppMenuModel::kPasteMenuItem});
+              },
+              {.element_id = AppMenuModel::kFindAndEditMenuItem});
         }
 
         section.AddSubmenu(
@@ -626,9 +630,11 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
               if (chro_menu_search_enabled) {
                 sub.AddAction(kActionFind)
                     .AddDivider()
-                    .AddAction(actions::kActionCut)
+                    .AddAction(actions::kActionCut,
+                               {.element_id = AppMenuModel::kCutMenuItem})
                     .AddAction(actions::kActionCopy)
-                    .AddAction(actions::kActionPaste)
+                    .AddAction(actions::kActionPaste,
+                               {.element_id = AppMenuModel::kPasteMenuItem})
                     .AddDivider()
                     .AddHeader(IDS_APP_MENU_MORE_TOOLS_HEADER);
               }

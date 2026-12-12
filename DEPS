@@ -328,13 +328,13 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling Skia
   # and whatever else without interference from each other.
-  'skia_revision': 'bfb86041879c5552e8a138f7d703bde059e2f3a3',
+  'skia_revision': '02ef1ed07282ca4fcc0a0651e867b95efa18e963',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
   # Shuttle: github.com/shuttle-browser/v8 = upstream V8 snapshot + Shuttle's
-  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 16.0.141.17.
-  'v8_revision': 'e30a0e86b33218daa6621772fe602e8ddfd361c0',
+  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 16.0.141.21.
+  'v8_revision': '6cb6d6d1de7d3859ca1afe02c3a75b94ffca11e9',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling ANGLE
   # and whatever else without interference from each other.
@@ -346,7 +346,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling PDFium
   # and whatever else without interference from each other.
-  'pdfium_revision': 'd58b0bd23f85b20f603d16effe387ac4bfaedab3',
+  'pdfium_revision': '2fa2c9379bbb8842a626b7a4e90c85c0742df8bc',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling BoringSSL
   # and whatever else without interference from each other.
@@ -448,7 +448,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.
-  'dawn_revision': 'fbfa0ddcaf8088777ea7b7bfbadba1dd7354cfc6',
+  'dawn_revision': 'd195fcfa0b5296b99a633407130ab37472d0fd9e',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.
