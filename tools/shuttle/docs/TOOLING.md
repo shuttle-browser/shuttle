@@ -696,6 +696,15 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
       the tarball only).
     - **Wayland: `outerHeight - innerHeight` includes Chrome's client-side title bar** (+42 px on WSLg, 129 px total);
       the automation smoke's infobar limit is 152 px there, 110 px elsewhere (`--$mode` passed through).
+  - **First Mac build of 160 = a cross build on the Linux host** (2026-12-12; the Mac was busy): the Mac dev
+    (component, arm64) config built on MAGWIN like the cloud VM's Mac release builds (private cloud-build
+    `docs/MAC-CROSS-GCP.md`: the macOS SDK copied into `build/mac_files/xcode_binaries`, `target_os` mac in
+    `.gclient`, GN `target_os = "mac"` + `use_system_xcode = false` + `enable_dsyms = false` via `SHUTTLE_GN_EXTRA`,
+    `SHUTTLE_OUT_DIR=MacDev build-linux.sh dev`). Green in 3 h 35 min at 10 jobs, 0 failures (no Mac-only
+    leftovers this time). Smoke it on the Mac: copy `Shuttle.app` **plus every `*.dylib`** of the out dir (component
+    build: the framework's rpath is the out dir), add the sidecar (`fetch-agent-browser.sh
+    out/MacDev/Shuttle.app/Contents/Helpers darwin-arm64`). The first smoke-all after the copy fails every launch
+    ("browser not ready after 30 s": macOS checks 476 fresh ad-hoc-signed dylibs on first launch); rerun. 23/23.
 
 ## Gotchas
 
