@@ -459,8 +459,10 @@ bool ProfileAttributesEntry::IsDasherlessManagement() const {
 }
 
 size_t ProfileAttributesEntry::GetAvatarIconIndex() const {
-  // Shuttle: there is no profile avatar UI, the index is always 0.
-  return 0;
+  // Shuttle: there is no profile avatar UI. Always the placeholder avatar
+  // (upstream's index 26, ProfileMetrics::AVATAR_PLACEHOLDER): since 160 the
+  // legacy desktop avatars 0-25 hit NOTREACHED in LogProfileAvatar().
+  return 26;
 }
 
 size_t ProfileAttributesEntry::GetMetricsBucketIndex() {
