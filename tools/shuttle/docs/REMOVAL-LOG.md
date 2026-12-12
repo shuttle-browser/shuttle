@@ -1681,7 +1681,9 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 ## Fork commit 87 + Chromium 160.0.8195.37 merge (2026-12-10/12, branch `sh/merge-160`)
 
 - 87 (`208001becc`, `a7c2f65fe2` Linux gen fix): test and fuzzer targets in Chromium-owned in-tree dirs
-  (prune-tests scope widened), 158 unread .proto/.mojom with 44 targets (`prune/unread-87.txt`), webgpu-cts leftovers.
+  (prune-tests scope widened), 157 unread .proto/.mojom with 44 targets plus the webgpu-cts dir (`prune/unread-87.txt`;
+  159 schemas deleted in all, with `base/protobuf_hardening_test_support.proto` and `mojolpm.proto` via prune-tests;
+  `agentic_autofill.proto` restored in `3c5c8b2110`).
 - Merge `9724f8e75f` + fixes up to `055616f8d1`. Maintainer's feature calls (2026-12-11, `keep/drop as proposed`):
   dropped Launchpad (NTP widget, WebUI, keyed service), voice settings, stream_transport, dino bookmark IPH/metrics,
   `chrome.sidebar` extension API, Settings home page placeholder, signin-internals prefs tab, Gemma 4 files, Safe
@@ -1702,5 +1704,9 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   and NTP code cache maps, GPM PIN factory and account footnote, PolicyRefreshRate handler, Web History retry and
   identity watcher, screen-AI canvas annotator, translate/actor BFCache hooks); `IsRegularProfile()` → not
   off-the-record; 159 versions of `webauthn/shared_types.h` and `organizer_prefs`; restored upstream
-  `agentic_autofill.proto`, `xr_session_feature_set.h`, `chrome_request_presentation_time.d.ts`. Relink, smokes,
-  Mac dev build and SH-Review pending.
+  `agentic_autofill.proto`, `xr_session_feature_set.h`, `chrome_request_presentation_time.d.ts`. Link fix
+  `5e4591b965` (ChromeRenderFrameObserver back to its 159 shape). Startup fix `de47e93960` + the SH-Review P3 follow-up:
+  160 dropped the legacy desktop avatars 0-25 from `LogProfileAvatar()` (NOTREACHED), so every avatar read and write
+  uses the placeholder `kShuttleAvatarIconIndex` = 26 (was 0; no avatar UI, no visible change). Linux dev green,
+  smoke-all 19/19 headless + X11. SH-Review `_docs/reviews/REVIEW-merge-160.md` (2026-12-12): pass, 2 P3 (avatar
+  writes, this count), both fixed. Mac dev build pending.
