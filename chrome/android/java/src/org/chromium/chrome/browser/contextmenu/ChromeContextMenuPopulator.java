@@ -60,6 +60,7 @@ import org.chromium.chrome.browser.ephemeraltab.EphemeralTabCoordinator;
 import org.chromium.chrome.browser.firstrun.FirstRunStatus;
 import org.chromium.chrome.browser.flags.ChromeFeatureList;
 import org.chromium.chrome.browser.glic.GlicContextMenuUtils;
+import org.chromium.chrome.browser.glic.GlicContextMenuUtils.LinkMenuPosition;
 import org.chromium.chrome.browser.glic.GlicKeyedService.GlicInvocationSource;
 import org.chromium.chrome.browser.glic.GlicKeyedServiceHandler;
 import org.chromium.chrome.browser.glic.GlicMetrics;
@@ -533,18 +534,21 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
 
     @VisibleForTesting
     boolean shouldShowAskGeminiForLink() {
-        return UrlUtilities.isHttpOrHttps(mParams.getLinkUrl())
+        return mMode == ContextMenuMode.NORMAL
+                && UrlUtilities.isHttpOrHttps(mParams.getLinkUrl())
                 && GlicContextMenuUtils.shouldShowAskGeminiForLink(getProfile(), mContext);
     }
 
     @VisibleForTesting
     boolean shouldShowAskGeminiForPage() {
-        return GlicContextMenuUtils.shouldShowAskGeminiForPage(getProfile(), mContext);
+        return mMode == ContextMenuMode.NORMAL
+                && GlicContextMenuUtils.shouldShowAskGeminiForPage(getProfile(), mContext);
     }
 
     @VisibleForTesting
     boolean shouldShowAskGeminiForImage() {
-        return GlicContextMenuUtils.shouldShowAskGeminiForImage(getProfile());
+        return mMode == ContextMenuMode.NORMAL
+                && GlicContextMenuUtils.shouldShowAskGeminiForImage(getProfile());
     }
 
     /** Returns the Glic invocation source of the "Ask Gemini" item for this menu's target. */
@@ -552,6 +556,24 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
         return mParams.isAnchor()
                 ? GlicInvocationSource.WEB_CONTENTS_CONTEXT_MENU_LINK
                 : GlicInvocationSource.WEB_CONTENTS_CONTEXT_MENU_PAGE;
+    }
+
+    private void addAskGeminiToLinkGroup(
+            ModelList linkGroup, int defaultIndex, int afterCopyIndex) {
+        ListItem item = createListItem(Item.ASK_GEMINI);
+        switch (GlicContextMenuUtils.getAskGeminiLinkMenuPosition()) {
+            case LinkMenuPosition.AFTER_COPY:
+                linkGroup.add(afterCopyIndex, item);
+                break;
+            case LinkMenuPosition.BOTTOM:
+                linkGroup.add(item);
+                break;
+            case LinkMenuPosition.DEFAULT:
+            default:
+                linkGroup.add(defaultIndex, item);
+                break;
+        }
+        mShownGlicSources.add(getAskGeminiInvocationSource());
     }
 
     private static void recordGlicEntryPointClick(
@@ -669,6 +691,8 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
         }
         if (mParams.isAnchor()) {
             ModelList linkGroup = new ModelList();
+            boolean showAskGeminiForLink = false;
+            int askGeminiDefaultIndex = 0;
             if (areMandatoryFlowsCompleted(getProfile())
                     && !isEmptyUrl(mParams.getUrl())
                     && UrlUtilities.isAcceptedScheme(mParams.getUrl())) {
@@ -744,8 +768,8 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
                     }
                 }
                 if (shouldShowAskGeminiForLink()) {
-                    linkGroup.add(createListItem(Item.ASK_GEMINI));
-                    mShownGlicSources.add(getAskGeminiInvocationSource());
+                    showAskGeminiForLink = true;
+                    askGeminiDefaultIndex = linkGroup.size();
                 }
             }
             if (!MailTo.isMailTo(mParams.getLinkUrl().getSpec())
@@ -757,6 +781,7 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
                     linkGroup.add(createListItem(Item.COPY_LINK_TEXT));
                 }
             }
+            int askGeminiAfterCopyIndex = linkGroup.size();
             if (areMandatoryFlowsCompleted(getProfile())) {
                 if (!mItemDelegate.isIncognito()
                         && UrlUtilities.isDownloadableScheme(mParams.getLinkUrl())
@@ -819,6 +844,9 @@ public class ChromeContextMenuPopulator implements ContextMenuPopulator {
             if (UrlUtilities.isTelScheme(mParams.getLinkUrl())
                     || MailTo.isMailTo(mParams.getLinkUrl().getSpec())) {
                 linkGroup.add(createListItem(Item.COPY));
+            }
+            if (showAskGeminiForLink) {
+                addAskGeminiToLinkGroup(linkGroup, askGeminiDefaultIndex, askGeminiAfterCopyIndex);
             }
             if (!linkGroup.isEmpty()) {
                 groupedItems.add(linkGroup);

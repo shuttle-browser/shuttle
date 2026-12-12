@@ -2083,7 +2083,8 @@ void BrowserView::RestoreFocus() {
 
 void BrowserView::FullscreenStateChanging() {
   // Skip view changes during close, especially to avoid making new OS requests.
-  if (browser_widget_->IsClosed()) {
+  if (!browser_widget_ || browser_widget_->IsClosed() ||
+      browser_->IsDeleteScheduled()) {
     return;
   }
 
@@ -2107,6 +2108,11 @@ void BrowserView::FullscreenStateChanging() {
 }
 
 void BrowserView::FullscreenStateChanged() {
+  if (!browser_widget_ || browser_widget_->IsClosed() ||
+      browser_->IsDeleteScheduled()) {
+    return;
+  }
+
 #if BUILDFLAG(IS_CHROMEOS)
   const auto* frame_view =
       views::AsViewClass<BrowserFrameViewChromeOS>(GetFrameView());
@@ -3256,6 +3262,16 @@ void BrowserView::Paste() {
 // won't do anything. We'll need something like an overall clipboard command
 // manager to do that.
 void BrowserView::CutCopyPaste(int command_id) {
+  // The WebUI omnibox input isn't reachable through this window's focus
+  // manager, so let the omnibox popup handle the command first.
+  if (LocationBar* const location_bar = GetLocationBar()) {
+    if (OmniboxPopupView* const popup_view =
+            location_bar->GetOmniboxPopupView();
+        popup_view && popup_view->HandleCutCopyPasteCommand(command_id)) {
+      return;
+    }
+  }
+
 #if BUILDFLAG(IS_MAC)
   // The command is forwarded to NSApp below, which dispatches it to the first
   // responder of whichever window is key at that time, not necessarily this
@@ -5468,7 +5484,8 @@ void BrowserView::PrepareFullscreen(bool fullscreen) {
 void BrowserView::ProcessFullscreen(bool fullscreen, const int64_t display_id) {
   CHECK(!base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState));
 
-  if (in_process_fullscreen_) {
+  if (in_process_fullscreen_ || !browser_widget_ ||
+      browser_widget_->IsClosed() || browser_->IsDeleteScheduled()) {
     return;
   }
   in_process_fullscreen_ = true;
@@ -5485,6 +5502,12 @@ void BrowserView::ProcessFullscreen(bool fullscreen, const int64_t display_id) {
   base::WeakPtr<BrowserView> weak_this = GetAsWeakPtr();
   RequestFullscreen(fullscreen, display_id);
   if (!weak_this) {
+    return;
+  }
+
+  if (!browser_widget_ || browser_widget_->IsClosed() ||
+      browser_->IsDeleteScheduled()) {
+    in_process_fullscreen_ = false;
     return;
   }
 

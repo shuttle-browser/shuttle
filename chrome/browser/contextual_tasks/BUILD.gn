@@ -58,6 +58,7 @@ source_set("contextual_tasks") {
     "//extensions/buildflags",
     "//net",
     "//ui/base/unowned_user_data",
+    "//ui/gfx/geometry",
   ]
 
   public_deps = [
@@ -488,6 +489,7 @@ source_set("ui_impl") {
     "//chrome/browser/feedback",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/glic/browser_ui",
+    "//chrome/browser/media/webrtc",
     "//chrome/browser/optimization_guide",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles:profile_manager",
@@ -560,7 +562,6 @@ source_set("ui_impl") {
       ":jni_headers",
       "//chrome/browser/android:tabs_public",
       "//chrome/browser/context_sharing/tab_bottom_sheet/android",
-      "//chrome/browser/media/webrtc",
       "//chrome/browser/ui/side_panel/android",
       "//components/messages/android",
     ]
@@ -656,6 +657,7 @@ source_set("ui_impl") {
     deps += [
       "//chrome/browser/ui:browser_window_header",
       "//chrome/browser/ui/views/frame:browser_view_header",
+      "//chrome/browser/ui/views/frame:top_container_view",
     ]
   }
 }
@@ -872,6 +874,7 @@ source_set("unit_tests") {
     sources += [
       "android/contextual_tasks_bridge_unittest.cc",
       "android/contextual_tasks_omnibox_query_helper_unittest.cc",
+      "android/contextual_tasks_panel_host_desktop_android_unittest.cc",
     ]
   } else {
     sources += [
@@ -969,7 +972,9 @@ source_set("unit_tests") {
     "//ui/webui/tracked_element",
   ]
 
-  if (!is_android) {
+  if (is_android) {
+    deps += [ "//ui/android" ]
+  } else {
     deps += [
       "//chrome/app:branded_strings",
       "//chrome/app:generated_resources",
@@ -1146,6 +1151,7 @@ source_set("interactive_ui_tests") {
       "//chrome/browser/contextual_cueing",
       "//chrome/browser/extensions",
       "//chrome/browser/infobars",
+      "//chrome/browser/media/webrtc",
       "//chrome/browser/signin",
       "//chrome/browser/signin:test_support",
       "//chrome/browser/ui/omnibox",
@@ -1366,5 +1372,6 @@ source_set("test_support") {
     "//testing/gmock",
     "//testing/gtest",
     "//third_party/omnibox_proto",
+    "//ui/gfx/geometry",
   ]
 }

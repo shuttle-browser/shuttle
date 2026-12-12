@@ -328,11 +328,11 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling Skia
   # and whatever else without interference from each other.
-  'skia_revision': 'bfb86041879c5552e8a138f7d703bde059e2f3a3',
+  'skia_revision': '02ef1ed07282ca4fcc0a0651e867b95efa18e963',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
-  'v8_revision': '3d585f1d2c5667d66bd31039f441c09b8ec0696c',
+  'v8_revision': '32da251c3c5a98bfba4c47447a1635764e56dcd2',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling ANGLE
   # and whatever else without interference from each other.
@@ -344,7 +344,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling PDFium
   # and whatever else without interference from each other.
-  'pdfium_revision': 'd58b0bd23f85b20f603d16effe387ac4bfaedab3',
+  'pdfium_revision': '2fa2c9379bbb8842a626b7a4e90c85c0742df8bc',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling BoringSSL
   # and whatever else without interference from each other.
@@ -446,7 +446,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.
-  'dawn_revision': 'fbfa0ddcaf8088777ea7b7bfbadba1dd7354cfc6',
+  'dawn_revision': 'd195fcfa0b5296b99a633407130ab37472d0fd9e',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.

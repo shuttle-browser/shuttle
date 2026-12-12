@@ -74,6 +74,7 @@
 #include "third_party/blink/renderer/core/dom/range.h"
 #include "third_party/blink/renderer/core/dom/scripted_animation_controller.h"
 #include "third_party/blink/renderer/core/dom/text.h"
+#include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/frame_test_helpers.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
@@ -108,6 +109,7 @@
 #include "third_party/blink/renderer/core/testing/scoped_mock_overlay_scrollbars.h"
 #include "third_party/blink/renderer/core/testing/sim/sim_request.h"
 #include "third_party/blink/renderer/core/testing/sim/sim_test.h"
+#include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/testing/runtime_enabled_features_test_helpers.h"
 #include "third_party/blink/renderer/platform/testing/unit_test_helpers.h"
@@ -2792,6 +2794,107 @@ TEST_F(DocumentTest, CreateElementFastPath) {
     EXPECT_EQ(exception_state.CodeAs<DOMExceptionCode>(),
               DOMExceptionCode::kInvalidCharacterError);
     EXPECT_FALSE(invalid_ns);
+  }
+}
+
+TEST_F(DocumentTest,
+       RemoveFocusedElementOfSubtreeOmitsBlurWhenScriptForbidden) {
+  ScopedOmitBlurEventOnElementRemovalForTest omit_blur(false);
+  GetFocusController().SetActive(true);
+  GetFocusController().SetFocused(true);
+
+  auto remove_focused_input = [&](bool should_forbid_script) {
+    SetHtmlInnerHTML("<div id='container'><input id='target' value='a'></div>");
+    auto* container = GetElementById("container");
+    auto* input = To<HTMLInputElement>(GetElementById("target"));
+    EXPECT_TRUE(container);
+    EXPECT_TRUE(input);
+
+    input->Focus();
+    input->SetValueBeforeFirstUserEditIfNotSet();
+    input->SetValue("b");
+    EXPECT_EQ(input, GetDocument().FocusedElement());
+
+    auto* listener = MakeGarbageCollected<CountingEventListener>();
+    input->addEventListener(event_type_names::kBlur, listener);
+    input->addEventListener(event_type_names::kFocusout, listener);
+    input->addEventListener(event_type_names::kDOMFocusOut, listener);
+    input->addEventListener(event_type_names::kChange, listener);
+
+    if (should_forbid_script) {
+      ScriptForbiddenScope scope;
+      container->RemoveChildren();
+    } else {
+      container->RemoveChildren();
+    }
+
+    EXPECT_EQ(nullptr, GetDocument().FocusedElement());
+    return listener->Count();
+  };
+
+  // With the killswitch enabled (default), removing a focused element while
+  // script is forbidden omits synchronous blur/focusout/DOMFocusOut/change.
+  EXPECT_EQ(0, remove_focused_input(/*should_forbid_script=*/true));
+
+  // Outside `ScriptForbiddenScope`, legacy blur/change dispatch is unchanged.
+  EXPECT_EQ(4, remove_focused_input(/*should_forbid_script=*/false));
+
+  // With the killswitch disabled, legacy behavior is preserved.
+  ScopedOmitBlurEventWhenScriptForbiddenForTest omit_when_forbidden(false);
+  EXPECT_EQ(4, remove_focused_input(/*should_forbid_script=*/true));
+}
+
+// crbug.com/591409498
+TEST_F(DocumentSimTest, DeferCheckCompletedWhenScriptForbidden) {
+  SimRequest main_resource("https://example.com/", "text/html");
+  LoadURL("https://example.com/");
+  main_resource.Write("<!doctype html><div>hello</div>");
+  GetDocument().IncrementLoadEventDelayCount();
+  main_resource.Finish();
+
+  Compositor().BeginFrame();
+  ASSERT_FALSE(GetDocument().LoadEventFinished());
+
+  auto* listener = MakeGarbageCollected<CountingEventListener>();
+  Window().addEventListener(event_type_names::kLoad, listener);
+  GetDocument().body()->SetInlineStyleProperty(CSSPropertyID::kWidth, "100px");
+  ASSERT_TRUE(GetDocument().NeedsLayoutTreeUpdate());
+
+  {
+    ScriptForbiddenScope scope;
+    GetDocument().DecrementLoadEventDelayCountAndCheckLoadEvent();
+    EXPECT_FALSE(GetDocument().LoadEventFinished());
+    EXPECT_EQ(0, listener->Count());
+    // DispatchLoadEventAndFinalize() must not synchronously force layout.
+    EXPECT_TRUE(GetDocument().NeedsLayoutTreeUpdate());
+  }
+
+  test::RunPendingTasks();
+  EXPECT_TRUE(GetDocument().LoadEventFinished());
+  EXPECT_EQ(1, listener->Count());
+}
+
+// crbug.com/591409498
+TEST_F(DocumentSimTest, CheckCompletedSyncWhenKillswitchDisabled) {
+  ScopedDeferCheckCompletedWhenScriptForbiddenForTest defer_check_completed(
+      false);
+
+  SimRequest main_resource("https://example.com/", "text/html");
+  LoadURL("https://example.com/");
+  main_resource.Write("<!doctype html><div>hello</div>");
+  GetDocument().IncrementLoadEventDelayCount();
+  main_resource.Finish();
+
+  ASSERT_FALSE(GetDocument().LoadEventFinished());
+
+  auto* listener = MakeGarbageCollected<CountingEventListener>();
+  Window().addEventListener(event_type_names::kLoad, listener);
+
+  {
+    ScriptForbiddenScope scope;
+    GetDocument().DecrementLoadEventDelayCountAndCheckLoadEvent();
+    EXPECT_TRUE(GetDocument().LoadEventFinished());
+    EXPECT_EQ(1, listener->Count());
   }
 }
 

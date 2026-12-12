@@ -4,6 +4,7 @@
 
 #include "chrome/browser/ui/webui/cr_components/searchbox/contextual_searchbox_screenshare_controller.h"
 
+#include <optional>
 #include <utility>
 
 #include "build/build_config.h"
@@ -38,6 +39,7 @@
 #include "chrome/grit/branded_strings.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/desktop_capture.h"
+#include "content/public/browser/desktop_media_id.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "skia/ext/image_operations.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
@@ -249,6 +251,31 @@ bool ContextualSearchboxScreenshareController::CancelChromeDefaultPicker() {
 #endif
 }
 
+void ContextualSearchboxScreenshareController::CaptureWindow(
+    const content::DesktopMediaID& window,
+    StartScreenshareCallback callback) {
+#if !BUILDFLAG(IS_ANDROID)
+  CHECK_EQ(window.type, content::DesktopMediaID::TYPE_WINDOW);
+  if (IsScreenshareInProgress()) {
+    std::move(callback).Run(std::nullopt);
+    return;
+  }
+  CaptureAndUploadScreenshot(window, std::move(callback));
+#else
+  std::move(callback).Run(std::nullopt);
+#endif
+}
+
+bool ContextualSearchboxScreenshareController::IsScreenshareInProgress() const {
+#if !BUILDFLAG(IS_ANDROID)
+  return screenshare_picker_controller_ || is_capturing_ ||
+         is_native_picker_open_ || is_region_overlay_open_ ||
+         pending_screenshare_callback_ || pending_cached_region_capture_;
+#else
+  return false;
+#endif
+}
+
 #if !BUILDFLAG(IS_ANDROID)
 void ContextualSearchboxScreenshareController::StartScreenshareInternal(
     bool prefer_entire_screen,
@@ -455,10 +482,20 @@ void ContextualSearchboxScreenshareController::OnCachedRegionDisplayCaptured(
 void ContextualSearchboxScreenshareController::FinishCachedRegionCapture() {
   CHECK(pending_cached_region_capture_);
   auto state = std::move(pending_cached_region_capture_);
-  if (state->screenshots.empty() || !delegate_) {
+  if (!delegate_) {
     is_capturing_ = false;
     NotifyScreensharePickerClosed();
     std::move(state->callback).Run(std::nullopt);
+    return;
+  }
+
+  if (state->screenshots.empty()) {
+    // Every cached display failed to produce a frame (and has been evicted).
+    // Fall back to the native picker once within the same request while
+    // keeping the host popup hidden (`is_picker_open_notified_` stays true).
+    is_capturing_ = false;
+    OpenNativePicker(/*prefer_entire_screen=*/true,
+                     /*is_region_capture=*/true, std::move(state->callback));
     return;
   }
 
@@ -738,7 +775,10 @@ void ContextualSearchboxScreenshareController::OnScreenshotCaptured(
   if (!region_capture_source) {
     NotifyScreensharePickerClosed();
   }
-  if (bitmap.empty()) {
+  // Window capturers return a 1x1 frame for minimized or off-desktop windows.
+  static constexpr int kMinScreenshotDimension = 2;
+  if (bitmap.drawsNothing() || bitmap.width() < kMinScreenshotDimension ||
+      bitmap.height() < kMinScreenshotDimension) {
     if (region_capture_source) {
       NotifyScreensharePickerClosed();
     }
@@ -783,9 +823,14 @@ void ContextualSearchboxScreenshareController::OnDisplaysRegionSelectCompleted(
       OnRegionSelected(std::move(callback), SkBitmap());
       return;
     case Outcome::kShareDisplayRequested:
-      // TODO(crbug.com/575410002): Reopen the native picker within the same
-      // request when the share-screen bubble is clicked.
-      OnRegionSelected(std::move(callback), SkBitmap());
+      // The user clicked the share-screen bubble on an uncached display,
+      // closing the per-display overlay. Reopen the native picker within the
+      // same request while keeping the host popup hidden
+      // (`is_picker_open_notified_` stays true).
+      is_region_overlay_open_ = false;
+      is_capturing_ = false;
+      OpenNativePicker(/*prefer_entire_screen=*/true,
+                       /*is_region_capture=*/true, std::move(callback));
       return;
   }
 }
@@ -864,17 +909,15 @@ void ContextualSearchboxScreenshareController::NotifyScreensharePickerOpened() {
 }
 
 void ContextualSearchboxScreenshareController::NotifyScreensharePickerClosed() {
+  if (!is_picker_open_notified_) {
+    return;
+  }
   is_picker_open_notified_ = false;
   if (delegate_) {
     delegate_->OnScreensharePickerClosed();
   }
 }
 
-bool ContextualSearchboxScreenshareController::IsScreenshareInProgress() const {
-  return screenshare_picker_controller_ || is_capturing_ ||
-         is_native_picker_open_ || is_region_overlay_open_ ||
-         pending_screenshare_callback_ || pending_cached_region_capture_;
-}
 
 CachedScreenSessionStore*
 ContextualSearchboxScreenshareController::GetCachedScreenSessionStore() {

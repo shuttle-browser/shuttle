@@ -46,6 +46,9 @@
 #include "base/functional/callback.h"
 #include "base/mac/mac_util.h"
 #include "chrome/browser/ui/webui/cr_components/searchbox/cached_screen_session_store.h"
+#include "chrome/test/base/testing_profile.h"
+#include "components/contextual_search/pref_names.h"
+#include "components/prefs/pref_service.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/display/display.h"
 #include "ui/display/display_list.h"
@@ -58,7 +61,7 @@ namespace {
 class FakeDesktopCapturer : public webrtc::DesktopCapturer {
  public:
   explicit FakeDesktopCapturer(
-      webrtc::DesktopSize size = webrtc::DesktopSize(1, 1),
+      webrtc::DesktopSize size = webrtc::DesktopSize(100, 100),
       Result result = Result::SUCCESS)
       : size_(size), result_(result) {}
   ~FakeDesktopCapturer() override = default;
@@ -726,6 +729,73 @@ TEST_F(ContextualSearchboxScreenshareControllerTest,
   EXPECT_FALSE(future.Get().has_value());
 }
 
+TEST_F(ContextualSearchboxScreenshareControllerTest, CaptureWindow_Success) {
+  SetupScreenshotUploadConfig();
+  EXPECT_CALL(delegate(), OnScreensharePickerOpened()).Times(0);
+  EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(0);
+
+  content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+      std::make_unique<FakeDesktopCapturer>());
+
+  base::UnguessableToken expected_token = base::UnguessableToken::Create();
+  EXPECT_CALL(host(), UploadScreenshot)
+      .WillOnce([&](std::string file_name, std::string mime_type,
+                    mojo_base::BigBuffer file_bytes,
+                    std::optional<lens::ImageEncodingOptions> image_options,
+                    MockScreenshareHost::AddFileContextCallback callback) {
+        std::move(callback).Run(expected_token);
+      });
+  EXPECT_CALL(host(), AddFileContextToPage(expected_token, testing::_));
+
+  base::test::TestFuture<const std::optional<base::UnguessableToken>&> future;
+  controller().CaptureWindow(
+      content::DesktopMediaID(content::DesktopMediaID::TYPE_WINDOW, 42),
+      future.GetCallback());
+
+  EXPECT_EQ(future.Get(), expected_token);
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerTest,
+       CaptureWindow_FailsWhileCapturing) {
+  SetupScreenshotUploadConfig();
+  content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+      std::make_unique<FakeDesktopCapturer>());
+  const content::DesktopMediaID window(content::DesktopMediaID::TYPE_WINDOW,
+                                       42);
+  base::UnguessableToken expected_token = base::UnguessableToken::Create();
+  EXPECT_CALL(host(), UploadScreenshot)
+      .WillOnce([&](std::string file_name, std::string mime_type,
+                    mojo_base::BigBuffer file_bytes,
+                    std::optional<lens::ImageEncodingOptions> image_options,
+                    MockScreenshareHost::AddFileContextCallback callback) {
+        std::move(callback).Run(expected_token);
+      });
+
+  base::test::TestFuture<const std::optional<base::UnguessableToken>&> first;
+  controller().CaptureWindow(window, first.GetCallback());
+  base::test::TestFuture<const std::optional<base::UnguessableToken>&> second;
+  controller().CaptureWindow(window, second.GetCallback());
+
+  ASSERT_TRUE(second.IsReady());
+  EXPECT_FALSE(second.Get().has_value());
+  EXPECT_EQ(first.Get(), expected_token);
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerTest,
+       CaptureWindow_TinyFrameFails) {
+  content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+      std::make_unique<FakeDesktopCapturer>(webrtc::DesktopSize(1, 1)));
+  EXPECT_CALL(host(), UploadScreenshot).Times(0);
+  EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(0);
+
+  base::test::TestFuture<const std::optional<base::UnguessableToken>&> future;
+  controller().CaptureWindow(
+      content::DesktopMediaID(content::DesktopMediaID::TYPE_WINDOW, 42),
+      future.GetCallback());
+
+  EXPECT_FALSE(future.Get().has_value());
+}
+
 #if BUILDFLAG(IS_WIN)
 TEST_F(ContextualSearchboxScreenshareControllerTest,
        CaptureRegionScreenshot_NoPickerDelayOnWindows) {
@@ -754,6 +824,32 @@ TEST_F(ContextualSearchboxScreenshareControllerTest,
   EXPECT_TRUE(overlay_shown);
   // Under TimeSource::MOCK_TIME, `future.Get()` only advances mock time if a
   // delayed task was posted. Verify that no 500ms picker close delay elapsed.
+  EXPECT_EQ(base::TimeTicks::Now() - start_time, base::TimeDelta());
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerTest,
+       CaptureWindow_NoPickerDelayOnWindows) {
+  // Restore production delay behavior (no testing override).
+  controller().set_screen_capture_delay_for_testing(std::nullopt);
+  SetupScreenshotUploadConfig();
+  content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+      std::make_unique<FakeDesktopCapturer>());
+  EXPECT_CALL(host(), UploadScreenshot)
+      .WillOnce([](std::string file_name, std::string mime_type,
+                   mojo_base::BigBuffer file_bytes,
+                   std::optional<lens::ImageEncodingOptions> image_options,
+                   MockScreenshareHost::AddFileContextCallback callback) {
+        std::move(callback).Run(base::UnguessableToken::Create());
+      });
+
+  const base::TimeTicks start_time = base::TimeTicks::Now();
+  base::test::TestFuture<const std::optional<base::UnguessableToken>&> future;
+  controller().CaptureWindow(
+      content::DesktopMediaID(content::DesktopMediaID::TYPE_WINDOW, 42),
+      future.GetCallback());
+
+  EXPECT_TRUE(future.Get().has_value());
+  // No picker was shown, so no picker close delay should elapse.
   EXPECT_EQ(base::TimeTicks::Now() - start_time, base::TimeDelta());
 }
 #endif
@@ -813,7 +909,7 @@ TEST_F(ContextualSearchboxScreenshareControllerTest,
   controller().StartScreenshare(/*prefer_entire_screen=*/false,
                                 future.GetCallback());
   EXPECT_TRUE(picker_opened_synchronously);
-  EXPECT_TRUE(controller().IsScreenshareInProgressForTesting());
+  EXPECT_TRUE(controller().IsScreenshareInProgress());
 
   EXPECT_TRUE(future.Get().has_value());
   EXPECT_EQ(*future.Get(), expected_token);
@@ -922,11 +1018,11 @@ TEST_F(ContextualSearchboxScreenshareControllerTest,
   controller().StartScreenshare(/*prefer_entire_screen=*/false,
                                 future.GetCallback());
   EXPECT_TRUE(controller().screenshare_picker_controller_for_testing());
-  EXPECT_TRUE(controller().IsScreenshareInProgressForTesting());
+  EXPECT_TRUE(controller().IsScreenshareInProgress());
 
   EXPECT_TRUE(controller().CancelChromeDefaultPicker());
   EXPECT_FALSE(controller().screenshare_picker_controller_for_testing());
-  EXPECT_FALSE(controller().IsScreenshareInProgressForTesting());
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
   EXPECT_FALSE(future.Get().has_value());
 }
 
@@ -935,9 +1031,9 @@ TEST_F(ContextualSearchboxScreenshareControllerTest,
   CreateController();
   EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(0);
 
-  EXPECT_FALSE(controller().IsScreenshareInProgressForTesting());
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
   EXPECT_FALSE(controller().CancelChromeDefaultPicker());
-  EXPECT_FALSE(controller().IsScreenshareInProgressForTesting());
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
 }
 
 TEST_F(ContextualSearchboxScreenshareControllerTest,
@@ -1261,6 +1357,26 @@ class ContextualSearchboxScreenshareControllerSessionCacheTest
     return future.Get();
   }
 
+  // Caches `kPickedDisplayId` with a second uncached display connected and
+  // expects the per-display overlay to report `kShareDisplayRequested`.
+  void ExpectShareDisplayRequestFromOverlay() {
+    SetTwoDisplays();
+    session_factory_.SetCaptureResult(kPickedSessionId,
+                                      CreateTestBitmap(40, 30, SK_ColorGREEN));
+    ASSERT_TRUE(PickScreen(controller(), kPickedSessionId, kPickedDisplayId)
+                    .has_value());
+    testing::Mock::VerifyAndClearExpectations(&delegate());
+    EXPECT_CALL(delegate(), OnScreensharePickerOpened()).Times(1);
+    EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(1);
+    EXPECT_CALL(delegate(), ShowRegionSelectOverlayForDisplays)
+        .WillOnce([](const DisplaysParams& params, DisplaysCallback callback) {
+          ASSERT_EQ(params.screenshots.size(), 1u);
+          EXPECT_TRUE(params.screenshots.contains(kPickedDisplayId));
+          std::move(callback).Run(
+              {.outcome = DisplaysResult::Outcome::kShareDisplayRequested});
+        });
+  }
+
   CachedScreenSessionStore* store() {
     return CachedScreenSessionStore::FromWebContents(web_contents());
   }
@@ -1525,7 +1641,7 @@ TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
 
   std::move(overlay_callback).Run({});
   EXPECT_FALSE(future.Get().has_value());
-  EXPECT_FALSE(controller().IsScreenshareInProgressForTesting());
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
 }
 
 TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
@@ -1644,22 +1760,144 @@ TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
 }
 
 TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
-       RegionCaptureAllCachedDisplaysEmptyCancelsRequest) {
+       RegionCaptureAllCachedDisplaysFailFallsBackToPicker) {
+  SetTwoDisplays();
+  ASSERT_TRUE(
+      PickScreen(controller(), kPickedSessionId, kPickedDisplayId).has_value());
+  ASSERT_TRUE(
+      PickScreen(controller(), kOtherPickedSessionId, kOtherPickedDisplayId)
+          .has_value());
+  testing::Mock::VerifyAndClearExpectations(&delegate());
+
+  // Both cached sessions fail (one with an empty frame, one failing to start).
+  session_factory_.SetCaptureResult(kPickedSessionId, SkBitmap());
+  session_factory_.SetCaptureStartFails(kOtherPickedSessionId, true);
+
+  constexpr content::DesktopMediaID::Id kReplacementSessionId = 3;
+  session_factory_.SetCaptureResult(kReplacementSessionId,
+                                    CreateTestBitmap(70, 45, SK_ColorBLUE));
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kSelectSource,
+      kReplacementSessionId,
+      webrtc::DesktopCapturer::Source{kReplacementSessionId, "Mock Screen",
+                                      kPickedDisplayId});
+
+  // Picker-opened and picker-closed notifications stay balanced at one each
+  // across the failed cached attempt and the fallback picker flow.
+  EXPECT_CALL(delegate(), OnScreensharePickerOpened()).Times(1);
+  EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(1);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlayForDisplays).Times(0);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlay)
+      .WillOnce([](const SkBitmap& screenshot,
+                   const RegionCaptureSource& source,
+                   RegionSelectedCallback callback) {
+        EXPECT_EQ(screenshot.width(), 70);
+        EXPECT_EQ(screenshot.height(), 45);
+        EXPECT_EQ(source.display_id, kPickedDisplayId);
+        std::move(callback).Run(screenshot);
+      });
+
+  EXPECT_TRUE(CaptureRegion().has_value());
+  EXPECT_THAT(session_factory_.released_session_ids(),
+              testing::ElementsAre(kPickedSessionId, kOtherPickedSessionId));
+  ASSERT_EQ(session_factory_.retain_calls().size(), 3u);
+  EXPECT_EQ(session_factory_.retain_calls()[2].source,
+            NativePickerScreen(kReplacementSessionId));
+  EXPECT_THAT(store()->GetCachedDisplayIds(),
+              testing::ElementsAre(kPickedDisplayId));
+  EXPECT_EQ(uploaded_screenshot_.width(), 70);
+  EXPECT_EQ(uploaded_screenshot_.height(), 45);
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
+       RegionCaptureFallbackPickerCancelledDoesNotRetry) {
   ASSERT_TRUE(
       PickScreen(controller(), kPickedSessionId, kPickedDisplayId).has_value());
   testing::Mock::VerifyAndClearExpectations(&delegate());
 
   session_factory_.SetCaptureResult(kPickedSessionId, SkBitmap());
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kCancel);
+
   EXPECT_CALL(delegate(), OnScreensharePickerOpened()).Times(1);
   EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(1);
   EXPECT_CALL(delegate(), ShowRegionSelectOverlayForDisplays).Times(0);
   EXPECT_CALL(delegate(), ShowRegionSelectOverlay).Times(0);
 
   EXPECT_FALSE(CaptureRegion().has_value());
+  EXPECT_EQ(session_factory_.retain_calls().size(), 1u);
   EXPECT_THAT(session_factory_.released_session_ids(),
               testing::ElementsAre(kPickedSessionId));
   EXPECT_THAT(store()->GetCachedDisplayIds(), testing::IsEmpty());
-  EXPECT_FALSE(controller().IsScreenshareInProgressForTesting());
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
+       RegionCaptureFallbackPickerCaptureFailureDoesNotRetryAgain) {
+  ASSERT_TRUE(
+      PickScreen(controller(), kPickedSessionId, kPickedDisplayId).has_value());
+  testing::Mock::VerifyAndClearExpectations(&delegate());
+
+  // Both the cached session and the newly picked fallback session fail to
+  // produce a frame; the fallback picker runs only once.
+  session_factory_.SetCaptureResult(kPickedSessionId, SkBitmap());
+  session_factory_.SetCaptureResult(kOtherPickedSessionId, SkBitmap());
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kSelectSource,
+      kOtherPickedSessionId,
+      webrtc::DesktopCapturer::Source{kOtherPickedSessionId, "Mock Screen",
+                                      kPickedDisplayId});
+
+  EXPECT_CALL(delegate(), OnScreensharePickerOpened()).Times(1);
+  EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(1);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlayForDisplays).Times(0);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlay).Times(0);
+
+  EXPECT_FALSE(CaptureRegion().has_value());
+  EXPECT_EQ(session_factory_.retain_calls().size(), 2u);
+  EXPECT_THAT(session_factory_.released_session_ids(),
+              testing::ElementsAre(kPickedSessionId, kOtherPickedSessionId));
+  EXPECT_THAT(store()->GetCachedDisplayIds(), testing::IsEmpty());
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
+       RegionCaptureFallbackPickerErrorFallsBackToDefaultPicker) {
+  FakeDesktopMediaPickerFactory picker_factory;
+  CreateController(&picker_factory);
+  FakeDesktopMediaPickerFactory::TestFlags test_flags;
+  test_flags.expect_screens = true;
+  test_flags.expect_windows = false;
+  test_flags.picker_result = content::DesktopMediaID(
+      content::DesktopMediaID::TYPE_SCREEN, kPickedDisplayId);
+  picker_factory.SetTestFlags(base::span_from_ref(test_flags));
+
+  ASSERT_TRUE(
+      PickScreen(controller(), kPickedSessionId, kPickedDisplayId).has_value());
+  testing::Mock::VerifyAndClearExpectations(&delegate());
+
+  session_factory_.SetCaptureResult(kPickedSessionId, SkBitmap());
+  content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+      std::make_unique<FakeDesktopCapturer>(webrtc::DesktopSize(80, 60)));
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kError);
+
+  EXPECT_CALL(delegate(), OnScreensharePickerOpened()).Times(1);
+  EXPECT_CALL(delegate(), OnScreensharePickerClosed()).Times(1);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlayForDisplays).Times(0);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlay)
+      .WillOnce([](const SkBitmap& screenshot,
+                   const RegionCaptureSource& source,
+                   RegionSelectedCallback callback) {
+        EXPECT_EQ(source.display_id, kPickedDisplayId);
+        std::move(callback).Run(screenshot);
+      });
+
+  EXPECT_TRUE(CaptureRegion().has_value());
+  EXPECT_EQ(uploaded_screenshot_.width(), 80);
+  EXPECT_EQ(uploaded_screenshot_.height(), 60);
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
 }
 
 TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
@@ -1671,5 +1909,145 @@ TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
   EXPECT_EQ(session_factory_.retain_calls().size(), 2u);
   EXPECT_THAT(session_factory_.released_session_ids(),
               testing::ElementsAre(kPickedSessionId));
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
+       ContentSharingPolicyDisabledPreventsRetentionAndEvictsMidSession) {
+  auto set_content_sharing = [this](bool enabled) {
+    profile()->GetPrefs()->SetInteger(
+        contextual_search::kSearchContentSharingSettings,
+        static_cast<int>(
+            enabled
+                ? contextual_search::SearchContentSharingSettingsValue::kEnabled
+                : contextual_search::SearchContentSharingSettingsValue::
+                      kDisabled));
+  };
+
+  // With the policy disabled upfront, picking a screen does not retain a
+  // session and falls back to a one-shot capture.
+  set_content_sharing(false);
+  {
+    content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+        std::make_unique<FakeDesktopCapturer>(webrtc::DesktopSize(30, 20)));
+    EXPECT_TRUE(PickScreen(controller(), kPickedSessionId, kPickedDisplayId)
+                    .has_value());
+  }
+  EXPECT_TRUE(session_factory_.retain_calls().empty());
+  EXPECT_THAT(store()->GetCachedDisplayIds(), testing::IsEmpty());
+
+  // Re-enable the policy and cache a session on `kPickedDisplayId`.
+  set_content_sharing(true);
+  ASSERT_TRUE(
+      PickScreen(controller(), kPickedSessionId, kPickedDisplayId).has_value());
+  ASSERT_EQ(session_factory_.retain_calls().size(), 1u);
+  ASSERT_THAT(store()->GetCachedDisplayIds(),
+              testing::ElementsAre(kPickedDisplayId));
+
+  // Disabling the policy mid-session immediately releases the cached handle, so
+  // the next region capture opens the native picker instead of reusing the
+  // cache and does not retain the newly picked session either.
+  set_content_sharing(false);
+  EXPECT_THAT(session_factory_.released_session_ids(),
+              testing::ElementsAre(kPickedSessionId));
+  EXPECT_THAT(store()->GetCachedDisplayIds(), testing::IsEmpty());
+
+  content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+      std::make_unique<FakeDesktopCapturer>(webrtc::DesktopSize(50, 40)));
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kSelectSource,
+      kOtherPickedSessionId,
+      webrtc::DesktopCapturer::Source{kOtherPickedSessionId, "Mock Screen",
+                                      kPickedDisplayId});
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlayForDisplays).Times(0);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlay)
+      .WillOnce([](const SkBitmap& screenshot,
+                   const RegionCaptureSource& source,
+                   RegionSelectedCallback callback) {
+        EXPECT_EQ(source.display_id, kPickedDisplayId);
+        std::move(callback).Run(screenshot);
+      });
+
+  EXPECT_TRUE(CaptureRegion().has_value());
+  EXPECT_EQ(session_factory_.retain_calls().size(), 1u);
+  EXPECT_THAT(store()->GetCachedDisplayIds(), testing::IsEmpty());
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
+       RegionCaptureShareDisplayRequestOpensPickerAndCachesUncachedDisplay) {
+  ASSERT_NO_FATAL_FAILURE(ExpectShareDisplayRequestFromOverlay());
+
+  session_factory_.SetCaptureResult(kOtherPickedSessionId,
+                                    CreateTestBitmap(60, 50, SK_ColorBLUE));
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kSelectSource,
+      kOtherPickedSessionId,
+      webrtc::DesktopCapturer::Source{kOtherPickedSessionId, "Mock Screen",
+                                      kOtherPickedDisplayId});
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlay)
+      .WillOnce([](const SkBitmap& screenshot,
+                   const RegionCaptureSource& source,
+                   RegionSelectedCallback callback) {
+        EXPECT_EQ(source.type, RegionCaptureSource::Type::kSpecificDisplay);
+        EXPECT_EQ(source.display_id, kOtherPickedDisplayId);
+        EXPECT_EQ(screenshot.width(), 60);
+        EXPECT_EQ(screenshot.height(), 50);
+        std::move(callback).Run(CreateTestBitmap(25, 20, SK_ColorBLUE));
+      });
+
+  EXPECT_TRUE(CaptureRegion().has_value());
+  EXPECT_EQ(session_factory_.retain_calls().size(), 2u);
+  EXPECT_THAT(
+      store()->GetCachedDisplayIds(),
+      testing::UnorderedElementsAre(kPickedDisplayId, kOtherPickedDisplayId));
+  EXPECT_EQ(uploaded_screenshot_.width(), 25);
+  EXPECT_EQ(uploaded_screenshot_.height(), 20);
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
+       RegionCaptureShareDisplayRequestPickerCancelledResolvesOnce) {
+  ASSERT_NO_FATAL_FAILURE(ExpectShareDisplayRequestFromOverlay());
+
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kCancel);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlay).Times(0);
+
+  EXPECT_FALSE(CaptureRegion().has_value());
+  EXPECT_EQ(session_factory_.retain_calls().size(), 1u);
+  EXPECT_TRUE(session_factory_.released_session_ids().empty());
+  EXPECT_THAT(store()->GetCachedDisplayIds(),
+              testing::ElementsAre(kPickedDisplayId));
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
+}
+
+TEST_F(ContextualSearchboxScreenshareControllerSessionCacheTest,
+       RegionCaptureShareDisplayRequestPickerErrorFallsBackToDefaultPicker) {
+  FakeDesktopMediaPickerFactory picker_factory;
+  CreateController(&picker_factory);
+  FakeDesktopMediaPickerFactory::TestFlags test_flags;
+  test_flags.expect_screens = true;
+  test_flags.expect_windows = false;
+  test_flags.picker_result = content::DesktopMediaID(
+      content::DesktopMediaID::TYPE_SCREEN, kOtherPickedDisplayId);
+  picker_factory.SetTestFlags(base::span_from_ref(test_flags));
+
+  ASSERT_NO_FATAL_FAILURE(ExpectShareDisplayRequestFromOverlay());
+
+  content::desktop_capture::ScopedDesktopCapturerForTesting scoped_capturer(
+      std::make_unique<FakeDesktopCapturer>(webrtc::DesktopSize(80, 60)));
+  ScopedNativePickerForTesting scoped_picker(
+      ScopedNativePickerForTesting::Action::kError);
+  EXPECT_CALL(delegate(), ShowRegionSelectOverlay)
+      .WillOnce([](const SkBitmap& screenshot,
+                   const RegionCaptureSource& source,
+                   RegionSelectedCallback callback) {
+        EXPECT_EQ(source.display_id, kOtherPickedDisplayId);
+        std::move(callback).Run(screenshot);
+      });
+
+  EXPECT_TRUE(CaptureRegion().has_value());
+  EXPECT_EQ(uploaded_screenshot_.width(), 80);
+  EXPECT_EQ(uploaded_screenshot_.height(), 60);
+  EXPECT_FALSE(controller().IsScreenshareInProgress());
 }
 #endif

@@ -1148,6 +1148,16 @@ class FullWebUIOmniboxInteractiveTestBase
                  MoveMouseTo(kOmniboxElementId), ClickMouse());
   }
 
+  // Clicks the app menu button, which takes activation from the popup like a
+  // user's click, and chooses `menu_item` from the "Find and edit" submenu.
+  auto ChooseFindAndEditCommand(ui::ElementIdentifier menu_item) {
+    return Steps(
+        MoveMouseTo(kToolbarAppMenuButtonElementId), ClickMouse(),
+        InAnyContext(Steps(SelectMenuItem(AppMenuModel::kFindAndEditMenuItem),
+                           SelectMenuItem(menu_item),
+                           WaitForHide(AppMenuModel::kFindAndEditMenuItem))));
+  }
+
   // Synthesizes a double click on the WebUI toolbar WebView at the current
   // cursor position.
   auto SynthesizeDoubleClickInToolbarWebUI() {
@@ -6059,6 +6069,26 @@ IN_PROC_BROWSER_TEST_P(FullWebUIOmniboxInteractiveTest,
 }
 
 #endif  // BUILDFLAG(IS_CHROMEOS)
+
+// Verifies that the app menu's "Find and edit" Cut and Paste reach the Full
+// WebUI omnibox after a click selected all of its text. See b/587909718.
+IN_PROC_BROWSER_TEST_P(FullWebUIOmniboxInteractiveTest,
+                       AppMenuCutAndPasteReachFocusedOmnibox) {
+  RunTestSequence(
+      // Open chrome://version and click the omnibox, which selects all of it.
+      WaitForBrowserActive(),
+      AddInstrumentedTab(kTab1, GURL("chrome://version/")),
+      WaitForWebContentsReady(kTab1), ClickUnfocusedOmnibox(),
+      WaitForPopupReady(), WaitForWebUIInputValue("chrome://version"),
+      InAnyContext(CheckWebUIInputSelection(
+          0, std::string_view("chrome://version").size())),
+      // Cut empties the omnibox.
+      ChooseFindAndEditCommand(AppMenuModel::kCutMenuItem),
+      WaitForWebUIInputValue(""), WaitForPopupActive(),
+      // Paste puts the cut URL back.
+      ChooseFindAndEditCommand(AppMenuModel::kPasteMenuItem),
+      WaitForWebUIInputValue("chrome://version/"));
+}
 
 // Verifies that while the popup is collapsed (no dropdown), it does not extend
 // below the location bar, so clicking just beneath it reaches the browser
@@ -12762,6 +12792,37 @@ IN_PROC_BROWSER_TEST_F(FullWebUIOmniboxAimInteractiveTest,
       InAnyContext(WaitForJsConditionAt(kPopupWebView, kPopupSearchbox,
                                         "el => !el.aimButtonVisible_")),
       CheckShouldShowAimButton(false));
+}
+
+// Deleting a typed URL shows the AIM button again. The dropdown is closed
+// first, so that only clearing the text itself can update the button.
+IN_PROC_BROWSER_TEST_F(FullWebUIOmniboxAimInteractiveTest,
+                       AimButtonShownAfterClosingDropdownAndClearingTypedUrl) {
+  RunTestSequence(
+      SetAimEligibleResponse(),
+      OpenInitialTabAndFocusOmnibox(kTab1, GetTestPageUrl()),
+      WaitForPopupTransitionLockout(),
+      WaitForPopupState(OmniboxPopupState::kFull),
+      InputWebUIText("example.com"),
+      InAnyContext(WaitForJsConditionAt(
+          kPopupWebView, kPopupSearchbox,
+          "(el) => el && el.result?.input === 'example.com' && "
+          "!el.aimButtonVisible_")),
+      // Close the dropdown. The URL stays, so the button stays hidden.
+      InAnyContext(SendKeyPress(kPopupWebView, ui::VKEY_ESCAPE, ui::EF_NONE)),
+      InAnyContext(WaitForJsConditionAt(kPopupWebView, kPopupSearchbox,
+                                        "el => !el.dropdownIsVisible")),
+      WaitForAutocompleteResultEmpty(), CheckUserInputInProgress(true),
+      CheckShouldShowAimButton(false),
+      InAnyContext(CheckJsResultAt(kPopupWebView, kPopupSearchbox,
+                                   "el => el.aimButtonVisible_", false)),
+      // Delete all of the text. The button should show again.
+      SelectAllWebUIInput(),
+      InAnyContext(SendKeyPress(kPopupWebView, ui::VKEY_BACK, ui::EF_NONE)),
+      InAnyContext(WaitForWebUIInputValue("")), CheckUserInputInProgress(true),
+      InAnyContext(WaitForJsConditionAt(kPopupWebView, kPopupSearchbox,
+                                        "el => el.aimButtonVisible_")),
+      CheckShouldShowAimButton(true));
 }
 
 class FullWebUIOmniboxSimplificationInteractiveTest

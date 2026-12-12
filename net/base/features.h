@@ -1249,6 +1249,17 @@ NET_EXPORT BASE_DECLARE_FEATURE(kQuicDefaultPragueCubic);
 // verified safe.
 NET_EXPORT BASE_DECLARE_FEATURE(kBlockCredentialsInPacFileFetcher);
 
+// When enabled, P-384 is preferred above other elliptic curve cryptography
+// (ECC) groups for key exchange in TLS, and a P-384 key share is sent in the
+// initial TLS 1.3 ClientHello.
+NET_EXPORT BASE_DECLARE_FEATURE(kTLSKeyExchangeECCPreferP384);
+
+// If enabled, `SSLClientSocketImpl` suppresses TLS 1.2 False Start. This is a
+// killswitch for behavior that is enabled by default.
+// TODO(crbug.com/594371204): Clean up this killswitch after it is safely
+// deployed.
+NET_EXPORT BASE_DECLARE_FEATURE(kSuppressTLS12FalseStart);
+
 }  // namespace net::features
 
 #endif  // NET_BASE_FEATURES_H_
