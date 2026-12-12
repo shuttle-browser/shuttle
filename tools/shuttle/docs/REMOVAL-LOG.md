@@ -1678,7 +1678,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Review: SH-Review (`_docs/reviews/REVIEW-prune-86.md`): F1 (compile_car.py) resolved in fix 2; manifest audit clean
   at fix 2 and fix 3 (no retained path matches a rule, every deletion covered).
 
-## Fork commit 87 + Chromium 160.0.8195.37 merge (2026-12-10/11, branch `sh/merge-160`, unbuilt)
+## Fork commit 87 + Chromium 160.0.8195.37 merge (2026-12-10/12, branch `sh/merge-160`)
 
 - 87 (`208001becc`, `a7c2f65fe2` Linux gen fix): test and fuzzer targets in Chromium-owned in-tree dirs
   (prune-tests scope widened), 158 unread .proto/.mojom with 44 targets (`prune/unread-87.txt`), webgpu-cts leftovers.
@@ -1693,4 +1693,14 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   (55 targets, 205 files); pruned-feature leftovers stubbed (waap window creation, Private Insights, HaTS hooks,
   bookmarks menu search, enterprise proxy affiliation, legacy avatar migration).
 - Verified so far: Mac + Linux gn gen green, check-ninja-inputs 0 (release: the 4 known rustc-demangle files),
-  sweep-undeclared clean. Builds, smokes and SH-Review pending.
+  sweep-undeclared clean.
+- Build fixes (2026-12-11/12, Linux dev rounds 1-4 + link; Mac WebUI build_ts/lint_ts green): `3c5c8b2110`,
+  `bab49b8f86` (Linux notifications without web-app attribution), `300493ba0c`, `caac906a54`, `5e4591b965`. New
+  upstream uses of pruned features dropped (glic share-image flag, enterprise CDP attribution, isolated mode and data
+  protection gates, WebUI toolbar and location bar, AIM popup state, lens overlay image search, web-app navigation
+  data, guest/system profiles, AccountReconcilor lock, remote NTP origins and chrome-untrusted NTP grants, side panel
+  and NTP code cache maps, GPM PIN factory and account footnote, PolicyRefreshRate handler, Web History retry and
+  identity watcher, screen-AI canvas annotator, translate/actor BFCache hooks); `IsRegularProfile()` → not
+  off-the-record; 159 versions of `webauthn/shared_types.h` and `organizer_prefs`; restored upstream
+  `agentic_autofill.proto`, `xr_session_feature_set.h`, `chrome_request_presentation_time.d.ts`. Relink, smokes,
+  Mac dev build and SH-Review pending.

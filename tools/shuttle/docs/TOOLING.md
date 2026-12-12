@@ -633,7 +633,7 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     `--shuttle-update-check-url=http://127.0.0.1:<port>/latest.json` (`open -g -n`, temp profile), and reload
     `chrome://agents` until the banner text appears (shadow DOM: walk shadow roots for the text).
 
-- **160 merge (159.0.8154.76 → 160.0.8195.37, 2026-12-10/11, branch `sh/merge-160`, unbuilt at wrapup)**: 32,627
+- **160 merge (159.0.8154.76 → 160.0.8195.37, 2026-12-10/11, branch `sh/merge-160`; Linux dev compiles + links on 2026-12-12)**: 32,627
   modify/delete + 696 content conflicts (169 files + 259 gn hunks by script, 527 files by 5 agents in ~37 min); gn gen
   green on Mac and Linux one session after the merge. Gotchas:
   - **Pure upstream additions in fork-deleted dirs merge silently** (no conflict): 5,578 files (iOS, Android,
@@ -657,6 +657,27 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     hand before prune-tests (renderer_host, ui/sessions, login_detection, bidi_mapper/host).
   - **Unguarded-include sweep**: resolve includes by suffix against `git ls-files` (gen headers by pattern); found
     Private Insights, bookmarks menu and HaTS leftovers in compiled merge-touched files.
+  - **First builds (2026-12-11/12, Linux dev, 4 rounds of `-k 0`, then a link error)**: 10 → 71 → 4 → 0 failed steps;
+    each round reached deeper into `chrome/browser`. Fix shared code on the Mac between rounds, Linux only rebuilds.
+    - **New clang ⇒ new sccache-dist toolchain archive again** (160: `-fno-module-local-hints`). SH-MagWin builds it
+      with `~/sccache/toolchain-src/sccache-toolchain-158.sh` (not in `tools/shuttle/scripts/`, despite its usage
+      line), versioned `ac-clang-toolchain-160.tar.gz`; the Mac copies it over `~/.shuttle/sccache/ac-clang-toolchain.tar.gz`
+      and stops the sccache server. No server restart needed (toolchains keyed by archive hash).
+    - **WebUI TS check target names**: pass `gn ls` labels to autoninja without the leading `//` (siso reports
+      `unknown target "/..."`). Include `:lint_ts` targets: lit-member-visibility, loop var `item` and
+      `accessor` rules only show there. Green on 160: 159 build_ts + lint_ts targets.
+    - **Conflict resolution kept upstream declarations without the fork's definitions**: an `#if` without `#endif`
+      (`GetChildProcessPath`), a header override with no definition (link error,
+      `ChromeRenderFrameObserver::DidSetPageLifecycleState`), a dropped declaration
+      (`CanIncludeIpAddressesInReferrerChain`). When a class gained a new base upstream only for pruned features,
+      revert the class to `main`'s shape instead of stubbing the new overrides (`OnFrameDetached` is pure virtual).
+    - **Linux builds use clang modules**: a header reached only through a pruned include is "undeclared" there even
+      when the file exists (`layout_constants.h`, `toast_features.h`); include it directly.
+    - **Upstream API changes in fork code**: `TabStripModelObserver::TabGroupedStateChanged(…, tabs::TabHandle)`,
+      `views::TableView::SetObserver`, `base::Base64UrlEncode` returning the string, `base::i18n::GetConfiguredLocale`
+      removed (`GetDefaultIcuLocale().tag_string()`).
+    - **Don't run a targeted autoninja in the out dir before saving `siso_output`**: it overwrites the full build's
+      error output (`logs/build-Dev.log` keeps it).
 
 ## Gotchas
 
