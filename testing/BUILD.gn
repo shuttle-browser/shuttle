@@ -70,3 +70,9 @@ group("testing_pytype") {
 
   data_deps = [ ":pytype_dependencies" ]
 }
+
+python_library("run_isolated_script_test") {
+  testonly = true
+  pydeps_file = "//testing/scripts/run_isolated_script_test.pydeps"
+  data = vpython_spec_files
+}
