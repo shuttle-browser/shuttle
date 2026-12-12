@@ -1709,4 +1709,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   160 dropped the legacy desktop avatars 0-25 from `LogProfileAvatar()` (NOTREACHED), so every avatar read and write
   uses the placeholder `kShuttleAvatarIconIndex` = 26 (was 0; no avatar UI, no visible change). Linux dev green,
   smoke-all 19/19 headless + X11. SH-Review `_docs/reviews/REVIEW-merge-160.md` (2026-12-12): pass, 2 P3 (avatar
-  writes, this count), both fixed. Mac dev build pending.
+  writes, this count), both fixed. **87 fix 2** `25a1c3c233`: restored `//testing:run_isolated_script_test` (official
+  Linux gn gen needs it for `chrome_private_code_test`). **Respin onto 160.0.8195.39** (merge `69b8a7b2d6`, V8
+  16.0.141.21; SH-Review: 0 findings). Linux release at `25a1c3c233`: green, smoke-all 24/24 headless + X11 + Wayland.
+  Mac dev build and Linux dev at the respin pending.

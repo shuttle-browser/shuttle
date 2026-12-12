@@ -678,6 +678,24 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
       removed (`GetDefaultIcuLocale().tag_string()`).
     - **Don't run a targeted autoninja in the out dir before saving `siso_output`**: it overwrites the full build's
       error output (`logs/build-Dev.log` keeps it).
+  - **Respin .37 → .39 + first release build (2026-12-12)**: upstream .39 = 398 files (141 in kept code), V8
+    16.0.141.17 → .21, Skia/Dawn rolls; 239 modify/delete, 10 content conflicts, ~15 min from fetch to pushed merge,
+    `gclient sync -j 4` 23 s, Mac `gn gen` + check-ninja-inputs 0 first try. Linux release (official x64, 10 jobs on
+    MAGWIN) 42,943 steps / 2 h 17 min, smoke-all 24/24 headless, X11 and Wayland. Gotchas:
+    - **`merge-autoresolve.py` needs zdiff3 markers**: a plain `git merge` leaves 2-way markers and the script writes
+      nothing ("separator outside the base section"). Run `git checkout --conflict=zdiff3 -- <files>` first, and grep
+      for markers before `git add`.
+    - **prune-tests removed a target official Linux gen needs**: `python_library("run_isolated_script_test")` in
+      `testing/BUILD.gn` (testonly) is a dep of the `private_code_test` wrapper that official Linux builds generate
+      (`chrome_private_code_test`); dev and Mac gens never see it (87 fix 2). After a prune, `gn gen` the Linux
+      release config too (the Mac can't cross-gen it: no Linux toolchain).
+    - **gitleaks `--log-opts=... ^chromium` scans 0 bytes of a merge commit**: the merge's own resolutions (DEPS, hand
+      hunks) are not scanned that way; they are tiny, but check them by eye.
+    - **A bare `out/Release` has no agent-browser sidecar**: smoke-all fails page-tools/network and skips
+      tab-guards/throwaway. `scripts/fetch-agent-browser.sh out/Release linux-x64` first (package-linux.sh adds it to
+      the tarball only).
+    - **Wayland: `outerHeight - innerHeight` includes Chrome's client-side title bar** (+42 px on WSLg, 129 px total);
+      the automation smoke's infobar limit is 152 px there, 110 px elsewhere (`--$mode` passed through).
 
 ## Gotchas
 
