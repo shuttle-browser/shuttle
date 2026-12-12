@@ -102,9 +102,11 @@ If you update this file, be sure also to update google_chrome_strings.grd. -->
       <message name="IDS_TASK_MANAGER_CATEGORY_TABS_AND_EXTENSIONS_NAME" desc="The title of the 'Tabs and Extensions' filter category." formatter_data="android_java">
         Tabs &amp; extensions
       </message>
-      <message name="IDS_TASK_MANAGER_CATEGORY_SYSTEM_NAME" desc="The title of the 'System' filter category on ChromeOS.">
-        System
-      </message>
+      <if expr="is_chromeos">
+        <message name="IDS_TASK_MANAGER_CATEGORY_SYSTEM_NAME" desc="The title of the 'System' filter category on ChromeOS.">
+          System
+        </message>
+      </if>
       <message name="IDS_TASK_MANAGER_CATEGORY_BROWSER_NAME" desc="The title of the 'System' filter category on Windows/Mac/Linux/Android desktop." formatter_data="android_java">
         Browser
       </message>
@@ -478,7 +480,6 @@ Shuttle is unable to recover your settings.
           </message>
         </if>
 
-
         <!-- Extension alerts. -->
         <message name="IDS_EXTENSION_ALERT_ITEM_BLOCKLISTED_MALWARE" desc="A statement that an extension has been newly blocklisted for malware.">
           Shuttle found that "<ph name="EXTENSION_NAME">$1<ex>Gmail Checker</ex></ph>" contains malware
@@ -550,7 +551,6 @@ Shuttle is unable to recover your settings.
       <message name="IDS_PENDING_CHANGE_WARNING" desc="The message shown to users when an extension setting change will ba applied after Chrome restarts.">
         Changes to this setting will be applied once Shuttle restarts.
       </message>
-
 
       <!-- Anchored Message-->
       <message name="IDS_ANCHORED_MESSAGE_MENU_TOOLTIP" desc="Tooltip for the anchored message menu.">
@@ -624,7 +624,6 @@ Shuttle is unable to recover your settings.
       </if>
 
       <!-- Page menu. Android has separate strings for its menu -->
-
 
 
 
@@ -864,7 +863,6 @@ Shuttle is unable to recover your settings.
 
 
 
-
       <!-- Desktop Capture -->
       <message name="IDS_SEARCHBOX_PICKER_HEADLINE" desc="Title of the searchbox screen or window picker dialog.">
         Choose what to share with Shuttle
@@ -1018,9 +1016,6 @@ Shuttle is unable to recover your settings.
       </message>
       <!-- Idle timeout bubble. -->
       <!-- Idle timeout dialog. -->
-      <!-- User happiness tracking survey UI -->
-
-      <!-- HaTS invitations on Android -->
 
       <!-- Chrome parent extension/app install blocking dialog. -->
 

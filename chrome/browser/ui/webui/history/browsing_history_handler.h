@@ -34,6 +34,8 @@
 #include "chrome/browser/ui/webui/top_chrome/top_chrome_web_ui_controller.h"  // nogncheck
 #endif
 
+class GURL;
+
 namespace content {
 class WebContents;
 }  // namespace content
@@ -64,10 +66,13 @@ class BrowsingHistoryHandler : public history::mojom::PageHandler,
                     bool include_user_visits,
                     bool include_actor_visits,
                     const std::vector<std::string>& client_ids,
+                    const std::string& domain,
                     QueryHistoryCallback callback) override;
 
   void QueryHistoryContinuation(
       QueryHistoryContinuationCallback callback) override;
+
+  void RetryPendingWebHistoryNow() override;
 
   void RemoveVisits(const std::vector<history::mojom::RemovalItemPtr> items,
                     RemoveVisitsCallback callback) override;
@@ -92,6 +97,9 @@ class BrowsingHistoryHandler : public history::mojom::PageHandler,
   Profile* GetProfile() override;
 
   // history::mojom::PageHandler:
+  void NavigateToUrl(const GURL& url,
+                     bool open_in_new_tab,
+                     ui::mojom::ClickModifiersPtr modifiers) override;
   // Shuttle: no sync, so the synced device list is always empty.
   void GetSyncedDevicesForFiltering(
       GetSyncedDevicesForFilteringCallback callback) override;
@@ -118,7 +126,8 @@ class BrowsingHistoryHandler : public history::mojom::PageHandler,
                                 std::optional<base::Time> end_time,
                                 bool include_user_visits,
                                 bool include_actor_visits,
-                                const std::vector<std::string>& client_ids);
+                                const std::vector<std::string>& client_ids,
+                                const std::string& domain);
 
  private:
   FRIEND_TEST_ALL_PREFIXES(BrowsingHistoryHandlerTest,
@@ -151,9 +160,12 @@ class BrowsingHistoryHandler : public history::mojom::PageHandler,
   // results are processed.
   std::optional<base::ElapsedTimer> query_timer_;
 
-  // The hostname suffix from the current query. Used as `results_info->term`
+  // The hostname suffix parsed from a legacy "host:" query. Only populated when
+  // `kBrowsingHistoryFilterByDomain` is disabled; used as `results_info->term`
   // for host-only queries where `search_text` is empty, as the frontend
   // requires a non-empty term to detect search mode.
+  // TODO(crbug.com/584210521): Remove once `kBrowsingHistoryFilterByDomain` is
+  // launched.
   std::string query_hostname_suffix_;
 
   std::queue<RemoveVisitsCallback> remove_visits_callbacks_;

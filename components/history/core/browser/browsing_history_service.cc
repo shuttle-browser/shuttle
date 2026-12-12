@@ -63,7 +63,7 @@ enum QuerySourceStatus {
 };
 
 bool CanRetry(QuerySourceStatus status) {
-  // TODO(skym): Should we be retrying on FAILURE?
+  // `FAILURE` and `TIMED_OUT` may have more results.
   return status == UNINITIALIZED || status == MORE_RESULTS ||
          status == FAILURE || status == TIMED_OUT;
 }
@@ -76,12 +76,10 @@ bool CanIncludeRemoteResults(const QueryOptions& options) {
   if (options.app_id != kNoAppIdFilter) {
     return false;
   }
-#if !BUILDFLAG(IS_IOS)
   // Actor visits are local-only, so actor-only queries never use remote.
   if (!options.include_user_visits) {
     return false;
   }
-#endif
   return true;
 }
 
@@ -144,6 +142,13 @@ struct BrowsingHistoryService::QueryHistoryState
   // Should always be sorted in reverse chronological order.
   std::vector<HistoryEntry> remote_results;
   base::Time remote_end_time_for_continuation;
+
+  // Whether the current page is a continuation (not the first page).
+  bool is_continuation = false;
+  // End times at the start of the current continuation. If neither moved by
+  // the time the page completes, the continuation made no progress.
+  base::Time local_end_time_at_page_start;
+  base::Time remote_end_time_at_page_start;
 
  private:
   friend class base::RefCounted<BrowsingHistoryService::QueryHistoryState>;
@@ -229,6 +234,19 @@ void BrowsingHistoryService::QueryHistory(const std::u16string& search_text,
   state->local_end_time_for_continuation = options.end_time;
   state->remote_end_time_for_continuation = options.end_time;
   QueryHistoryInternal(std::move(state));
+}
+
+void BrowsingHistoryService::ContinueQuery(
+    scoped_refptr<QueryHistoryState> state) {
+  state->is_continuation = true;
+  state->local_end_time_at_page_start = state->local_end_time_for_continuation;
+  state->remote_end_time_at_page_start =
+      state->remote_end_time_for_continuation;
+  QueryHistoryInternal(std::move(state));
+}
+
+void BrowsingHistoryService::RetryPendingWebHistoryNow() {
+  // Shuttle: Web History (remote results) is removed, nothing to retry.
 }
 
 void BrowsingHistoryService::QueryHistoryInternal(
@@ -488,13 +506,9 @@ void BrowsingHistoryService::MergeDuplicateResults(
       current_day_midnight = entry.time.LocalMidnight();
     }
 
-#if !BUILDFLAG(IS_IOS)
     auto& current_day_entries = entry.is_actor_visit
                                     ? actor_current_day_entries
                                     : non_actor_current_day_entries;
-#else
-    auto& current_day_entries = non_actor_current_day_entries;
-#endif
     GroupingKey key{.url = entry.url, .app_id = entry.app_id};
 
     // Keep this visit if it's the first visit to this URL on the current day.
@@ -594,13 +608,9 @@ BrowsingHistoryService::GroupSimilarVisits(QueryHistoryState* state) {
       current_day_midnight = entry.time.LocalMidnight();
     }
 
-#if !BUILDFLAG(IS_IOS)
     auto& current_day_entries = entry.is_actor_visit
                                     ? actor_current_day_entries
                                     : non_actor_current_day_entries;
-#else
-    auto& current_day_entries = non_actor_current_day_entries;
-#endif
 
     // TODO(b/481272035): Use the domain name that matches the displayed domain
     // name in the UI.
@@ -729,7 +739,7 @@ void BrowsingHistoryService::ReturnResultsToDriver(
                            (!CanRetry(state->remote_status) ||
                             !CanIncludeRemoteResults(state->original_options));
   base::OnceClosure continuation =
-      base::BindOnce(&BrowsingHistoryService::QueryHistoryInternal,
+      base::BindOnce(&BrowsingHistoryService::ContinueQuery,
                      weak_factory_.GetWeakPtr(), std::move(state));
   driver_->OnQueryComplete(results, info, std::move(continuation));
 }

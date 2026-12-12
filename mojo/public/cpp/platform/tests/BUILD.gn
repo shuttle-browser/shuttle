@@ -2,28 +2,3 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-source_set("tests") {
-  testonly = true
-
-  sources = []
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//mojo/public/c/system",
-    "//mojo/public/cpp/platform",
-    "//mojo/public/cpp/system",
-    "//testing/gtest",
-  ]
-
-  if (is_win || is_mac || (is_posix && !is_ios)) {
-    deps += [ "//mojo/core/embedder" ]
-  }
-
-  if (is_posix && !is_mac) {
-  }
-
-  if (is_win) {
-    sources += [ "named_platform_channel_win_unittest.cc" ]
-  }
-}

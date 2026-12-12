@@ -13,6 +13,7 @@
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/feature_list.h"
+#include "base/i18n/icubridge/default_icu_locale.h"
 #include "base/i18n/language_tag.h"
 #include "base/i18n/rtl.h"
 #include "base/i18n/tag_converters.h"
@@ -132,7 +133,7 @@ class LiveTranslateLanguagesManager {
   LiveTranslateLanguagesManager(const std::vector<std::string>& language_codes,
                                 const std::string& source_language,
                                 const std::string& target_language) {
-    const std::string locale = base::i18n::GetConfiguredLocale();
+    const std::string locale(base::i18n::GetDefaultIcuLocale().tag_string());
     // Index 0 is the unknown language, mirroring the old behavior.
     languages_.emplace_back("und", std::u16string());
     for (const std::string& code : language_codes) {
@@ -290,9 +291,9 @@ void TranslationViewWrapperBase::Init(views::View* translate_container,
   delegate_->UpdateLanguageDirection(GetDisplayLanguage());
 }
 
-std::vector<raw_ptr<views::View, VectorExperimental>>
+std::vector<raw_ptr<views::View, DanglingUntriaged>>
 TranslationViewWrapperBase::GetButtons() {
-  std::vector<raw_ptr<views::View, VectorExperimental>> buttons;
+  std::vector<raw_ptr<views::View, DanglingUntriaged>> buttons;
   for (auto& language_button : language_buttons_) {
     buttons.push_back(language_button->GetMdTextButton());
   }

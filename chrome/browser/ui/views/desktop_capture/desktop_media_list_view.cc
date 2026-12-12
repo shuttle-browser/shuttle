@@ -62,6 +62,13 @@ DesktopMediaSourceView* AsDesktopMediaSourceView(views::View* view) {
   return static_cast<DesktopMediaSourceView*>(view);
 }
 
+// Returns true if sharing `source` is blocked by screenshot protection.
+// Shuttle: the enterprise data protection features are pruned; upstream's
+// kEnableTabSharingProtection is enabled by default, so no gate.
+bool IsSharingBlocked(const DesktopMediaList::Source& source) {
+  return source.is_sharing_blocked;
+}
+
 // Returns the number of rows, each of size `num_columns`, required to display
 // `num_elements`.
 size_t NumRows(size_t num_elements, size_t num_columns) {
@@ -185,6 +192,7 @@ void DesktopMediaListView::OnSourceAdded(size_t index) {
 #endif
     source_view->SetIcon(icon_image);
   }
+  source_view->SetSharingBlocked(IsSharingBlocked(source));
   AddChildViewAt(source_view, index);
 
   if (children().size() == 2) {
@@ -256,6 +264,7 @@ void DesktopMediaListView::OnSourceThumbnailChanged(size_t index) {
   DesktopMediaSourceView* source_view =
       AsDesktopMediaSourceView(children()[index]);
   source_view->SetThumbnail(source.thumbnail);
+  source_view->SetSharingBlocked(IsSharingBlocked(source));
 }
 
 void DesktopMediaListView::OnSourcePreviewChanged(size_t index) {}

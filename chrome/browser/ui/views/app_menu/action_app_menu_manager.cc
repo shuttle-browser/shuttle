@@ -35,7 +35,7 @@
 #include "chrome/browser/lifetime/scheduled_restart_manager.h"
 #endif
 #if BUILDFLAG(IS_CHROMEOS)
-#include "chromeos/strings/grit/chromeos_strings.h"
+#include "chromeos/resources/grit/chromeos_strings.h"
 #include "chromeos/ui/frame/desks/move_to_desks_menu_delegate.h"
 #include "chromeos/ui/frame/desks/move_to_desks_menu_model.h"
 #include "content/public/browser/navigation_controller.h"
@@ -577,13 +577,22 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
             .AddDivider(ui::MenuSeparatorType::SPACING_SEPARATOR)
             .AddAction(kActionPrint);
 
-        section.AddSubmenu(kActionFindAndEditSubmenu, [](AppMenuBuilder& sub) {
-          sub.AddAction(kActionFind)
-              .AddDivider()
-              .AddAction(actions::kActionCut)
-              .AddAction(actions::kActionCopy)
-              .AddAction(actions::kActionPaste);
-        });
+        const bool chro_menu_search_enabled =
+            base::FeatureList::IsEnabled(features::kChroMenuSearch);
+        if (!chro_menu_search_enabled) {
+          section.AddSubmenu(
+              kActionFindAndEditSubmenu,
+              [](AppMenuBuilder& sub) {
+                sub.AddAction(kActionFind)
+                    .AddDivider()
+                    .AddAction(actions::kActionCut,
+                               {.element_id = AppMenuModel::kCutMenuItem})
+                    .AddAction(actions::kActionCopy)
+                    .AddAction(actions::kActionPaste,
+                               {.element_id = AppMenuModel::kPasteMenuItem});
+              },
+              {.element_id = AppMenuModel::kFindAndEditMenuItem});
+        }
 
         section.AddSubmenu(
             kActionSaveAndShareSubmenu,
@@ -617,7 +626,18 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
 
         section.AddSubmenu(
             kActionDeveloperSubmenu,
-            [this](AppMenuBuilder& sub) {
+            [this, chro_menu_search_enabled](AppMenuBuilder& sub) {
+              if (chro_menu_search_enabled) {
+                sub.AddAction(kActionFind)
+                    .AddDivider()
+                    .AddAction(actions::kActionCut,
+                               {.element_id = AppMenuModel::kCutMenuItem})
+                    .AddAction(actions::kActionCopy)
+                    .AddAction(actions::kActionPaste,
+                               {.element_id = AppMenuModel::kPasteMenuItem})
+                    .AddDivider()
+                    .AddHeader(IDS_APP_MENU_MORE_TOOLS_HEADER);
+              }
               sub.AddAction(kActionNameWindow);
 
               sub.AddDivider()
@@ -650,7 +670,12 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
                 }
               }
             },
-            {.element_id = AppMenuModel::kMoreToolsMenuItem});
+            {.text_override =
+                 chro_menu_search_enabled
+                     ? std::make_optional(l10n_util::GetStringUTF16(
+                           IDS_FIND_EDIT_AND_MORE_TOOLS_MENU))
+                     : std::nullopt,
+             .element_id = AppMenuModel::kMoreToolsMenuItem});
       });
 }
 

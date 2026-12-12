@@ -46,4 +46,3 @@ source_set("desktop_tab_drag_impl") {
     deps += [ "//ui/gfx" ]
   }
 }
-

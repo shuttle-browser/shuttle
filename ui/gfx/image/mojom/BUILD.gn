@@ -51,9 +51,4 @@ source_set("mojom_traits") {
 
 # Using a test service because the traits need to pass handles around. Revisit
 # this after Deserialize(Serialize()) API works with handles.
-mojom("test_interfaces") {
-  sources = [ "image_traits_test_service.mojom" ]
-
-  public_deps = [ ":mojom" ]
-}
 

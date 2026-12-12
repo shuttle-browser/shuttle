@@ -5,7 +5,6 @@
 #ifndef CHROME_BROWSER_UI_WEBUI_SETTINGS_ACCESSIBILITY_MAIN_HANDLER_H_
 #define CHROME_BROWSER_UI_WEBUI_SETTINGS_ACCESSIBILITY_MAIN_HANDLER_H_
 
-#include "base/scoped_observation.h"
 #include "build/build_config.h"
 #include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
 
@@ -32,8 +31,6 @@ class AccessibilityMainHandler : public ::settings::SettingsPageUIHandler {
  private:
   void HandleGetScreenReaderState(const base::ListValue& args);
   void HandleCheckAccessibilityImageLabels(const base::ListValue& args);
-
-  void HandleGetScreenAIInstallState(const base::ListValue& args);
 
   void SendScreenReaderStateChanged();
 

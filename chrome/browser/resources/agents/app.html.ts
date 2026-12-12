@@ -219,10 +219,10 @@ ${this.loaded_ && this.agents_.length ? html`
           later.</div>` : nothing}
     <div class="field-label">Color</div>
     <div class="swatches" role="radiogroup" aria-label="Color">
-      ${this.colors.map(color => html`
-        <button class="swatch" data-color="${color}" role="radio"
-            aria-label="${color}" title="${color}"
-            aria-checked="${color === this.edit_?.color}"
+      ${this.colors.map(item => html`
+        <button class="swatch" data-color="${item}" role="radio"
+            aria-label="${item}" title="${item}"
+            aria-checked="${item === this.edit_?.color}"
             @click="${this.onColorClick_}"></button>`)}
     </div>
     ${!this.edit_?.throwaway ? html`
@@ -362,9 +362,9 @@ ${this.loaded_ && this.agents_.length ? html`
       <div class="dialog-text">These ${this.cleanupAgents_.length} will be
           deleted:</div>
       <ul id="cleanupList">
-        ${this.cleanupAgents_.map(agent => html`
-          <li>${agent.name} <span class="secondary">(${agent.id}) ·
-              last active ${this.since_(agent.lastActiveAt)}</span></li>`)}
+        ${this.cleanupAgents_.map(item => html`
+          <li>${item.name} <span class="secondary">(${item.id}) ·
+              last active ${this.since_(item.lastActiveAt)}</span></li>`)}
       </ul>` : nothing}
   </div>
   <div slot="button-container">

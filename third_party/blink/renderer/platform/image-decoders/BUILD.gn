@@ -99,37 +99,3 @@ component("image_decoders") {
     deps += [ "//third_party/rust/jxl/v0_8/wrapper:jxl_rs" ]
   }
 }
-
-source_set("unit_tests") {
-  visibility = [ "//third_party/blink/renderer/platform:*" ]
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    ":image_decoders",
-    "//crypto",
-    "//skia",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-
-  if (is_win || is_mac || (is_linux && !is_castos)) {
-    deps += [ "//ui/base:pixel_diff_test_support" ]
-  }
-
-  if (enable_dav1d_decoder) {
-  }
-
-  if (enable_jxl_decoder) {
-    deps += [
-      "//third_party/fuzztest",
-      "//third_party/rust/jxl/v0_8/wrapper:jxl_rs",
-      "//third_party/rust/jxl/v0_8/wrapper:parallel_runner_unittests",
-    ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

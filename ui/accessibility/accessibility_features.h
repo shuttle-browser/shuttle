@@ -69,6 +69,10 @@ AX_BASE_EXPORT bool IsAccessibilityHandleOccludingViewsEnabled();
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityLabeledBy);
 AX_BASE_EXPORT bool IsAccessibilityLabeledByEnabled();
 
+// When enabled, uses new Android API className mappings for roles.
+AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityMapToNewClassNames);
+AX_BASE_EXPORT bool IsAccessibilityMapToNewClassNamesEnabled();
+
 // Expose the accessibility tree for views via an AXTree of AXNodes.
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityTreeForViews);
 AX_BASE_EXPORT bool IsAccessibilityTreeForViewsEnabled();
@@ -242,14 +246,23 @@ AX_BASE_EXPORT bool IsAccessibilityAndroidMathEnabled();
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityAndroidBackgroundThread);
 AX_BASE_EXPORT bool IsAccessibilityAndroidBackgroundThreadEnabled();
 
+// Propagates and consumes explicit selection endpoint offset types
+// (`ax::mojom::OffsetType::kText` vs `kChild`) on Android instead of inferring
+// them from `AXNodePosition::IsTextPositionAnchor()`.
+AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilitySelectionOffsetTypes);
+AX_BASE_EXPORT bool IsAccessibilitySelectionOffsetTypesEnabled();
+
+// Defers firing `TYPE_VIEW_TEXT_SELECTION_CHANGED` until the end of the
+// accessibility event batch on Android so `TYPE_VIEW_TEXT_CHANGED` is emitted
+// first, matching native Android `EditText` ordering.
+// TODO(crbug.com/535319660): Remove in M162 once verified on Stable.
+AX_BASE_EXPORT BASE_DECLARE_FEATURE(
+    kAccessibilityDeferDocumentSelectionChanged);
+AX_BASE_EXPORT bool IsAccessibilityDeferDocumentSelectionChangedEnabled();
+
 #endif  // BUILDFLAG(IS_ANDROID)
 
 #if !BUILDFLAG(IS_ANDROID)
-// Use the AXTree fixing code, which may be an assortment of different
-// tools/methods to fix the AXTree. This is not available on Android.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAXTreeFixing);
-AX_BASE_EXPORT bool IsAXTreeFixingEnabled();
-
 #if !BUILDFLAG(IS_CHROMEOS)
 // Shows the Page Colors control in chrome://settings/accessibility, which lets
 // users override the web theme's forced colors independently of the operating

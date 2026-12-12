@@ -146,10 +146,6 @@ source_set("utility") {
 }
 
 if (is_win) {
-  mojom("delegate_data") {
-    sources = [ "sandbox_delegate_data.mojom" ]
-    public_deps = [ "//mojo/public/mojom/base" ]
-  }
 }
 
 # See comment at the top of //content/BUILD.gn for how this works.

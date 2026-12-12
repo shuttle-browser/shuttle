@@ -55,6 +55,7 @@ class ThemeColorPickerHandler
   void UpdateTheme() override;
 
  private:
+  void SendTheme();
   void MaybeIncrementSeedColorChangeCount();
 
   // ui::NativeThemeObserver:

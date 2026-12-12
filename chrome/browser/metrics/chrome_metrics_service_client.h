@@ -20,7 +20,6 @@
 #include "base/scoped_observation.h"
 #include "base/sequence_checker.h"
 #include "build/build_config.h"
-#include "chrome/browser/metrics/cached_metrics_profile.h"
 #include "chrome/browser/metrics/metrics_memory_details.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profile_observer.h"
@@ -51,10 +50,6 @@ class BrowserActivityWatcher;
 class Profile;
 class ProfileManager;
 class PrefRegistrySimple;
-
-namespace regional_capabilities {
-class CountryIdHolder;
-}
 
 namespace network_time {
 class NetworkTimeTracker;
@@ -153,8 +148,6 @@ class ChromeMetricsServiceClient
   std::optional<bool> GetCurrentUserMetricsChoice() const override;
   std::optional<std::string> GetCurrentUserId() const override;
 #endif  // BUILDFLAG(IS_CHROMEOS)
-  std::optional<regional_capabilities::CountryIdHolder>
-  GetProfileCountryIdForPrivateMetricsReporting() override;
 
   // ukm::HistoryDeleteObserver:
   void OnHistoryDeleted() override;
@@ -294,10 +287,6 @@ class ChromeMetricsServiceClient
 
   // The UkmService that |this| is a client of.
   std::unique_ptr<ukm::UkmService> ukm_service_;
-
-  // This member variable ensures the profile lookup is cached across calls.
-  metrics::CachedMetricsProfile cached_profile_;
-
 
   // Whether we successfully registered all observers of various types.
   bool observers_active_ = false;

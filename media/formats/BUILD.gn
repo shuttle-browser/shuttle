@@ -18,17 +18,6 @@ rust_static_library("safe_mpeg_audio_parsers") {
   allow_unsafe = true
 }
 
-rust_static_library("rust_unittests") {
-  testonly = true
-  is_gtest_unittests = true
-  crate_root = "mpeg/bit_reader_unittest.rs"
-  sources = [ "mpeg/bit_reader_unittest.rs" ]
-  deps = [
-    ":safe_mpeg_audio_parsers",
-    "//testing/rust_gtest_interop",
-  ]
-}
-
 source_set("formats") {
   # Do not expand the visibility here without double-checking with OWNERS, this
   # is a roll-up target which is part of the //media component. Most other DEPs
@@ -178,9 +167,7 @@ source_set("formats") {
   }
 
   if (enable_platform_ac4_audio) {
-    sources += [
-      "mp4/ac4.h",
-    ]
+    sources += [ "mp4/ac4.h" ]
   }
 
   if (proprietary_codecs && enable_mse_mpeg2ts_stream_parser) {
@@ -281,8 +268,7 @@ static_library("test_support") {
   testonly = true
   visibility = [ "//media:test_support" ]
 
-  sources = [
-  ]
+  sources = []
 
   deps = [
     "//base/test:test_support",
@@ -291,141 +277,45 @@ static_library("test_support") {
   ]
 
   if (proprietary_codecs) {
-    sources += [
-    ]
+    sources += []
 
     if (enable_mse_mpeg2ts_stream_parser) {
-      sources += [
-      ]
+      sources += []
     }
   }
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-
-  deps = [
-    ":rust_unittests",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (proprietary_codecs) {
-    sources += [
-    ]
-
-    deps += [ "//crypto" ]
-
-    if (enable_platform_dts_audio) {
-      sources += [
-        "dts/dts_util_unittest.cc",
-      ]
-    }
-
-    if (enable_platform_ac3_eac3_audio) {
-      sources += [
-      ]
-    }
-
-    if (enable_platform_ac4_audio) {
-    }
-
-    if (enable_mse_mpeg2ts_stream_parser) {
-      sources += [
-      ]
-    }
-
-    if (enable_platform_hevc) {
-
-      if (enable_hevc_parser_and_hw_decoder) {
-      }
-    }
-  }
-
-  # TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`,
-  # once that's enabled by default.
-  sources += [
-  ]
-}
+# TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`,
+# once that's enabled by default.
 
 # TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`,
 # once that's enabled by default.
-fuzzer_test("hls_items_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//media",
-  ]
-}
 
 # TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`,
 # once that's enabled by default.
-fuzzer_test("hls_attribute_list_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//media",
-  ]
-}
 
 # TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`,
 # once that's enabled by default.
-fuzzer_test("hls_media_playlist_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//base:i18n",
-    "//media",
-  ]
-}
-
-# TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`,
-# once that's enabled by default.
-fuzzer_test("hls_multivariant_playlist_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//base:i18n",
-    "//media",
-  ]
-}
 
 if (proprietary_codecs) {
-  fuzzer_test("h264_annex_b_converter_fuzzer") {
-    sources = []
-    seed_corpus = "mp4/h264_annex_b_fuzz_corpus"
-    deps = [
-      "//base",
-      "//media",
-      "//testing/libfuzzer:libfuzzer_base_wrappers",
-      "//ui/gfx/geometry",
-    ]
-  }
 }
 
 if (enable_platform_dts_audio) {
-  fuzzer_test("dts_util_fuzzer") {
-    sources = [ "dts/dts_util_fuzzer.cc" ]
+}
+
+if (enable_dav2d_decoder) {
+  test("mp4_av2_box_fuzzer") {
+    sources = [ "mp4/mp4_av2_box_fuzzer.cc" ]
+    fuzztests = [
+      "Mp4Av2BoxFuzzTest.ParseOutOfBandConfig",
+      "Mp4Av2BoxFuzzTest.ParseInBandConfig",
+      "Mp4Av2BoxFuzzTest.ParseVideoSampleEntry",
+    ]
     deps = [
       "//base",
       "//media",
+      "//testing/gtest",
+      "//third_party/fuzztest:fuzztest_gtest_main",
     ]
   }
-}
-
-test("ac3_util_fuzzer") {
-  sources = []
-  fuzztests = [
-    "Ac3UtilTest.ParseTotalAc3SampleCountNeverCrashes",
-    "Ac3UtilTest.ParseTotalEac3SampleCountNeverCrashes",
-  ]
-  deps = [
-    "//base",
-    "//media",
-    "//third_party/fuzztest:fuzztest_gtest_main",
-  ]
 }

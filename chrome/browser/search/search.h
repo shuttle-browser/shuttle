@@ -36,13 +36,13 @@ bool DefaultSearchProviderIsGoogle(Profile* profile);
 // the permission embedding-origin bypass and DSE canonicalization, the
 // permission-prompt omnibox-state bypass, one-time-permission exclusion,
 // webRequest hiding, the Unbounded Element allowlist, process-per-site and
-// actor gating. IsNTPURL() and IsInstantNTPURL() are built from the GURL
-// predicates, so changing those also changes site-isolation and navigation
-// decisions such as
+// actor gating. IsNTPURL(), IsInstantNTPURL(), and IsNTPSecurityPrincipal()
+// compose these predicates, so changing them also changes site-isolation and
+// navigation decisions such as
 // ChromeContentBrowserClient::ShouldStayInParentProcessForNTP() and
 // OverrideNavigationParams().
-//  - `GURL` overloads compare `url`'s own scheme (`chrome://`) and host. They
-//    do not unwrap `blob:` or `filesystem:` inner URLs.
+//  - `GURL` overloads compare `url`'s own scheme and host. They do not unwrap
+//    `blob:` or `filesystem:` inner URLs.
 //  - `url::Origin` overloads (chrome://newtab and chrome://new-tab-page only)
 //    return false for every opaque origin, including opaque origins whose
 //    precursor is an NTP origin.

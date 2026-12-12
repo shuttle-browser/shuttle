@@ -121,6 +121,7 @@ if (is_chromeos) {
       "//chrome/browser/profiles:profile",
       "//chrome/browser/search",
       "//chrome/browser/ssl",
+      "//chrome/browser/ui:tab_ui_helper",
       "//chrome/browser/ui/browser_window",
       "//chrome/browser/ui/tabs:tab_enums",
       "//chrome/browser/ui/tabs:tab_strip",
@@ -129,6 +130,7 @@ if (is_chromeos) {
       "//chrome/browser/ui/views/omnibox",
       "//chrome/common:constants",
       "//components/permissions",
+      "//components/tabs:public",
       "//content/public/browser",
       "//extensions/common:common_constants",
       "//ui/aura",
@@ -209,6 +211,7 @@ source_set("base_tab_strip_region_view") {
     "//chrome/browser/ui/views",
     "//chrome/browser/ui/views/tabs/common",
     "//chrome/browser/ui/views/tabs/common:impl",
+    "//chrome/browser/ui/views/tabs/dragging",
     "//components/tab_groups",
     "//content/public/browser",
     "//ui/base/clipboard",
@@ -467,7 +470,6 @@ source_set("browser_view") {
     "//chrome/app:generated_resources",
     "//chrome/app/theme:chrome_unscaled_resources",
     "//chrome/app/theme:theme_resources",
-    "//chrome/browser:browser_process",
     "//chrome/browser:primitives",
     "//chrome/browser/app_mode",
     "//chrome/browser/browsing_data",
@@ -475,6 +477,7 @@ source_set("browser_view") {
     "//chrome/browser/enterprise",
     "//chrome/browser/extensions",
     "//chrome/browser/headless",
+    "//chrome/browser/history",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles:profile_manager",
@@ -504,8 +507,10 @@ source_set("browser_view") {
     "//chrome/browser/ui/browser_window:create_browser_window",
     "//chrome/browser/ui/browser_window_theme_observer",
     "//chrome/browser/ui/color:color_headers",
+    "//chrome/browser/ui/color:mixers",
     "//chrome/browser/ui/dialogs:browser_dialogs",
     "//chrome/browser/ui/exclusive_access",
+    "//chrome/browser/ui/exclusive_access:browser_view_exclusive_access_context",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/focus",
     "//chrome/browser/ui/fullscreen",
@@ -535,7 +540,6 @@ source_set("browser_view") {
     "//chrome/browser/ui/views:update_recommended_message_box",
     "//chrome/browser/ui/views/accessibility",
     "//chrome/browser/ui/views/download",
-    "//chrome/browser/ui/views/exclusive_access",
     "//chrome/browser/ui/views/extensions:extensions_toolbar_desktop",
     "//chrome/browser/ui/views/extensions:extensions_views_utils",
     "//chrome/browser/ui/views/eye_dropper",
@@ -624,8 +628,6 @@ source_set("browser_view") {
       "//ash/public/cpp",
       "//chrome/browser/ash/boca/on_task",
       "//chrome/browser/lifetime",
-      "//chrome/browser/ui/chromeos/locked_state",
-      "//chromeos/components/mgs",
       "//chromeos/ui/base",
       "//chromeos/ui/frame",
       "//chromeos/ui/wm",
@@ -706,6 +708,7 @@ source_set("web_contents_close_handler") {
 
 source_set("browser_native_widget") {
   public = [ "browser_native_widget.h" ]
+  sources = [ "browser_native_widget.cc" ]
   public_deps = [
     "//build:buildflag_header_h",
     "//content/public/browser",
@@ -787,6 +790,7 @@ source_set("custom_floating_corner") {
 
 source_set("custom_floating_corner_impl") {
   sources = [ "custom_floating_corner.cc" ]
+  configs += [ "//build/config/compiler:wglobal_constructors" ]
   public_deps = [ ":custom_floating_corner" ]
   deps = [
     "//base",
@@ -1604,9 +1608,8 @@ source_set("system_menu_model_builder_impl") {
   if (is_chromeos) {
     deps += [
       "//chrome/browser/ash/boca/on_task",
-      "//chrome/browser/ui/ash/multi_user",
       "//chrome/browser/ui/chromeos/locked_state",
-      "//chromeos/strings",
+      "//chromeos/resources:strings",
       "//chromeos/ui/frame",
       "//components/account_id",
       "//components/user_manager",
@@ -1717,6 +1720,7 @@ if (is_linux) {
       "//build/config/linux/dbus:buildflags",
       "//ui/base/mojom:ui_base_types",
       "//ui/linux:linux_ui",
+      "//ui/platform_window",
       "//ui/views",
     ]
     if (use_dbus) {
@@ -1735,6 +1739,7 @@ if (is_linux) {
       "//base",
       "//build:buildflag_header_h",
       "//build/config/linux/dbus:buildflags",
+      "//chrome/browser/themes",
       "//chrome/browser/ui:browser_init_state",
       "//chrome/browser/ui/exclusive_access",
       "//chrome/browser/ui/tabs:tab_strip",
@@ -1798,6 +1803,7 @@ if (is_linux) {
     deps = [
       ":opaque_browser_frame_view_layout",
       "//build:buildflag_header_h",
+      "//ui/gfx",
       "//ui/gfx/geometry",
       "//ui/linux:linux_ui",
       "//ui/views",
@@ -2002,6 +2008,7 @@ source_set("browser_view_layout_delegate_impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui/animation",
     "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/exclusive_access:browser_view_exclusive_access_context",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/tabs",
     "//chrome/browser/ui/tabs:features",

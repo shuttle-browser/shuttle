@@ -1199,7 +1199,7 @@ bool ChromeDownloadManagerDelegate::IsMostRecentDownloadItemAtFilePath(
       content::DownloadItemUtils::GetBrowserContext(download));
   std::vector<Profile*> profiles_to_check = {profile->GetOriginalProfile()};
 
-  std::vector<raw_ptr<DownloadItem, VectorExperimental>> all_downloads;
+  std::vector<raw_ptr<DownloadItem, DanglingUntriaged>> all_downloads;
   for (auto* profile_to_check : profiles_to_check) {
     content::DownloadManager* manager = profile_to_check->GetDownloadManager();
     if (manager) {
@@ -1935,7 +1935,8 @@ void ChromeDownloadManagerDelegate::OnDownloadTargetDetermined(
     auto* web_contents = content::DownloadItemUtils::GetWebContents(item);
     gfx::NativeWindow native_window =
         web_contents ? web_contents->GetTopLevelNativeWindow() : nullptr;
-    if (native_window && item) {
+    if (item && (native_window ||
+                 (web_contents && TabAndroid::FromWebContents(web_contents)))) {
       InsecureDownloadDialogBridge::GetInstance()->CreateDialog(
           item, item->GetFileNameToReportUser(), native_window,
           base::BindOnce(HandleInsecureDownloadInfoBarResult, item,

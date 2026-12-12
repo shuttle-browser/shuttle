@@ -9,6 +9,17 @@
 
 namespace ntp_features {
 
+// Shuttle: the NTP WebUI is removed; these are kept only because kept code
+// still references them.
+// If enabled, the customizable widget platform will be rendered on the NTP.
+BASE_FEATURE(kNtpWidgetPlatform, base::FEATURE_DISABLED_BY_DEFAULT);
+
+
+// If enabled, lazily pins the most recently committed desktop
+// `chrome://new-tab-page/` renderer process per profile for warm reuse,
+// releasing it under moderate or critical memory pressure.
+BASE_FEATURE(kKeepNtpRendererAlive, base::FEATURE_DISABLED_BY_DEFAULT);
+
 // If enabled, the EnergyEffect for Realbox will be shown.
 BASE_FEATURE(kEnergyEffect, base::FEATURE_ENABLED_BY_DEFAULT);
 

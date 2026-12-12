@@ -4,6 +4,9 @@
 
 #include "chrome/browser/ui/page_info/chrome_page_info_ui_delegate.h"
 
+#include <optional>
+#include <utility>
+
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "chrome/browser/page_info/page_info_features.h"

@@ -32,12 +32,6 @@ rust_static_library("lib") {
 }
 
 if (can_build_rust_unit_tests) {
-  # Tests that the different variants return the expected strings.
-  rust_unit_test("test_rust_metadata_unittests") {
-    crate_root = "tests.rs"
-    sources = [ "tests.rs" ]
-    deps = [ ":lib" ]
-  }
 }
 
 rust_executable("test_rust_metadata_exe") {

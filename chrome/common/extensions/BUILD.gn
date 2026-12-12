@@ -24,6 +24,7 @@ source_set("extensions") {
     "permissions/chrome_api_permissions.h",
     "permissions/chrome_permission_message_provider.h",
     "permissions/chrome_permission_message_rules.h",
+    "webui_origin_access.h",
   ]
 
   # Files that can only be included from here.
@@ -47,6 +48,7 @@ source_set("extensions") {
     "permissions/chrome_api_permissions.cc",
     "permissions/chrome_permission_message_provider.cc",
     "permissions/chrome_permission_message_rules.cc",
+    "webui_origin_access.cc",
   ]
 
   public_deps = [
@@ -100,7 +102,7 @@ source_set("extensions") {
 
 json_features("extension_features_unittest") {
   feature_type = "APIFeature"
-  method_name = "AddUnittestAPIFeatures"
+  method_name = "GetUnittestAPIFeatures"
   sources = [
     "//chrome/test/data/extensions/extension_api_unittest/api_features.json",
   ]

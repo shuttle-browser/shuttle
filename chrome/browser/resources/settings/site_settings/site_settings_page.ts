@@ -27,6 +27,7 @@ import {routes} from '../route.js';
 import {Router} from '../router.js';
 import {SettingsViewMixin} from '../settings_page/settings_view_mixin.js';
 import {ContentSettingsTypes} from '../site_settings/constants.js';
+import {WebUiListenerMixin} from '../web_ui_listener_mixin.js';
 
 import type {SettingsRecentSitePermissionsElement} from './recent_site_permissions.js';
 import type {CategoryListItem} from './site_settings_list.js';

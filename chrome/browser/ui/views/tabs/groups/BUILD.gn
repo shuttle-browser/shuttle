@@ -10,9 +10,10 @@ assert(toolkit_views)
 source_set("groups") {
   public = [
     "color_picker_view.h",
-    "tab_group_accessibility.h",
+    "ephemeral_tab_group_promotion_bubble_view.h",
     "tab_group_editor_bubble_tracker.h",
     "tab_group_editor_bubble_view.h",
+    "tab_group_editor_title_field.h",
   ]
 
   public_deps = [
@@ -37,14 +38,16 @@ source_set("groups") {
 source_set("impl") {
   sources = [
     "color_picker_view.cc",
-    "tab_group_accessibility.cc",
+    "ephemeral_tab_group_promotion_bubble_view.cc",
     "tab_group_editor_bubble_tracker.cc",
     "tab_group_editor_bubble_view.cc",
+    "tab_group_editor_title_field.cc",
   ]
 
   deps = [
     ":groups",
     "//base",
+    "//base:i18n",
     "//chrome/app/vector_icons",
     "//chrome/browser/favicon",
     "//chrome/browser/image_fetcher",
@@ -72,7 +75,6 @@ source_set("impl") {
     "//components/tabs:public",
     "//components/vector_icons",
     "//skia",
-    "//third_party/icu",
     "//ui/accessibility:ax_enums_mojo",
     "//ui/base",
     "//ui/base:features",
@@ -93,4 +95,3 @@ source_set("impl") {
     deps += [ "//ui/ozone" ]
   }
 }
-

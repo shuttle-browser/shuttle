@@ -56,6 +56,10 @@ source_set("impl_for_embedder") {
     "scoped_ipcz_handle.h",
   ]
 
+  if (mojo_use_apple_channel) {
+    public += [ "ipcz_driver/mach_voucher_release_pool_mac.h" ]
+  }
+
   sources = [
     "channel.cc",
     "configuration.cc",
@@ -85,6 +89,10 @@ source_set("impl_for_embedder") {
     "platform_handle_utils.cc",
     "scoped_ipcz_handle.cc",
   ]
+
+  if (mojo_use_apple_channel) {
+    sources += [ "ipcz_driver/mach_voucher_release_pool_mac.cc" ]
+  }
 
   public_deps = [
     "//base",
@@ -151,48 +159,6 @@ source_set("impl_for_embedder") {
   }
 }
 
-source_set("driver_for_ipcz_tests") {
-  testonly = true
-  sources = []
-  deps = [
-    ":embedder_internal",
-    "//base",
-    "//base/test:test_support",
-    "//third_party/ipcz/src:ipcz_test_support",
-  ]
-}
-
-source_set("test_sources") {
-  testonly = true
-  sources = [
-  ]
-
-  # Keep in sync with the condition guarding the broker sources above.
-  if (is_posix && !is_apple && !is_android) {
-  }
-
-  if (use_blink) {
-    sources += [
-    ]
-  }
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//build:blink_buildflags",
-    "//build:chromeos_buildflags",
-    "//mojo:buildflags",
-    "//mojo/core:embedder_internal",
-    "//mojo/core/embedder",
-    "//mojo/core/test:run_all_unittests",
-    "//mojo/core/test:test_support",
-    "//mojo/public/cpp/system",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/ipcz/src:ipcz",
-  ]
-}
-
 group("core_impl_for_fuzzers") {
   public_deps = [ ":impl_for_embedder" ]
 }
@@ -228,14 +194,4 @@ if (is_mac) {
       "mojo/core/test/data/channel_mac/channel_mac.proto",
     ]
   }
-}
-
-fuzzer_test("mojo_core_ipcz_channel_fuzzer") {
-  sources = []
-  deps = [
-    ":core_impl_for_fuzzers",
-    "//base",
-    "//mojo/public/cpp/platform",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
 }

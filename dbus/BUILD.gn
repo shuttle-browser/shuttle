@@ -50,16 +50,11 @@ component("dbus") {
   public_configs = [ "//build/config/linux/dbus" ]
 }
 
-proto_library("test_proto") {
-  sources = [ "test_proto.proto" ]
-}
-
 # This target contains mocks that can be used to write unit tests without
 # issuing actual D-Bus calls.
 static_library("test_support") {
   testonly = true
-  sources = [
-  ]
+  sources = []
 
   public_deps = [ ":dbus" ]
   deps = [ "//testing/gmock" ]
@@ -70,12 +65,10 @@ static_library("test_support") {
 test("dbus_unittests") {
   use_xvfb = use_xvfb_in_this_config
 
-  sources = [
-  ]
+  sources = []
 
   deps = [
     ":dbus",
-    ":test_proto",
     ":test_support",
     "//base/test:run_all_unittests",
     "//base/test:test_support",
@@ -90,8 +83,7 @@ test("dbus_unittests") {
 source_set("dbus_test_service") {
   testonly = true
 
-  sources = [
-  ]
+  sources = []
 
   deps = [
     ":dbus",

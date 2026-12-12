@@ -10,52 +10,53 @@
 
 namespace chrome {
 
+namespace {
+
+BrowserWindowInterface* CreateEmptyBrowserWindow(Profile* profile) {
+  return CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+}
+
+}  // namespace
+
 void OpenAboutWindow(Profile* profile) {
-  BrowserWindowInterface* browser =
-      CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+  BrowserWindowInterface* browser = CreateEmptyBrowserWindow(profile);
   ShowAboutChrome(browser);
   browser->GetWindow()->Show();
 }
 
 void OpenHistoryWindow(Profile* profile) {
-  BrowserWindowInterface* browser =
-      CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+  BrowserWindowInterface* browser = CreateEmptyBrowserWindow(profile);
   ShowHistory(browser);
   browser->GetWindow()->Show();
 }
 
 void OpenDownloadsWindow(Profile* profile) {
-  BrowserWindowInterface* browser =
-      CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+  BrowserWindowInterface* browser = CreateEmptyBrowserWindow(profile);
   ShowDownloads(browser);
   browser->GetWindow()->Show();
 }
 
 void OpenHelpWindow(Profile* profile, HelpSource source) {
-  BrowserWindowInterface* browser =
-      CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+  BrowserWindowInterface* browser = CreateEmptyBrowserWindow(profile);
   ShowHelp(browser, source);
   browser->GetWindow()->Show();
 }
 
 void OpenOptionsWindow(Profile* profile) {
-  BrowserWindowInterface* browser =
-      CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+  BrowserWindowInterface* browser = CreateEmptyBrowserWindow(profile);
   ShowSettings(browser);
   browser->GetWindow()->Show();
 }
 
 void OpenClearBrowsingDataDialogWindow(Profile* profile) {
-  BrowserWindowInterface* browser =
-      CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+  BrowserWindowInterface* browser = CreateEmptyBrowserWindow(profile);
   ShowClearBrowsingDataDialog(browser);
   browser->GetWindow()->Show();
 }
 
 
 void OpenExtensionsWindow(Profile* profile) {
-  BrowserWindowInterface* browser =
-      CreateBrowserWindow(BrowserWindowCreateParams(profile, true));
+  BrowserWindowInterface* browser = CreateEmptyBrowserWindow(profile);
   ShowExtensions(browser);
   browser->GetWindow()->Show();
 }

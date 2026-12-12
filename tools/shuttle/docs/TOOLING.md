@@ -633,6 +633,70 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     `--shuttle-update-check-url=http://127.0.0.1:<port>/latest.json` (`open -g -n`, temp profile), and reload
     `chrome://agents` until the banner text appears (shadow DOM: walk shadow roots for the text).
 
+- **160 merge (159.0.8154.76 → 160.0.8195.37, 2026-12-10/11, branch `sh/merge-160`; Linux dev compiles + links on 2026-12-12)**: 32,627
+  modify/delete + 696 content conflicts (169 files + 259 gn hunks by script, 527 files by 5 agents in ~37 min); gn gen
+  green on Mac and Linux one session after the merge. Gotchas:
+  - **Pure upstream additions in fork-deleted dirs merge silently** (no conflict): 5,578 files (iOS, Android,
+    web_tests, glic, actor, ttc, NTP modules...). List `git diff --diff-filter=A <base> chromium` ∩ HEAD whose dir is
+    absent at `github/main`, split by whether the dir existed at the base snapshot (fork deleted it: remove wholesale)
+    or is new upstream (judge each; 160 kept bidi_mapper, login_detection, script_tools, new Rust crate versions).
+    A reference-count classifier is useless here (PRESUBMIT/DEPS/.gn mention everything).
+  - **Upstream moved files into subdirectories** (Safe Browsing CSD, intelligent_scan_delegate): the rename targets
+    came back with upstream contents and the old BUILD targets stayed. Align file by file with what `main` had at
+    the old path; `intelligent_scan_delegate` looked new but `main` had it under the old name.
+  - **A kept feature can need a pruned tree**: BiDi mapper is built into chrome since 160, but 86's unread pass had
+    pruned `third_party/chromium-bidi/src` and `devtools_protocol/scripts` (rules dropped from `prune/unread.txt`).
+    Check new keep decisions against the remove-only manifests (grep without `head`).
+  - **prune.py's used set comes from the last build's deps log**: right after a merge it is the old major's, so a rule
+    whose file the build still compiles passes (`passkey_detail_view`); check-ninja-inputs catches it.
+  - **Duplicate paths across manifests stop `prune.py --apply` mid-run** (`git rm` of an already removed file):
+    commit and rerun until exit 0.
+  - **gitleaks on `github/main..HEAD` scans the upstream snapshot commit** (9 hits in 160): use
+    `--log-opts="github/main..HEAD ^chromium"`.
+  - **New upstream unit/browser test targets in kept dirs load `//chrome/test`** (empty `test_proto`): remove them by
+    hand before prune-tests (renderer_host, ui/sessions, login_detection, bidi_mapper/host).
+  - **Unguarded-include sweep**: resolve includes by suffix against `git ls-files` (gen headers by pattern); found
+    Private Insights, bookmarks menu and HaTS leftovers in compiled merge-touched files.
+  - **First builds (2026-12-11/12, Linux dev, 4 rounds of `-k 0`, then a link error)**: 10 → 71 → 4 → 0 failed steps;
+    each round reached deeper into `chrome/browser`. Fix shared code on the Mac between rounds, Linux only rebuilds.
+    - **New clang ⇒ new sccache-dist toolchain archive again** (160: `-fno-module-local-hints`). SH-MagWin builds it
+      with `~/sccache/toolchain-src/sccache-toolchain-158.sh` (not in `tools/shuttle/scripts/`, despite its usage
+      line), versioned `ac-clang-toolchain-160.tar.gz`; the Mac copies it over `~/.shuttle/sccache/ac-clang-toolchain.tar.gz`
+      and stops the sccache server. No server restart needed (toolchains keyed by archive hash).
+    - **WebUI TS check target names**: pass `gn ls` labels to autoninja without the leading `//` (siso reports
+      `unknown target "/..."`). Include `:lint_ts` targets: lit-member-visibility, loop var `item` and
+      `accessor` rules only show there. Green on 160: 159 build_ts + lint_ts targets.
+    - **Conflict resolution kept upstream declarations without the fork's definitions**: an `#if` without `#endif`
+      (`GetChildProcessPath`), a header override with no definition (link error,
+      `ChromeRenderFrameObserver::DidSetPageLifecycleState`), a dropped declaration
+      (`CanIncludeIpAddressesInReferrerChain`). When a class gained a new base upstream only for pruned features,
+      revert the class to `main`'s shape instead of stubbing the new overrides (`OnFrameDetached` is pure virtual).
+    - **Linux builds use clang modules**: a header reached only through a pruned include is "undeclared" there even
+      when the file exists (`layout_constants.h`, `toast_features.h`); include it directly.
+    - **Upstream API changes in fork code**: `TabStripModelObserver::TabGroupedStateChanged(…, tabs::TabHandle)`,
+      `views::TableView::SetObserver`, `base::Base64UrlEncode` returning the string, `base::i18n::GetConfiguredLocale`
+      removed (`GetDefaultIcuLocale().tag_string()`).
+    - **Don't run a targeted autoninja in the out dir before saving `siso_output`**: it overwrites the full build's
+      error output (`logs/build-Dev.log` keeps it).
+  - **Respin .37 → .39 + first release build (2026-12-12)**: upstream .39 = 398 files (141 in kept code), V8
+    16.0.141.17 → .21, Skia/Dawn rolls; 239 modify/delete, 10 content conflicts, ~15 min from fetch to pushed merge,
+    `gclient sync -j 4` 23 s, Mac `gn gen` + check-ninja-inputs 0 first try. Linux release (official x64, 10 jobs on
+    MAGWIN) 42,943 steps / 2 h 17 min, smoke-all 24/24 headless, X11 and Wayland. Gotchas:
+    - **`merge-autoresolve.py` needs zdiff3 markers**: a plain `git merge` leaves 2-way markers and the script writes
+      nothing ("separator outside the base section"). Run `git checkout --conflict=zdiff3 -- <files>` first, and grep
+      for markers before `git add`.
+    - **prune-tests removed a target official Linux gen needs**: `python_library("run_isolated_script_test")` in
+      `testing/BUILD.gn` (testonly) is a dep of the `private_code_test` wrapper that official Linux builds generate
+      (`chrome_private_code_test`); dev and Mac gens never see it (87 fix 2). After a prune, `gn gen` the Linux
+      release config too (the Mac can't cross-gen it: no Linux toolchain).
+    - **gitleaks `--log-opts=... ^chromium` scans 0 bytes of a merge commit**: the merge's own resolutions (DEPS, hand
+      hunks) are not scanned that way; they are tiny, but check them by eye.
+    - **A bare `out/Release` has no agent-browser sidecar**: smoke-all fails page-tools/network and skips
+      tab-guards/throwaway. `scripts/fetch-agent-browser.sh out/Release linux-x64` first (package-linux.sh adds it to
+      the tarball only).
+    - **Wayland: `outerHeight - innerHeight` includes Chrome's client-side title bar** (+42 px on WSLg, 129 px total);
+      the automation smoke's infobar limit is 152 px there, 110 px elsewhere (`--$mode` passed through).
+
 ## Gotchas
 
 - **fix-gn-refs on file-level prunes** (2026-12-10, fork 84): three bugs that whole-directory prunes never hit, all
@@ -654,6 +718,15 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   `.grdp` paths are relative to the including .grd, not the .grdp. Also check the non-build readers: gclient hooks
   (`generate_location_tags.py` reads every DIR_METADATA mixin; only a VM sync runs hooks), `tools/shuttle/` scripts
   (`rebrand.py` runs `tools/mac/icons/compile_car.py`) and fork-added files (`git diff --diff-filter=A chromium`).
+- **`scripts/sweep-undeclared.py --base <rev>`** (2026-12-10, fork 87): the basename sweep above as a script (plus
+  relative imports / grd `file=` / `url()` resolved per file, DIR_METADATA, tools/shuttle scripts, fork-added files).
+  Exit 1 lists `deleted <- reader`; restore, drop the manifest line, rerun. Replaying 86's 72 restores finds 67; the
+  rest are named only through generated paths (`${branding_path_component}`, component-extension manifests).
+- **Test-target prunes break the Linux gen, not the Mac's** (2026-12-10, fork 87): `prune-tests.py` reads the Mac
+  `gn --ide=json`, so Linux-only branches keep deps on removed targets and templates whose body was emptied
+  (`v8_fuzzer` in testing/libfuzzer/fuzzers: "Assignment had no effect" in every caller). Run the Linux gen check
+  before any build. `gn-fix-loop.py` handles `target(type_var, "name")` blocks and deps on template-generated
+  sub-targets (`foo_js_data_deps` of a removed `mojom("foo")`) since 87.
 - **Release read sets** (2026-12-10): `unread-dirs.py --dump-read-set` on the cloud VM after a release build
   (`--out-dir out/Release --no-official --targets chrome,chrome/installer/mac`; `out/LinuxRelease --targets chrome`),
   then `--read-list` on the Mac; Linux out/Dev the same way on the Linux host.

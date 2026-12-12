@@ -3,10 +3,6 @@
 // found in the LICENSE file.
 
 import {html} from '//resources/lit/v3_0/lit.rollup.js';
-// <if expr="not is_chromeos">
-import {RestartType} from '../relaunch_mixin_lit.js';
-
-// </if>
 
 import type {SettingsPersonalizationOptionsElement} from './personalization_options.js';
 
@@ -102,8 +98,7 @@ ${this.showSearchAggregatorSuggest_ ? html`
 </cr-toast>
 
 ${this.shouldShowRelaunchDialog ? html`
-  <relaunch-confirmation-dialog .restartType="${RestartType.RESTART}"
-      @close="${this.onRelaunchDialogClose}">
+  <relaunch-confirmation-dialog @close="${this.onRelaunchDialogClose}">
   </relaunch-confirmation-dialog>
 ` : ''}
 </if>

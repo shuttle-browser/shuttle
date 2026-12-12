@@ -33,7 +33,8 @@ def git_ok(*a):
 
 
 def defines(text, name):
-    return re.search(r'\(\s*"%s"\s*\)' % re.escape(name), text) is not None
+    # foo("name") and target(_type_var, "name")
+    return re.search(r'\(\s*(?:[A-Za-z_][\w.]*\s*,\s*)?"%s"\s*\)' % re.escape(name), text) is not None
 
 
 def split_label(label):
@@ -58,7 +59,17 @@ def pruned_label(label):
     if target_exists(label):
         return False
     r = subprocess.run(["git", "show", f"chromium:{d}/BUILD.gn"], cwd=SRC, capture_output=True, text=True)
-    return r.returncode == 0 and defines(r.stdout, name)
+    if r.returncode != 0:
+        return False
+    if defines(r.stdout, name):
+        return True
+    # Template-generated sub-targets (mojom "foo" -> "foo_js_data_deps", "foo_blink"): pruned when an underscore
+    # prefix of the name was a literal target on `chromium` and is gone now.
+    bf = os.path.join(SRC, d, "BUILD.gn")
+    now = open(bf, errors="replace").read() if os.path.exists(bf) else ""
+    parts = name.split("_")
+    return any(defines(r.stdout, p) and not defines(now, p)
+               for p in ("_".join(parts[:k]) for k in range(len(parts) - 1, 0, -1)))
 
 
 def entry_of(line):
@@ -97,14 +108,14 @@ def span(lines, i):
 def block(lines, name):
     """(start, end) of the target `<kind>("name") {...}`; None if absent (template-generated name) or defined more
     than once (conditional duplicates: ambiguous, edit by hand)."""
-    head = re.compile(r'^\s*[\w.]+\(\s*"%s"\s*\)\s*\{' % re.escape(name))
+    head = re.compile(r'^\s*[\w.]+\(\s*(?:[A-Za-z_][\w.]*\s*,\s*)?"%s"\s*\)\s*\{' % re.escape(name))
     hits = [i for i, l in enumerate(lines) if head.match(l)]
     return span(lines, hits[0]) if len(hits) == 1 else None
 
 
 def enclosing(lines, ln):
     """(start, end) of the innermost target block `<kind>("...") {` that contains line index ln, or None."""
-    head = re.compile(r'^\s*[\w.]+\(\s*"[^"]+"\s*\)\s*\{')
+    head = re.compile(r'^\s*[\w.]+\(\s*(?:[A-Za-z_][\w.]*\s*,\s*)?"[^"]+"\s*\)\s*\{')
     for i in range(ln, -1, -1):
         if head.match(lines[i]):
             b = span(lines, i)

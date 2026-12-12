@@ -71,14 +71,3 @@ source_set("proto_extras_lib") {
     "//third_party/protobuf:protobuf_lite",
   ]
 }
-
-source_set("proto_matchers") {
-  testonly = true
-  public = [ "proto_matchers.h" ]
-  public_deps = [
-    "//base",
-    "//testing/gmock",
-    "//third_party/protobuf:protobuf_lite",
-  ]
-}
-

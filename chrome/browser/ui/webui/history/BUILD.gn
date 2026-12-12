@@ -21,12 +21,10 @@ source_set("history") {
     sources = [
       "browsing_history_handler.cc",
       "history_ui.cc",
-      "navigation_handler.cc",
     ]
     public = [
       "browsing_history_handler.h",
       "history_ui.h",
-      "navigation_handler.h",
     ]
     deps += [
       "//base",

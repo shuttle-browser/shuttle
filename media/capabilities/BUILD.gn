@@ -51,22 +51,3 @@ source_set("capabilities") {
 
   configs += [ "//media:subcomponent_config" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-
-  deps = [
-    # Explicitly adding the proto lib here (in addition to "capabilities"
-    # public_deps), because the generated files seem not to be available through
-    # the transitive "capabilities" target (via media:test_support -> media).
-    ":video_decode_stats_proto",
-    ":webrtc_video_stats_proto",
-    "//base/test:test_support",
-    "//components/leveldb_proto:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

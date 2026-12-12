@@ -27,6 +27,7 @@ source_set("lib") {
   ]
 
   public_deps = [
+    "//services/cert_verifier/public/cpp",
     "//services/cert_verifier/public/mojom",
     "//services/network/public/mojom",
   ]

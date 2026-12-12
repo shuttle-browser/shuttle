@@ -52,10 +52,7 @@ mojom_component("base") {
   ]
 
   if (is_win) {
-    sources += [
-      "logfont_win.mojom",
-      "wstring.mojom",
-    ]
+    sources += [ "logfont_win.mojom" ]
   }
   enabled_features = []
   if (is_win) {

@@ -47,23 +47,6 @@ group("test_support") {
   ]
 }
 
-group("all_blink") {
-  # This includes some test targets. Don't link into production!
-  testonly = true
-
-  public_deps = [
-    "//third_party/blink/common",
-    "//third_party/blink/common:blink_common_unittests",
-    "//third_party/blink/renderer/controller",
-    "//third_party/blink/renderer/controller:blink_unittests",
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/modules",
-    "//third_party/blink/renderer/platform:blink_platform_unittests",
-    "//third_party/blink/renderer/platform/heap:blink_heap_unittests",
-    "//third_party/blink/renderer/platform/wtf:wtf_unittests",
-  ]
-}
-
 config("blink_headers_config") {
   # Allow :blink_headers to include v8.h without linking to it.
   configs = [ "//v8:external_config" ]
@@ -317,7 +300,6 @@ source_set("blink_headers") {
     "web/web_frame_load_type.h",
     "web/web_frame_owner_properties.h",
     "web/web_frame_serializer.h",
-    "web/web_frame_serializer_client.h",
     "web/web_frame_widget.h",
     "web/web_heap.h",
     "web/web_history_commit_type.h",
@@ -335,6 +317,7 @@ source_set("blink_headers") {
     "web/web_lifecycle_update.h",
     "web/web_local_frame.h",
     "web/web_local_frame_client.h",
+    "web/web_local_frame_metrics_observer.h",
     "web/web_local_frame_observer.h",
     "web/web_manifest_manager.h",
     "web/web_meaningful_layout.h",
@@ -509,11 +492,6 @@ group("blink_devtools_frontend_resources") {
 
 group("blink_devtools_inspector_resources") {
   public_deps = [ ":devtools_inspector_resources_grit" ]
-}
-
-group("blink_devtools_frontend_resources_files") {
-  testonly = true
-  data_deps = [ "$devtools_frontend_path:devtools_all_files" ]
 }
 
 group("blink_generate_devtools_grd") {

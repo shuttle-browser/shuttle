@@ -122,9 +122,19 @@ void ShowWebStore(BrowserWindowInterface* browser,
                   std::string_view utm_source_value);
 void ShowPrivacySandboxSettings(BrowserWindowInterface* browser);
 void ShowPrivacySandboxAdMeasurementSettings(BrowserWindowInterface* browser);
-void ShowAllSitesSettingsFilteredByRwsOwner(
-    BrowserWindowInterface* browser,
-    const std::string& rws_owner_host_name);
+
+#if BUILDFLAG(ENABLE_DICE_SUPPORT)
+// Shows the UI to edit the profile name, avatar and theme color: the profile
+// customization dialog if `switches::IsManageProfileDialogEnabled()`, or
+// chrome://settings/manageProfile otherwise. Does nothing if the profile of
+// `browser` is not a regular profile.
+// TODO(crbug.com/585482119): Move next to the dialog once the settings page is
+// removed.
+void ShowEditProfile(BrowserWindowInterface* browser);
+// Same as `ShowEditProfile()`, in a tabbed browser of `profile`, which is
+// opened if there is none.
+void ShowEditProfileForProfile(Profile* profile);
+#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 
 // Shows the enterprise management info page in a browser tab.

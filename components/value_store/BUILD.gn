@@ -8,6 +8,8 @@ source_set("value_store") {
     "lazy_leveldb.h",
     "leveldb_value_store.cc",
     "leveldb_value_store.h",
+    "quota_enforcer.cc",
+    "quota_enforcer.h",
     "value_store.cc",
     "value_store.h",
     "value_store_change.cc",

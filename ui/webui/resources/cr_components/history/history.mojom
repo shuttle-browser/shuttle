@@ -5,6 +5,7 @@
 module history.mojom;
 
 import "mojo/public/mojom/base/time.mojom";
+import "ui/base/mojom/window_open_disposition.mojom";
 import "url/mojom/url.mojom";
 
 /**
@@ -52,6 +53,10 @@ struct QueryState {
   // The selected predefined time period to filter visits by. kAllTime means
   // no time period filtering is applied.
   TimePeriodOptionId time_period_option_id;
+
+  // Domain (hostname suffix) to filter visits by. Empty means no domain
+  // filtering is applied.
+  string domain;
 };
 
 
@@ -194,7 +199,8 @@ interface PageHandler {
 
   // Queries for entries matching the query term. Returns a promise of a
   // result object. `begin_time` (inclusive) and `end_time` (exclusive)
-  // restrict the visit time; null means unbounded.
+  // restrict the visit time; null means unbounded. `domain` restricts visits
+  // to hosts matching that hostname suffix; empty means unrestricted.
   QueryHistory(
       string query,
       int32 max_results,
@@ -202,11 +208,19 @@ interface PageHandler {
       mojo_base.mojom.Time? end_time,
       bool include_user_visits,
       bool include_actor_visits,
-      array<string> client_ids) => (QueryResult results);
+      array<string> client_ids,
+      string domain) => (QueryResult results);
 
   // Completes continuation of ongoing query. Returns a promise of a result
   // object.
   QueryHistoryContinuation() => (QueryResult results);
+
+  // Called when the user scrolls while a `QueryHistoryContinuation()` is still
+  // pending. If the browser is waiting to retry a failed Web History request,
+  // it retries right away instead of waiting out the backoff delay. Results
+  // arrive through the pending `QueryHistoryContinuation()`. Never called for
+  // automatic loading.
+  RetryPendingWebHistoryNow();
 
   // Removes marked visits.
   RemoveVisits(array<RemovalItem> items) => ();
@@ -220,6 +234,17 @@ interface PageHandler {
   // Sets last selected tab so user returns to most recently used tab upon
   // revisiting the history page.
   SetLastSelectedTab(int32 last_tab);
+
+  // Requests the browser to navigate to `url` on behalf of the WebUI (e.g., for
+  // file:, about:, or external URLs clicked in the history view that the
+  // renderer cannot directly navigate). `open_in_new_tab` indicates whether the
+  // default disposition (before applying `modifiers`) should open a new
+  // foreground tab instead of navigating the current tab, and `modifiers`
+  // reflect keyboard/mouse button click states used to compute the final window
+  // open disposition.
+  NavigateToUrl(url.mojom.Url url,
+                bool open_in_new_tab,
+                ui.mojom.ClickModifiers modifiers);
 
   // Fetches the list of known synced devices.
   GetSyncedDevicesForFiltering() => (array<Device> devices);

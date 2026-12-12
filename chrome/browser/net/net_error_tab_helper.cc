@@ -23,6 +23,7 @@
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
+#include "content/public/common/url_constants.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "net/base/net_errors.h"
@@ -134,8 +135,9 @@ void NetErrorTabHelper::RenderFrameCreated(
 
 void NetErrorTabHelper::DidFinishNavigation(
     content::NavigationHandle* navigation_handle) {
-  if (!navigation_handle->IsInPrimaryMainFrame())
+  if (!navigation_handle->IsInPrimaryMainFrame()){
     return;
+  }
 
   if (net::IsHostnameResolutionError(navigation_handle->GetNetErrorCode())) {
     dns_error_active_ = true;
@@ -248,8 +250,9 @@ void NetErrorTabHelper::StartDnsProbe() {
 
 void NetErrorTabHelper::OnDnsProbeFinished(DnsProbeStatus result) {
   CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M161);
-  CHECK_EQ(error_page::DNS_PROBE_STARTED, dns_probe_status_,
-           base::NotFatalUntil::M161);
+  // TODO(crbug.com/589281093): CHECK-exclusion: Convert to a CHECK once we are
+  // confident it won't be triggered.
+  DCHECK_EQ(error_page::DNS_PROBE_STARTED, dns_probe_status_);
   CHECK(error_page::DnsProbeStatusIsFinished(result),
         base::NotFatalUntil::M161);
 

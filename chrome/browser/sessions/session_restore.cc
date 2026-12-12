@@ -451,9 +451,10 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
         disposition == ui::mojom::WindowOpenDisposition::kNewWindow;
 
     BrowserWindowInterface* browser =
-        use_new_window ? CreateBrowserWindow(BrowserWindowCreateParams(
-                             profile_, /* from_user_gesture = */ true))
-                       : browser_.get();
+        use_new_window
+            ? CreateBrowserWindow(BrowserWindowCreateParams(profile_,
+                                            /* from_user_gesture = */ true))
+            : browser_.get();
     CHECK(browser);
     RecordAppLaunchForTab(browser, tab, selected_index);
 
@@ -1496,8 +1497,9 @@ BrowserWindowInterface* SessionRestore::RestoreSession(
                                                     false);
 #endif
   CHECK(profile, base::NotFatalUntil::M163);
-  CHECK(SessionServiceFactory::GetForProfile(profile),
-        base::NotFatalUntil::M163);
+  // TODO(crbug.com/590156006): CHECK-exclusion: Convert to a CHECK once we are
+  // confident it won't be triggered.
+  DCHECK(SessionServiceFactory::GetForProfile(profile));
   profile->set_restored_last_session(true);
 
   LogSessionServiceRestoreInitiatedEvent(profile, (behavior & SYNCHRONOUS) != 0,

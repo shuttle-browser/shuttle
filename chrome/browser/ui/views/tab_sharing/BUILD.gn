@@ -47,6 +47,7 @@ source_set("tab_sharing") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui:bubble_anchor_util",
     "//chrome/browser/ui:sad_tab",
+    "//chrome/browser/ui:tab_ui_helper",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/page_info",

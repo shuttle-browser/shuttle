@@ -35,6 +35,9 @@ class CONTENT_EXPORT AXAnnotatorsManager {
                 ui::AXTreeUpdate* update,
                 bool load_complete);
 
+  // Notifies annotators when a new main document is installed.
+  void DidCreateNewDocument();
+
   // Cancel any in-progress annotations.
   void CancelAnnotations();
 

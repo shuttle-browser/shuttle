@@ -89,7 +89,6 @@ if (is_win || is_mac || is_linux) {
       "activity_impl.h",
       "app/app_install.cc",
       "app/app_install.h",
-      "app/app_install_progress.cc",
       "app/app_install_progress.h",
       "app/app_patch_worker.cc",
       "app/app_patch_worker.h",
@@ -363,14 +362,10 @@ if (is_win || is_mac || is_linux) {
         "win/ui/ui_ctls.h",
         "win/ui/ui_util.cc",
         "win/ui/ui_util.h",
-        "win/ui/webbrowser.cc",
-        "win/ui/webbrowser.h",
         "win/ui/webview2_progress_wnd.cc",
         "win/ui/webview2_progress_wnd.h",
         "win/ui/webview2ui.cc",
         "win/ui/webview2ui.h",
-        "win/ui/webview_progress_wnd.cc",
-        "win/ui/webview_progress_wnd.h",
         "win/ui/window_impl.cc",
         "win/ui/window_impl.h",
       ]
@@ -430,11 +425,15 @@ if (is_win || is_mac || is_linux) {
         "linux/setup/linux_setup.cc",
         "linux/systemd_util.cc",
         "linux/systemd_util.h",
+        "net/network_fetcher_libcurl.cc",
+        "net/network_fetcher_libcurl.h",
         "net/network_fetcher_linux.cc",
         "setup_linux.cc",
         "update_service_internal_impl_qualifying_linux.cc",
         "usage_stats_permissions_linux.cc",
       ]
+
+      deps += [ "//net" ]
 
       libs = [
         "curl",

@@ -80,7 +80,6 @@ export class OmniboxPopupAppElement extends SearchboxSelectionMixin
       },
 
       result_: {type: Object},
-      webuiOmniboxPopupSelectionControlEnabled_: {type: Boolean},
     };
   }
 
@@ -90,7 +89,7 @@ export class OmniboxPopupAppElement extends SearchboxSelectionMixin
   accessor isDebug: boolean = false;
   protected accessor hasVisibleMatches_: boolean = false;
   protected accessor result_: AutocompleteResult|null = null;
-  private accessor webuiOmniboxPopupSelectionControlEnabled_: boolean =
+  private readonly webuiOmniboxPopupSelectionControlEnabled_: boolean =
       loadTimeData.getBoolean('webuiOmniboxPopupSelectionControlEnabled');
   private searchboxBrowserProxy_: SearchboxBrowserProxy;
   private eventTracker_ = new EventTracker();

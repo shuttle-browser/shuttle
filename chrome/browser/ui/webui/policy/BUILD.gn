@@ -74,6 +74,7 @@ if (is_android) {
       "//components/policy/core/common",
       "//content/test:test_support",
       "//testing/gtest",
+      "//ui/accessibility:ax_base",
     ]
   }
 }

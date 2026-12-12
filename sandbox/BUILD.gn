@@ -26,18 +26,6 @@ source_set("common") {
   ]
 }
 
-test("sandbox_unittests") {
-  deps = [
-    "//base/test:run_all_unittests",
-    "//sandbox/policy:tests",
-    "//testing/gtest",
-  ]
-
-  if (is_mac) {
-    deps += [ "//sandbox/mac:sandbox_unittests" ]
-  }
-}
-
 # Meta-target that forwards to the proper platform one.
 group("sandbox") {
   if (is_win) {

@@ -31,7 +31,6 @@
 class BrowserView;
 class BrowserWindowInterface;
 class DownloadBubbleUIController;
-class ExclusiveAccessContext;
 class FindBar;
 class GURL;
 class LocationBar;
@@ -371,9 +370,6 @@ class BrowserWindow : public ui::BaseWindow {
                       bool user_gesture,
                       bool in_tab_dragging);
 
-
-  // Returns object implementing ExclusiveAccessContext interface.
-  virtual ExclusiveAccessContext* GetExclusiveAccessContext() = 0;
 
   // Returns the platform-specific ID of the workspace the browser window
   // currently resides in.

@@ -79,17 +79,16 @@ export class SettingsUiElement extends SettingsUiElementBase {
       narrow_: {type: Boolean},
       lastSearchQuery_: {type: String},
       isSettingsRefresh2026_: {type: Boolean},
-      isSettingsSearch2026Enabled_: {type: Boolean},
     };
   }
 
   protected accessor toolbarSpinnerActive_: boolean = false;
   protected accessor narrow_: boolean = false;
-  protected accessor lastSearchQuery_: string = '';
+  private accessor lastSearchQuery_: string = '';
   private accessor isSettingsRefresh2026_: boolean =
       loadTimeData.getString('settingsRefresh2026') !== '';
   // Settings search 2026 (search dropdown + backend) is not part of this build.
-  protected accessor isSettingsSearch2026Enabled_: boolean = false;
+  private readonly isSettingsSearch2026Enabled_: boolean = false;
 
   private activeTimer_: ActiveTimer|null = null;
 

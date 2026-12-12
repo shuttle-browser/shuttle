@@ -307,6 +307,11 @@ void ChromeDevToolsManagerDelegate::HandleCommand(
   it->second->HandleCommand(message, std::move(callback));
 }
 
+void ChromeDevToolsManagerDelegate::OnTargetCreated(
+    content::DevToolsAgentHostClientChannel* channel,
+    content::WebContents* web_contents) {
+}
+
 std::string ChromeDevToolsManagerDelegate::GetTargetType(
     content::WebContents* web_contents) {
   if (tabs::TabInterface::MaybeGetFromContents(web_contents)) {
@@ -429,6 +434,11 @@ void ChromeDevToolsManagerDelegate::ClientAttached(
 void ChromeDevToolsManagerDelegate::ClientDetached(
     content::DevToolsAgentHostClientChannel* channel) {
   sessions_.erase(channel);
+}
+
+void ChromeDevToolsManagerDelegate::TargetCreatedFromHttpRequest(
+    content::DevToolsAgentHost* agent_host,
+    const net::IPEndPoint& remote_endpoint) {
 }
 
 scoped_refptr<DevToolsAgentHost> ChromeDevToolsManagerDelegate::CreateNewTarget(

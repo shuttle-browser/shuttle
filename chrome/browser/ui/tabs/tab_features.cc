@@ -10,6 +10,7 @@
 #include <optional>
 
 #include "base/feature_list.h"
+#include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/memory/ptr_util.h"
 #include "base/no_destructor.h"
@@ -24,7 +25,6 @@
 #include "chrome/browser/file_system_access/file_system_access_tab_helper.h"
 #include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/history/top_sites_factory.h"
-#include "chrome/browser/login_detection/login_detection_tab_helper.h"
 #include "chrome/browser/lookalikes/safety_tip_web_contents_observer.h"
 #include "chrome/browser/media/media_engagement_service.h"
 #include "chrome/browser/net/net_error_tab_helper.h"
@@ -123,6 +123,7 @@
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
 #include "components/download/content/factory/navigation_monitor_factory.h"
 #include "components/download/content/public/download_navigation_observer.h"
+#include "components/login_detection/login_detection_tab_helper.h"
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 #include "chrome/browser/metrics/desktop_session_duration/desktop_session_duration_observer.h"
 #endif
@@ -317,7 +318,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
   zero_suggest_prefetch_tab_helper_ =
       std::make_unique<ZeroSuggestPrefetchTabHelper>(tab.GetContents());
 
-  prewarm_tab_helper_ = PrewarmTabHelper::MaybeCreate(tab.GetContents());
+  prewarm_tab_helper_ = PrewarmTabHelper::MaybeCreate(tab, tab.GetContents());
 
   if (base::FeatureList::IsEnabled(features::kTabHoverCardImages)) {
     thumbnail_tab_helper_ =
@@ -599,8 +600,9 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
 
   HttpsOnlyModeTabHelper::CreateForWebContents(tab.GetContents());
 
+  // Shuttle: no password manager, so no federated-login notifications.
   login_detection::LoginDetectionTabHelper::MaybeCreateForWebContents(
-      tab.GetContents());
+      tab.GetContents(), login_detection::LoginDetectionTabHelper::FederatedLoginCallback());
 
   if (auto* pm_registry =
           performance_manager::PerformanceManagerRegistry::GetInstance()) {
@@ -695,7 +697,7 @@ void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,
   zero_suggest_prefetch_tab_helper_ =
       std::make_unique<ZeroSuggestPrefetchTabHelper>(new_contents);
 
-  prewarm_tab_helper_ = PrewarmTabHelper::MaybeCreate(new_contents);
+  prewarm_tab_helper_ = PrewarmTabHelper::MaybeCreate(*tab, new_contents);
 
   security_state_event_observer_ =
       std::make_unique<SecurityStateEventObserver>(new_contents);
@@ -952,8 +954,9 @@ void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,
 
   HttpsOnlyModeTabHelper::CreateForWebContents(new_contents);
 
+  // Shuttle: no password manager, so no federated-login notifications.
   login_detection::LoginDetectionTabHelper::MaybeCreateForWebContents(
-      new_contents);
+      new_contents, login_detection::LoginDetectionTabHelper::FederatedLoginCallback());
 
   if (auto* pm_registry =
           performance_manager::PerformanceManagerRegistry::GetInstance()) {

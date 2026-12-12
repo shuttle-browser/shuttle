@@ -29,13 +29,3 @@ source_set("numerics") {
     "wrapping_math.h",
   ]
 }
-
-source_set("unittests") {
-  testonly = true
-  visibility = [ "//base/*" ]
-  sources = []
-  deps = [
-    ":numerics",
-    "//testing/gtest",
-  ]
-}

@@ -1677,3 +1677,39 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   Linux release green + VM headless smoke 19/19. VM cost ~$0.76 (stockout retries free).
 - Review: SH-Review (`_docs/reviews/REVIEW-prune-86.md`): F1 (compile_car.py) resolved in fix 2; manifest audit clean
   at fix 2 and fix 3 (no retained path matches a rule, every deletion covered).
+
+## Fork commit 87 + Chromium 160.0.8195.37 merge (2026-12-10/12, branch `sh/merge-160`)
+
+- 87 (`208001becc`, `a7c2f65fe2` Linux gen fix): test and fuzzer targets in Chromium-owned in-tree dirs
+  (prune-tests scope widened), 157 unread .proto/.mojom with 44 targets plus the webgpu-cts dir (`prune/unread-87.txt`;
+  159 schemas deleted in all, with `base/protobuf_hardening_test_support.proto` and `mojolpm.proto` via prune-tests;
+  `agentic_autofill.proto` restored in `3c5c8b2110`).
+- Merge `9724f8e75f` + fixes up to `055616f8d1`. Maintainer's feature calls (2026-12-11, `keep/drop as proposed`):
+  dropped Launchpad (NTP widget, WebUI, keyed service), voice settings, stream_transport, dino bookmark IPH/metrics,
+  `chrome.sidebar` extension API, Settings home page placeholder, signin-internals prefs tab, Gemma 4 files, Safe
+  Browsing CSD intelligent scan/host/service, GPM PIN service, flags `customize-chrome-refresh`,
+  `ntp-threads-rail-brandmark-overlay`, `api-contextual-tasks-private(-aba)`, extensions menu dismissal tracker. Kept:
+  WebMCP growth, WebDriver BiDi mapper (`third_party/chromium-bidi` src restored), login detection, Tab Copy Links,
+  history refresh, the new security/AI flags.
+- 4,769 upstream additions in dirs the fork had deleted removed; remove-only manifests rerun (56 files), prune-tests
+  (55 targets, 205 files); pruned-feature leftovers stubbed (waap window creation, Private Insights, HaTS hooks,
+  bookmarks menu search, enterprise proxy affiliation, legacy avatar migration).
+- Verified so far: Mac + Linux gn gen green, check-ninja-inputs 0 (release: the 4 known rustc-demangle files),
+  sweep-undeclared clean.
+- Build fixes (2026-12-11/12, Linux dev rounds 1-4 + link; Mac WebUI build_ts/lint_ts green): `3c5c8b2110`,
+  `bab49b8f86` (Linux notifications without web-app attribution), `300493ba0c`, `caac906a54`, `5e4591b965`. New
+  upstream uses of pruned features dropped (glic share-image flag, enterprise CDP attribution, isolated mode and data
+  protection gates, WebUI toolbar and location bar, AIM popup state, lens overlay image search, web-app navigation
+  data, guest/system profiles, AccountReconcilor lock, remote NTP origins and chrome-untrusted NTP grants, side panel
+  and NTP code cache maps, GPM PIN factory and account footnote, PolicyRefreshRate handler, Web History retry and
+  identity watcher, screen-AI canvas annotator, translate/actor BFCache hooks); `IsRegularProfile()` → not
+  off-the-record; 159 versions of `webauthn/shared_types.h` and `organizer_prefs`; restored upstream
+  `agentic_autofill.proto`, `xr_session_feature_set.h`, `chrome_request_presentation_time.d.ts`. Link fix
+  `5e4591b965` (ChromeRenderFrameObserver back to its 159 shape). Startup fix `de47e93960` + the SH-Review P3 follow-up:
+  160 dropped the legacy desktop avatars 0-25 from `LogProfileAvatar()` (NOTREACHED), so every avatar read and write
+  uses the placeholder `kShuttleAvatarIconIndex` = 26 (was 0; no avatar UI, no visible change). Linux dev green,
+  smoke-all 19/19 headless + X11. SH-Review `_docs/reviews/REVIEW-merge-160.md` (2026-12-12): pass, 2 P3 (avatar
+  writes, this count), both fixed. **87 fix 2** `25a1c3c233`: restored `//testing:run_isolated_script_test` (official
+  Linux gn gen needs it for `chrome_private_code_test`). **Respin onto 160.0.8195.39** (merge `69b8a7b2d6`, V8
+  16.0.141.21; SH-Review: 0 findings). Linux release at `25a1c3c233`: green, smoke-all 24/24 headless + X11 + Wayland.
+  Mac dev build and Linux dev at the respin pending.

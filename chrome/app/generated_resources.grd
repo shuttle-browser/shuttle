@@ -61,13 +61,6 @@ are declared in tools/grit/grit_args.gni.
       <!-- Shortcut Input specific strings -->
       <part file="shortcut_input_strings.grdp" />
 
-      <!-- Chrome-OS-specific strings -->
-      <if expr="is_chromeos">
-        <part file="chromeos_strings.grdp" />
-        <part file="os_settings_strings.grdp" />
-        <part file="os_settings_search_tag_strings.grdp" />
-      </if>
-
       <!-- Settings specific strings -->
       <part file="settings_strings.grdp" />
       <if expr="not is_android">
@@ -84,8 +77,6 @@ are declared in tools/grit/grit_args.gni.
       <if expr="enable_extensions_core">
         <part file="extensions_strings.grdp" />
       </if>
-
-      <!-- Nearby Share specific strings -->
 
       <!-- What's New strings -->
 
@@ -840,7 +831,7 @@ are declared in tools/grit/grit_args.gni.
       <!-- Page menu. Android has separate strings for its menu -->
       <if expr="not is_android">
         <message name="IDS_APP_MENU_SEARCH_PLACEHOLDER" desc="Placeholder text for the search bar in the app menu.">
-          Search menu, or type an action
+          Search Chrome features and actions
         </message>
         <message name="IDS_APP_MENU_SEARCH_BOOKMARKS_HEADER" desc="Section header for bookmark matches in the App Menu search results.">
           Bookmarks
@@ -851,11 +842,20 @@ are declared in tools/grit/grit_args.gni.
         <message name="IDS_APP_MENU_SEARCH_TAB_GROUPS_HEADER" desc="Section header for tab group matches in the App Menu search results.">
           Tab groups
         </message>
+        <message name="IDS_APP_MENU_SEARCH_IN_SETTINGS" desc="Label of the item at the bottom of the App Menu search results that opens the Settings page and searches it for the text the user typed in the App Menu search bar.">
+          Search for “<ph name="QUERY">$1<ex>query</ex></ph>” in settings
+        </message>
         <message name="IDS_APP_MENU_SEARCH_SECONDARY_TEXT_WITH_VALUE" desc="Secondary line shown under an App Menu search result, combining the name of the submenu the item came from with a live value. For the zoom in/out results the value is the current page zoom level and updates as the user zooms. In English the two parts are separated by a hyphen with a space on either side; use whichever separator is customary in your language.">
           <ph name="CONTEXT">$1<ex>Zoom</ex></ph> - <ph name="VALUE">$2<ex>110%</ex></ph>
         </message>
         <message name="IDS_APP_MENU_TOOLS_AND_ACTIONS_HEADER" desc="Header title for the Tools and actions section in the main App Menu">
           Tools and actions
+        </message>
+        <message name="IDS_FIND_EDIT_AND_MORE_TOOLS_MENU" desc="The text label of the Find, edit, and more tools submenu item in the main App Menu">
+          &amp;Find, edit, and more tools
+        </message>
+        <message name="IDS_APP_MENU_MORE_TOOLS_HEADER" desc="Header title for the More tools section inside the Find, edit, and more tools submenu">
+          More tools
         </message>
         <message name="IDS_APP_MENU_BLOCK_TOOLTIP" desc="Tooltip for an App Menu button that includes its label and keyboard shortcut.">
           <ph name="TOOLTIP_TEXT">$1<ex>New tab</ex></ph> (<ph name="KEYBOARD_SHORTCUT">$2<ex>Ctrl+T</ex></ph>)
@@ -1000,11 +1000,11 @@ are declared in tools/grit/grit_args.gni.
         </message>
       </if>
 
-      <message name="IDS_ACCNAME_ZOOM_PLUS2" desc="The accessible description of the Make Text Larger menu item in the merged menu">
-        Make Text Larger
+      <message name="IDS_ACCNAME_ZOOM_PLUS2" desc="The accessible description of the Make text larger menu item in the merged menu. Also shown as the item title in Chrome menu search results.">
+        Make text larger
       </message>
-      <message name="IDS_ACCNAME_ZOOM_MINUS2" desc="The accessible description of the Make Text Smaller menu item in the merged menu">
-        Make Text Smaller
+      <message name="IDS_ACCNAME_ZOOM_MINUS2" desc="The accessible description of the Make text smaller menu item in the merged menu. Also shown as the item title in Chrome menu search results.">
+        Make text smaller
       </message>
       <message name="IDS_NAME_WINDOW" desc="The text label of the Name Window menu item, used to give a user-specified name to a window.">
         Name &amp;window...
@@ -1094,7 +1094,7 @@ are declared in tools/grit/grit_args.gni.
         Review
       </message>
       <message name="IDS_TOS_NOTIFICATION_LINK" desc="The URL for the new TOS change link." translateable="false">
-        https://www.google.com/chrome/privacy/eula_text.html
+        https://www.google.com/chrome/terms/
       </message>
 
       <message name="IDS_HELP_MENU" desc="The text label of the Help sub-menu item in the wrench menu">
@@ -1156,11 +1156,13 @@ are declared in tools/grit/grit_args.gni.
         <message name="IDS_HELP_PAGE" desc="The text label of the Help Center menu item">
           H&amp;elp center
         </message>
-        <message name="IDS_GET_HELP" desc="The text label of the Get Help menu item">
-          Get H&amp;elp
-        </message>
         <message name="IDS_EXIT" desc="The text label of the Exit menu item">
           E&amp;xit
+        </message>
+      </if>
+      <if expr="is_chromeos">
+        <message name="IDS_GET_HELP" desc="The text label of the Get Help menu item">
+          Get H&amp;elp
         </message>
       </if>
       <if expr="use_titlecase">
@@ -1189,9 +1191,6 @@ are declared in tools/grit/grit_args.gni.
         </message>
         <message name="IDS_HELP_PAGE" desc="The text label of the Help Center menu item">
           H&amp;elp center
-        </message>
-        <message name="IDS_GET_HELP" desc="The text label of the Get Help menu item">
-          Get H&amp;elp
         </message>
         <message name="IDS_EXIT" desc="In Title Case: The text label of the Exit menu item">
           E&amp;xit
@@ -1600,9 +1599,6 @@ are declared in tools/grit/grit_args.gni.
         <ph name="ISSUER">$1<ex>google.com</ex></ph> verified your email
       </message>
 
-
-
-
       <message name="IDS_CONFIRM_KEEP_DANGEROUS_DOWNLOAD_TITLE"
                desc="Title for the confirmation dialog asking whether the user really meant to keep a dangerous download">
         Confirm download
@@ -1861,7 +1857,6 @@ are declared in tools/grit/grit_args.gni.
                 desc="The title of a download notification indicating that the download was delivered insecurely. This message is for screen reader users">
         <ph name="FILE_NAME">$1<ex>file.exe</ex></ph> can't be downloaded securely.
       </message>
-
 
       <!-- Download Context Menu Items -->
       <if expr="not is_android">
@@ -3411,7 +3406,6 @@ are declared in tools/grit/grit_args.gni.
         <message name="IDS_CERT_EXTENSION_DUMP_ERROR" desc="The text displayed in the certificate details dialog for a given extension which could not be decoded">
           Error: Unable to decode extension
         </message>
-
       </if>
 
       <!-- DevTools shared process infobar -->
@@ -4279,7 +4273,6 @@ are declared in tools/grit/grit_args.gni.
         </if>
       </if>
 
-      <!-- Extension/App error messages -->
       <message name="IDS_EXTENSION_INVALID_IMAGE_PATH" desc="">
         Could not load '<ph name="IMAGE_PATH">$1<ex>/path/to/file</ex></ph>' for theme.
       </message>
@@ -4927,8 +4920,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_EXTENSIONS_SETTINGS_API_SECOND_LINE_SEARCH_ENGINE" desc="Second line in the Settings API bubble. Only shown if the secondary change by the extension was just the search engine. The triple single quotes are needed to preserve the space before and after the sentence which is needed when the language (Chrome is being translated to) uses space as word separator. Please preserve them, unless the language being translated to does not use space as word separator.">
         ''' It also controls what page is shown when you search from the Omnibox.'''
       </message>
-
-
 
       <message name="IDS_EXTENSIONS_SETTINGS_API_THIRD_LINE_CONFIRMATION" desc="Third line in the Settings API bubble, always appended after the first (and optional second) line to make one paragraph. See IDS_EXTENSIONS_SETTINGS_API_SECOND_LINE_SEARCH_ENGINE for reason for triple quotes.">
         ''' If you didn't want these changes, you can restore your previous settings.'''
@@ -5580,7 +5571,7 @@ Keep your key file in a safe place. You will need it to create new versions of y
           desc="The tooltip for download toolbar button icon">
           Downloads
       </message>
-      <message name="IDS_TOOLTIP_DOWNLOAD_ICON_NEW_DOWNLOAD" desc="The tooltip for download toolbar button icon when at least one newly completed download is available">
+      <message name="IDS_TOOLTIP_DOWNLOAD_ICON_NEW_DOWNLOAD" desc="The tooltip for download toolbar button icon when at least one newly completed download is available" formatter_data="android_java">
         New download available
       </message>
       <message name="IDS_TOOLTIP_HOME" desc="The tooltip for the home button">
@@ -6123,6 +6114,9 @@ Keep your key file in a safe place. You will need it to create new versions of y
         <message name="IDS_TAB_CXMENU_SOUND_UNMUTE_SITE" desc="The label of the tab context menu item for unmuting one or more sites. NOTE: If having no explicit # makes the phrasing awkward, feel free to add a # as necessary. [ICU Syntax]">
           {NUM_TABS, plural, =1 {Unmute site} other {Unmute sites}}
         </message>
+        <message name="IDS_TAB_CXMENU_COPY_LINKS" desc="The label of the tab context menu item for copying one or more links. [ICU Syntax]">
+          {NUM_TABS, plural, =1 {Copy link} other {Copy links}}
+        </message>
         <message name="IDS_TAB_CXMENU_ADD_TAB_TO_GROUP" desc="The label of the tab context menu submenu for adding one or more tabs to either a new group or an existing tab group. NOTE: If having no explicit # makes the phrasing awkward, feel free to add a # as necessary. [ICU Syntax]">
           {NUM_TABS, plural,
           =1 {Hand tab to agent}
@@ -6211,6 +6205,9 @@ Keep your key file in a safe place. You will need it to create new versions of y
         </message>
         <message name="IDS_TAB_CXMENU_SOUND_UNMUTE_SITE" desc="In Title Case: The label of the tab context menu item for unmuting one or more sites. NOTE: If having no explicit # makes the phrasing awkward, feel free to add a # as necessary. [ICU Syntax]">
           {NUM_TABS, plural, =1 {Unmute Site} other {Unmute Sites}}
+        </message>
+        <message name="IDS_TAB_CXMENU_COPY_LINKS" desc="In Title Case: The label of the tab context menu item for copying one or more links. [ICU Syntax]">
+          {NUM_TABS, plural, =1 {Copy Link} other {Copy Links}}
         </message>
         <message name="IDS_TAB_CXMENU_ADD_TAB_TO_GROUP" desc="In Title Case: The label of the tab context menu submenu for adding one or more tabs to either a new group or an existing tab group. NOTE: If having no explicit # makes the phrasing awkward, feel free to add a # as necessary. [ICU Syntax]">
           {NUM_TABS, plural,
@@ -6700,7 +6697,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
         Stop sharing
       </message>
 
-
       <!-- SSL client authentication certificate selection dialog -->
       <message name="IDS_CLIENT_CERT_DIALOG_TITLE" desc="The title of the dialog that prompts for a certificate when doing SSL client authentication.">
         Select a certificate
@@ -6910,10 +6906,12 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <!-- Desktop Screenshots feature within the share hub; desktop-only. -->
 
       <!-- Clipboard History Menu feature. -->
-      <message name="IDS_CONTEXT_MENU_PASTE_FROM_CLIPBOARD"
-          desc="Open the context menu submenu that shows clipboard history items the user can paste.">
+      <if expr="is_chromeos">
+        <message name="IDS_CONTEXT_MENU_PASTE_FROM_CLIPBOARD"
+            desc="Open the context menu submenu that shows clipboard history items the user can paste.">
           Paste from clipboard
-      </message>
+        </message>
+      </if>
 
 
 
@@ -7022,13 +7020,12 @@ Keep your key file in a safe place. You will need it to create new versions of y
         <message name="IDS_ACCNAME_INFOBAR" desc="The accessible name for an infobar.">
           Infobar
         </message>
-        <message name="IDS_INFOBAR_PENDING_COUNT" desc="Label on the count badge shown in an infobar next to its close button when more infobars are queued behind it, waiting to be shown. Indicates how many more infobars are queued, e.g. '+2'.">
-          {COUNT, plural,
-           =1 {+1}
-           other {+#}}
+        <message name="IDS_INFOBAR_PENDING_COUNT" desc="Label shown in an infobar next to its close button when multiple infobars are queued to be shown sequentially. Indicates which infobar in the sequence is currently displayed out of the total, e.g. '1 of 3'.">
+          <ph name="CURRENT_INFOBAR">$1<ex>1</ex></ph> of <ph name="TOTAL_INFOBARS">$2<ex>3</ex></ph>
         </message>
-        <message name="IDS_INFOBAR_PENDING_COUNT_TOOLTIP" desc="Tooltip and accessible name for the count badge shown in an infobar when more infobars are queued behind it. Explains that the queued notifications appear once the current infobar is closed.">
+        <message name="IDS_INFOBAR_PENDING_COUNT_TOOLTIP" desc="Tooltip and accessible name for the sequence indicator shown in an infobar when multiple infobars are shown sequentially. Explains how many queued notifications remain, or that this is the final queued infobar.">
           {COUNT, plural,
+           =0 {Last queued infobar}
            =1 {1 more infobar will appear when this one is closed}
            other {# more infobars will appear when this one is closed}}
         </message>
@@ -7092,6 +7089,15 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <!-- Device Trust Consent dialog -->
 
 
+
+
+        <!-- Smart Account Switching Startup Prompt & Confirmation Bubble Strings -->
+        <if expr="use_titlecase">
+          <then>
+          </then>
+          <else>
+          </else>
+        </if>
 
 
 
@@ -7211,6 +7217,9 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_HISTORY_MENU" desc="The text label of the History (and recent tabs) sub-menu in the wrench menu.">
         &amp;History
       </message>
+      <message name="IDS_OTHER_DEVICE_TABS_NO_OPEN_TABS" desc="Non-interactive header shown in place of open tabs under a device section in the 'Other device tabs' sub-menu of the wrench menu when that device has no open tabs.">
+        No open tabs on <ph name="DEVICE_NAME">$1<ex>iPad Air</ex></ph>
+      </message>
       <message name="IDS_DEFAULT_DOWNLOAD_FILENAME" desc="Default name for downloaded files when we have no idea what they could be.">
         download
       </message>
@@ -7277,7 +7286,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
 
 
 
-
       <!-- Translate Bubble -->
 
 
@@ -7315,9 +7323,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
             =1 {Show}
             other {Show all}}
         </message>
-        <message name="IDS_NOTIFICATION_MUTED_ACTION_SNOOZE" desc="Action button text to snooze future notifications during the current screen capture session." translateable="false">
-          Snooze
-        </message>
       </if>
       <if expr="use_titlecase">
         <message name="IDS_NOTIFICATION_MUTED_TITLE" desc="In Title Case: Title of a notification showing how many new notifications are currently hidden. The number is always greater than zero.">
@@ -7329,9 +7334,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
           {MUTED_NOTIFICATIONS_COUNT, plural,
             =1 {Show}
             other {Show All}}
-        </message>
-        <message name="IDS_NOTIFICATION_MUTED_ACTION_SNOOZE" desc="In Title Case: Action button text to snooze future notifications during the current screen capture session." translateable="false">
-          Snooze
         </message>
       </if>
       <if expr="is_macosx">
@@ -8059,14 +8061,14 @@ Keep your key file in a safe place. You will need it to create new versions of y
         </message>
       </if>
 
-      <!-- Media Galleries. -->
-
       <!-- App List. -->
 
       <!-- Translated apps strings -->
-      <message name="IDS_CHROME_SHORTCUT_DESCRIPTION" desc="Description for the Chrome app shortcut in the app launcher.">
-        A fast, simple, and secure web browser, built for the modern web.
-      </message>
+      <if expr="is_chromeos">
+        <message name="IDS_CHROME_SHORTCUT_DESCRIPTION" desc="Description for the Chrome app shortcut in the app launcher.">
+          A fast, simple, and secure web browser, built for the modern web.
+        </message>
+      </if>
       <message name="IDS_WEBSTORE_NAME_STORE" desc="Name for the WebStore app in the app launcher.">
         Web Store
       </message>
@@ -8400,6 +8402,15 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_TAB_AX_ANNOUNCE_TAB_REMOVED_FROM_NAMED_GROUP" is_accessibility_with_no_ui="true" desc="Screen reader announcement when the user inputs a hotkey for moving the currently-selected tab and it results in the tab being removed from a tab group with a title">
         Tab taken back from agent <ph name="GROUP_NAME">$1</ph> - <ph name="GROUP_CONTENTS">$2<ex>Google Search and 3 other tabs</ex></ph>
       </message>
+      <message name="IDS_TAB_GROUP_AX_ANNOUNCE_FOCUSED_NAMED_GROUP" is_accessibility_with_no_ui="true" desc="Screen reader announcement when focusing on a named tab group in focus mode.">
+        Focused on group <ph name="GROUP_NAME">$1<ex>Work</ex></ph>
+      </message>
+      <message name="IDS_TAB_GROUP_AX_ANNOUNCE_FOCUSED_UNNAMED_GROUP" is_accessibility_with_no_ui="true" desc="Screen reader announcement when focusing on an unnamed tab group in focus mode.">
+        Focused on unnamed group - <ph name="GROUP_CONTENTS">$1<ex>Google Search and 3 other tabs</ex></ph>
+      </message>
+      <message name="IDS_TAB_GROUP_AX_ANNOUNCE_FOCUSED_EPHEMERAL_GROUP" is_accessibility_with_no_ui="true" desc="Screen reader announcement when entering focus mode on one or more ungrouped tabs. [ICU Syntax]">
+        {NUM_TABS, plural, =1 {Focused on 1 tab} other {Focused on # tabs}}
+      </message>
       <message name="IDS_PAGE_LOADING_AX_TITLE_FORMAT" is_accessibility_with_no_ui="true" desc="Screen reader announcement when the back/forward button is focused and has been pressed. If the title of the page can be obtained, it will be included. Example: 'Loading Google News'.">
           Loading <ph name="WINDOW_TITLE">$1<ex>Google News</ex></ph>
       </message>
@@ -8416,8 +8427,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_PROFILE_IN_USE_LINUX_RELAUNCH" desc="Text of button in dialog to delete the profile lock file.">
         Unlock Profile and Relaunch
       </message>
-
-      <!-- Accessibility alerts -->
 
       <message name="IDS_DESKTOP_MEDIA_PICKER_SHARE" desc="Used for Share on buttons">
         Share
@@ -8555,20 +8564,15 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_WEBUSB_SYSTEM_TRAY_ICON_ABOUT_USB_DEVICE" desc="Text for the WebUSB system tray icon button that opens the learn more page for the USB device.">
         About USB devices
       </message>
-      <if expr="is_chromeos">
-        <then>
-        </then>
-        <else>
-          <message name="IDS_DEVICE_CONNECTED_BY_EXTENSION" desc="Text for the WebHID or WebUSB system tray icon button that displays how many active connections for the extension and opens the extension's site setting page.">
-            {NUM_CONNECTION, plural,
+      <if expr="not is_chromeos">
+        <message name="IDS_DEVICE_CONNECTED_BY_EXTENSION" desc="Text for the WebHID or WebUSB system tray icon button that displays how many active connections for the extension and opens the extension's site setting page.">
+          {NUM_CONNECTION, plural,
             =0 {Extension "<ph name="EXTENSION">{1}<ex>Google Translate</ex></ph>" was accessing devices}
             =1 {Extension "<ph name="EXTENSION">{1}<ex>Google Translate</ex></ph>" is accessing {0} device}
             other {Extension "<ph name="EXTENSION">{1}<ex>Google Translate</ex></ph>" is accessing {0} devices}}
-          </message>
-        </else>
+        </message>
       </if>
     </if>
-
 
     <!-- Audio device strings. -->
     <message name="IDS_DEFAULT_AUDIO_DEVICE_NAME" desc="System default audio device (microphone or loudspeaker). This is typically presented to users in a drop-down list of device choices.">
@@ -8674,6 +8678,12 @@ Keep your key file in a safe place. You will need it to create new versions of y
     </message>
     <message name="IDS_SERIAL_PORT_CHOOSER_NAME_WITH_PATH" desc="User option displaying a human-readable name for a serial port with the device path in parenthesis">
       <ph name="FRIENDLY_NAME">$1<ex>Virtual COM Port</ex></ph> (<ph name="DEVICE_PATH">$2<ex>COM1</ex></ph>)
+    </message>
+    <message name="IDS_SERIAL_PORT_CHOOSER_NAME_WITH_SERVICE" desc="User option displaying a human-readable name for a serial port with the service name or UUID in parenthesis">
+      <ph name="PORT_NAME">$1<ex>Bluetooth Device</ex></ph> (<ph name="SERVICE_NAME">$2<ex>Serial Port</ex></ph>)
+    </message>
+    <message name="IDS_SERIAL_PORT_PROFILE_NAME" desc="The name of the Bluetooth Serial Port Profile (SPP) service.">
+      Serial Port
     </message>
     <message name="IDS_SERIAL_POLICY_DESCRIPTION_FOR_USB_PRODUCT_ID_AND_VENDOR_ID" desc="String describing a USB device permission granted by enterprise policy to a site when only the numeric product ID and vendor ID are available.">
       USB device (<ph name="VENDOR_ID">$2<ex>12AB</ex></ph>:<ph name="PRODUCT_ID">$1<ex>12AB</ex></ph>)
@@ -9001,6 +9011,9 @@ Keep your key file in a safe place. You will need it to create new versions of y
 
     <!-- Web-modal dialog shown during Web Authenticaton API requests. -->
     <if expr="toolkit_views">
+      <message name="IDS_ACCOUNT_CHOOSER_RADIO_GROUP_ACCESSIBILITY_LABEL" is_accessibility_with_no_ui="true" desc="Text for account chooser radio group's accessibility label.">
+        Account selection
+      </message>
       <message name="IDS_WEBAUTHN_GENERIC_TITLE" desc="Title of most dialogs shown while the user is authenticating on a web site using a security key.">
         Use your security key with <ph name="APP_NAME">$1<ex>google.com</ex></ph>
       </message>
@@ -9320,6 +9333,16 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_WEBAUTHN_HIDE_PIN" desc="The tooltip of a button that is used to hide the PIN.">
         Hide PIN
       </message>
+      <if expr="is_macosx">
+        <message name="IDS_WEBAUTHN_GPM_CHANGE_PIN_AUTHENTICATION_PROMPT_BIOMETRIC_SUFFIX" translateable="false" desc="Shown in the macOS system authentication dialog after 'Google Chrome is trying to ' when the user verifies their identity to change their Google Password Manager PIN.">
+          change your Google Password Manager PIN
+        </message>
+      </if>
+      <if expr="is_win or is_chromeos">
+        <message name="IDS_WEBAUTHN_GPM_CHANGE_PIN_AUTHENTICATION_PROMPT" translateable="false" desc="Shown in the OS authentication dialog when the user verifies their identity to change their Google Password Manager PIN.">
+          Verify it's you to change your Google Password Manager PIN
+        </message>
+      </if>
 
       <message name="IDS_WEBAUTHN_SIGN_IN_TO_WEBSITE_DIALOG_TITLE" desc="The title of a bubble that displays passkeys or passwords for signing in to a given site.">
         Sign in to <ph name="RP_ID">$1<ex>webauthn.io</ex></ph>
@@ -9366,30 +9389,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_WEB_DIGITAL_CREDENTIALS_FLOW_CANCEL_BUTTON_TEXT" desc="The button text to cancel the current flow.">
         Cancel
       </message>
-
-    <!-- Interstitial shown prior to making digital identity request to wallet -->
-    <!-- Android strings are declared in android_chrome_strings.grd. -->
-    <message name="IDS_WEB_DIGITAL_CREDENTIALS_INTERSTITIAL_DIALOG_TITLE">
-      Do you trust this site with your data?
-    </message>
-    <message name="IDS_WEB_DIGITAL_CREDENTIALS_INTERSTITIAL_LOW_RISK_DIALOG_TEXT">
-      <ph name="WEBSITE_ORIGIN">$1<ex>www.cheapalcohol.com</ex></ph> wants to use personal info from your digital wallet.
-    </message>
-    <message name="IDS_WEB_DIGITAL_CREDENTIALS_INTERSTITIAL_LOW_RISK_NEGATIVE_BUTTON_TEXT">
-      Cancel
-    </message>
-    <message name="IDS_WEB_DIGITAL_CREDENTIALS_INTERSTITIAL_HIGH_RISK_DIALOG_TEXT">
-      <ph name="WEBSITE_ORIGIN">$1<ex>www.cheapalcohol.com</ex></ph> wants to use personal info from your digital wallet. Only continue if you trust this site. Dangerous sites might trick you into revealing things like your legal name or ID number.
-    </message>
-    <message name="IDS_WEB_DIGITAL_CREDENTIALS_INTERSTITIAL_HIGH_RISK_NEGATIVE_BUTTON_TEXT">
-      Back to safety
-    </message>
-    <message name="IDS_WEB_DIGITAL_CREDENTIALS_INTERSTITIAL_POSITIVE_BUTTON_TEXT">
-      Continue
-    </message>
-    <message name="IDS_WEB_DIGITAL_CREDENTIALS_INTERSTITIAL_REQUEST_ABORTED_DIALOG_TEXT" translateable="false">
-      <ph name="WEBSITE_ORIGIN">$1<ex>www.cheapalcohol.com</ex></ph> has canceled the request for identity information.
-    </message>
    </if>
 
 
@@ -9403,10 +9402,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
     <message name="IDS_NOTIFICATION_DEFAULT_UNHELPFUL_BUTTON_TEXT" desc="Text body for the unhelpful button in notifications sent from notification scheduler.">
       Not Helpful
     </message>
-
-
-
-
 
 
 
@@ -9649,8 +9644,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       Sign up with <ph name="IDP_NAME">$1<ex>google.com</ex></ph>
     </message>
 
-    <!-- Input overlay strings -->
-
     <!-- Battery Saver Toolbar strings  -->
     <!-- High Efficiency Chip strings -->
     <!-- Performance hovercard strings -->
@@ -9677,8 +9670,8 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_TOAST_MENU_BUTTON_NAME" desc="Accessible name of the 3-dot button to open the menu attached to the toast.">
         More actions
       </message>
-      <message name="IDS_LINK_COPIED_TOAST_BODY" desc="Text on a toast notification that is shown when a link is successfully copied.">
-        Link copied
+      <message name="IDS_LINK_COPIED_TOAST_BODY" desc="Text on a toast notification that is shown when one or more links are successfully copied. [ICU Syntax]">
+        {LINKS, plural, =1 {Link copied} other {Links copied}}
       </message>
       <message name="IDS_IMAGE_COPIED_TOAST_BODY" desc="Text on a toast notification that is shown when an image is successfully copied.">
         Image copied
@@ -9700,6 +9693,16 @@ Keep your key file in a safe place. You will need it to create new versions of y
       <message name="IDS_NON_MILESTONE_UPDATE_TOAST_BODY" desc="Text on a toast notification that is shown when a non milestone update is complete.">
         Chrome was updated
       </message>
+      <if expr="use_titlecase">
+        <message name="IDS_TAB_GROUP_HEADER_CXMENU_COPY_LINKS" desc="In Title Case: The label of the tab group context menu item for copying links of all tabs in the group to the clipboard.">
+          Copy Links
+        </message>
+      </if>
+      <if expr="not use_titlecase">
+        <message name="IDS_TAB_GROUP_HEADER_CXMENU_COPY_LINKS" desc="The label of the tab group context menu item for copying links of all tabs in the group to the clipboard.">
+          Copy links
+        </message>
+      </if>
       <message name="IDS_COPIED_TO_CLIPBOARD_TOAST_BODY" desc="Text on a toast notification that is shown when an item has been copied to clipboard.">
         Copied to clipboard
       </message>
@@ -9714,6 +9717,7 @@ Keep your key file in a safe place. You will need it to create new versions of y
       </message>
     </if>
 
+    <!-- TODO(crbug.com/575410002): Replace these placeholder strings and remove translateable="false" once UX finalizes the copy. -->
 
     <!-- Responsive Toolbar -->
     <message name="IDS_OVERFLOW_MENU_ITEM_TEXT_PROFILE" desc="Overflow menu item text of profile button">
@@ -9736,10 +9740,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
     </message>
 
 
-
-
-
-    <!-- Web App Protocol Handler Picker Dialog. -->
 
     <!-- Safety Hub elements. -->
     <!-- TODO(crbug.com/324562205): Make strings translateable once finalized. -->
@@ -9764,10 +9764,6 @@ Keep your key file in a safe place. You will need it to create new versions of y
       </message>
     </if>
 
-    <!-- Multi Capture -->
-
-
-    <!-- Chrome Apps Deprecation -->
 
     <!-- Chrome-specific PDF strings -->
 

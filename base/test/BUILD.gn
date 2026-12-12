@@ -23,8 +23,7 @@ import("//third_party/perfetto/gn/perfetto_cc_proto_descriptor.gni")
 
 static_library("test_config") {
   testonly = true
-  sources = [
-  ]
+  sources = []
   deps = [
     "//base",
     "//base:clang_profiling_buildflags",
@@ -44,73 +43,12 @@ rust_static_library("task_environment") {
   ]
 }
 
-rust_static_library("scoped_feature_list") {
-  testonly = true
-  sources = [ "scoped_feature_list.rs" ]
-  crate_root = "scoped_feature_list.rs"
-  cxx_bindings = [ "scoped_feature_list.rs" ]
-  allow_unsafe = true
-  deps = [
-    ":scoped_feature_list_shim",
-    "//base",
-    "//base:feature",
-    "//base/allocator/partition_allocator:raw_ptr",
-  ]
-}
-
-rust_static_library("histogram_tester") {
-  testonly = true
-  sources = [ "metrics/histogram_tester.rs" ]
-  crate_root = "metrics/histogram_tester.rs"
-  cxx_bindings = [ "metrics/histogram_tester.rs" ]
-  allow_unsafe = true
-  deps = [
-    ":histogram_tester_shim",
-    ":test_support",
-    "//base",
-    "//testing/gmock",
-  ]
-}
-
 source_set("task_environment_shim") {
   testonly = true
-  sources = [
-  ]
+  sources = []
   deps = [
     ":test_support",
     "//base",
-  ]
-}
-
-source_set("scoped_feature_list_shim") {
-  testonly = true
-  sources = [
-  ]
-  deps = [
-    ":test_support",
-    "//base",
-    "//base/allocator/partition_allocator:raw_ptr",
-  ]
-}
-
-source_set("histogram_tester_shim") {
-  testonly = true
-  sources = [
-    "metrics/histogram_tester_rust_shim.cc",
-    "metrics/histogram_tester_rust_shim.h",
-  ]
-  deps = [
-    ":test_support",
-    "//base",
-  ]
-}
-
-group("test_support_rust") {
-  testonly = true
-  public_deps = [
-    ":histogram_tester",
-    ":scoped_feature_list",
-    ":task_environment",
   ]
 }
 
@@ -194,6 +132,8 @@ static_library("test_support") {
       "fake_iasync_operation_win.h",
       "file_path_reparse_point_win.cc",
       "file_path_reparse_point_win.h",
+      "scoped_message_pump_for_io_factory_win.cc",
+      "scoped_message_pump_for_io_factory_win.h",
       "scoped_os_info_override_win.cc",
       "scoped_os_info_override_win.h",
       "test_file_util_win.cc",
@@ -227,8 +167,7 @@ static_library("test_support") {
 
   if (is_mac) {
     frameworks = [ "AppKit.framework" ]
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_android) {
@@ -249,6 +188,7 @@ static_library("test_support") {
     deps += [
       ":base_unittests_jni_headers",
       ":test_support_jni_headers",
+      "//base:base_java_test_support_uncommon_jni",
     ]
   }
 
@@ -274,8 +214,7 @@ static_library("test_support") {
   }
 
   if (is_posix || is_fuchsia) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_fuchsia) {
@@ -303,6 +242,12 @@ static_library("test_support") {
       "launcher/test_results_tracker.cc",
       "launcher/unit_test_launcher.cc",
     ]
+    if (is_linux || is_chromeos) {
+      sources += [
+        "launcher/test_launcher_fork_server.cc",
+        "launcher/test_launcher_fork_server.h",
+      ]
+    }
   }
 
   sources += [
@@ -322,8 +267,7 @@ static_library("test_support") {
 component("proto_test_support") {
   testonly = true
 
-  sources = [
-  ]
+  sources = []
 
   defines = [ "PROTO_TEST_IMPLEMENTATION" ]
 
@@ -333,39 +277,12 @@ component("proto_test_support") {
   ]
 }
 
-proto_library("test_proto") {
-  sources = [ "test.proto" ]
-  cc_generator_options = "lite"
-}
-
-proto_library("test_proto_descriptor") {
-  sources = [ "test.proto" ]
-  generate_cc = false
-  generate_python = false
-  generate_descriptor = "test_proto.descriptor"
-}
-
 config("base_test_implementation") {
   defines = [ "IS_BASE_TEST_IMPL" ]
 }
 
 config("perf_test_config") {
   defines = [ "PERF_TEST" ]
-}
-
-# This is a source set instead of a static library because it seems like some
-# linkers get confused when "main" is in a static library, and if you link to
-# this, you always want the object file anyway.
-source_set("test_support_perf") {
-  testonly = true
-  sources = []
-  deps = [
-    ":test_support",
-    "//base",
-    "//testing/gtest",
-  ]
-
-  public_configs = [ ":perf_test_config" ]
 }
 
 static_library("run_all_unittests") {
@@ -400,12 +317,6 @@ shared_library("immediate_crash_test_helper") {
   }
 }
 
-# This shared library is dynamically loaded by NativeLibrary unittests.
-shared_library("test_shared_library") {
-  testonly = true
-  sources = []
-}
-
 if (is_ios) {
   ios_framework_bundle("test_shared_library_ios") {
     testonly = true
@@ -419,8 +330,7 @@ if (is_ios) {
 if (is_fuchsia || is_linux || is_chromeos) {
   shared_library("malloc_wrapper") {
     testonly = true
-    sources = [
-    ]
+    sources = []
   }
 }
 
@@ -438,7 +348,6 @@ if (is_android) {
     sources = [
       "android/java/src/org/chromium/base/MainReturnCodeResult.java",
       "android/java/src/org/chromium/base/MultiprocessTestClientLauncher.java",
-      "android/javatests/src/org/chromium/base/test/task/ThreadPoolTestHelpers.java",
     ]
   }
 
@@ -484,9 +393,7 @@ if (is_android) {
 
   android_aidl("test_support_java_aidl") {
     testonly = true
-    import_include = [
-      "android/java/src",
-    ]
+    import_include = [ "android/java/src" ]
     sources = [
       "android/java/src/org/chromium/base/ITestCallback.aidl",
       "android/java/src/org/chromium/base/ITestController.aidl",
@@ -508,8 +415,7 @@ if (is_android) {
 
   android_library("leak_canary_java") {
     testonly = true
-    sources = [
-    ]
+    sources = []
     deps = [
       ":leak_canary_test_resources",
       "//base:base_java_test_support",
@@ -534,14 +440,6 @@ if (is_ios) {
     frameworks = [ "UIKit.framework" ]
     configs += [ "//build/config/ios:xctest_config" ]
   }
-}
-
-# Trivial executable which outputs space-delimited argv to stdout,
-# used for testing.
-executable("test_child_process") {
-  testonly = true
-  sources = []
-  deps = [ "//base" ]
 }
 
 perfetto_cc_proto_descriptor("gen_cc_chrome_track_event_descriptor") {
@@ -628,7 +526,7 @@ if (!is_component_build && is_mac) {
 }
 
 if (is_android) {
-  android_library("public_transit_java") {
+  java_group("public_transit_java") {
     testonly = true
 
     deps = [
@@ -718,13 +616,4 @@ if (is_android) {
       "android/javatests/src/org/chromium/base/test/transit/TransitionTimeoutUnitTest.java",
     ]
   }
-}
-
-source_set("fuzztest_support") {
-  testonly = true
-  sources = []
-  deps = [
-    "//base",
-    "//third_party/fuzztest:fuzztest_internal",
-  ]
 }

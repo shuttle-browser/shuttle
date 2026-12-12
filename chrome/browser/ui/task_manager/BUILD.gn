@@ -33,9 +33,6 @@ if (!is_android) {
       "//content/public/common",
       "//content/public/common:result_codes",
       "//skia",
-      "//third_party/icu:icui18n",
-      "//third_party/icu:icui18n_hidden_visibility",
-      "//third_party/icu:icuuc_public",
       "//ui/color",
       "//ui/gfx",
     ]

@@ -19,3 +19,4 @@ component("dynamic_color") {
     "//ui/color:color_headers",
   ]
 }
+

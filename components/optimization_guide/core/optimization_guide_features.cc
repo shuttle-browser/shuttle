@@ -23,12 +23,6 @@ BASE_FEATURE(kOverrideNumThreadsForModelExecution,
 BASE_FEATURE(kOptimizationGuideModelExecution,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Whether to scan the full text when running the language detection in the text
-// safety classifier.
-BASE_FEATURE(kTextSafetyScanLanguageDetection,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kOnDeviceModelPerformanceParams, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kAnnotatedPageContentWithActionableElements,
              base::FEATURE_DISABLED_BY_DEFAULT);
@@ -36,18 +30,6 @@ BASE_FEATURE(kAnnotatedPageContentWithActionableElements,
 BASE_FEATURE(kAnnotatedPageContentWithMediaData,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-const base::FeatureParam<std::string> kPerformanceClassListForOnDeviceModel{
-    &kOnDeviceModelPerformanceParams,
-    "compatible_on_device_performance_classes", "3,4,5,6"};
-
-const base::FeatureParam<std::string>
-    kLowTierPerformanceClassListForOnDeviceModel{
-        &kOnDeviceModelPerformanceParams,
-        "compatible_low_tier_on_device_performance_classes", "3,4"};
-
-const base::FeatureParam<std::string> kPerformanceClassListForImageInput{
-    &kOnDeviceModelPerformanceParams,
-    "compatible_on_device_performance_classes_image_input", "3,4,5,6"};
 
 // Controls whether to enforce a timeout for subframe page content extraction.
 // If enabled, defaults to 1 second. If disabled, wait indefinitely for all

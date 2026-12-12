@@ -105,7 +105,6 @@ source_set("impl") {
     "//chrome/browser/history",
     "//chrome/browser/language",
     "//chrome/browser/lifetime",
-    "//chrome/browser/login_detection",
     "//chrome/browser/media",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/permissions",
@@ -132,6 +131,7 @@ source_set("impl") {
     "//components/heavy_ad_intervention",
     "//components/history/core/common",
     "//components/language/core/browser",
+    "//components/login_detection",
     "//components/media_device_salt",
     "//components/open_from_clipboard",
     "//components/performance_manager",
@@ -156,6 +156,7 @@ source_set("impl") {
       "//chromeos/ash/components/dbus/attestation",
       "//chromeos/ash/components/dbus/attestation:attestation_proto_gen",
       "//chromeos/ash/components/dbus/constants",
+      "//chromeos/ash/components/dbus/cryptohome:cryptohome_proto",
       "//chromeos/components/mahi/public/cpp",
       "//components/crash/core/app",
     ]

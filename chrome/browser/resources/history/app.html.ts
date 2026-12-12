@@ -45,19 +45,23 @@ export function getHtml(this: HistoryAppElement) {
           @iron-select="${this.onContentIronSelect_}">
         <div id="tabsContainer" path="history">
           ${this.showFilterChips_() ? html`
-            <history-filter-chips
-                id="historyFilterChips"
-                .devices="${this.devices_}"
-                .timePeriodOptions="${this.timePeriodOptions_}"
-                .showActorFilter="${this.showActorFilter_()}"
-                .showDeviceFilter="${this.showDeviceFilter_()}"
-                .showTimePeriodFilter="${this.showTimePeriodFilter_()}"
-                .userVisits="${this.includeUserVisits_}"
-                .actorVisits="${this.includeActorVisits_}"
-                .clientIds="${this.clientIds_}"
-                .selectedTimePeriodOptionId="${this.selectedTimePeriodOptionId_}"
-                @filter-changed="${this.onFilterChanged_}">
-            </history-filter-chips>
+            <div id="historyControls">
+              <history-filter-chips
+                  id="historyFilterChips"
+                  .devices="${this.devices_}"
+                  .domain="${this.domain_}"
+                  .timePeriodOptions="${this.timePeriodOptions_}"
+                  .showActorFilter="${this.showActorFilter_()}"
+                  .showDeviceFilter="${this.showDeviceFilter_()}"
+                  .showDomainFilter="${this.showDomainFilter_()}"
+                  .showTimePeriodFilter="${this.showTimePeriodFilter_()}"
+                  .userVisits="${this.includeUserVisits_}"
+                  .actorVisits="${this.includeActorVisits_}"
+                  .clientIds="${this.clientIds_}"
+                  .selectedTimePeriodOptionId="${this.selectedTimePeriodOptionId_}"
+                  @filter-changed="${this.onFilterChanged_}">
+              </history-filter-chips>
+            </div>
           ` : ''}
           <div id="tabsScrollContainer" class="cr-scrollable">
             <div class="cr-scrollable-top-shadow"></div>
@@ -68,6 +72,7 @@ export function getHtml(this: HistoryAppElement) {
                   ?is-active="${this.getShowHistoryList_()}"
                   searched-term="${this.queryResult_.info?.term}"
                   ?pending-delete="${this.pendingDelete_}"
+                  @domain-filter-selected="${this.onDomainFilterSelected_}"
                   @pending-delete-changed="${this.onListPendingDeleteChanged_}"
                   path="history"
                   .scrollTarget="${this.scrollTarget_}">

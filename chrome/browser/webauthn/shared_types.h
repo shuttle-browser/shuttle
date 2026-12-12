@@ -6,6 +6,7 @@
 #define CHROME_BROWSER_WEBAUTHN_SHARED_TYPES_H_
 
 #include <string>
+#include <utility>
 
 using PasswordCredentialPair = std::pair<std::u16string, std::u16string>;
 

@@ -3,13 +3,3 @@
 # found in the LICENSE file.
 
 assert(is_mac)
-
-source_set("test_support") {
-  visibility = [ "//media/capture:test_support" ]
-  testonly = true
-
-  sources = [
-  ]
-
-  weak_frameworks = [ "ScreenCaptureKit.framework" ]
-}

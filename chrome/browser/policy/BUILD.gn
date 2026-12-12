@@ -265,6 +265,10 @@ source_set("policy") {
     public += [ "battery_saver_policy_handler.h" ]
   }
 
+  if (is_linux) {
+    public += [ "system_title_bar_enabled_policy_handler.h" ]
+  }
+
   if (enable_printing) {
     public_deps += [ "//printing/backend" ]
   }
@@ -333,6 +337,7 @@ source_set("impl") {
     "//components/blocked_content",
     "//components/certificate_transparency",
     "//components/content_settings/core/browser",
+    "//components/content_settings/core/common:pref_names",
     "//components/custom_handlers",
     "//components/domain_reliability",
     "//components/domain_reliability:prefs",
@@ -355,6 +360,7 @@ source_set("impl") {
     "//components/user_manager",
     "//components/variations/service",
     "//services/device/public/cpp:device_features",
+    "//third_party/blink/public/common",
   ]
 
   if (enable_extensions_core) {
@@ -456,10 +462,10 @@ source_set("impl") {
       "//chrome/browser/ash/profiles",
       "//chrome/browser/ash/settings",
       "//chrome/browser/ash/wallpaper_handlers",
-      "//chrome/browser/chromeos/reporting",
       "//chrome/browser/ui/webui/certificate_manager",
       "//chromeos/ash/components/demo_mode",
       "//chromeos/ash/components/install_attributes",
+      "//chromeos/ash/components/metrics_reporting",
       "//chromeos/ash/components/policy/policy_blocklist_service",
       "//chromeos/ash/components/quickoffice",
       "//chromeos/ash/components/system",
@@ -521,6 +527,10 @@ source_set("impl") {
       "//chrome/browser/browser_switcher",
       "//components/themes:policy",
     ]
+  }
+
+  if (is_linux) {
+    sources += [ "system_title_bar_enabled_policy_handler.cc" ]
   }
 
   if (enable_extensions_core) {

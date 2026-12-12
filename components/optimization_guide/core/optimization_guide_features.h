@@ -43,30 +43,10 @@ BASE_DECLARE_FEATURE(kOverrideNumThreadsForModelExecution);
 COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
 BASE_DECLARE_FEATURE(kOptimizationGuideModelExecution);
 COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
-BASE_DECLARE_FEATURE(kTextSafetyScanLanguageDetection);
 COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
 BASE_DECLARE_FEATURE(kAnnotatedPageContentWithActionableElements);
 COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
 BASE_DECLARE_FEATURE(kAnnotatedPageContentWithMediaData);
-
-// Feature for controlling the on-device model performance class params.
-COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
-BASE_DECLARE_FEATURE(kOnDeviceModelPerformanceParams);
-
-// Comma-separated list of performance classes that are compatible with the
-// on-device model.
-COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
-extern const base::FeatureParam<std::string>
-    kPerformanceClassListForOnDeviceModel;
-
-// Comma-separated list of performance classes that are low tier.
-COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
-extern const base::FeatureParam<std::string>
-    kLowTierPerformanceClassListForOnDeviceModel;
-
-// Comma-separated list of performance classes that support image input.
-COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
-extern const base::FeatureParam<std::string> kPerformanceClassListForImageInput;
 
 COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
 BASE_DECLARE_FEATURE(kGetAIPageContentSubframeTimeoutEnabled);
@@ -91,17 +71,6 @@ extern const base::FeatureParam<base::TimeDelta>
 COMPONENT_EXPORT(OPTIMIZATION_GUIDE_FEATURES)
 std::optional<int> OverrideNumThreadsForOptTarget(
     proto::OptimizationTarget opt_target);
-
-// Default/max sampling parameters for on-device model sessions.
-inline constexpr int GetOnDeviceModelDefaultTopK() {
-  return 64;
-}
-inline constexpr int GetOnDeviceModelMaxTopK() {
-  return 128;
-}
-inline constexpr double GetOnDeviceModelDefaultTemperature() {
-  return 1.0;
-}
 
 // Timeout for subframe page content extraction, or nullopt to wait
 // indefinitely.

@@ -25,7 +25,6 @@
 #include "chrome/browser/ui/webui/cr_components/history/history_util.h"
 #include "chrome/browser/ui/webui/favicon_source.h"
 #include "chrome/browser/ui/webui/history/browsing_history_handler.h"
-#include "chrome/browser/ui/webui/history/navigation_handler.h"
 #include "chrome/browser/ui/webui/managed_ui_handler.h"
 #include "chrome/browser/ui/webui/metrics_handler.h"
 #include "chrome/browser/ui/webui/theme_source.h"
@@ -89,10 +88,15 @@ content::WebUIDataSource* CreateAndAddHistoryUIHTMLSource(Profile* profile) {
   // Shuttle: no sync device info, so no filtering by device.
   source->AddBoolean("isBrowsingHistoryFilterByDeviceEnabled", false);
   source->AddBoolean(
+      "isBrowsingHistoryFilterByDomainEnabled",
+      base::FeatureList::IsEnabled(history::kBrowsingHistoryFilterByDomain));
+  source->AddBoolean(
       "isBrowsingHistoryFilterByTimePeriodEnabled",
       base::FeatureList::IsEnabled(history::kBrowsingHistoryFilterByTime));
   source->AddBoolean("isCriticalActionsEnabled", false);
   source->AddBoolean("isCriticalActionsChatLinkoutsEnabled", false);
+  source->AddBoolean("isHistoryPageRefreshEnabled",
+                     features::IsHistoryPageRefreshEnabled());
 
   source->AddString("webuiRefresh2026", features::IsWebuiRefresh2026Enabled()
                                             ? "webui-refresh-2026"
@@ -116,6 +120,12 @@ HistoryUIConfig::CreateWebUIController(content::WebUI* web_ui,
 
 #if BUILDFLAG(IS_ANDROID)
 bool HistoryUIConfig::IsWebUIEnabled(content::BrowserContext* browser_context) {
+  // History isn't recorded in Incognito, and HistoryUI doesn't support
+  // off-the-record profiles. Tab.loadUrl() shows a disclaimer popup instead;
+  // this covers navigations that don't go through it.
+  if (browser_context->IsOffTheRecord()) {
+    return false;
+  }
   // LINT.IfChange(AndroidDesktopWebUiHistory)
   return base::android::device_info::is_desktop() &&
          base::FeatureList::IsEnabled(
@@ -134,7 +144,6 @@ HistoryUI::HistoryUI(content::WebUI* web_ui)
 
   content::URLDataSource::Add(profile, std::make_unique<ThemeSource>(profile));
 
-  web_ui->AddMessageHandler(std::make_unique<webui::NavigationHandler>());
   web_ui->AddMessageHandler(std::make_unique<MetricsHandler>());
 }
 

@@ -109,10 +109,10 @@ export class AgentsAppElement extends CrLitElement {
   }
 
   protected accessor agents_: Agent[] = [];
-  protected accessor sessions_: Session[] = [];
+  private accessor sessions_: Session[] = [];
   protected accessor loaded_: boolean = false;
   protected accessor error_: string = '';
-  protected accessor search_: string = '';
+  private accessor search_: string = '';
   protected accessor edit_: EditState|null = null;
   protected accessor editError_: string = '';
   protected accessor openAgent_: Agent|null = null;
@@ -123,7 +123,7 @@ export class AgentsAppElement extends CrLitElement {
   // first).
   protected accessor sort_: string =
       window.localStorage.getItem(SORT_KEY) || 'name';
-  protected accessor usage_: UsageSnapshot|null = null;
+  private accessor usage_: UsageSnapshot|null = null;
   protected accessor cleanupDays_: number = 14;
   protected accessor cleanupAgents_: IdleAgent[]|null = null;
   protected accessor cleanupError_: string = '';
@@ -134,7 +134,7 @@ export class AgentsAppElement extends CrLitElement {
   protected accessor mcpUrl_: string = DEFAULT_MCP_URL;
   // 'open', 'closed' or '' (automatic).
   // Agents whose sessions and tabs are shown (row expanded).
-  protected accessor expanded_: Set<string> = new Set();
+  private accessor expanded_: Set<string> = new Set();
   // Which copy button just copied (shows "Copied").
   protected accessor copied_: string = '';
 
@@ -398,7 +398,7 @@ export class AgentsAppElement extends CrLitElement {
   }
 
   // "412 MB · 3.1% CPU" for agents with processes once sampled, else ''.
-  protected agentUsageText_(agent: Agent): string {
+  private agentUsageText_(agent: Agent): string {
     const usage = this.usageOf_(agent);
     // The first sample can come before the process footprint is measured.
     if (!usage || !usage.memory) {
@@ -415,7 +415,7 @@ export class AgentsAppElement extends CrLitElement {
     return ` · ${cpu < 10 ? cpu.toFixed(1) : Math.round(cpu)}% CPU`;
   }
 
-  protected bytesText_(bytes: number): string {
+  private bytesText_(bytes: number): string {
     const mb = bytes / (1024 * 1024);
     if (mb >= 1024) {
       return `${(mb / 1024).toFixed(1)} GB`;
@@ -432,7 +432,7 @@ export class AgentsAppElement extends CrLitElement {
     this.browserProxy_.openTaskManager();
   }
 
-  protected lastActiveText_(agent: Agent): string {
+  private lastActiveText_(agent: Agent): string {
     if (agent.sessions > 0) {
       return 'Active now';
     }
@@ -717,7 +717,7 @@ export class AgentsAppElement extends CrLitElement {
     await this.previewCleanup_();
   }
 
-  protected async previewCleanup_() {
+  private async previewCleanup_() {
     const request = ++this.cleanupRequest_;
     this.cleanupAgents_ = null;
     this.cleanupError_ = '';

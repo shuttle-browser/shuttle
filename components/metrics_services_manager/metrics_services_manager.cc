@@ -78,12 +78,6 @@ metrics::dwa::DwaService* MetricsServicesManager::GetDwaService() {
   return GetMetricsServiceClient()->GetDwaService();
 }
 
-metrics::private_metrics::PumaService*
-MetricsServicesManager::GetPumaService() {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  return GetMetricsServiceClient()->GetPumaService();
-}
-
 metrics::ReportingService* MetricsServicesManager::GetReportingService(
     metrics::MetricsLogUploader::MetricServiceType service_type) {
   switch (service_type) {
@@ -281,7 +275,6 @@ void MetricsServicesManager::UpdateRunningServices(
   UpdateUkmService();
   UpdateStructuredMetricsService();
   UpdateDwaService();
-  UpdatePumaService();
 }
 
 void MetricsServicesManager::UpdateUkmService() {
@@ -334,7 +327,6 @@ void MetricsServicesManager::UpdateStructuredMetricsService() {
 // disabled, so recording calls are no-ops.
 void MetricsServicesManager::UpdateDwaService() {}
 
-void MetricsServicesManager::UpdatePumaService() {}
 
 void MetricsServicesManager::UpdateUploadPermissions(bool may_upload) {
   if (metrics_service_client_->IsMetricsReportingForceEnabled()) {
