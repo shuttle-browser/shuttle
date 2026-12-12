@@ -86,6 +86,7 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
                               int32_t world_id) override;
   void DidMeaningfulLayout(blink::WebMeaningfulLayout layout_type) override;
   void OnDestruct() override;
+  void OnFrameDetached() override;
   void WillDetach(blink::DetachReason detach_reason) override;
 
   // blink::WebLocalFrameObserver:

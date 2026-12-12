@@ -319,6 +319,10 @@ void ChromeRenderFrameObserver::OnDestruct() {
   delete this;
 }
 
+void ChromeRenderFrameObserver::OnFrameDetached() {
+  // Shuttle: nothing to release (the translate agent is pruned).
+}
+
 void ChromeRenderFrameObserver::WillDetach(blink::DetachReason detach_reason) {
 #if BUILDFLAG(IS_ANDROID)
   base::AutoLock auto_lock(GetFrameHeaderMapLock());

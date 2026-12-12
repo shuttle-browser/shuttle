@@ -53,47 +53,6 @@ namespace {
 // View ID used to find the spinner container added to the accept button.
 constexpr int kAcceptButtonSpinnerContainerId = 1327;
 
-// Layout constants for the GPM account info footnote view.
-constexpr int kAccountInfoBetweenChildSpacing = 12;
-constexpr int kAccountInfoHorizontalInset = 16;
-constexpr int kAccountInfoVerticalInset = 12;
-
-// Creates the footnote view shown in the dialog for GPM passkey PIN steps. It
-// consists of the profile picture, display name and email of the account.
-std::unique_ptr<views::View> CreateGpmAccountInfoView(
-    AuthenticatorGpmPinSheetModelBase* sheet_model) {
-  auto account_info = std::make_unique<views::BoxLayoutView>();
-  account_info->SetOrientation(views::BoxLayout::Orientation::kHorizontal);
-  account_info->SetMainAxisAlignment(
-      views::BoxLayout::MainAxisAlignment::kStart);
-  account_info->SetCrossAxisAlignment(
-      views::BoxLayout::CrossAxisAlignment::kCenter);
-  account_info->SetInsideBorderInsets(
-      gfx::Insets::VH(kAccountInfoVerticalInset, kAccountInfoHorizontalInset));
-  account_info->SetBetweenChildSpacing(kAccountInfoBetweenChildSpacing);
-
-  auto image_view = std::make_unique<views::ImageView>();
-  image_view->SetImage(
-      ui::ImageModel::FromImage(sheet_model->GetGpmAccountImage()));
-  account_info->AddChildView(std::move(image_view));
-
-  auto label_column = std::make_unique<views::BoxLayoutView>();
-  label_column->SetOrientation(views::BoxLayout::Orientation::kVertical);
-  label_column->SetCrossAxisAlignment(
-      views::BoxLayout::CrossAxisAlignment::kStart);
-  label_column->SetMainAxisAlignment(
-      views::BoxLayout::MainAxisAlignment::kStart);
-
-  label_column->AddChildView(std::make_unique<views::Label>(
-      sheet_model->GetGpmAccountName(), views::style::CONTEXT_LABEL,
-      views::style::STYLE_BODY_4_BOLD));
-  auto* email_label = label_column->AddChildView(
-      std::make_unique<views::Label>(sheet_model->GetGpmAccountEmail()));
-  email_label->SetElideBehavior(gfx::ElideBehavior::ELIDE_EMAIL);
-  account_info->AddChildView(std::move(label_column));
-
-  return account_info;
-}
 }  // namespace
 
 using Step = AuthenticatorRequestDialogModel::Step;

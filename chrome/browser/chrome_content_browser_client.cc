@@ -742,19 +742,9 @@ bool g_disable_advanced_protection_caching_for_tests = false;
 
 // Returns the profile whose prefs are used to compute WebPreferences for
 // `web_contents`, which is its user profile, see webui::GetUserProfile().
-// Returns null only for the WebUI toolbar in TopChromeWebUIProfile, which may
-// load before its user profile is set, see webui::SetUserProfile(). Any other
-// WebContents in TopChromeWebUIProfile must set its user profile before its
-// WebPreferences are first computed.
+// Shuttle: upstream allows null only for the WebUI toolbar, which is pruned.
 Profile* GetProfileForWebPreferences(content::WebContents* web_contents) {
-  Profile* profile = webui::GetUserProfile(web_contents);
-  if (!profile) {
-    const content::SecurityPrincipal& principal =
-        web_contents->GetSiteInstance()->GetSecurityPrincipal();
-    CHECK(principal.SchemeIs(content::kChromeUIScheme) &&
-          principal.GetHost() == chrome::kChromeUIWebUIToolbarHost);
-  }
-  return profile;
+  return webui::GetUserProfile(web_contents);
 }
 // Cached version of the locale so we can return the locale on the I/O
 // thread.
@@ -1404,16 +1394,8 @@ bool IsWebUIBundledCodeCacheEnabledForSite(const GURL& site_url) {
   if (::IsTopChromeWebUIURL(site_url)) {
     return true;
   }
-#if BUILDFLAG(ENABLE_WEBUI_GENERATE_CODE_CACHE) && !BUILDFLAG(IS_ANDROID) && \
-    BUILDFLAG(ENABLE_WEBUI_NTP)
-  return site_url.SchemeIs(content::kChromeUIScheme) &&
-         site_url.host() == chrome::kChromeUINewTabPageHost &&
-         base::FeatureList::IsEnabled(
-             features::kWebUIBundledCodeCacheForNewTabPage);
-#else
+  // Shuttle: no WebUI New Tab Page (chrome://new-tab-page is pruned).
   return false;
-#endif  // BUILDFLAG(ENABLE_WEBUI_GENERATE_CODE_CACHE) &&
-        // !BUILDFLAG(IS_ANDROID) && BUILDFLAG(ENABLE_WEBUI_NTP)
 }
 }  // namespace
 
@@ -2204,7 +2186,9 @@ void ChromeContentBrowserClient::SiteInstanceGotProcessAndSite(
     return;
   }
 
-  if (search::IsNTPSecurityPrincipal(site_instance->GetSecurityPrincipal())) {
+  const GURL& site_url =
+      site_instance->GetSecurityPrincipal().GetDeprecatedSiteURL();
+  if (search::IsNTPURL(site_url)) {
     site_instance->GetProcess()->SetUserData(search::kIsNTPProcessKey,
                                              std::make_unique<NTPUserData>());
   }
@@ -6731,11 +6715,8 @@ bool ChromeContentBrowserClient::HandleWebUI(
     static constexpr auto kSettingsRedirects =
         base::MakeFixedFlatMap<std::string_view, std::string_view>({
             {chrome::kPeopleSubPage, "/"},
-            {chrome::kDefaultBrowserSubPage, "/"},
-            {chrome::kOnStartupSubPage, chrome::kGeneralSubPage},
             {chrome::kDownloadsSubPage, chrome::kGeneralSubPage},
             {chrome::kSystemSubPage, chrome::kGeneralSubPage},
-            {chrome::kResetSubPage, chrome::kGeneralSubPage},
             {chrome::kFontsSubPage, chrome::kAccessibilityFontSubPage},
         });
     const std::string_view sub_page =
@@ -7922,7 +7903,6 @@ base::FilePath ChromeContentBrowserClient::GetChildProcessPath(
     // TODO(crbug.com/552312254): Dedicated zygote for separate renderer
     // binary is not yet supported. Until supported, launching
     // chrome_renderer requires --no-zygote.
-#if BUILDFLAG(ENABLE_SEPARATE_RENDERER_BINARY)
     if (ShouldUseSeparateRendererBinary()) {
       CHECK(base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kNoZygote))
