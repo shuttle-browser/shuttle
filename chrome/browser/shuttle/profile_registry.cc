@@ -456,7 +456,13 @@ base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
       O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC,
       0600)));
   if (!created.is_valid()) {
-    // EEXIST: another profile claimed it just now; it owns the tree.
+    if (errno == EEXIST) {
+      // Another profile claimed it just now: the tree is shared.
+      base::ScopedFD shared(HANDLE_EINTR(openat(
+          ext_fd.get(), kCacheSharedMarker,
+          O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC,
+          0600)));
+    }
     return base::ScopedFD();
   }
   if (!base::WriteFileDescriptor(created.get(), owner)) {
