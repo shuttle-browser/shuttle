@@ -249,6 +249,12 @@ std::string SessionCdpFilter::WrappedCommandError(
       return "Shuttle: target " + target_id +
              " is not a tab of this agent session";
     }
+    if (name == "Target.activateTarget") {
+      // Upstream it activates the window (and the app on macOS); directly,
+      // the filter only brings the tab to the front of its window.
+      return "Shuttle: Target.activateTarget isn't allowed inside "
+             "Target.sendMessageToTarget (use flat sessions)";
+    }
     return name == "Target.sendMessageToTarget"
                ? WrappedCommandError(inner_params, depth + 1)
                : std::string();
