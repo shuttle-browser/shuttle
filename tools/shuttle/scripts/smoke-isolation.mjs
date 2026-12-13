@@ -103,6 +103,23 @@ for (const t of foreign) {
 check('E\'s Target.loadTarget refused for every other tab', foreign.length > 0 && flat.length === 0, flat.join('; '));
 check('...and when wrapped in Target.sendMessageToTarget', foreign.length > 0 && wrapped.length === 0,
   wrapped.join('; '));
+if (own.length === 1) {
+  // Wrapped on its own tab it must pass the filter and get its inner reply (Target.receivedMessageFromTarget).
+  const inner = JSON.stringify({ id: 77, method: 'Target.loadTarget', params: { targetId: own[0].targetId } });
+  const w = await wrap(inner);
+  let reply;
+  for (let i = 0; i < 40 && !reply; i++) {
+    reply = e.client.events.map((m) => m.method === 'Target.receivedMessageFromTarget' && m.params?.sessionId === legacy
+      && JSON.parse(m.params.message)).find((m) => m?.id === 77);
+    if (!reply) await sleep(100);
+  }
+  check('E can Target.loadTarget its own tab wrapped', !w.error && reply && !reply.error,
+    JSON.stringify(w.error ?? reply ?? 'no inner reply'));
+}
+const activate = JSON.stringify({ id: 3, method: 'Target.activateTarget', params: { targetId: pageOfE?.targetId } });
+const act = await wrap(activate);
+check('wrapped Target.activateTarget refused, even for its own tab',
+  /isn't allowed inside Target.sendMessageToTarget/.test(act.error?.message ?? ''), JSON.stringify(act.error ?? act.result));
 const nested = JSON.stringify({ id: 2, method: 'Target.createBrowserContext', params: {} });
 const n = await wrap(nested);
 check('other Target commands refused inside Target.sendMessageToTarget',
