@@ -33,6 +33,7 @@
 #include "chrome/browser/shuttle/agent_partition.h"
 #include "chrome/browser/shuttle/pref_names.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/common/chrome_paths_internal.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
@@ -255,6 +256,55 @@ void DeleteThrowawayFiles(
   DeleteThrowawayPartitionDirs(profile_path, matches);
 }
 
+// Removes the agent partitions' cache directories (HTTP cache, code cache)
+// that `matches` accepts: <cache root>/Storage/ext/shuttle-<id>. On macOS and
+// Linux the profile's caches live in a parallel tree (~/Library/Caches,
+// ~/.cache; chrome::GetUserCacheDirectory) that
+// Profile::AsyncObliterateStoragePartition never touches, so without this a
+// deleted agent's caches stay on disk for good. `cache_root` empty: the
+// caches live in the profile directory, which obliterating covers. Anchored
+// like DeleteSecretDirs: a linked Storage, ext or partition directory is never
+// followed.
+void DeletePartitionCacheDirs(
+    base::FilePath cache_root,
+    base::RepeatingCallback<bool(std::string_view)> matches) {
+  // The deepest cache file is <id>/def/Code Cache/<kind>/index-dir/<file>.
+  constexpr int kMaxDepth = 8;
+  if (cache_root.empty()) {
+    return;
+  }
+  base::ScopedFD ext_fd = OpenProfileSubdir(cache_root, "Storage", "ext");
+  if (!ext_fd.is_valid()) {
+    return;
+  }
+  for (const std::string& name : ListDir(ext_fd.get())) {
+    if (base::StartsWith(name, kAgentPartitionDomainPrefix) &&
+        matches.Run(std::string_view(name).substr(
+            sizeof(kAgentPartitionDomainPrefix) - 1))) {
+      DeleteTreeAt(ext_fd.get(), name, kMaxDepth);
+    }
+  }
+}
+
+// The profile's cache root if it is separate from the profile directory,
+// else empty.
+base::FilePath SeparateCacheRoot(const base::FilePath& profile_path) {
+  base::FilePath cache_root;
+  chrome::GetUserCacheDirectory(profile_path, &cache_root);
+  return cache_root == profile_path ? base::FilePath() : cache_root;
+}
+
+// Startup cleanup: a previous run's throwaway files, and the cache
+// directories of every agent that no longer exists.
+void DeleteStaleFiles(
+    base::FilePath profile_path,
+    base::FilePath cache_root,
+    base::RepeatingCallback<bool(std::string_view)> stale_throwaway,
+    base::RepeatingCallback<bool(std::string_view)> stale_agent) {
+  DeleteThrowawayFiles(profile_path, stale_throwaway);
+  DeletePartitionCacheDirs(cache_root, stale_agent);
+}
+
 void FlushPartition(content::StoragePartition* partition) {
   partition->GetCookieManagerForBrowserProcess()->FlushCookieStore(
       base::DoNothing());
@@ -271,6 +321,7 @@ ProfileRegistry::Identity::~Identity() = default;
 
 ProfileRegistry::ProfileRegistry(Profile* profile)
     : profile_(profile),
+      cache_root_(SeparateCacheRoot(profile->GetPath())),
       file_task_runner_(base::ThreadPool::CreateSequencedTaskRunner(
           {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
            base::TaskShutdownBehavior::BLOCK_SHUTDOWN})) {
@@ -307,9 +358,11 @@ ProfileRegistry::ProfileRegistry(Profile* profile)
   }
   // Throwaway agents never outlive the browser; their save-text files and
   // GPU caches left by a crash go now. Persistent agents with a "tmp-" id
-  // (created before the prefix was reserved) keep theirs. No throwaway agent
-  // exists until this is done (ThrowawayCleanupDone), so it can't hit a live
-  // one's files.
+  // (created before the prefix was reserved) keep theirs. Every agent that
+  // no longer exists loses its cache directory: one deleted in an earlier
+  // version, or while its partition was loaded (the network service kept
+  // writing to it). No agent is created until this is done
+  // (StartupCleanupDone), so it can't hit a live one's files.
   std::set<std::string> persistent;
   for (auto [id, value] : profile_->GetPrefs()->GetDict(prefs::kProfiles)) {
     persistent.insert(id);
@@ -319,11 +372,16 @@ ProfileRegistry::ProfileRegistry(Profile* profile)
         return ProfileRegistry::IsThrowawayId(name) &&
                !persistent.contains(std::string(name));
       },
+      persistent);
+  auto stale_agent = base::BindRepeating(
+      [](const std::set<std::string>& persistent, std::string_view name) {
+        return !persistent.contains(std::string(name));
+      },
       std::move(persistent));
   file_task_runner_->PostTaskAndReply(
       FROM_HERE,
-      base::BindOnce(&DeleteThrowawayFiles, profile_->GetPath(),
-                     std::move(stale_throwaway)),
+      base::BindOnce(&DeleteStaleFiles, profile_->GetPath(), cache_root_,
+                     std::move(stale_throwaway), std::move(stale_agent)),
       base::BindOnce(
           [](base::WeakPtr<ProfileRegistry> self) {
             if (self) {
@@ -488,6 +546,7 @@ std::vector<ProfileRegistry::Entry> ProfileRegistry::List() const {
 bool ProfileRegistry::Create(const std::string& id, const Identity& identity) {
   DCHECK(IsValidId(id));
   DCHECK(!IsThrowawayId(id));
+  CHECK(startup_cleanup_done_);
   if (Exists(id)) {
     return false;
   }
@@ -627,10 +686,24 @@ void ProfileRegistry::Obliterate(const std::string& id,
 
 void ProfileRegistry::OnObliterated(const std::string& id,
                                     base::OnceClosure done) {
-  if (!gc_required_.contains(id) && !Exists(id)) {
+  if (Exists(id)) {
+    // Re-created meanwhile: its new partition owns the cache directory.
+    std::move(done).Run();
+    return;
+  }
+  if (!gc_required_.contains(id)) {
     SetPendingDelete(id, false);
   }
-  std::move(done).Run();
+  // The caches outside the profile directory go too. If the partition is
+  // loaded, the network service may write cache entries again; the startup
+  // sweep removes those.
+  auto this_one = base::BindRepeating(
+      [](const std::string& id, std::string_view name) { return name == id; },
+      id);
+  file_task_runner_->PostTaskAndReply(
+      FROM_HERE,
+      base::BindOnce(&DeletePartitionCacheDirs, cache_root_, this_one),
+      std::move(done));
 }
 
 void ProfileRegistry::DeleteThrowaway(const std::string& id,

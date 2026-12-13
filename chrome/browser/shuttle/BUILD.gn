@@ -109,6 +109,7 @@ source_set("impl") {
     "//chrome/browser/ui/tabs:tab_group",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
+    "//chrome/common:constants",
     "//components/keep_alive_registry",
     "//components/keyed_service/content",
     "//components/pref_registry",
