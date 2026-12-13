@@ -456,6 +456,11 @@ void CreateAgent(const ToolContext& context,
         ToolResult::Error("Shuttle is still starting up: retry in a second"));
     return;
   }
+  if (context.service->profiles().IsDeleting(*id)) {
+    std::move(callback).Run(ToolResult::Error(
+        "Agent " + *id + " is still being deleted: retry in a second"));
+    return;
+  }
   if (!context.service->profiles().Create(*id, identity)) {
     std::move(callback).Run(ToolResult::Error("Agent already exists: " + *id));
     return;

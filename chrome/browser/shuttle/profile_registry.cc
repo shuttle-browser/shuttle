@@ -10,8 +10,10 @@
 #include <unistd.h>
 
 #include <array>
+#include <cerrno>
 #include <utility>
 
+#include "base/containers/fixed_flat_set.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/files/scoped_file.h"
@@ -256,31 +258,156 @@ void DeleteThrowawayFiles(
   DeleteThrowawayPartitionDirs(profile_path, matches);
 }
 
-// Removes the agent partitions' cache directories (HTTP cache, code cache)
-// that `matches` accepts: <cache root>/Storage/ext/shuttle-<id>. On macOS and
-// Linux the profile's caches live in a parallel tree (~/Library/Caches,
-// ~/.cache; chrome::GetUserCacheDirectory) that
-// Profile::AsyncObliterateStoragePartition never touches, so without this a
-// deleted agent's caches stay on disk for good. `cache_root` empty: the
-// caches live in the profile directory, which obliterating covers. Anchored
-// like DeleteSecretDirs: a linked Storage, ext or partition directory is never
-// followed.
-void DeletePartitionCacheDirs(
+// Agent partitions' caches (HTTP cache, code cache) live in a tree parallel
+// to the profile directory on macOS and Linux (chrome::GetUserCacheDirectory:
+// ~/Library/Caches, ~/.cache): <cache root>/Storage/ext/shuttle-<id>/def.
+// Profile::AsyncObliterateStoragePartition never touches that tree, so a
+// deleted agent's caches would stay on disk for good. They are removed in two
+// steps: renamed to <ext>/.trash-<random> on the registry's file sequence (one
+// rename: quick, so creation and shutdown never wait for a large tree), then
+// deleted on a best-effort sequence that shutdown abandons (the next start
+// finishes it).
+
+// Prefix of renamed cache directories awaiting deletion.
+constexpr char kCacheTrashPrefix[] = ".trash-";
+// Marker in <cache root>/Storage/ext naming the profile that owns the tree.
+constexpr char kCacheOwnerMarker[] = ".shuttle-profile";
+// The only entries a partition's cache directory may hold (in def/); anything
+// else (Cookies, Local Storage, ...) means it isn't a cache tree, and it is
+// left alone.
+constexpr auto kCacheEntries = base::MakeFixedFlatSet<std::string_view>(
+    {"Cache", "Code Cache", "GPUCache", "GrShaderCache", "GraphiteDawnCache",
+     "DawnGraphiteCache", "DawnWebGPUCache", "ShaderCache"});
+
+// Whether the entries of directory `dir_fd` are all in `allowed`.
+template <typename Set>
+bool OnlyEntries(int dir_fd, const Set& allowed) {
+  for (const std::string& name : ListDir(dir_fd)) {
+    if (!allowed.contains(name)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Opens <cache root>/Storage/ext if this profile owns it, else invalid. Owned:
+// it isn't the profile's own Storage/ext (a cache root linked to the profile),
+// and its owner marker names `profile_path`. A missing marker is claimed (the
+// first start with this code); a marker naming another profile (two profiles
+// sharing a cache namespace, a cache root linked to another profile's tree)
+// means hands off.
+base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
+                                 const base::FilePath& profile_path) {
+  base::ScopedFD ext_fd = OpenProfileSubdir(cache_root, "Storage", "ext");
+  if (!ext_fd.is_valid()) {
+    return base::ScopedFD();
+  }
+  struct stat ext_st;
+  if (fstat(ext_fd.get(), &ext_st) != 0) {
+    return base::ScopedFD();
+  }
+  if (base::ScopedFD profile_ext =
+          OpenProfileSubdir(profile_path, "Storage", "ext");
+      profile_ext.is_valid()) {
+    struct stat profile_st;
+    if (fstat(profile_ext.get(), &profile_st) != 0 ||
+        (profile_st.st_dev == ext_st.st_dev &&
+         profile_st.st_ino == ext_st.st_ino)) {
+      return base::ScopedFD();
+    }
+  }
+  const std::string& owner = profile_path.value();
+  base::ScopedFD marker(HANDLE_EINTR(openat(
+      ext_fd.get(), kCacheOwnerMarker, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)));
+  if (marker.is_valid()) {
+    std::string content(owner.size() + 1, '\0');
+    ssize_t n = HANDLE_EINTR(read(marker.get(), content.data(), content.size()));
+    if (n != static_cast<ssize_t>(owner.size()) ||
+        content.compare(0, owner.size(), owner) != 0) {
+      LOG(WARNING) << "Shuttle: agent cache tree in " << cache_root
+                   << " belongs to another profile; not cleaned";
+      return base::ScopedFD();
+    }
+    return ext_fd;
+  }
+  if (errno != ENOENT) {
+    return base::ScopedFD();
+  }
+  base::ScopedFD created(HANDLE_EINTR(
+      openat(ext_fd.get(), kCacheOwnerMarker,
+             O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600)));
+  if (!created.is_valid() ||
+      !base::WriteFileDescriptor(created.get(), owner)) {
+    return base::ScopedFD();
+  }
+  return ext_fd;
+}
+
+// Moves the cache directories of the agent ids `matches` accepts to the
+// trash: <ext>/shuttle-<id> -> <ext>/.trash-<random>. Only canonical ids (a
+// case-variant name could alias a live agent's directory on a case-insensitive
+// volume). A link is removed as a link; a directory holding anything but
+// cache entries is kept.
+void TrashPartitionCacheDirs(
     base::FilePath cache_root,
+    base::FilePath profile_path,
     base::RepeatingCallback<bool(std::string_view)> matches) {
-  // The deepest cache file is <id>/def/Code Cache/<kind>/index-dir/<file>.
+  if (cache_root.empty()) {
+    return;
+  }
+  base::ScopedFD ext_fd = OpenOwnedCacheExt(cache_root, profile_path);
+  if (!ext_fd.is_valid()) {
+    return;
+  }
+  constexpr auto kPartitionEntries =
+      base::MakeFixedFlatSet<std::string_view>({"def"});
+  for (const std::string& name : ListDir(ext_fd.get())) {
+    if (!base::StartsWith(name, kAgentPartitionDomainPrefix)) {
+      continue;
+    }
+    std::string_view id =
+        std::string_view(name).substr(sizeof(kAgentPartitionDomainPrefix) - 1);
+    if (!ProfileRegistry::IsValidId(id) || !matches.Run(id)) {
+      continue;
+    }
+    struct stat st;
+    if (fstatat(ext_fd.get(), name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0) {
+      continue;
+    }
+    if (!S_ISDIR(st.st_mode)) {
+      unlinkat(ext_fd.get(), name.c_str(), 0);
+      continue;
+    }
+    base::ScopedFD partition_fd = OpenOwnDir(ext_fd.get(), name.c_str());
+    if (!partition_fd.is_valid() ||
+        !OnlyEntries(partition_fd.get(), kPartitionEntries)) {
+      continue;
+    }
+    if (base::ScopedFD def_fd = OpenOwnDir(partition_fd.get(), "def");
+        def_fd.is_valid() && !OnlyEntries(def_fd.get(), kCacheEntries)) {
+      LOG(WARNING) << "Shuttle: " << name
+                   << " in the cache tree holds more than caches; kept";
+      continue;
+    }
+    const std::string trash =
+        kCacheTrashPrefix + base::HexEncodeLower(base::RandBytesAsVector(8));
+    renameat(ext_fd.get(), name.c_str(), ext_fd.get(), trash.c_str());
+  }
+}
+
+// Deletes the trash of TrashPartitionCacheDirs.
+void EmptyCacheTrash(base::FilePath cache_root, base::FilePath profile_path) {
+  // The deepest cache file is .trash-x/def/Code Cache/<kind>/index-dir/<file>.
   constexpr int kMaxDepth = 8;
   if (cache_root.empty()) {
     return;
   }
-  base::ScopedFD ext_fd = OpenProfileSubdir(cache_root, "Storage", "ext");
+  base::ScopedFD ext_fd = OpenOwnedCacheExt(cache_root, profile_path);
   if (!ext_fd.is_valid()) {
     return;
   }
   for (const std::string& name : ListDir(ext_fd.get())) {
-    if (base::StartsWith(name, kAgentPartitionDomainPrefix) &&
-        matches.Run(std::string_view(name).substr(
-            sizeof(kAgentPartitionDomainPrefix) - 1))) {
+    if (base::StartsWith(name, kCacheTrashPrefix)) {
       DeleteTreeAt(ext_fd.get(), name, kMaxDepth);
     }
   }
@@ -295,14 +422,14 @@ base::FilePath SeparateCacheRoot(const base::FilePath& profile_path) {
 }
 
 // Startup cleanup: a previous run's throwaway files, and the cache
-// directories of every agent that no longer exists.
-void DeleteStaleFiles(
+// directories of every agent that no longer exists (moved to the trash).
+void CleanUpStaleFiles(
     base::FilePath profile_path,
     base::FilePath cache_root,
     base::RepeatingCallback<bool(std::string_view)> stale_throwaway,
     base::RepeatingCallback<bool(std::string_view)> stale_agent) {
   DeleteThrowawayFiles(profile_path, stale_throwaway);
-  DeletePartitionCacheDirs(cache_root, stale_agent);
+  TrashPartitionCacheDirs(cache_root, profile_path, stale_agent);
 }
 
 void FlushPartition(content::StoragePartition* partition) {
@@ -324,7 +451,10 @@ ProfileRegistry::ProfileRegistry(Profile* profile)
       cache_root_(SeparateCacheRoot(profile->GetPath())),
       file_task_runner_(base::ThreadPool::CreateSequencedTaskRunner(
           {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
-           base::TaskShutdownBehavior::BLOCK_SHUTDOWN})) {
+           base::TaskShutdownBehavior::BLOCK_SHUTDOWN})),
+      cache_trash_runner_(base::ThreadPool::CreateSequencedTaskRunner(
+          {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
+           base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN})) {
   // Agents from before activity was recorded start their idle clock now, so
   // a cleanup by age can't sweep an agent that was in use yesterday.
   {
@@ -344,13 +474,14 @@ ProfileRegistry::ProfileRegistry(Profile* profile)
     }
   }
   // Profiles deleted while their partition was loaded: their directories can
-  // be removed now, before any agent tab loads them again.
+  // be removed now, before any agent tab loads them again. Each id stays
+  // reserved (IsDeleting) until that is done.
   const base::ListValue& pending =
       profile_->GetPrefs()->GetList(prefs::kPendingDeletes);
-  std::vector<std::string> ids;
+  std::set<std::string> ids;
   for (const base::Value& value : pending) {
     if (value.is_string() && !Exists(value.GetString())) {
-      ids.push_back(value.GetString());
+      ids.insert(value.GetString());
     }
   }
   for (const std::string& id : ids) {
@@ -359,10 +490,11 @@ ProfileRegistry::ProfileRegistry(Profile* profile)
   // Throwaway agents never outlive the browser; their save-text files and
   // GPU caches left by a crash go now. Persistent agents with a "tmp-" id
   // (created before the prefix was reserved) keep theirs. Every agent that
-  // no longer exists loses its cache directory: one deleted in an earlier
-  // version, or while its partition was loaded (the network service kept
-  // writing to it). No agent is created until this is done
-  // (StartupCleanupDone), so it can't hit a live one's files.
+  // no longer exists loses its cache directory (moved to the trash, emptied
+  // in the background): one deleted in an earlier version, or while its
+  // partition was loaded (the network service kept writing to it). No agent
+  // is created until this is done (StartupCleanupDone), so it can't hit a
+  // live one's files.
   std::set<std::string> persistent;
   for (auto [id, value] : profile_->GetPrefs()->GetDict(prefs::kProfiles)) {
     persistent.insert(id);
@@ -380,12 +512,13 @@ ProfileRegistry::ProfileRegistry(Profile* profile)
       std::move(persistent));
   file_task_runner_->PostTaskAndReply(
       FROM_HERE,
-      base::BindOnce(&DeleteStaleFiles, profile_->GetPath(), cache_root_,
+      base::BindOnce(&CleanUpStaleFiles, profile_->GetPath(), cache_root_,
                      std::move(stale_throwaway), std::move(stale_agent)),
       base::BindOnce(
           [](base::WeakPtr<ProfileRegistry> self) {
             if (self) {
               self->startup_cleanup_done_ = true;
+              self->EmptyCacheTrashLater();
             }
           },
           weak_factory_.GetWeakPtr()));
@@ -547,7 +680,7 @@ bool ProfileRegistry::Create(const std::string& id, const Identity& identity) {
   DCHECK(IsValidId(id));
   DCHECK(!IsThrowawayId(id));
   CHECK(startup_cleanup_done_);
-  if (Exists(id)) {
+  if (Exists(id) || IsDeleting(id)) {
     return false;
   }
   base::DictValue dict;
@@ -671,6 +804,10 @@ void ProfileRegistry::Delete(const std::string& id, base::OnceClosure done) {
 
 void ProfileRegistry::Obliterate(const std::string& id,
                                  base::OnceClosure done) {
+  // Reserved until the data and the caches are gone: a same-id agent created
+  // earlier could load its partition after Chromium decided which
+  // directories to keep, and lose its new storage.
+  deleting_.insert(id);
   profile_->AsyncObliterateStoragePartition(
       DomainFor(id),
       base::BindOnce(
@@ -686,24 +823,35 @@ void ProfileRegistry::Obliterate(const std::string& id,
 
 void ProfileRegistry::OnObliterated(const std::string& id,
                                     base::OnceClosure done) {
-  if (Exists(id)) {
-    // Re-created meanwhile: its new partition owns the cache directory.
-    std::move(done).Run();
-    return;
-  }
+  DCHECK(!Exists(id));
   if (!gc_required_.contains(id)) {
     SetPendingDelete(id, false);
   }
-  // The caches outside the profile directory go too. If the partition is
-  // loaded, the network service may write cache entries again; the startup
-  // sweep removes those.
+  // The caches outside the profile directory go too (to the trash). If the
+  // partition is loaded, the network service may write cache entries again;
+  // the startup sweep removes those.
   auto this_one = base::BindRepeating(
       [](const std::string& id, std::string_view name) { return name == id; },
       id);
   file_task_runner_->PostTaskAndReply(
       FROM_HERE,
-      base::BindOnce(&DeletePartitionCacheDirs, cache_root_, this_one),
-      std::move(done));
+      base::BindOnce(&TrashPartitionCacheDirs, cache_root_,
+                     profile_->GetPath(), this_one),
+      base::BindOnce(&ProfileRegistry::OnCacheTrashed,
+                     weak_factory_.GetWeakPtr(), id, std::move(done)));
+}
+
+void ProfileRegistry::OnCacheTrashed(const std::string& id,
+                                     base::OnceClosure done) {
+  deleting_.erase(id);
+  EmptyCacheTrashLater();
+  std::move(done).Run();
+}
+
+void ProfileRegistry::EmptyCacheTrashLater() {
+  cache_trash_runner_->PostTask(
+      FROM_HERE,
+      base::BindOnce(&EmptyCacheTrash, cache_root_, profile_->GetPath()));
 }
 
 void ProfileRegistry::DeleteThrowaway(const std::string& id,
