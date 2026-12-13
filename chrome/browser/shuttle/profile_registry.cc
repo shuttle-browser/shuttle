@@ -358,7 +358,18 @@ base::ScopedFD OpenRegularFile(int dir_fd, const char* name) {
   return fd;
 }
 
+// OpenOwnDir, creating the directory (0700) first if it is missing.
+base::ScopedFD OpenOrCreateOwnDir(int parent_fd, const char* name) {
+  if (mkdirat(parent_fd, name, 0700) != 0 && errno != EEXIST) {
+    return base::ScopedFD();
+  }
+  return OpenOwnDir(parent_fd, name);
+}
+
 // Opens <cache root>/Storage/ext if this profile alone owns it, else invalid.
+// Missing directories are created, so the marker is in place before Chromium
+// first writes a cache there (an unmarked tree could be claimed by another
+// profile later).
 // The cache root and the profile directory end in the same relative path
 // (<product>/<profile>); the part before it is the platform cache base, and
 // from there on no link is followed. Owned: it isn't the profile's own
@@ -388,13 +399,14 @@ base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
       open(base_path.value().c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC)));
   for (size_t i = cache_parts.size() - common;
        dir_fd.is_valid() && i < cache_parts.size(); ++i) {
-    dir_fd = OpenOwnDir(dir_fd.get(), cache_parts[i].c_str());
+    dir_fd = OpenOrCreateOwnDir(dir_fd.get(), cache_parts[i].c_str());
   }
   if (dir_fd.is_valid()) {
-    dir_fd = OpenOwnDir(dir_fd.get(), "Storage");
+    dir_fd = OpenOrCreateOwnDir(dir_fd.get(), "Storage");
   }
-  base::ScopedFD ext_fd =
-      dir_fd.is_valid() ? OpenOwnDir(dir_fd.get(), "ext") : base::ScopedFD();
+  base::ScopedFD ext_fd = dir_fd.is_valid()
+                              ? OpenOrCreateOwnDir(dir_fd.get(), "ext")
+                              : base::ScopedFD();
   struct stat ext_st;
   if (!ext_fd.is_valid() || fstat(ext_fd.get(), &ext_st) != 0) {
     return base::ScopedFD();
@@ -443,8 +455,11 @@ base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
       ext_fd.get(), kCacheOwnerMarker,
       O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC,
       0600)));
-  if (!created.is_valid() ||
-      !base::WriteFileDescriptor(created.get(), owner)) {
+  if (!created.is_valid()) {
+    // EEXIST: another profile claimed it just now; it owns the tree.
+    return base::ScopedFD();
+  }
+  if (!base::WriteFileDescriptor(created.get(), owner)) {
     return base::ScopedFD();
   }
   return ext_fd;
