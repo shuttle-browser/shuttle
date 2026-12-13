@@ -9,8 +9,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
+#include <optional>
 #include <utility>
 
 #include "base/containers/fixed_flat_set.h"
@@ -142,8 +144,9 @@ base::ScopedFD OpenProfileSubdir(const base::FilePath& profile_path,
   return OpenOwnDir(first_fd.get(), second);
 }
 
-// The entry names in directory `dir_fd` (without "." and "..").
-std::vector<std::string> ListDir(int dir_fd) {
+// The entry names in directory `dir_fd` (without "." and ".."), or nullopt
+// if the directory couldn't be read completely.
+std::optional<std::vector<std::string>> ListDirChecked(int dir_fd) {
   std::vector<std::string> names;
   // fdopendir takes over the fd it is given.
   int list_fd = HANDLE_EINTR(dup(dir_fd));
@@ -152,16 +155,31 @@ std::vector<std::string> ListDir(int dir_fd) {
     if (list_fd >= 0) {
       close(list_fd);
     }
-    return names;
+    return std::nullopt;
   }
-  while (dirent* entry = readdir(dir)) {
+  bool ok = true;
+  while (true) {
+    errno = 0;
+    dirent* entry = readdir(dir);
+    if (!entry) {
+      ok = errno == 0;
+      break;
+    }
     std::string_view name(entry->d_name);
     if (name != "." && name != "..") {
       names.emplace_back(name);
     }
   }
   closedir(dir);
+  if (!ok) {
+    return std::nullopt;
+  }
   return names;
+}
+
+// ListDirChecked, best effort: what could be read.
+std::vector<std::string> ListDir(int dir_fd) {
+  return ListDirChecked(dir_fd).value_or(std::vector<std::string>());
 }
 
 // Removes `name` in `parent_fd` and everything below it, relative to opened
@@ -263,47 +281,122 @@ void DeleteThrowawayFiles(
 // ~/Library/Caches, ~/.cache): <cache root>/Storage/ext/shuttle-<id>/def.
 // Profile::AsyncObliterateStoragePartition never touches that tree, so a
 // deleted agent's caches would stay on disk for good. They are removed in two
-// steps: renamed to <ext>/.trash-<random> on the registry's file sequence (one
-// rename: quick, so creation and shutdown never wait for a large tree), then
-// deleted on a best-effort sequence that shutdown abandons (the next start
-// finishes it).
+// steps: renamed to <ext>/.shuttle-trash-<16 hex> on the registry's file
+// sequence (one rename: quick, so creation and shutdown never wait for a
+// large tree), then deleted on a best-effort sequence that shutdown abandons
+// (the next start finishes it). Everything fails closed: whatever can't be
+// read, or isn't clearly an agent cache of this profile, is left alone.
 
-// Prefix of renamed cache directories awaiting deletion.
-constexpr char kCacheTrashPrefix[] = ".trash-";
+constexpr char kCacheTrashPrefix[] = ".shuttle-trash-";
+constexpr size_t kCacheTrashHexLength = 16;
 // Marker in <cache root>/Storage/ext naming the profile that owns the tree.
 constexpr char kCacheOwnerMarker[] = ".shuttle-profile";
-// The only entries a partition's cache directory may hold (in def/); anything
-// else (Cookies, Local Storage, ...) means it isn't a cache tree, and it is
-// left alone.
+// Set by a second profile that finds the tree owned by another: the tree is
+// shared (Linux profiles with different XDG_CONFIG_HOME, one XDG_CACHE_HOME),
+// and neither profile cleans it from then on.
+constexpr char kCacheSharedMarker[] = ".shuttle-shared";
+// The only entries a partition's cache directory may hold (in def/).
 constexpr auto kCacheEntries = base::MakeFixedFlatSet<std::string_view>(
     {"Cache", "Code Cache", "GPUCache", "GrShaderCache", "GraphiteDawnCache",
      "DawnGraphiteCache", "DawnWebGPUCache", "ShaderCache"});
 
-// Whether the entries of directory `dir_fd` are all in `allowed`.
-template <typename Set>
-bool OnlyEntries(int dir_fd, const Set& allowed) {
-  for (const std::string& name : ListDir(dir_fd)) {
-    if (!allowed.contains(name)) {
+bool IsCacheTrashName(std::string_view name) {
+  if (!base::StartsWith(name, kCacheTrashPrefix)) {
+    return false;
+  }
+  std::string_view hex = name.substr(sizeof(kCacheTrashPrefix) - 1);
+  return hex.size() == kCacheTrashHexLength &&
+         std::ranges::all_of(hex, [](char c) {
+           return base::IsAsciiDigit(c) || (c >= 'a' && c <= 'f');
+         });
+}
+
+// Whether `name` in `parent_fd` is a directory (no link) owned by this user
+// that holds at most def/, and def/ only cache entries. False whenever
+// anything can't be opened or read completely.
+bool IsCacheOnlyDir(int parent_fd, const std::string& name) {
+  base::ScopedFD partition_fd = OpenOwnDir(parent_fd, name.c_str());
+  if (!partition_fd.is_valid()) {
+    return false;
+  }
+  std::optional<std::vector<std::string>> entries =
+      ListDirChecked(partition_fd.get());
+  if (!entries) {
+    return false;
+  }
+  for (const std::string& entry : *entries) {
+    if (entry != "def") {
       return false;
+    }
+    base::ScopedFD def_fd = OpenOwnDir(partition_fd.get(), "def");
+    if (!def_fd.is_valid()) {
+      return false;
+    }
+    std::optional<std::vector<std::string>> caches =
+        ListDirChecked(def_fd.get());
+    if (!caches) {
+      return false;
+    }
+    for (const std::string& cache : *caches) {
+      if (!kCacheEntries.contains(cache)) {
+        return false;
+      }
     }
   }
   return true;
 }
 
-// Opens <cache root>/Storage/ext if this profile owns it, else invalid. Owned:
-// it isn't the profile's own Storage/ext (a cache root linked to the profile),
-// and its owner marker names `profile_path`. A missing marker is claimed (the
-// first start with this code); a marker naming another profile (two profiles
-// sharing a cache namespace, a cache root linked to another profile's tree)
-// means hands off.
-base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
-                                 const base::FilePath& profile_path) {
-  base::ScopedFD ext_fd = OpenProfileSubdir(cache_root, "Storage", "ext");
-  if (!ext_fd.is_valid()) {
+// Opens the regular file `name` in `dir_fd` without following a link or
+// blocking (a FIFO or device fails).
+base::ScopedFD OpenRegularFile(int dir_fd, const char* name) {
+  base::ScopedFD fd(HANDLE_EINTR(openat(
+      dir_fd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)));
+  struct stat st;
+  if (!fd.is_valid() || fstat(fd.get(), &st) != 0 || !S_ISREG(st.st_mode)) {
     return base::ScopedFD();
   }
+  return fd;
+}
+
+// Opens <cache root>/Storage/ext if this profile alone owns it, else invalid.
+// The cache root and the profile directory end in the same relative path
+// (<product>/<profile>); the part before it is the platform cache base, and
+// from there on no link is followed. Owned: it isn't the profile's own
+// Storage/ext, it isn't marked shared, and its owner marker names
+// `profile_path` (claimed if missing: the first start with this code). A
+// marker naming another profile marks the tree shared.
+base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
+                                 const base::FilePath& profile_path) {
+  const std::vector<base::FilePath::StringType> cache_parts =
+      cache_root.GetComponents();
+  const std::vector<base::FilePath::StringType> profile_parts =
+      profile_path.GetComponents();
+  size_t common = 0;
+  while (common < cache_parts.size() && common < profile_parts.size() &&
+         cache_parts[cache_parts.size() - 1 - common] ==
+             profile_parts[profile_parts.size() - 1 - common]) {
+    ++common;
+  }
+  if (common == 0 || common == cache_parts.size()) {
+    return base::ScopedFD();
+  }
+  base::FilePath base_path(cache_parts[0]);
+  for (size_t i = 1; i < cache_parts.size() - common; ++i) {
+    base_path = base_path.Append(cache_parts[i]);
+  }
+  base::ScopedFD dir_fd(HANDLE_EINTR(
+      open(base_path.value().c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC)));
+  for (size_t i = cache_parts.size() - common;
+       dir_fd.is_valid() && i < cache_parts.size(); ++i) {
+    dir_fd = OpenOwnDir(dir_fd.get(), cache_parts[i].c_str());
+  }
+  if (dir_fd.is_valid()) {
+    dir_fd = OpenOwnDir(dir_fd.get(), "Storage");
+  }
+  base::ScopedFD ext_fd =
+      dir_fd.is_valid() ? OpenOwnDir(dir_fd.get(), "ext") : base::ScopedFD();
   struct stat ext_st;
-  if (fstat(ext_fd.get(), &ext_st) != 0) {
+  if (!ext_fd.is_valid() || fstat(ext_fd.get(), &ext_st) != 0) {
     return base::ScopedFD();
   }
   if (base::ScopedFD profile_ext =
@@ -316,26 +409,40 @@ base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
       return base::ScopedFD();
     }
   }
+  struct stat st;
+  if (fstatat(ext_fd.get(), kCacheSharedMarker, &st, AT_SYMLINK_NOFOLLOW) ==
+          0 ||
+      errno != ENOENT) {
+    return base::ScopedFD();
+  }
   const std::string& owner = profile_path.value();
-  base::ScopedFD marker(HANDLE_EINTR(openat(
-      ext_fd.get(), kCacheOwnerMarker, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)));
-  if (marker.is_valid()) {
+  if (fstatat(ext_fd.get(), kCacheOwnerMarker, &st, AT_SYMLINK_NOFOLLOW) ==
+      0) {
+    base::ScopedFD marker = OpenRegularFile(ext_fd.get(), kCacheOwnerMarker);
     std::string content(owner.size() + 1, '\0');
-    ssize_t n = HANDLE_EINTR(read(marker.get(), content.data(), content.size()));
-    if (n != static_cast<ssize_t>(owner.size()) ||
-        content.compare(0, owner.size(), owner) != 0) {
-      LOG(WARNING) << "Shuttle: agent cache tree in " << cache_root
-                   << " belongs to another profile; not cleaned";
-      return base::ScopedFD();
+    ssize_t n = marker.is_valid() ? HANDLE_EINTR(read(
+                                        marker.get(), content.data(),
+                                        content.size()))
+                                  : -1;
+    if (n == static_cast<ssize_t>(owner.size()) &&
+        content.compare(0, owner.size(), owner) == 0) {
+      return ext_fd;
     }
-    return ext_fd;
+    LOG(WARNING) << "Shuttle: agent cache tree in " << cache_root
+                 << " is shared with another profile; not cleaned";
+    base::ScopedFD shared(HANDLE_EINTR(openat(
+        ext_fd.get(), kCacheSharedMarker,
+        O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC,
+        0600)));
+    return base::ScopedFD();
   }
   if (errno != ENOENT) {
     return base::ScopedFD();
   }
-  base::ScopedFD created(HANDLE_EINTR(
-      openat(ext_fd.get(), kCacheOwnerMarker,
-             O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600)));
+  base::ScopedFD created(HANDLE_EINTR(openat(
+      ext_fd.get(), kCacheOwnerMarker,
+      O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC,
+      0600)));
   if (!created.is_valid() ||
       !base::WriteFileDescriptor(created.get(), owner)) {
     return base::ScopedFD();
@@ -344,10 +451,9 @@ base::ScopedFD OpenOwnedCacheExt(const base::FilePath& cache_root,
 }
 
 // Moves the cache directories of the agent ids `matches` accepts to the
-// trash: <ext>/shuttle-<id> -> <ext>/.trash-<random>. Only canonical ids (a
-// case-variant name could alias a live agent's directory on a case-insensitive
-// volume). A link is removed as a link; a directory holding anything but
-// cache entries is kept.
+// trash. Only canonical ids (a case-variant name could alias a live agent's
+// directory on a case-insensitive volume); a link is removed as a link;
+// anything else that isn't IsCacheOnlyDir is kept.
 void TrashPartitionCacheDirs(
     base::FilePath cache_root,
     base::FilePath profile_path,
@@ -359,8 +465,6 @@ void TrashPartitionCacheDirs(
   if (!ext_fd.is_valid()) {
     return;
   }
-  constexpr auto kPartitionEntries =
-      base::MakeFixedFlatSet<std::string_view>({"def"});
   for (const std::string& name : ListDir(ext_fd.get())) {
     if (!base::StartsWith(name, kAgentPartitionDomainPrefix)) {
       continue;
@@ -374,30 +478,26 @@ void TrashPartitionCacheDirs(
     if (fstatat(ext_fd.get(), name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0) {
       continue;
     }
-    if (!S_ISDIR(st.st_mode)) {
+    if (S_ISLNK(st.st_mode)) {
       unlinkat(ext_fd.get(), name.c_str(), 0);
       continue;
     }
-    base::ScopedFD partition_fd = OpenOwnDir(ext_fd.get(), name.c_str());
-    if (!partition_fd.is_valid() ||
-        !OnlyEntries(partition_fd.get(), kPartitionEntries)) {
-      continue;
-    }
-    if (base::ScopedFD def_fd = OpenOwnDir(partition_fd.get(), "def");
-        def_fd.is_valid() && !OnlyEntries(def_fd.get(), kCacheEntries)) {
+    if (!IsCacheOnlyDir(ext_fd.get(), name)) {
       LOG(WARNING) << "Shuttle: " << name
-                   << " in the cache tree holds more than caches; kept";
+                   << " in the cache tree isn't only caches; kept";
       continue;
     }
     const std::string trash =
-        kCacheTrashPrefix + base::HexEncodeLower(base::RandBytesAsVector(8));
+        kCacheTrashPrefix +
+        base::HexEncodeLower(base::RandBytesAsVector(kCacheTrashHexLength / 2));
     renameat(ext_fd.get(), name.c_str(), ext_fd.get(), trash.c_str());
   }
 }
 
-// Deletes the trash of TrashPartitionCacheDirs.
+// Deletes the trash of TrashPartitionCacheDirs (exact trash names whose
+// content is still only caches).
 void EmptyCacheTrash(base::FilePath cache_root, base::FilePath profile_path) {
-  // The deepest cache file is .trash-x/def/Code Cache/<kind>/index-dir/<file>.
+  // The deepest cache file is <trash>/def/Code Cache/<kind>/index-dir/<file>.
   constexpr int kMaxDepth = 8;
   if (cache_root.empty()) {
     return;
@@ -407,7 +507,7 @@ void EmptyCacheTrash(base::FilePath cache_root, base::FilePath profile_path) {
     return;
   }
   for (const std::string& name : ListDir(ext_fd.get())) {
-    if (base::StartsWith(name, kCacheTrashPrefix)) {
+    if (IsCacheTrashName(name) && IsCacheOnlyDir(ext_fd.get(), name)) {
       DeleteTreeAt(ext_fd.get(), name, kMaxDepth);
     }
   }
