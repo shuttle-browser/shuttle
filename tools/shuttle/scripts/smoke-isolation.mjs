@@ -6,10 +6,11 @@
 //   A again: still only its own.
 //   D, E: Playwright newPage() + goto() over each session endpoint (Target.createTarget about:blank, Page.navigate):
 //   E must see nothing of D's, and D's cookie must be in D's agent storage (Storage.getCookies).
+//   E's session endpoint can't Target.loadTarget a tab outside its session (160 added the command; fork 87 fix 3).
 // Regression probe for blank/about:blank agent tabs landing in the default storage partition (fork commit 50; issue
 // #12: 156.0.0 shared one store across every agent's newPage() tabs).
 import http from 'node:http';
-import { cdp, check, cleanup, finish, gone, mcp, sleep } from './lib/smoke.mjs';
+import { browserWs, cdp, check, cleanup, finish, gone, mcp, sleep } from './lib/smoke.mjs';
 
 const site = http.createServer((req, res) => { res.setHeader('Content-Type', 'text/html'); res.end('<title>iso</title>'); });
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
@@ -67,4 +68,15 @@ const dCookies = (await d.client.send('Storage.getCookies')).result?.cookies ?? 
 check('D\'s newPage cookie is in D\'s agent storage', dCookies.some((x) => x.name === 'c' && x.value === 'D'),
   JSON.stringify(dCookies.map((x) => `${x.name}=${x.value}`)));
 await expect('A unchanged after the newPage agents', a, 'c=A | ls=A');
+// Target.loadTarget (Chromium 160) looks tabs up browser-wide: an agent session may only load its own.
+const browser = await cdp(await browserWs());
+cleanup(() => browser.close());
+const tabs = (await browser.send('Target.getTargets', { filter: [{ type: 'tab' }] })).result?.targetInfos ?? [];
+let refused = 0;
+for (const t of tabs) {
+  const r = await e.client.send('Target.loadTarget', { targetId: t.targetId });
+  if (/is not a tab of this agent session/.test(r.error?.message ?? '')) refused++;
+}
+check('E\'s session can\'t Target.loadTarget other tabs', tabs.length > 1 && refused >= tabs.length - 1,
+  `${refused} of ${tabs.length} tab targets refused`);
 await finish();
