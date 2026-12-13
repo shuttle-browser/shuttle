@@ -278,6 +278,8 @@ void SessionCdpFilter::OnClientMessage(std::string message) {
              name == "Target.activateTarget" ||
              name == "Target.closeTarget" ||
              name == "Target.getTargetInfo" ||
+             // Chromium 160: loads an unloaded tab by id, browser-wide.
+             name == "Target.loadTarget" ||
              name == "Target.autoAttachRelated" ||
              name == "Target.sendMessageToTarget" ||
              name == "Target.detachFromTarget") {
