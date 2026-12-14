@@ -84,6 +84,7 @@ base::DictValue DescribeTab(const ToolContext& context,
       .Set("targetId", target_id)
       .Set("url", contents->GetVisibleURL().spec())
       .Set("title", base::UTF16ToUTF8(contents->GetTitle()))
+      .Set("audioMuted", contents->IsAudioMuted())
       .Set("cdpUrl", PageWebSocketUrl(context, target_id));
 }
 
@@ -106,6 +107,7 @@ base::DictValue DescribeSession(const ToolContext& context,
   return base::DictValue()
       .Set("sessionId", session.id)
       .Set("agent", session.agent)
+      .Set("muted", session.muted)
       .Set("openedAt", base::TimeFormatAsIso8601(session.opened))
       .Set("lastActivityAt", base::TimeFormatAsIso8601(session.last_activity))
       .Set("idleTimeoutMinutes", IdleTimeoutMinutes(session.idle_timeout))
@@ -749,6 +751,11 @@ void UpdateSession(const ToolContext& context,
         ToolResult::Error("Unknown session: " + *session_id));
     return;
   }
+  if (const base::Value* muted = args.Find("muted");
+      muted && !muted->is_bool()) {
+    std::move(callback).Run(ToolResult::Error("muted must be a boolean"));
+    return;
+  }
   std::string error;
   std::optional<base::TimeDelta> idle_timeout =
       GetIdleTimeout(args, session->idle_timeout, &error);
@@ -757,6 +764,9 @@ void UpdateSession(const ToolContext& context,
     return;
   }
   sessions.SetIdleTimeout(*session_id, *idle_timeout);
+  if (std::optional<bool> muted = args.FindBool("muted")) {
+    sessions.SetMuted(*session_id, *muted);
+  }
   std::move(callback).Run(ToolResult::Json(
       base::Value(DescribeSession(context, *sessions.Get(*session_id)))));
 }
@@ -993,6 +1003,7 @@ constexpr char kOpenSessionArgs[] = R"({"type":"object","properties":{
 
 constexpr char kUpdateSessionArgs[] = R"({"type":"object","properties":{
   "sessionId":{"type":"string"},
+  "muted":{"type":"boolean","description":"Mute or unmute current and future session tabs, including popups. New sessions start muted. Ordinary tabs and other sessions are unaffected."},
   "idleTimeoutMinutes":{"type":"integer","description":"Close the session after this many minutes without activity (0 = never), counted from now."}},
   "required":["sessionId"]})";
 
@@ -1083,8 +1094,9 @@ constexpr Tool kTools[] = {
     {"close-session", "Close the session's tabs and end it.", kSessionIdArgs,
      &CloseSession},
     {"update-session",
-     "Change an open session's idleTimeoutMinutes (0 = never), e.g. before "
-     "handing its tab to a person for a long sign-in.",
+     "Change an open session's muted setting or idleTimeoutMinutes (0 = "
+     "never). New sessions start muted; popups inherit the session choice. "
+     "Chromium's native tab mute remains available.",
      kUpdateSessionArgs, &UpdateSession},
     {"allocate-tab",
      "Open a background tab leased to the session, in its agent's storage. "

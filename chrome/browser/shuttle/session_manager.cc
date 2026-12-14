@@ -40,6 +40,7 @@
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
+#include "chrome/browser/ui/tabs/tab_muted_utils.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
@@ -811,6 +812,32 @@ void SessionManager::Lease(content::WebContents* contents,
                            const std::string& session_id) {
   AgentTabLease::CreateForWebContents(contents, session_id,
                                       weak_factory_.GetWeakPtr());
+  std::erase_if(leased_tabs_, [contents](const auto& tab) {
+    return !tab || tab.get() == contents;
+  });
+  leased_tabs_.push_back(contents->GetWeakPtr());
+  if (const Session* session = Get(session_id)) {
+    // Use native tab mute metadata so navigation does not clear the choice.
+    SetTabAudioMuted(contents, session->muted, TabMutedReason::kAudioIndicator,
+                     std::string());
+  }
+}
+
+bool SessionManager::SetMuted(const std::string& session_id, bool muted) {
+  auto it = sessions_.find(session_id);
+  if (it == sessions_.end()) {
+    return false;
+  }
+  it->second.muted = muted;
+  std::erase_if(leased_tabs_, [](const auto& tab) { return !tab; });
+  const auto tabs = leased_tabs_;
+  for (const auto& tab : tabs) {
+    if (tab && SessionOf(tab.get()) == session_id) {
+      SetTabAudioMuted(tab.get(), muted, TabMutedReason::kAudioIndicator,
+                       std::string());
+    }
+  }
+  return true;
 }
 
 void SessionManager::AddToSessionGroup(

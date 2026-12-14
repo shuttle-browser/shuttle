@@ -160,6 +160,63 @@ for (const t of tabsA.filter((t) => t.targetId !== ta.targetId)) {
   check(c === 'v=a', `opened tab keeps the partition (${t.url})`, c);
 }
 
+// Session sound: strict input, live tabs, popups and separate sessions.
+const sessionNow = async (sessionId) =>
+  (await tool('list-sessions')).sessions.find((s) => s.sessionId === sessionId);
+const allMuted = (session, muted, count) => session?.muted === muted &&
+  session.tabs.length === count && session.tabs.every((t) => t.audioMuted === muted);
+check(sa.muted === true && sb.muted === true && ta.audioMuted === true && tb.audioMuted === true,
+  'new sessions and allocated tabs start muted');
+check(allMuted(await sessionNow(sa.sessionId), true, 3), 'muted popups inherit the session setting');
+await tool('navigate-tab', {targetId: ta.targetId, url: siteUrl('/show?muted')});
+check(allMuted(await sessionNow(sa.sessionId), true, 3), 'navigation preserves native mute metadata');
+for (const muted of [null, 0, 1, 'false', [], {}]) {
+  const result = await tool('update-session', {sessionId: sa.sessionId, muted, idleTimeoutMinutes: 17});
+  const unchanged = await sessionNow(sa.sessionId);
+  check(!!result.error && allMuted(unchanged, true, 3) && unchanged.idleTimeoutMinutes === sa.idleTimeoutMinutes,
+    `malformed muted rejected without changing timeout: ${JSON.stringify(muted)}`);
+}
+check(!!(await tool('update-session', {sessionId: sa.sessionId, muted: false, idleTimeoutMinutes: -1})).error &&
+  allMuted(await sessionNow(sa.sessionId), true, 3), 'invalid timeout does not partly unmute');
+check(!!(await tool('update-session', {sessionId: 'missing-audio-session', muted: false})).error,
+  'unknown session cannot change sound');
+await tool('update-session', {sessionId: sa.sessionId, muted: false});
+check(allMuted(await sessionNow(sa.sessionId), false, 3), 'unmute applies to existing tabs and popups');
+check(allMuted(await sessionNow(sb.sessionId), true, 1), 'another agent stays muted');
+const sameAgentSession = await openSession('smoke-a');
+const sameAgentTab = await tool('allocate-tab', {sessionId: sameAgentSession.sessionId, url: siteUrl('/show')});
+check(sameAgentSession.muted === true && sameAgentTab.audioMuted === true,
+  'another session of the same agent starts muted');
+await evalIn(ta.cdpUrl, "window.open('/show', '_blank', 'popup'); 1");
+await sleep(2000);
+check(allMuted(await sessionNow(sa.sessionId), false, 4), 'new popup inherits unmuted session');
+const audioTab = await tool('allocate-tab', {sessionId: sa.sessionId, url: siteUrl('/show')});
+check(audioTab.audioMuted === false, 'new allocated tab inherits unmuted session');
+await tool('navigate-tab', {targetId: audioTab.targetId, url: siteUrl('/show?audio')});
+check(allMuted(await sessionNow(sa.sessionId), false, 5), 'navigation retains the sound setting');
+// This verifies the Web Audio pipeline, not audible output at the system sink.
+const audioRunning = await evalIn(audioTab.cdpUrl, `(async () => {
+  window.audioContext = new AudioContext();
+  window.tone = audioContext.createOscillator();
+  window.gain = audioContext.createGain();
+  gain.gain.value = 0.05;
+  tone.connect(gain).connect(audioContext.destination);
+  tone.start();
+  await audioContext.resume();
+  return audioContext.state === 'running';
+})()`);
+check(audioRunning === true, 'unmuted page can run a Web Audio source');
+await tool('update-session', {sessionId: sa.sessionId, muted: true});
+check(allMuted(await sessionNow(sa.sessionId), true, 5), 'mute applies to playing tabs and existing popups');
+await evalIn(ta.cdpUrl, "window.open('/show', '_blank', 'popup'); 1");
+await sleep(2000);
+check(allMuted(await sessionNow(sa.sessionId), true, 6), 'new popup inherits changed mute setting');
+await tool('update-session', {sessionId: sa.sessionId, muted: false});
+check(allMuted(await sessionNow(sameAgentSession.sessionId), true, 1), 'same-agent sessions have independent sound');
+await evalIn(audioTab.cdpUrl, 'tone.stop(); audioContext.close(); true');
+await tool('close-session', {sessionId: sameAgentSession.sessionId});
+await tool('update-session', {sessionId: sa.sessionId, muted: true});
+
 // Viewport, capture, navigation.
 const vp = await tool('set-tab-viewport', { targetId: tb.targetId, width: 390, height: 844 });
 await sleep(500);
