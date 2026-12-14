@@ -890,6 +890,12 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   ALLOW_FULL guard didn't catch) and a stale `out/.<Dir>.build-lock`. Recovery: delete the zero-filled outputs and
   cache entries (`head -c 16 <f> | tr -d '\0' | wc -c` = 0), remove the lock when no siso runs, rebuild.
   xbuild-run now runs `sync` on the VM as soon as the build is green (cloud-build 52eb5d3).
+  **Mid-build preemption** (160.0.0, 2026-12-14): the relaunch failed on the stale lock, and after removing it plus
+  the 26 fully zero-filled files the build still failed on a 41 KB `.mojom-module` pickle with a valid head and a
+  zeroed tail: the zero-head check misses partly written files. xbuild-run now recovers on its own before the
+  relaunch (cloud-build 609e164): lock removed, every file the killed build wrote (`find out/<Dir> -newermt <launch>`,
+  `thinlto-cache` included, it lives in the out dir) deleted, `args.gn` too if `build.ninja` went (gn gen reruns).
+  The resumed build is then near-full (linux-lto: 100,408 files removed, 13 min on 96 cores).
 - **Installed-.deb smoke on a freshly booted VM**: `unattended-upgrades` holds the dpkg lock for minutes ("Could not
   get lock /var/lib/dpkg/lock-frontend", smoke rc 2). xbuild-run's apt-get now waits up to 10 min
   (`DPkg::Lock::Timeout`, cloud-build 934afbb).

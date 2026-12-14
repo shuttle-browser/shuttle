@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/shuttle-browser/shuttle/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/shuttle-browser/shuttle?include_prereleases&label=release&color=FA9D0E"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20WSL2-4514D6">
-  <img alt="Chromium" src="https://img.shields.io/badge/Chromium-159-0192A6">
+  <img alt="Chromium" src="https://img.shields.io/badge/Chromium-160-0192A6">
   <a href="LICENSE-SHUTTLE"><img alt="License" src="https://img.shields.io/badge/license-BSD--3--Clause-12E7DD"></a>
   <a href="https://glama.ai/mcp/servers/shuttle-browser/shuttle"><img alt="Shuttle Browser MCP server on Glama" src="https://glama.ai/mcp/servers/shuttle-browser/shuttle/badges/score.svg"></a>
 </p>
@@ -53,7 +53,7 @@ Shuttle fixes this in the browser itself:
 | 🪪 **Agents with identities** | Each agent has a name, color and avatar, and its own persistent storage (cookies, logins, local storage), isolated from yours and from other agents. Log in once and the agent stays logged in. |
 | 🗂️ **Sessions as tab groups** | An agent's tabs show up as a named, colored tab group in your normal window. Watch it work, hand it a tab, or take one back. |
 | 🔌 **Per-session CDP** | Every session gets its own CDP endpoint for Playwright or agent-browser. It sees only that session's tabs and that agent's storage. |
-| 🛠️ **Page tools included** | `snapshot`, `click`, `fill`, `type`, `press`, `wait-for`, `screenshot`, `get-text`, … (25 tools through a bundled [agent-browser](https://github.com/vercel-labs/agent-browser) sidecar, next to the 13 agent, session and tab tools). |
+| 🛠️ **Page tools included** | `snapshot`, `click`, `fill`, `type`, `press`, `wait-for`, `screenshot`, `get-text`, … (25 tools through a bundled [agent-browser](https://github.com/vercel-labs/agent-browser) sidecar, next to the 14 agent, session and tab tools). |
 | 🤫 **Zero prompts** | No remote-debugging approval, no "controlled by automated software" infobar, `navigator.webdriver` is `false`, and no window at startup. |
 | 🪶 **Lean Chromium** | Google services, sign-in, sync, telemetry, Google AI features, translate, the password manager and side panel are gone. Extensions, DevTools, PDF, printing and downloads still work. |
 
@@ -173,7 +173,7 @@ claude mcp add --transport http shuttle http://shuttle-box:9222/mcp --header "Au
 
 ## Status and limits
 
-The latest release is Shuttle 159.1.1, on Chromium 159.0.8154.76. The major version is the Chromium major a release is
+The latest release is Shuttle 160.0.0, on Chromium 160.0.8195.39. The major version is the Chromium major a release is
 built on; each release's notes give the full Chromium version.
 
 - No auto-update: once a day Shuttle asks shuttlebrowser.com for the latest version number (nothing else is sent) and
