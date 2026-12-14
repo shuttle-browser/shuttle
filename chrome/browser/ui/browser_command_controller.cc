@@ -4,137 +4,65 @@
 
 #include "chrome/browser/ui/browser_command_controller.h"
 
-#include <stddef.h>
-
 #include <algorithm>
 #include <string>
 #include <string_view>
 
 #include "base/check_deref.h"
-#include "base/command_line.h"
-#include "base/debug/debugging_buildflags.h"
 #include "base/debug/profiler.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/i18n/number_formatting.h"
-#include "base/i18n/rtl.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
-#include "base/notimplemented.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/browsing_data/browsing_data_important_sites_util.h"
 #include "chrome/browser/defaults.h"
-#include "chrome/browser/devtools/devtools_window.h"
-#include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_window.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
-#include "chrome/browser/shell_integration.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ui/accelerator_table.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/actions/chrome_action_properties.h"
 #include "chrome/browser/ui/actions/command_action_updater.h"
 #include "chrome/browser/ui/browser_actions.h"
 #include "chrome/browser/ui/browser_commands.h"
-#include "chrome/browser/ui/browser_element_identifiers.h"
-#include "chrome/browser/ui/browser_select_file_dialog_controller.h"
 #include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
-#include "chrome/browser/ui/bubble_anchor_util.h"
-#include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/fullscreen/browser_window_fullscreen_controller.h"
-#include "chrome/browser/ui/managed_ui.h"
-#include "chrome/browser/ui/navigator/browser_navigator.h"
-#include "chrome/browser/ui/page_info/page_info_dialog.h"
-#include "chrome/browser/ui/singleton_tabs.h"
-#include "chrome/browser/ui/tabs/features.h"
-#include "chrome/browser/ui/tabs/split_tab_metrics.h"
-#include "chrome/browser/ui/tabs/tab_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
-#include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
 #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_utils.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
-#include "chrome/browser/ui/webui/inspect/inspect_ui.h"
-#include "chrome/browser/ui/webui/util/webui_util_desktop.h"
 #include "chrome/browser/ui/window_feature_controller/window_feature_controller.h"
-#include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/content_restriction.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/common/url_constants.h"
-#include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/input/native_web_keyboard_event.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/sessions/content/session_tab_helper.h"
-#include "components/sessions/core/session_id.h"
 #include "components/sessions/core/tab_restore_service.h"
-#include "components/signin/public/base/signin_buildflags.h"
-#include "components/signin/public/base/signin_metrics.h"
-#include "components/signin/public/base/signin_pref_names.h"
-#include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tabs/public/tab_interface.h"
 #include "components/zoom/zoom_controller.h"
-#include "content/public/browser/navigation_controller.h"
-#include "content/public/browser/navigation_entry.h"
-#include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/browser/web_contents_observer.h"
 #include "content/public/common/profiling.h"
-#include "content/public/common/url_constants.h"
 #include "extensions/browser/extension_registrar.h"
 #include "extensions/browser/extension_registry.h"
+#include "extensions/browser/extension_registry_observer.h"
 #include "extensions/buildflags/buildflags.h"
-#include "extensions/common/extension_urls.h"
 #include "printing/buildflags/buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/actions/actions.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/mojom/window_open_disposition.mojom.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 
-#if !BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/devtools/devtools_policy_dialog.h"
-#include "chrome/browser/lifetime/application_lifetime_desktop.h"
-#include "chrome/browser/ui/interaction/browser_elements.h"
-#include "ui/base/interaction/element_identifier.h"
-#include "ui/base/interaction/element_tracker.h"
-#endif
-
-#if BUILDFLAG(IS_MAC)
-#include "chrome/browser/ui/browser_commands_mac.h"
-#endif
-
-#if BUILDFLAG(IS_WIN)
-#include <windows.h>
-
-#include "base/win/windows_version.h"
-#include "content/public/browser/gpu_data_manager.h"
-#include "ui/aura/window.h"
-#include "ui/aura/window_tree_host.h"
-#endif
-
 #if BUILDFLAG(IS_CHROMEOS)
 #include "chrome/browser/ash/boca/on_task/on_task_locked_controller.h"
 #include "chrome/browser/platform_util.h"
-#include "chrome/browser/ui/ash/multi_user/multi_user_context_menu.h"
-#include "chrome/browser/ui/browser_commands_chromeos.h"
 #include "chrome/browser/ui/chromeos/locked_state/locked_state_controller.h"
 #include "components/session_manager/core/session_manager.h"
-#include "components/user_manager/user_manager.h"
 #endif
 
 #if BUILDFLAG(IS_LINUX)
@@ -157,7 +85,6 @@ using Extension = extensions::Extension;
 using ExtensionRegistry = extensions::ExtensionRegistry;
 using ExtensionRegistryObserver = extensions::ExtensionRegistryObserver;
 using UnloadedExtensionReason = extensions::UnloadedExtensionReason;
-using WebExposedIsolationLevel = content::WebExposedIsolationLevel;
 
 DEFINE_USER_DATA(chrome::BrowserCommandController);
 
@@ -179,10 +106,6 @@ bool CanOpenFile(BrowserWindowInterface* browser) {
   }
 
   return true;
-}
-
-void InvokeAction(actions::ActionId id, actions::ActionItem* scope) {
-  actions::ActionManager::Get().FindAction(id, scope)->InvokeAction();
 }
 
 actions::ActionItem* FindAction(actions::ActionId action_id,
@@ -259,7 +182,8 @@ const BrowserCommandController* BrowserCommandController::From(
 // allow removing the Browser dependency.
 BrowserCommandController::BrowserCommandController(BrowserWindowInterface* bwi)
     : browser_(bwi),
-      command_updater_(CreateCommandUpdater()),
+      command_updater_(std::make_unique<CommandActionUpdater>(
+          BrowserActions::From(bwi)->root_action_item())),
       scoped_unowned_user_data_(bwi->GetUnownedUserDataHost(), *this) {
   browser_->tab_strip_model()->AddObserver(this);
   PrefService* local_state = g_browser_process->local_state();
@@ -278,6 +202,13 @@ BrowserCommandController::BrowserCommandController(BrowserWindowInterface* bwi)
   }
 
   profile_pref_registrar_.Init(profile()->GetPrefs());
+#if BUILDFLAG(IS_LINUX)
+  profile_pref_registrar_.Add(
+      prefs::kUseCustomChromeFrame,
+      base::BindRepeating(
+          &BrowserCommandController::UpdateCommandsForSystemTitleBar,
+          base::Unretained(this)));
+#endif
 #if !BUILDFLAG(IS_CHROMEOS)
   profile_pref_registrar_.Add(
       prefs::kDesktopSharingHubEnabled,
@@ -487,599 +418,6 @@ bool BrowserCommandController::ExecuteCommandWithDispositionAndContext(
       id, disposition, std::move(context), time_stamp);
 }
 
-void BrowserCommandController::HandleCommandWithDisposition(
-    int id,
-    ui::mojom::WindowOpenDisposition disposition,
-    base::TimeTicks time_stamp) {
-  DCHECK(IsCommandEnabled(id)) << "Invalid/disabled command " << id;
-
-  // LINT.IfChange
-  // ===========================================================================
-  // When adding a new command below, you MUST also create a corresponding
-  // declarative ActionItem in the modern Actions framework. (Pure ActionItems
-  // added without legacy IDC_* commands are allowed).
-  //
-  // Quick Guide:
-  // 1. Map ID in //chrome/browser/ui/actions/chrome_action_id.h:
-  //    E(kActionFoo, IDC_FOO)
-  // 2. Wire callback in BrowserActions::Initialize...() (browser_actions.cc).
-  // ===========================================================================
-  // The order of commands in this switch statement must match the function
-  // declaration order in browser.h!
-  switch (id) {
-    // Navigation commands
-    case IDC_BACK:
-      GoBack(browser_, disposition);
-      break;
-    case IDC_FORWARD:
-      GoForward(browser_, disposition);
-      break;
-    case IDC_RELOAD:
-      Reload(browser_, disposition);
-      break;
-    case IDC_RELOAD_CLEARING_CACHE:
-      ClearCache(browser_);
-      [[fallthrough]];
-    case IDC_RELOAD_BYPASSING_CACHE:
-      ReloadBypassingCache(browser_, disposition);
-      break;
-    case IDC_HOME:
-      Home(browser_, disposition);
-      break;
-    case IDC_OPEN_CURRENT_URL:
-      OpenCurrentURL(browser_);
-      break;
-    case IDC_STOP:
-      Stop(browser_);
-      break;
-    case IDC_TAB_SEARCH_TOGGLE_PIN:
-      ToggleTabSearchPin(browser_);
-      break;
-    case IDC_TAB_SCROLL_BUTTONS_TOGGLE_PIN:
-      ToggleTabScrollButtonsPin(browser_);
-      break;
-    // Window management commands
-    case IDC_NEW_WINDOW:
-      NewWindow(browser_);
-      break;
-    case IDC_CLOSE_WINDOW:
-      base::RecordAction(base::UserMetricsAction("CloseWindowByKey"));
-      CloseWindow(browser_);
-      break;
-    case IDC_NEW_TAB: {
-      NewTab(browser_, NewTabTypes::kNewTabCommand);
-      break;
-    }
-    case IDC_NEW_TAB_TO_RIGHT: {
-      NewTabToRight(browser_);
-      break;
-    }
-    case IDC_CLOSE_TAB:
-      base::RecordAction(base::UserMetricsAction("CloseTabByKey"));
-      CloseTab(browser_);
-      break;
-    case IDC_SELECT_NEXT_TAB:
-      base::RecordAction(base::UserMetricsAction("Accel_SelectNextTab"));
-      SelectNextTab(
-          browser_,
-          TabStripUserGestureDetails(
-              TabStripUserGestureDetails::GestureType::kKeyboard, time_stamp));
-      break;
-    case IDC_SELECT_PREVIOUS_TAB:
-      base::RecordAction(base::UserMetricsAction("Accel_SelectPreviousTab"));
-      SelectPreviousTab(
-          browser_,
-          TabStripUserGestureDetails(
-              TabStripUserGestureDetails::GestureType::kKeyboard, time_stamp));
-      break;
-    case IDC_CYCLE_TO_NEXT_TAB:
-      if (IsCtrlTabMruEnabled(browser_)) {
-        base::RecordAction(base::UserMetricsAction("Accel_CycleToNextTab"));
-        CycleToMruTab(browser_,
-                      TabStripUserGestureDetails(
-                          TabStripUserGestureDetails::GestureType::kKeyboard,
-                          time_stamp));
-      } else {
-        base::RecordAction(base::UserMetricsAction("Accel_SelectNextTab"));
-        SelectNextTab(browser_,
-                      TabStripUserGestureDetails(
-                          TabStripUserGestureDetails::GestureType::kKeyboard,
-                          time_stamp));
-      }
-      break;
-    case IDC_CYCLE_TO_PREV_TAB:
-      if (IsCtrlTabMruEnabled(browser_)) {
-        base::RecordAction(base::UserMetricsAction("Accel_CycleToPrevTab"));
-        CycleToMruTab(browser_,
-                      TabStripUserGestureDetails(
-                          TabStripUserGestureDetails::GestureType::kKeyboard,
-                          time_stamp));
-      } else {
-        base::RecordAction(base::UserMetricsAction("Accel_SelectPreviousTab"));
-        SelectPreviousTab(
-            browser_, TabStripUserGestureDetails(
-                          TabStripUserGestureDetails::GestureType::kKeyboard,
-                          time_stamp));
-      }
-      break;
-    case IDC_MOVE_TAB_NEXT:
-      MoveTabNext(browser_);
-      break;
-    case IDC_MOVE_TAB_PREVIOUS:
-      MoveTabPrevious(browser_);
-      break;
-    case IDC_SELECT_TAB_0:
-    case IDC_SELECT_TAB_1:
-    case IDC_SELECT_TAB_2:
-    case IDC_SELECT_TAB_3:
-    case IDC_SELECT_TAB_4:
-    case IDC_SELECT_TAB_5:
-    case IDC_SELECT_TAB_6:
-    case IDC_SELECT_TAB_7:
-      base::RecordAction(base::UserMetricsAction("Accel_SelectNumberedTab"));
-      SelectNumberedTab(
-          browser_, id - IDC_SELECT_TAB_0,
-          TabStripUserGestureDetails(
-              TabStripUserGestureDetails::GestureType::kKeyboard, time_stamp));
-      break;
-    case IDC_SELECT_LAST_TAB:
-      base::RecordAction(base::UserMetricsAction("Accel_SelectNumberedTab"));
-      SelectLastTab(
-          browser_,
-          TabStripUserGestureDetails(
-              TabStripUserGestureDetails::GestureType::kKeyboard, time_stamp));
-      break;
-    case IDC_DUPLICATE_TAB:
-      DuplicateTab(browser_);
-      break;
-    case IDC_RESTORE_TAB:
-      RestoreTab(browser_);
-      break;
-    case IDC_SHOW_AS_TAB:
-      ConvertPopupToTabbedBrowser(browser_);
-      break;
-    case IDC_FULLSCREEN:
-      chrome::ToggleFullscreenMode(browser_, /*user_initiated=*/true);
-      break;
-    case IDC_MOVE_TAB_TO_NEW_WINDOW:
-      MoveActiveTabToNewWindow(browser_);
-      break;
-    case IDC_NEW_SPLIT_TAB:
-      if (!browser_->tab_strip_model()->GetActiveTab()->IsSplit()) {
-        NewSplitTab(browser_, split_tabs::SplitTabLayout::kSideBySide,
-                    split_tabs::SplitTabCreatedSource::kKeyboardShortcut);
-      }
-      break;
-    case IDC_NAME_WINDOW:
-      PromptToNameWindow(browser_);
-      break;
-
-#if BUILDFLAG(IS_CHROMEOS)
-    case IDC_TAKE_SCREENSHOT:
-      TakeScreenshot();
-      break;
-    case IDC_TOGGLE_MULTITASK_MENU:
-      ToggleMultitaskMenu(browser_);
-      break;
-    case IDC_VISIT_DESKTOP_OF_LRU_USER_2:
-    case IDC_VISIT_DESKTOP_OF_LRU_USER_3:
-    case IDC_VISIT_DESKTOP_OF_LRU_USER_4:
-    case IDC_VISIT_DESKTOP_OF_LRU_USER_5:
-      ExecuteVisitDesktopCommand(id, window()->GetNativeWindow());
-      break;
-#endif
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-    case IDC_MINIMIZE_WINDOW:
-      browser_->GetWindow()->Minimize();
-      break;
-    case IDC_MAXIMIZE_WINDOW:
-      browser_->GetWindow()->Maximize();
-      break;
-    case IDC_RESTORE_WINDOW:
-      browser_->GetWindow()->Restore();
-      break;
-
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-
-#if BUILDFLAG(IS_LINUX)
-    case IDC_USE_SYSTEM_TITLE_BAR: {
-      PrefService* prefs = profile()->GetPrefs();
-      prefs->SetBoolean(prefs::kUseCustomChromeFrame,
-                        !prefs->GetBoolean(prefs::kUseCustomChromeFrame));
-      break;
-    }
-#endif  // BUILDFLAG(IS_LINUX)
-
-#if BUILDFLAG(IS_WIN)
-    case IDC_MOVE_WINDOW:
-      chrome::OpenMoveWindow(browser_);
-      break;
-    case IDC_SIZE_WINDOW:
-      chrome::OpenSizeWindow(browser_);
-      break;
-#endif  // BUILDFLAG(IS_WIN)
-
-#if BUILDFLAG(IS_MAC)
-    case IDC_TOGGLE_FULLSCREEN_TOOLBAR:
-      chrome::ToggleAlwaysShowToolbarInFullscreen(browser_);
-      break;
-    case IDC_TOGGLE_JAVASCRIPT_APPLE_EVENTS: {
-      content::WebContents* web_contents =
-          browser_->tab_strip_model()->GetActiveWebContents();
-      if (!DevToolsWindow::AllowDevToolsFor(profile(), web_contents)) {
-        DevToolsPolicyDialog::Show(web_contents);
-      } else {
-        chrome::ToggleJavaScriptFromAppleEventsAllowed(browser_);
-      }
-      break;
-    }
-#endif
-    case IDC_EXIT:
-      Exit();
-      break;
-
-    // Page-related commands
-    case IDC_SAVE_PAGE:
-      SavePage(browser_);
-      break;
-    case IDC_VIEW_SOURCE: {
-      content::WebContents* web_contents =
-          browser_->tab_strip_model()->GetActiveWebContents();
-      if (!DevToolsWindow::AllowDevToolsFor(profile(), web_contents)) {
-#if !BUILDFLAG(IS_ANDROID)
-        DevToolsPolicyDialog::Show(web_contents);
-#endif
-      } else {
-        web_contents->GetPrimaryMainFrame()->ViewSource();
-      }
-      break;
-    }
-    case IDC_PRINT:
-      Print(browser_);
-      break;
-
-#if BUILDFLAG(ENABLE_PRINTING)
-    case IDC_BASIC_PRINT:
-      base::RecordAction(base::UserMetricsAction("Accel_Advanced_Print"));
-      BasicPrint(browser_);
-      break;
-#endif  // ENABLE_PRINTING
-
-    // Clipboard commands
-    case IDC_CUT:
-      InvokeAction(actions::kActionCut,
-                   BrowserActions::From(browser_)->root_action_item());
-      break;
-    case IDC_COPY:
-      InvokeAction(actions::kActionCopy,
-                   BrowserActions::From(browser_)->root_action_item());
-      break;
-    case IDC_PASTE:
-      InvokeAction(actions::kActionPaste,
-                   BrowserActions::From(browser_)->root_action_item());
-      break;
-
-    // Find-in-page
-    case IDC_FIND:
-      Find(browser_);
-      break;
-    case IDC_FIND_NEXT:
-      FindNext(browser_);
-      break;
-    case IDC_FIND_PREVIOUS:
-      FindPrevious(browser_);
-      break;
-    case IDC_CLOSE_FIND_OR_STOP:
-      if (CanCloseFind(browser_)) {
-        CloseFind(browser_);
-      } else if (IsCommandEnabled(IDC_STOP)) {
-        ExecuteCommand(IDC_STOP);
-      }
-      break;
-
-    // Zoom
-    case IDC_ZOOM_PLUS:
-      Zoom(browser_, content::PAGE_ZOOM_IN);
-      break;
-    case IDC_ZOOM_NORMAL:
-      Zoom(browser_, content::PAGE_ZOOM_RESET);
-      break;
-    case IDC_ZOOM_MINUS:
-      Zoom(browser_, content::PAGE_ZOOM_OUT);
-      break;
-
-    // Focus various bits of UI
-    case IDC_FOCUS_TOOLBAR:
-      base::RecordAction(base::UserMetricsAction("Accel_Focus_Toolbar"));
-      FocusToolbar(browser_);
-      break;
-    case IDC_FOCUS_LOCATION:
-      if (!window()->IsLocationBarVisible()) {
-        break;
-      }
-      base::RecordAction(base::UserMetricsAction("Accel_Focus_Location"));
-      FocusLocationBar(browser_);
-      break;
-    case IDC_FOCUS_SEARCH:
-      base::RecordAction(base::UserMetricsAction("Accel_Focus_Search"));
-      FocusSearch(browser_);
-      break;
-    case IDC_FOCUS_MENU_BAR:
-      FocusAppMenu(browser_);
-      break;
-    case IDC_FOCUS_INACTIVE_POPUP_FOR_ACCESSIBILITY:
-      FocusInactivePopupForAccessibility(browser_);
-      break;
-    case IDC_FOCUS_NEXT_PANE:
-      FocusNextPane(browser_);
-      break;
-    case IDC_FOCUS_PREVIOUS_PANE:
-      FocusPreviousPane(browser_);
-      break;
-    case IDC_FOCUS_WEB_CONTENTS_PANE:
-      FocusWebContentsPane(browser_);
-      break;
-
-    // Show various bits of UI
-    case IDC_OPEN_FILE:
-      BrowserSelectFileDialogController::From(browser_)->OpenFile();
-      break;
-    case IDC_CREATE_SHORTCUT:
-      base::RecordAction(base::UserMetricsAction("CreateShortcut"));
-      chrome::CreateDesktopShortcutForActiveWebContents(browser_);
-      break;
-    case IDC_DEV_TOOLS:
-      ToggleDevToolsWindow(browser_, DevToolsToggleAction::Show(),
-                           DevToolsOpenedByAction::kMainMenuOrMainShortcut);
-      break;
-    case IDC_DEV_TOOLS_CONSOLE:
-      ToggleDevToolsWindow(browser_, DevToolsToggleAction::ShowConsolePanel(),
-                           DevToolsOpenedByAction::kConsoleShortcut);
-      break;
-    case IDC_DEV_TOOLS_DEVICES:
-      InspectUI::InspectDevices(browser_);
-      break;
-    case IDC_DEV_TOOLS_INSPECT:
-      ToggleDevToolsWindow(browser_, DevToolsToggleAction::Inspect(),
-                           DevToolsOpenedByAction::kInspectorModeShortcut);
-      break;
-    case IDC_DEV_TOOLS_TOGGLE:
-      ToggleDevToolsWindow(browser_, DevToolsToggleAction::Toggle(),
-                           DevToolsOpenedByAction::kToggleShortcut);
-      break;
-    case IDC_TASK_MANAGER:
-      OpenTaskManager(browser_);
-      break;
-    case IDC_TASK_MANAGER_APP_MENU:
-      OpenTaskManager(browser_, task_manager::StartAction::kMoreTools);
-      break;
-    case IDC_TASK_MANAGER_SHORTCUT:
-      OpenTaskManager(browser_, task_manager::StartAction::kShortcut);
-      break;
-    case IDC_TASK_MANAGER_CONTEXT_MENU:
-      OpenTaskManager(browser_, task_manager::StartAction::kContextMenu);
-      break;
-    case IDC_TASK_MANAGER_MAIN_MENU:
-      OpenTaskManager(browser_, task_manager::StartAction::kMainMenu);
-      break;
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-    case IDC_REPORT_UNSAFE_SITE:
-      OpenReportUnsafeSiteDialog(browser_);
-      break;
-#endif
-    case IDC_SHOW_CHROME_LABS:
-      window()->ShowChromeLabs();
-      break;
-    case IDC_SHOW_FULL_URLS:
-      ToggleShowFullURLs(browser_);
-      break;
-    case IDC_SHOW_SEARCH_TOOLS:
-      ToggleShowSearchTools(browser_);
-      break;
-    case IDC_PROFILING_ENABLED:
-      content::Profiling::Toggle();
-      UpdateCommandsForProfiling();
-      break;
-    case IDC_CARET_BROWSING_TOGGLE:
-      ToggleCaretBrowsing(browser_);
-      break;
-    case IDC_SHOW_APP_MENU:
-      base::RecordAction(base::UserMetricsAction("Accel_Show_App_Menu"));
-      ShowAppMenu(browser_);
-      break;
-    case IDC_SHOW_HISTORY:
-      ShowHistory(webui::GetBrowserForOpeningWebUi(browser_));
-      break;
-    case IDC_SHOW_DOWNLOADS:
-      ShowDownloads(webui::GetBrowserForOpeningWebUi(browser_));
-      break;
-    case IDC_MANAGE_EXTENSIONS:
-    case IDC_SAFETY_HUB_MANAGE_EXTENSIONS:
-      ShowExtensions(webui::GetBrowserForOpeningWebUi(browser_));
-      break;
-    case IDC_EXTENSIONS_SUBMENU_MANAGE_EXTENSIONS:
-      ShowExtensions(webui::GetBrowserForOpeningWebUi(browser_));
-      break;
-    case IDC_EXTENSIONS_SUBMENU_VISIT_CHROME_WEB_STORE:
-    case IDC_FIND_EXTENSIONS:
-      ShowWebStore(browser_, extension_urls::kAppMenuUtmSource);
-      break;
-    case IDC_PERFORMANCE:
-      ShowSettingsSubPage(webui::GetBrowserForOpeningWebUi(browser_),
-                          chrome::kPerformanceSubPage);
-      break;
-    case IDC_OPTIONS:
-      ShowSettings(webui::GetBrowserForOpeningWebUi(browser_));
-      break;
-    case IDC_EDIT_SEARCH_ENGINES:
-      ShowSearchEngineSettings(webui::GetBrowserForOpeningWebUi(browser_));
-      break;
-    case IDC_CLEAR_BROWSING_DATA: {
-      ShowClearBrowsingDataDialog(webui::GetBrowserForOpeningWebUi(browser_));
-#if !BUILDFLAG(IS_ANDROID)
-      ui::ElementContext context =
-          BrowserElements::From(browser_)->GetContext();
-      ui::TrackedElement* const tracked_element =
-          ui::ElementTracker::GetElementTracker()->GetUniqueElement(
-              kBrowserViewElementId, context);
-      if (tracked_element) {
-        ui::ElementTracker::GetFrameworkDelegate()->NotifyCustomEvent(
-            tracked_element, browsing_data_important_sites_util::
-                                 kShowClearBrowsingDataDialogEventId);
-      }
-#endif  // !BUILDFLAG(IS_ANDROID)
-      break;
-    }
-    case IDC_TOGGLE_REQUEST_TABLET_SITE:
-      ToggleRequestTabletSite(browser_);
-      break;
-    case IDC_ABOUT:
-      ShowAboutChrome(webui::GetBrowserForOpeningWebUi(browser_));
-      break;
-    case IDC_UPGRADE_DIALOG:
-      MaybeUpdateChrome(browser_);
-      break;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-    case IDC_SCHEDULED_RESTART_DIALOG:
-      OpenScheduledRestartDialog(browser_);
-      break;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-    case IDC_OPEN_SAFETY_HUB:
-      ShowSettingsSubPage(webui::GetBrowserForOpeningWebUi(browser_),
-                          chrome::kSafetyHubSubPage);
-      break;
-    case IDC_HELP_PAGE_VIA_KEYBOARD:
-      ShowHelp(browser_, chrome::HelpSource::kKeyboard);
-      break;
-    case IDC_HELP_PAGE_VIA_MENU:
-      ShowHelp(browser_, chrome::HelpSource::kMenu);
-      break;
-    case IDC_CHROME_TIPS:
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-      ShowChromeTips(browser_);
-      break;
-#else
-      NOTREACHED();
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-    case IDC_CHROME_WHATS_NEW:
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING) && \
-    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
-      ShowChromeWhatsNew(browser_);
-      break;
-#else
-      NOTREACHED();
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING) && \
-        // (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
-    case IDC_SHOW_BETA_FORUM:
-      ShowBetaForum(browser_);
-      break;
-    case IDC_CHROME_ENTERPRISE_RELEASE_NOTES:
-      chrome::ShowChromeEnterpriseReleaseNotes(browser_);
-      break;
-    case IDC_WINDOW_MUTE_SITE:
-      MuteSite(browser_);
-      break;
-    case IDC_WINDOW_PIN_TAB:
-      PinTab(browser_);
-      break;
-    case IDC_WINDOW_GROUP_TAB:
-      GroupTab(browser_);
-      break;
-
-    // Tab group commands.
-    case IDC_FOCUS_NEXT_TAB_GROUP:
-      if (base::i18n::IsRTL()) {
-        FocusPreviousTabGroup(browser_);
-      } else {
-        FocusNextTabGroup(browser_);
-      }
-      base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-                                    TabGroupShortcut::kFocusNextTabGroup);
-      break;
-    case IDC_FOCUS_PREV_TAB_GROUP:
-      if (base::i18n::IsRTL()) {
-        FocusNextTabGroup(browser_);
-      } else {
-        FocusPreviousTabGroup(browser_);
-      }
-      base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-                                    TabGroupShortcut::kFocusPrevTabGroup);
-      break;
-    case IDC_CLOSE_TAB_GROUP:
-      CloseTabGroup(browser_);
-      base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-                                    TabGroupShortcut::kCloseTabGroup);
-      break;
-    case IDC_CREATE_NEW_TAB_GROUP:
-      CreateNewTabGroup(browser_);
-      base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-                                    TabGroupShortcut::kCreateNewTabGroup);
-      break;
-    case IDC_ADD_NEW_TAB_TO_GROUP:
-      AddNewTabToGroup(browser_);
-      base::UmaHistogramEnumeration("TabGroups.Shortcuts",
-                                    TabGroupShortcut::kAddNewTabToGroup);
-      break;
-    case IDC_GROUP_UNGROUPED_TABS:
-      GroupAllUngroupedTabs(browser_);
-      base::RecordAction(
-          base::UserMetricsAction("TabGroups_GroupAllUngroupedTabs"));
-      break;
-    case IDC_ADD_NEW_TAB_RECENT_GROUP:
-      AddNewTabToRecentGroup(browser_);
-      break;
-    case IDC_WINDOW_CLOSE_TABS_TO_RIGHT:
-      CloseTabsToRight(browser_);
-      break;
-    case IDC_WINDOW_CLOSE_OTHER_TABS:
-      CloseOtherTabs(browser_);
-      break;
-    case IDC_SHOW_MANAGEMENT_PAGE: {
-      ShowSingletonTab(browser_, GetManagedUiUrl(profile()));
-      break;
-    }
-    case IDC_MUTE_TARGET_SITE:
-      MuteSiteForKeyboardFocusedTab(browser_);
-      break;
-    case IDC_PIN_TARGET_TAB:
-      PinKeyboardFocusedTab(browser_);
-      break;
-    case IDC_GROUP_TARGET_TAB:
-      GroupKeyboardFocusedTab(browser_);
-      break;
-    case IDC_DUPLICATE_TARGET_TAB:
-      DuplicateKeyboardFocusedTab(browser_);
-      break;
-    // Hosted App commands
-    case IDC_COPY_URL:
-      CopyURL(browser_, browser_->tab_strip_model()->GetActiveWebContents());
-      break;
-
-    // UI debug commands
-    case IDC_DEBUG_TOGGLE_TABLET_MODE:
-    case IDC_DEBUG_PRINT_VIEW_TREE:
-    case IDC_DEBUG_PRINT_VIEW_TREE_DETAILS:
-    case IDC_DEBUG_PRINT_WINDOW_HIERARCHY:
-    case IDC_DEBUG_PRINT_LAYER_HIERARCHY:
-      ExecuteUIDebugCommand(id, browser_);
-      break;
-
-
-
-#if !BUILDFLAG(IS_CHROMEOS)
-    case IDC_SET_BROWSER_AS_DEFAULT:
-      base::MakeRefCounted<shell_integration::DefaultBrowserWorker>()
-          ->StartSetAsDefault(base::DoNothing());
-      break;
-#endif
-    default:
-      LOG(WARNING) << "Received Unimplemented Command: " << id;
-      break;
-  }
-  // LINT.ThenChange(//chrome/browser/ui/actions/chrome_action_id.h)
-}
-
 void BrowserCommandController::AddCommandObserver(int id,
                                                   CommandObserver* observer) {
   command_updater_->AddCommandObserver(id, observer);
@@ -1130,20 +468,17 @@ void BrowserCommandController::TabGroupedStateChanged(
     TabStripModel* tab_strip_model,
     std::optional<tab_groups::TabGroupId> old_group,
     std::optional<tab_groups::TabGroupId> new_group,
-    tabs::TabInterface* tab,
-    int index) {
+    tabs::TabHandle tab) {
   UpdateCommandsForTabStripStateChanged();
 }
 
-void BrowserCommandController::OnTabBlockedStateChanged(
-    tabs::TabInterface* tab) {
+void BrowserCommandController::OnTabBlockedStateChanged(tabs::TabHandle tab) {
   PrintingStateChanged();
   FullscreenStateChanged();
   UpdateCommandsForFind();
 }
 
-void BrowserCommandController::OnTabPinnedStateChanged(tabs::TabInterface* tab,
-                                                       int index) {
+void BrowserCommandController::OnTabPinnedStateChanged(tabs::TabHandle tab) {
   UpdateCommandsForTabStripStateChanged();
 }
 
@@ -1240,14 +575,7 @@ void BrowserCommandController::InitCommandState() {
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 
 #if BUILDFLAG(IS_LINUX)
-  bool use_system_title_bar = true;
-#if BUILDFLAG(IS_OZONE)
-  use_system_title_bar = ui::OzonePlatform::GetInstance()
-                             ->GetPlatformRuntimeProperties()
-                             .supports_server_side_window_decorations;
-#endif  // BUILDFLAG(IS_OZONE)
-  command_updater_->UpdateCommandEnabled(IDC_USE_SYSTEM_TITLE_BAR,
-                                         use_system_title_bar);
+  UpdateCommandsForSystemTitleBar();
 #endif  // BUILDFLAG(IS_LINUX)
 
 #if BUILDFLAG(IS_WIN)
@@ -1461,8 +789,8 @@ void BrowserCommandController::UpdateCommandsForTabState() {
   }
 
   // Navigation commands
-  UpdateCommandAndActionEnabled(IDC_BACK, kActionBack,
-                                ShouldEnableBackButton(browser_));
+  command_updater_->UpdateCommandEnabled(IDC_BACK,
+                                         ShouldEnableBackButton(browser_));
   command_updater_->UpdateCommandEnabled(IDC_FORWARD,
                                          ShouldEnableForwardButton(browser_));
   const bool can_reload = CanReload(browser_);
@@ -1588,6 +916,21 @@ void BrowserCommandController::UpdateCommandsForContentRestrictionState() {
   UpdatePrintingState();
 }
 
+
+#if BUILDFLAG(IS_LINUX)
+void BrowserCommandController::UpdateCommandsForSystemTitleBar() {
+  bool use_system_title_bar = true;
+#if BUILDFLAG(IS_OZONE)
+  use_system_title_bar = ui::OzonePlatform::GetInstance()
+                             ->GetPlatformRuntimeProperties()
+                             .supports_server_side_window_decorations;
+#endif  // BUILDFLAG(IS_OZONE)
+  command_updater_->UpdateCommandEnabled(
+      IDC_USE_SYSTEM_TITLE_BAR,
+      use_system_title_bar && !profile()->GetPrefs()->IsManagedPreference(
+                                  prefs::kUseCustomChromeFrame));
+}
+#endif  // BUILDFLAG(IS_LINUX)
 
 
 void BrowserCommandController::UpdateCommandsForFileSelectionDialogs() {
@@ -1810,7 +1153,7 @@ void BrowserCommandController::UpdatePrintingState() {
     return;
   }
 
-  UpdateCommandAndActionEnabled(IDC_PRINT, kActionPrint, CanPrint(browser_));
+  command_updater_->UpdateCommandEnabled(IDC_PRINT, CanPrint(browser_));
 #if BUILDFLAG(ENABLE_PRINTING)
   command_updater_->UpdateCommandEnabled(IDC_BASIC_PRINT,
                                          CanBasicPrint(browser_));
@@ -1982,18 +1325,6 @@ void BrowserCommandController::UpdateQRCodeGeneratorActionEnabledState() {
   }
 }
 
-void BrowserCommandController::UpdateCommandAndActionEnabled(
-    int command_id,
-    actions::ActionId action_id,
-    bool enabled) {
-  command_updater_->UpdateCommandEnabled(command_id, enabled);
-  if (!features::ShouldUseActionsForBrowserCommands()) {
-    if (auto* const action = FindAction(action_id, browser_)) {
-      action->SetEnabled(enabled);
-    }
-  }
-}
-
 bool BrowserCommandController::IsInLockedFullscreenMode(
     bool allow_ontask) const {
 #if BUILDFLAG(IS_CHROMEOS)
@@ -2005,15 +1336,6 @@ bool BrowserCommandController::IsInLockedFullscreenMode(
   }
 #endif  // BUILDFLAG(IS_CHROMEOS)
   return false;
-}
-
-std::unique_ptr<CommandUpdater>
-BrowserCommandController::CreateCommandUpdater() {
-  if (features::ShouldUseActionsForBrowserCommands()) {
-    return std::make_unique<CommandActionUpdater>(
-        BrowserActions::From(browser_)->root_action_item());
-  }
-  return std::make_unique<CommandUpdaterImpl>(this);
 }
 
 BrowserWindow* BrowserCommandController::window() {

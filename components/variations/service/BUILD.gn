@@ -55,6 +55,7 @@ static_library("service") {
   public_deps = [
     "//base",
     "//components/metrics",
+    "//components/variations",
   ]
   deps = [
     ":buildflags",
@@ -69,7 +70,6 @@ static_library("service") {
     "//components/network_time/time_tracker",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/variations",
     "//components/variations/field_trial_config",
     "//components/variations/proto",
     "//components/version_info",

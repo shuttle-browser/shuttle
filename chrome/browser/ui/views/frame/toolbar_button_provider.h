@@ -93,10 +93,6 @@ class ToolbarButtonProvider {
   // Returns the reload button delegate.
   virtual ReloadControl* GetReloadButton() = 0;
 
-
-  // Returns the download button.
-  virtual ToolbarButton* GetDownloadButton() = 0;
-
   // TODO(calamity): Move other buttons and button actions into here.
  protected:
   virtual ~ToolbarButtonProvider() = default;

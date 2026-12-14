@@ -161,16 +161,20 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
     base::optional_ref<const blink::LocalFrameToken> local_frame_token,
     const network::ResourceRequest& request) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-#if !BUILDFLAG(IS_ANDROID)
   const bool is_webui = base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kTopChromeWebUI);
   const bool bypass_throttles =
-      is_webui && features::kWebUIReloadButtonBypassLoaderThrottles.Get();
+      is_webui &&
+#if BUILDFLAG(IS_ANDROID)
+      base::FeatureList::IsEnabled(
+          features::kAndroidTopChromeWebUIBypassLoaderThrottles);
+#else
+      features::kWebUIReloadButtonBypassLoaderThrottles.Get();
+#endif
   // Resource loads for topchrome WebUIs shouldn't be throttled.
   if (bypass_throttles) {
     return {};
   }
-#endif
 
   std::vector<std::unique_ptr<blink::URLLoaderThrottle>> throttles;
 
@@ -255,8 +259,8 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
 #endif  // BUILDFLAG(IS_CHROMEOS)
 
   if (local_frame_token.has_value()) {
-    auto throttle = content::MaybeCreateIdentityUrlLoaderThrottle(
-        base::BindRepeating(
+    auto throttle =
+        content::MaybeCreateIdentityUrlLoaderThrottle(base::BindRepeating(
             [](const blink::LocalFrameToken& token,
                const scoped_refptr<base::SequencedTaskRunner>
                    main_thread_task_runner,
@@ -274,8 +278,7 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
                                               idp_origin, status));
               }
             },
-            local_frame_token.value(), main_thread_task_runner_),
-        content::GetSetLoginHeaderInProcessParser());
+            local_frame_token.value(), main_thread_task_runner_));
     if (throttle) {
       throttles.push_back(std::move(throttle));
     }

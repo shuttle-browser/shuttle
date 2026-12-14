@@ -6,16 +6,6 @@ import("//build/buildflag_header.gni")
 import("//build/rust/rust_static_library.gni")
 import("//testing/test.gni")
 
-source_set("test_cxx_cfg") {
-  testonly = true
-  sources = []
-  deps = [
-    ":custom_buildflags",
-    ":rust_lib",
-    "//testing/gtest",
-  ]
-}
-
 buildflag_header("custom_buildflags") {
   header = "custom_buildflags.h"
   flags = [

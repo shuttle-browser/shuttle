@@ -71,7 +71,6 @@
 
 namespace {
 
-
 // Returns true iff |relying_party_id| is listed in the
 // SecurityKeyPermitAttestation policy.
 bool IsWebAuthnRPIDListedInSecurityKeyPermitAttestationPolicy(

@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//pdf/features.gni")
-
 source_set("back_forward_cache") {
   sources = [
     "back_forward_cache_util.cc",

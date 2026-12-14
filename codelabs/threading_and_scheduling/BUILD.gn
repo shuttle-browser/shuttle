@@ -4,18 +4,6 @@
 
 import("//build/config/dcheck_always_on.gni")
 
-group("codelab_threading_and_scheduling") {
-  testonly = true
-  deps = [
-    ":codelab_threading_and_scheduling_multiple_threads",
-    ":codelab_threading_and_scheduling_single_task_queue",
-    ":codelab_threading_and_scheduling_task_queue_priorities",
-  ]
-  if (is_debug || dcheck_always_on) {
-    deps += [ ":codelab_threading_and_scheduling_randomized_task_queues" ]
-  }
-}
-
 executable("codelab_threading_and_scheduling_single_task_queue") {
   sources = []
   deps = [ "//base" ]

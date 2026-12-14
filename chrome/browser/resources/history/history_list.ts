@@ -59,6 +59,7 @@ export interface HistoryListElement {
 
 declare global {
   interface HTMLElementEventMap {
+    'domain-filter-selected': CustomEvent<{domain: string}>;
     'history-checkbox-select': HistoryCheckboxSelectEvent;
     'open-menu': OpenMenuEvent;
     'remove-bookmark-stars': CustomEvent<string>;
@@ -93,8 +94,6 @@ export class HistoryListElement extends HistoryListElementBase {
        */
       selectedItems: {type: Object},
 
-      canDeleteHistory_: {type: Boolean},
-
       // An array of history entries in reverse chronological order.
       historyData_: {type: Array},
 
@@ -128,8 +127,6 @@ export class HistoryListElement extends HistoryListElementBase {
 
   protected accessor historyData_: HistoryEntry[] = [];
   private callbackRouter_: PageCallbackRouter;
-  protected accessor canDeleteHistory_: boolean =
-      loadTimeData.getBoolean('allowDeletingHistory');
   protected accessor actionMenuModel_: ActionMenuModel|null = null;
   private lastOffsetHeight_: number = 0;
   private resizeObserver_: ResizeObserver = new ResizeObserver(() => {
@@ -163,9 +160,20 @@ export class HistoryListElement extends HistoryListElementBase {
     includeActorVisits: true,
     clientIds: [],
     timePeriodOptionId: TimePeriodOptionId.kAllTime,
+    domain: '',
   };
   accessor scrollTarget: HTMLElement = document.documentElement;
   accessor scrollOffset: number = 0;
+
+  protected readonly canDeleteHistory_: boolean =
+      loadTimeData.getBoolean('allowDeletingHistory');
+  // When HistoryPageRefresh is enabled, a history-item is 54px tall (36px row
+  // + 2 * 8px padding + 2px gap). cr-infinite-list expects this height in its
+  // itemSize property; left at 36px, it would take the list for shorter than
+  // it is and render and load more visits than fit on screen.
+  protected readonly itemSize_: number =
+      loadTimeData.getBoolean('isHistoryPageRefreshEnabled') ? 54 : 36;
+
   private onHistoryDeletedListenerId_: number|null = null;
   private collapsedDays_: Set<string> = new Set();
 
@@ -552,8 +560,15 @@ export class HistoryListElement extends HistoryListElementBase {
 
 
     assert(this.$.sharedMenu.getIfExists());
-    this.fire(
-        'change-query', {search: 'host:' + this.actionMenuModel_!.item.domain});
+    if (this.isFilterByDomainEnabled_()) {
+      this.fire(
+          'domain-filter-selected',
+          {domain: this.actionMenuModel_!.item.domain});
+    } else {
+      this.fire(
+          'change-query',
+          {search: 'host:' + this.actionMenuModel_!.item.domain});
+    }
     this.actionMenuModel_ = null;
     this.closeMenu_();
   }
@@ -566,6 +581,10 @@ export class HistoryListElement extends HistoryListElementBase {
         this.actionMenuModel_!.item.url);
     this.fire('remove-bookmark-stars', this.actionMenuModel_!.item.url);
     this.closeMenu_();
+  }
+
+  private isFilterByDomainEnabled_(): boolean {
+    return loadTimeData.getBoolean('isBrowsingHistoryFilterByDomainEnabled');
   }
 
   protected onRemoveFromHistoryClick_() {
@@ -726,13 +745,43 @@ export class HistoryListElement extends HistoryListElementBase {
         this.historyData_[i + 1]!.dateRelativeDay;
   }
 
+  /**
+   * True if the visits at |i| and |i + 1| belong to the same browsing session:
+   * the same day with at most BROWSING_GAP_TIME between them. Search results
+   * are grouped by `dateShort` regardless of the time gap.
+   */
+  private isSameSession_(i: number): boolean {
+    const visit = this.historyData_[i];
+    const nextVisit = this.historyData_[i + 1];
+    if (!visit || !nextVisit) {
+      return false;
+    }
+    if (this.searchedTerm) {
+      return visit.dateShort === nextVisit.dateShort;
+    }
+    return visit.dateRelativeDay === nextVisit.dateRelativeDay &&
+        Math.abs(visit.time - nextVisit.time) <= BROWSING_GAP_TIME;
+  }
+
+  /** True if the visit at |i| is the first one of its browsing session. */
+  protected isSessionStart_(i: number): boolean {
+    return !this.isSameSession_(i - 1);
+  }
+
+  /** True if the visit at |i| is the last one of its browsing session. */
+  protected isSessionEnd_(i: number): boolean {
+    return !this.isSameSession_(i);
+  }
+
   protected hasResults_(): boolean {
     return this.historyData_.length > 0;
   }
 
   private isHistoryFilteringEnabled_(): boolean {
     return loadTimeData.getBoolean('isBrowsingHistoryFilterByActorEnabled') ||
-        loadTimeData.getBoolean('isBrowsingHistoryFilterByDeviceEnabled');
+        loadTimeData.getBoolean('isBrowsingHistoryFilterByDeviceEnabled') ||
+        loadTimeData.getBoolean('isBrowsingHistoryFilterByTimePeriodEnabled') ||
+        this.isFilterByDomainEnabled_();
   }
 
   private hasActiveFilter_(): boolean {
@@ -742,7 +791,8 @@ export class HistoryListElement extends HistoryListElementBase {
          !this.queryState.includeActorVisits);
     return hasActiveActorDropdownFilter ||
         this.queryState.clientIds.length > 0 ||
-        this.queryState.timePeriodOptionId !== TimePeriodOptionId.kAllTime;
+        this.queryState.timePeriodOptionId !== TimePeriodOptionId.kAllTime ||
+        this.queryState.domain !== '';
   }
 
   protected noResultsMessage_(): string {
@@ -757,6 +807,10 @@ export class HistoryListElement extends HistoryListElementBase {
   }
 
   protected canSearchMoreFromSite_(): boolean {
+    if (this.isFilterByDomainEnabled_()) {
+      return this.queryState.domain === '' ||
+          this.queryState.domain !== this.actionMenuModel_?.item.domain;
+    }
     return this.searchedTerm === '' ||
         this.searchedTerm !== this.actionMenuModel_?.item.domain;
   }
@@ -821,7 +875,15 @@ export class HistoryListElement extends HistoryListElementBase {
     const lowerScroll = this.scrollTarget.scrollHeight -
         this.scrollTarget.scrollTop - this.scrollTarget.offsetHeight;
     if (lowerScroll < 500) {
-      this.loadMoreHistory_();
+      if (this.queryState.querying && this.queryState.incremental) {
+        // A continuation is still pending, e.g. because the browser is waiting
+        // to retry a failed Web History request. A user scroll asks it to
+        // retry right away. Automatic loading never does this, so automatic
+        // requests still wait out the retry delay.
+        BrowserProxyImpl.getInstance().handler.retryPendingWebHistoryNow();
+      } else {
+        this.loadMoreHistory_();
+      }
     }
     this.fire('scroll-timeout-for-test');
   }

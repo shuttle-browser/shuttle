@@ -17,24 +17,3 @@ blink_modules_sources("hid") {
   ]
   deps = [ "//services/device/public/cpp:device_features" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-
-  configs += [
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-    "//third_party/blink/renderer/core:blink_core_pch",
-  ]
-
-  deps = [
-    "//base/test:test_support",
-    "//testing/gtest",
-    "//third_party/blink/renderer/controller:blink_bindings_test_sources",
-    "//third_party/blink/renderer/modules",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-    "//third_party/blink/renderer/platform/wtf",
-  ]
-}

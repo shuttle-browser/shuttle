@@ -954,8 +954,8 @@ void SessionManager::TabGroupedStateChanged(
     TabStripModel* tab_strip,
     std::optional<tab_groups::TabGroupId> old_group,
     std::optional<tab_groups::TabGroupId> new_group,
-    tabs::TabInterface* tab,
-    int index) {
+    tabs::TabHandle tab_handle) {
+  tabs::TabInterface* tab = tab_handle.Get();
   if (!tab || !tab->GetContents()) {
     return;
   }

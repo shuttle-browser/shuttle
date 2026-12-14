@@ -358,6 +358,24 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
             ui::kColorMenuIcon, ui::SimpleMenuModel::kDefaultIconSize));
   }
 
+  // Shuttle: glic, AI mode, read later and send-to-self are removed; only the
+  // copy-links item of this section remains.
+  if (base::FeatureList::IsEnabled(features::kTabCopyLinks)) {
+    AddSeparator(ui::NORMAL_SEPARATOR);
+    AddItem(
+        TabStripModel::CommandCopyLinks,
+        l10n_util::GetPluralStringFUTF16(IDS_TAB_CXMENU_COPY_LINKS, num_tabs));
+    if (features::IsMenuSimplificationEnabled()) {
+      SetIconForCommandId(
+          TabStripModel::CommandCopyLinks,
+          ui::ImageModel::FromVectorIcon(
+              features::IsRoundedIconsEnabled()
+                  ? vector_icons::kContentCopyIcon
+                  : vector_icons::kContentCopyOldIcon,
+              ui::kColorMenuIcon, ui::SimpleMenuModel::kDefaultIconSize));
+    }
+  }
+
   // Append extension items for the 'tab' context if the feature is enabled.
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   if (base::FeatureList::IsEnabled(

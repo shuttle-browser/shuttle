@@ -139,9 +139,6 @@ inline constexpr char kForceYouTubeRestrict[] =
 // from the New Tab Page and app launcher.
 inline constexpr char kHideWebStoreIcon[] = "hide_web_store_icon";
 
-// Enables the newly-specified behavior of the CSS "zoom" property.
-inline constexpr char kStandardizedBrowserZoomEnabled[] =
-    "policy.standardized_browser_zoom_enabled";
 
 // Boolean indicating whether Policy Test Page is Enabled.
 // The value is controlled by the PolicyTestPageEnabled policy.
@@ -171,9 +168,6 @@ inline constexpr char
 
 inline constexpr char kLocalTestPoliciesForNextStartup[] =
     "local_test_policies_for_next_startup";
-
-// A boolean pref that controls XSLT.
-inline constexpr char kXSLTEnabled[] = "policy.xslt_enabled";
 
 // Enables the deprecated :--foo syntax of CSS custom state. The :--foo syntax
 // was deprecated and replaced by :state(foo).
@@ -238,6 +232,10 @@ inline constexpr char kLocalNetworkAccessPermissionsPolicyDefaultEnabled[] =
 // enters the Back/Forward Cache.
 inline constexpr char kBackForwardCacheForWebSocketsAllowed[] =
     "policy.back_forward_cache_for_web_sockets_allowed";
+
+// Boolean preference controlled by the DisableScreenshots enterprise policy.
+// Resides in both profile prefs and local state (on ChromeOS).
+inline constexpr char kDisableScreenshots[] = "disable_screenshots";
 
 }  // namespace policy_prefs
 }  // namespace policy

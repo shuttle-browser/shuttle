@@ -30,7 +30,6 @@
 #include "chrome/browser/performance_manager/policies/policy_features.h"
 #include "chrome/browser/performance_manager/policies/termination_target_policy.h"
 #include "chrome/browser/performance_manager/policies/transient_keep_alive_policy.h"
-#include "chrome/browser/performance_manager/policies/working_set_trimmer_policy.h"
 #include "chrome/browser/performance_manager/user_tuning/profile_discard_opt_out_list_helper.h"
 #include "chrome/browser/performance_manager/user_tuning/profile_force_foreground_priority_list_helper.h"
 #include "chrome/browser/profiles/profile_manager.h"
@@ -45,7 +44,6 @@
 #include "components/performance_manager/graph/policies/process_priority_policy.h"
 #include "components/performance_manager/performance_manager_feature_observer_client.h"
 #include "components/performance_manager/public/decorators/page_live_state_decorator.h"
-#include "components/performance_manager/public/decorators/page_load_tracker_decorator_helper.h"
 #include "components/performance_manager/public/decorators/process_metrics_decorator.h"
 #include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/graph/graph.h"
@@ -64,6 +62,7 @@
 #include "base/allocator/buildflags.h"
 #include "chrome/browser/performance_manager/policies/oom_score_policy_chromeos.h"
 #include "chrome/browser/performance_manager/policies/report_page_processes_policy.h"
+#include "chrome/browser/performance_manager/policies/working_set_trimmer_policy_chromeos.h"
 #include "chromeos/dbus/power/power_manager_client.h"
 #include "components/performance_manager/power/battery_level_provider_chromeos.h"
 #include "components/performance_manager/power/dbus_power_manager_sampling_event_source.h"
@@ -163,13 +162,13 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
   graph->PassToGraph(
       std::make_unique<performance_manager::TabRevisitTracker>());
 
-  if (performance_manager::policies::WorkingSetTrimmerPolicy::
-          PlatformSupportsWorkingSetTrim()) {
-    graph->PassToGraph(performance_manager::policies::WorkingSetTrimmerPolicy::
-                           CreatePolicyForPlatform());
-  }
-
 #if BUILDFLAG(IS_CHROMEOS)
+  if (performance_manager::policies::WorkingSetTrimmerPolicyChromeOS::
+          PlatformSupportsWorkingSetTrim()) {
+    graph->PassToGraph(
+        std::make_unique<
+            performance_manager::policies::WorkingSetTrimmerPolicyChromeOS>());
+  }
 
   graph->PassToGraph(std::make_unique<
                      performance_manager::policies::OomScorePolicyChromeOS>());
@@ -406,8 +405,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {
       std::make_unique<performance_manager::PageLoadMetricsObserver>();
   page_live_state_data_helper_ =
       std::make_unique<performance_manager::PageLiveStateDecoratorHelper>();
-  page_load_tracker_decorator_helper_ =
-      std::make_unique<performance_manager::PageLoadTrackerDecoratorHelper>();
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   extension_watcher_ =
       std::make_unique<performance_manager::ExtensionWatcher>();
@@ -473,7 +470,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostMainMessageLoopRun() {
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   extension_watcher_.reset();
 #endif
-  page_load_tracker_decorator_helper_.reset();
   page_live_state_data_helper_.reset();
   page_load_metrics_observer_.reset();
 

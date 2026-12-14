@@ -8,13 +8,10 @@
 #include <memory>
 #include <string>
 
+#include "base/feature_list.h"
 #include "build/build_config.h"
 #include "components/policy/policy_export.h"
 #include "components/version_info/channel.h"
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-#include "base/feature_list.h"
-#endif
 
 #if BUILDFLAG(IS_WIN)
 #include "base/functional/callback_forward.h"
@@ -40,6 +37,12 @@ POLICY_EXPORT BASE_DECLARE_FEATURE(kReportAndroidMachineName);
 // a kill switch.
 POLICY_EXPORT BASE_DECLARE_FEATURE(kIOSReportMachineName);
 #endif  // BUILDFLAG(IS_IOS)
+
+// When enabled, `GetNetworkName()` returns the network name cached by
+// `NetworkNameCache`, which is queried on a background sequence, instead of
+// calling `net::GetWifiSSID()` synchronously on the calling thread. Used as a
+// kill switch.
+POLICY_EXPORT BASE_DECLARE_FEATURE(kUseCachedNetworkName);
 
 // Returns the name of the machine. This function is platform specific.
 POLICY_EXPORT std::string GetMachineName();
@@ -106,10 +109,11 @@ POLICY_EXPORT bool IsMachineLevelPolicyType(const std::string& policy_type);
 // Returns true if the given policy type is a user-level policy type.
 POLICY_EXPORT bool IsUserLevelPolicyType(const std::string& policy_type);
 
-// Returns a log prefix for the given policy type and settings entity id. This is
-// used for logging purposes only.
-POLICY_EXPORT std::string PolicyTypeLogPrefix(std::string_view policy_type,
-                                              std::string_view settings_entity_id);
+// Returns a log prefix for the given policy type and settings entity id. This
+// is used for logging purposes only.
+POLICY_EXPORT std::string PolicyTypeLogPrefix(
+    std::string_view policy_type,
+    std::string_view settings_entity_id);
 }  // namespace policy
 
 #endif  // COMPONENTS_POLICY_CORE_COMMON_CLOUD_CLOUD_POLICY_UTIL_H_

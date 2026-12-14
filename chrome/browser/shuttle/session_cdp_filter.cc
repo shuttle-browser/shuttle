@@ -14,6 +14,7 @@
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/location.h"
+#include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -46,32 +47,14 @@ bool IsWindowRecording(std::string_view method,
 constexpr char kWindowRecordingError[] =
     "Shuttle: agent sessions can only record their own tab";
 
-// Non-flattened sessions wrap page commands in Target.sendMessageToTarget
-// strings that reach the agent host without passing this filter again; check
-// what they carry (nested envelopes up to a small depth; deeper or
-// unparseable = refused).
-bool WrapsWindowRecording(const base::DictValue* params, int depth = 0) {
-  const std::string* inner = params ? params->FindString("message") : nullptr;
-  if (!inner) {
-    return false;
-  }
-  if (depth >= 3) {
-    return true;
-  }
-  std::optional<base::DictValue> dict =
-      base::JSONReader::ReadDict(*inner, base::JSON_PARSE_RFC);
-  const std::string* method = dict ? dict->FindString("method") : nullptr;
-  if (!method) {
-    // Not inspectable (e.g. nested deeper than JSONReader allows, while the
-    // CDP parser accepts more): refuse rather than forward unchecked.
-    return true;
-  }
-  const base::DictValue* inner_params = dict->FindDict("params");
-  if (IsWindowRecording(*method, inner_params)) {
-    return true;
-  }
-  return *method == "Target.sendMessageToTarget" &&
-         WrapsWindowRecording(inner_params, depth + 1);
+// Target commands whose targetId must be one of the session's tabs.
+bool IsTargetIdCommand(std::string_view name) {
+  return name == "Target.attachToTarget" || name == "Target.activateTarget" ||
+         name == "Target.closeTarget" || name == "Target.getTargetInfo" ||
+         // Chromium 160: loads an unloaded tab by id, browser-wide.
+         name == "Target.loadTarget" || name == "Target.autoAttachRelated" ||
+         name == "Target.sendMessageToTarget" ||
+         name == "Target.detachFromTarget";
 }
 
 constexpr int kServerError = -32000;
@@ -229,6 +212,65 @@ void SessionCdpFilter::Start(SendCallback to_agent, SendCallback to_client) {
   to_client_ = std::move(to_client);
 }
 
+// Non-flattened sessions wrap commands in Target.sendMessageToTarget strings
+// that reach the agent host without passing this filter again (and run there
+// with the root connection's trust): what they carry gets the same checks,
+// nested envelopes up to a small depth (deeper or unparseable = refused).
+// Commands this filter answers or rewrites itself (other Target and Browser
+// commands, Page.bringToFront) are refused inside an envelope.
+std::string SessionCdpFilter::WrappedCommandError(
+    const base::DictValue* params,
+    int depth) {
+  const std::string* inner = params ? params->FindString("message") : nullptr;
+  if (!inner) {
+    return std::string();
+  }
+  constexpr char kUnparseable[] =
+      "Shuttle: a wrapped message could not be parsed by the session filter";
+  if (depth >= 3) {
+    return kUnparseable;
+  }
+  std::optional<base::DictValue> dict =
+      base::JSONReader::ReadDict(*inner, base::JSON_PARSE_RFC);
+  const std::string* method = dict ? dict->FindString("method") : nullptr;
+  if (!method) {
+    // Not inspectable (e.g. nested deeper than JSONReader allows, while the
+    // CDP parser accepts more): refuse rather than forward unchecked.
+    return kUnparseable;
+  }
+  std::string_view name = *method;
+  const base::DictValue* inner_params = dict->FindDict("params");
+  if (IsWindowRecording(name, inner_params)) {
+    return kWindowRecordingError;
+  }
+  if (IsTargetIdCommand(name)) {
+    std::string target_id = StringParam(inner_params, "targetId");
+    if (!target_id.empty() && !Owns(target_id, "")) {
+      return "Shuttle: target " + target_id +
+             " is not a tab of this agent session";
+    }
+    if (name == "Target.activateTarget") {
+      // Upstream it activates the window (and the app on macOS); directly,
+      // the filter only brings the tab to the front of its window.
+      return "Shuttle: Target.activateTarget isn't allowed inside "
+             "Target.sendMessageToTarget (use flat sessions)";
+    }
+    return name == "Target.sendMessageToTarget"
+               ? WrappedCommandError(inner_params, depth + 1)
+               : std::string();
+  }
+  if (name == "Target.setAutoAttach") {
+    return std::string();
+  }
+  if (base::StartsWith(name, "Target.") || base::StartsWith(name, "Browser.") ||
+      name == "Page.bringToFront") {
+    return base::StrCat({"Shuttle: ", name,
+                         " isn't allowed inside Target.sendMessageToTarget "
+                         "(use flat sessions)"});
+  }
+  return std::string();
+}
+
 bool SessionCdpFilter::Owns(const std::string& target_id,
                             const std::string& opener_id) {
   if (target_id.empty()) {
@@ -274,13 +316,7 @@ void SessionCdpFilter::OnClientMessage(std::string message) {
     if (id->is_int()) {
       filter_responses_.insert(id->GetInt());
     }
-  } else if (name == "Target.attachToTarget" ||
-             name == "Target.activateTarget" ||
-             name == "Target.closeTarget" ||
-             name == "Target.getTargetInfo" ||
-             name == "Target.autoAttachRelated" ||
-             name == "Target.sendMessageToTarget" ||
-             name == "Target.detachFromTarget") {
+  } else if (IsTargetIdCommand(name)) {
     std::string target_id = StringParam(params, "targetId");
     if (!target_id.empty() && !Owns(target_id, "")) {
       SendError(*id, session,
@@ -292,9 +328,11 @@ void SessionCdpFilter::OnClientMessage(std::string message) {
       BringToFront(*id, session, target_id);
       return;
     }
-    if (name == "Target.sendMessageToTarget" && WrapsWindowRecording(params)) {
-      SendError(*id, session, kWindowRecordingError);
-      return;
+    if (name == "Target.sendMessageToTarget") {
+      if (std::string error = WrappedCommandError(params); !error.empty()) {
+        SendError(*id, session, error);
+        return;
+      }
     }
   } else if (name == "Page.bringToFront") {
     // Agents switch tabs with it; upstream it activates the window and, on

@@ -69,6 +69,8 @@ source_set("metrics") {
     "//components/prefs",
     "//components/ukm:observers",
     "//components/unified_consent",
+    "//components/variations",
+    "//components/variations/feature_list_creator",
     "//components/variations/service",
     "//components/webui/flags",
     "//pdf:buildflags",
@@ -201,7 +203,7 @@ source_set("metrics") {
     ]
   }
 
-  if (is_linux || is_win || is_mac || is_chromeos) {
+  if (is_linux || is_win || is_mac || is_chromeos || is_android) {
     public += [ "structured/chrome_structured_metrics_delegate.h" ]
     public_deps += [
       "//components/metrics/structured:events",
@@ -310,6 +312,7 @@ source_set("impl") {
     "//components/safe_browsing/core/common:features",
     "//components/services/paint_preview_compositor/public/mojom",
     "//components/signin/core/browser",
+    "//components/signin/public/browser",
     "//components/startup_metric_utils",
     "//components/ukm",
     "//components/ukm:ukm_recorder",
@@ -334,11 +337,9 @@ source_set("impl") {
     ]
     deps += [
       "//chrome/browser/notifications:jni_headers",
+      "//chrome/browser/prefs/android:jni_cc",
       "//chrome/browser/ui/browser_window",
     ]
-    if (current_cpu == "arm") {
-      deps += [ "//third_party/cpu_features:ndk_compat" ]
-    }
   }
 
   if (!is_android) {
@@ -470,7 +471,7 @@ source_set("impl") {
     ]
   }
 
-  if (is_linux || is_win || is_mac || is_chromeos) {
+  if (is_linux || is_win || is_mac || is_chromeos || is_android) {
     sources += [ "structured/chrome_structured_metrics_delegate.cc" ]
   }
 

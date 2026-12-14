@@ -9,8 +9,11 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 
+#include "base/auto_reset.h"
+#include "base/check_deref.h"
 #include "base/command_line.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
@@ -128,6 +131,10 @@
 #include "chrome/browser/ui/webui/settings/reset_settings_handler.h"
 #include "chrome/credential_provider/common/gcp_strings.h"
 #endif  // BUILDFLAG(IS_WIN)
+
+#if BUILDFLAG(IS_LINUX)
+#include "base/nix/xdg_util.h"
+#endif
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/headless/headless_mode_util.h"
@@ -417,8 +424,21 @@ void StartupBrowserCreator::LaunchBrowser(
                restore_tabbed_browser);
   }
   in_synchronous_profile_launch_ = false;
+#if BUILDFLAG(IS_LINUX)
+  if (!launching_last_opened_profiles_) {
+    DiscardLeftoverActivationTokenIfNeeded();
+  }
+#endif
   ProfileLaunchObserver::AddLaunched(profile);
 }
+
+#if BUILDFLAG(IS_LINUX)
+void StartupBrowserCreator::DiscardLeftoverActivationTokenIfNeeded() {
+  if (std::exchange(discard_activation_token_after_launch_, false)) {
+    std::ignore = base::nix::TakeXdgActivationToken();
+  }
+}
+#endif
 
 void StartupBrowserCreator::LaunchBrowserForLastProfiles(
     const base::CommandLine& command_line,
@@ -467,7 +487,8 @@ void StartupBrowserCreator::LaunchBrowserForLastProfiles(
       Profile* profile_to_open = profile;
 #if BUILDFLAG(IS_CHROMEOS)
       if (process_startup == chrome::startup::IsProcessStartup::kYes) {
-        if (ash::floating_workspace_util::IsFloatingWorkspaceV2Enabled() ||
+        const PrefService& prefs = CHECK_DEREF(profile->GetPrefs());
+        if (ash::floating_workspace_util::IsFloatingWorkspaceEnabled(prefs) ||
             ash::floating_workspace_util::IsFloatingSsoEnabled(
                 profile_to_open)) {
           // Calling `GetForProfile` here ensures that
@@ -480,7 +501,7 @@ void StartupBrowserCreator::LaunchBrowserForLastProfiles(
         }
         // If floating workspace is responsible for restore, stop here before
         // entering the FullRestoreService code path.
-        if (ash::floating_workspace_util::ShouldHandleRestartRestore()) {
+        if (ash::floating_workspace_util::ShouldHandleRestartRestore(prefs)) {
           return;
         }
         // If FullRestoreService is available for the profile (i.e. the full
@@ -850,6 +871,11 @@ void StartupBrowserCreator::ProcessLastOpenedProfiles(
                                                  switch_pair.second);
   }
 
+#if BUILDFLAG(IS_LINUX)
+  base::AutoReset<bool> launching_last_opened_profiles(
+      &launching_last_opened_profiles_, true);
+#endif
+
   // Launch the profiles in the order they became active.
   for (Profile* profile : last_opened_profiles) {
 #if !BUILDFLAG(IS_CHROMEOS)
@@ -879,6 +905,12 @@ void StartupBrowserCreator::ProcessLastOpenedProfiles(
     // We've launched at least one browser.
     process_startup = chrome::startup::IsProcessStartup::kNo;
   }
+
+#if BUILDFLAG(IS_LINUX)
+  // Only discard the launch token once every profile has had a chance to open
+  // a new window that consumes it.
+  DiscardLeftoverActivationTokenIfNeeded();
+#endif
 
 // Set the |last_used_profile| to activate if a browser is launched for at
 // least one profile. Otherwise, show UserManager.
@@ -952,9 +984,10 @@ void StartupBrowserCreator::ProcessCommandLineAlreadyRunning(
     return;
   }
 
+  ProfileManager* profile_manager = g_browser_process->profile_manager();
+
   Profile* profile = nullptr;
   if (profile_path_info.mode == StartupProfileMode::kBrowserWindow) {
-    ProfileManager* profile_manager = g_browser_process->profile_manager();
     profile = profile_manager->GetProfileByPath(profile_path_info.path);
     // The profile isn't loaded yet and so needs to be loaded asynchronously.
     if (!profile) {

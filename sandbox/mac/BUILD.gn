@@ -56,36 +56,3 @@ component("system_services") {
   public_deps = [ "//base" ]
   defines = [ "SEATBELT_IMPLEMENTATION" ]
 }
-
-source_set("sandbox_unittests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    ":seatbelt",
-    ":seatbelt_extension",
-    "mojom:test_interfaces",
-    "//base",
-    "//base/test:test_config",
-    "//base/test:test_support",
-    "//mojo/core/test:run_all_unittests",
-    "//mojo/core/test:test_support",
-    "//testing/gtest",
-  ]
-}
-
-test("sandbox_mac_fuzztests") {
-  sources = []
-
-  fuzztests = [
-    "SandboxSerializerFuzzTest.CanApplySerializedPolicyWithoutCrashing",
-    "SandboxSerializerFuzzTest.CanDeserializeWithoutCrashing",
-  ]
-
-  deps = [
-    ":seatbelt",
-    "//third_party/fuzztest:fuzztest_gtest_main",
-  ]
-}

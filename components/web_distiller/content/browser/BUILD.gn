@@ -27,18 +27,17 @@ static_library("browser") {
   ]
 
   public_deps = [
+    "//components/web_distiller/content/common/mojom",
     "//components/web_distiller/core",
     "//content/public/browser",
+    "//mojo/public/cpp/bindings",
   ]
   deps = [
     "//base",
     "//components/back_forward_cache",
     "//components/resources",
     "//components/strings",
-    "//components/web_distiller/content/common/mojom",
-    "//content/public/browser",
     "//content/public/common",
-    "//mojo/public/cpp/bindings",
     "//net",
     "//services/service_manager/public/cpp",
     "//skia",

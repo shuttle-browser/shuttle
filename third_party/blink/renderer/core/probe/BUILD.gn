@@ -110,15 +110,4 @@ if (enable_nocompile_tests) {
     # TODO(crbug.com/1480969): Empty placeholder group until the legacy
     # nocompile targets are deleted from the buildbot configs.
   }
-
-  nocompile_source_set("probe_nocompile_tests") {
-    sources = [ "probe_nocompile.nc" ]
-    deps = [
-      # We don't want to test compile errors for test_probes_impl.cc.
-      # So, it depends on "test_probes__headers" instead of "test_probes".
-      ":test_probes__headers",
-      "//third_party/blink/renderer/platform/wtf",
-      "//v8",
-    ]
-  }
 }

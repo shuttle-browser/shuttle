@@ -16,7 +16,6 @@
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/platform/ax_platform.h"
 
 namespace settings {
@@ -35,11 +34,6 @@ void AccessibilityMainHandler::RegisterMessages() {
       base::BindRepeating(
           &AccessibilityMainHandler::HandleCheckAccessibilityImageLabels,
           base::Unretained(this)));
-  web_ui()->RegisterMessageCallback(
-      "getScreenAiInstallState",
-      base::BindRepeating(
-          &AccessibilityMainHandler::HandleGetScreenAIInstallState,
-          base::Unretained(this)));
 }
 
 void AccessibilityMainHandler::OnJavascriptAllowed() {
@@ -55,15 +49,6 @@ void AccessibilityMainHandler::OnJavascriptDisallowed() {
 #if BUILDFLAG(IS_CHROMEOS)
   accessibility_subscription_ = {};
 #endif  // BUILDFLAG(IS_CHROMEOS)
-}
-
-void AccessibilityMainHandler::HandleGetScreenAIInstallState(
-    const base::ListValue& args) {
-  CHECK_EQ(1U, args.size());
-  const base::Value& callback_id = args[0];
-  AllowJavascript();
-  // Screen AI is not part of this build: always report "not downloaded" (0).
-  ResolveJavascriptCallback(callback_id, base::Value(0));
 }
 
 void AccessibilityMainHandler::HandleGetScreenReaderState(

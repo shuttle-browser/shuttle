@@ -8,6 +8,7 @@
 
 #include <optional>
 #include <set>
+#include <string_view>
 
 #include "base/check_deref.h"
 #include "base/check_op.h"
@@ -15,6 +16,8 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
+#include "base/i18n/icubridge/date_time_formatter.h"
+#include "base/i18n/icubridge/icu_bridge.h"
 #include "base/i18n/rtl.h"
 #include "base/i18n/time_formatting.h"
 #include "base/metrics/histogram_functions.h"
@@ -34,6 +37,7 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/browser/ui/chrome_pages.h"
+#include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/url_identity.h"
 #include "chrome/browser/ui/webui/favicon_source.h"
 #include "chrome/browser/ui/webui/top_chrome/top_chrome_web_ui_controller.h"
@@ -49,11 +53,19 @@
 #include "components/prefs/pref_service.h"
 #include "components/query_parser/snippet.h"
 #include "components/strings/grit/components_strings.h"
+#include "content/public/browser/page_navigator.h"
 #include "content/public/browser/url_data_source.h"
+#include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui.h"
+#include "mojo/public/cpp/bindings/message.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/l10n/time_format.h"
+#include "ui/base/mojom/window_open_disposition.mojom.h"
+#include "ui/base/page_transition_types.h"
+#include "ui/base/window_open_disposition_utils.h"
 #include "ui/webui/resources/cr_components/history/history.mojom.h"
+#include "url/gurl.h"
+#include "url/url_constants.h"
 
 using history::BrowsingHistoryService;
 using history::HistoryService;
@@ -113,6 +125,33 @@ constexpr UrlIdentity::TypeSet allowed_types = {
 constexpr UrlIdentity::FormatOptions url_identity_options{
     .default_options = {UrlIdentity::DefaultFormatOptions::
                             kOmitSchemePathAndTrivialSubdomains}};
+
+// Extracts the year from `time` in the local time zone.
+int LocalYear(base::Time time) {
+  base::Time::Exploded exploded;
+  time.LocalExplode(&exploded);
+  return exploded.year;
+}
+
+// Extracts the weekday from `time` in the local time zone.
+std::u16string TimeFormatWeekday(base::Time time) {
+  return base::i18n::IcuBridge::GetInstance().date_time_formatter().Format(
+      time, base::i18n::datetime_options::E::Long());
+}
+
+// Formats the date with the full month name but without the year,
+// e.g. "November 8".
+std::u16string TimeFormatDateWithoutYear(base::Time time) {
+  return base::i18n::IcuBridge::GetInstance().date_time_formatter().Format(
+      time, base::i18n::datetime_options::MD::Long());
+}
+
+// Formats the date with the full month name and the year,
+// e.g. "January 15, 2025".
+std::u16string TimeFormatDateWithYear(base::Time time) {
+  return base::i18n::IcuBridge::GetInstance().date_time_formatter().Format(
+      time, base::i18n::datetime_options::YMD::Long());
+}
 
 // Converts `entry` to a history::mojom::QueryResult to be owned by the caller.
 history::mojom::HistoryEntryPtr HistoryEntryToMojom(
@@ -176,14 +215,27 @@ history::mojom::HistoryEntryPtr HistoryEntryToMojom(
   if (entry.is_search_result) {
     snippet_string = entry.snippet;
   } else {
+    const base::Time now = clock->Now();
+    const bool is_refresh_enabled = features::IsHistoryPageRefreshEnabled();
+
     std::u16string date_str =
-        ui::TimeFormat::RelativeDate(entry.time, clock->Now().LocalMidnight());
-    if (date_str.empty()) {
-      date_str = base::TimeFormatFriendlyDate(entry.time);
+        ui::TimeFormat::RelativeDate(entry.time, now.LocalMidnight());
+    if (is_refresh_enabled) {
+      if (date_str.empty()) {
+        date_str = l10n_util::GetStringFUTF16(
+            IDS_HISTORY_WEEKDAY_WITH_DATE, TimeFormatWeekday(entry.time),
+            LocalYear(entry.time) == LocalYear(now)
+                ? TimeFormatDateWithoutYear(entry.time)
+                : TimeFormatDateWithYear(entry.time));
+      }
     } else {
-      date_str = l10n_util::GetStringFUTF16(
-          IDS_HISTORY_DATE_WITH_RELATIVE_TIME, date_str,
-          base::TimeFormatFriendlyDate(entry.time));
+      if (date_str.empty()) {
+        date_str = base::TimeFormatFriendlyDate(entry.time);
+      } else {
+        date_str = l10n_util::GetStringFUTF16(
+            IDS_HISTORY_DATE_WITH_RELATIVE_TIME, date_str,
+            base::TimeFormatFriendlyDate(entry.time));
+      }
     }
     date_relative_day = date_str;
     date_time_of_day = base::TimeFormatTimeOfDay(entry.time);
@@ -246,6 +298,7 @@ void BrowsingHistoryHandler::QueryHistory(
     bool include_user_visits,
     bool include_actor_visits,
     const std::vector<std::string>& client_ids,
+    const std::string& domain,
     QueryHistoryCallback callback) {
   // Reset the query history continuation callback. Since it is repopulated in
   // OnQueryComplete(), it cannot be reset earlier, as the early return above
@@ -260,7 +313,7 @@ void BrowsingHistoryHandler::QueryHistory(
   query_history_callback_ = std::move(callback);
 
   SendHistoryQuery(max_count, query, begin_time, end_time, include_user_visits,
-                   include_actor_visits, client_ids);
+                   include_actor_visits, client_ids, domain);
 }
 
 void BrowsingHistoryHandler::SendHistoryQuery(
@@ -270,7 +323,8 @@ void BrowsingHistoryHandler::SendHistoryQuery(
     std::optional<base::Time> end_time,
     bool include_user_visits,
     bool include_actor_visits,
-    const std::vector<std::string>& client_ids) {
+    const std::vector<std::string>& client_ids,
+    const std::string& domain) {
   query_timer_ = base::ElapsedTimer();
   history::QueryOptions options;
   options.max_count = max_count;
@@ -282,11 +336,11 @@ void BrowsingHistoryHandler::SendHistoryQuery(
   options.include_actor_visits = include_actor_visits;
   options.include_user_visits = include_user_visits;
   std::string text_query;
-  const std::string kHostPrefix = "host:";
-
-  if (base::FeatureList::IsEnabled(
-          history::kBrowsingHistoryImprovedHostnameSuffixMatching)) {
-    // New logic: Tokenize, extract any "host:<domain>" token, rejoin remainder.
+  if (base::FeatureList::IsEnabled(history::kBrowsingHistoryFilterByDomain)) {
+    base::TrimWhitespaceASCII(query, base::TRIM_ALL, &text_query);
+    options.hostname_suffix = domain;
+  } else {
+    const std::string kHostPrefix = "host:";
     std::vector<std::string_view> tokens = base::SplitStringPiece(
         query, " ", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
     std::vector<std::string_view> other_tokens;
@@ -299,17 +353,9 @@ void BrowsingHistoryHandler::SendHistoryQuery(
       }
     }
     text_query = base::JoinString(other_tokens, " ");
-  } else {
-    // Legacy logic: Only match "host:" at index 0; treat entire rest as host.
-    if (query.starts_with(kHostPrefix)) {
-      options.hostname_suffix = query.substr(kHostPrefix.length());
-      text_query.clear();
-    } else {
-      text_query = query;
-    }
-  }
 
-  query_hostname_suffix_ = options.hostname_suffix;
+    query_hostname_suffix_ = options.hostname_suffix;
+  }
 
   if (begin_time.has_value()) {
     options.begin_time = begin_time.value();
@@ -335,6 +381,10 @@ void BrowsingHistoryHandler::QueryHistoryContinuation(
   if (!query_history_continuation_.is_null()) {
     std::move(query_history_continuation_).Run();
   }
+}
+
+void BrowsingHistoryHandler::RetryPendingWebHistoryNow() {
+  browsing_history_service_->RetryPendingWebHistoryNow();
 }
 
 void BrowsingHistoryHandler::RemoveVisits(
@@ -375,6 +425,24 @@ void BrowsingHistoryHandler::OpenClearBrowsingDataDialog() {
   }
 }
 
+void BrowsingHistoryHandler::NavigateToUrl(
+    const GURL& url,
+    bool open_in_new_tab,
+    ui::mojom::ClickModifiersPtr modifiers) {
+  if (!url.is_valid() || url.SchemeIs(url::kJavaScriptScheme)) {
+    mojo::ReportBadMessage("Invalid URL for NavigateToUrl.");
+    return;
+  }
+  ui::mojom::WindowOpenDisposition disposition = ui::DispositionFromClick(
+      modifiers->middle_button, modifiers->alt_key, modifiers->ctrl_key,
+      modifiers->meta_key, modifiers->shift_key,
+      open_in_new_tab ? ui::mojom::WindowOpenDisposition::kNewForegroundTab
+                      : ui::mojom::WindowOpenDisposition::kCurrentTab);
+  web_contents_->OpenURL(content::OpenURLParams::CreateBrowserInitiated(
+                             url, disposition, ui::PAGE_TRANSITION_LINK),
+                         /*navigation_handle_callback=*/{});
+}
+
 void BrowsingHistoryHandler::RemoveBookmark(const std::string& url) {}
 //
 // The Journeys tab is gone, so there is no tab selection to persist.
@@ -412,8 +480,12 @@ void BrowsingHistoryHandler::HandleQueryResults(
   auto results_info = history::mojom::HistoryQuery::New();
   // The items which are to be written into results_info_ are also
   // described in ui/webui/resources/cr_components/history/history.mojom.
-  // For host-only queries (`search_text` empty), fall back to
-  // `query_hostname_suffix_` so the frontend detects search mode.
+  // When `kBrowsingHistoryFilterByDomain` is disabled, fall back to
+  // `query_hostname_suffix_` for legacy host-only queries (`search_text` empty)
+  // so the frontend detects search mode. When enabled, `query_hostname_suffix_`
+  // is never populated.
+  // TODO(crbug.com/584210521): Remove the `query_hostname_suffix_` fallback
+  // once `kBrowsingHistoryFilterByDomain` is launched.
   results_info->term = !query_results_info.search_text.empty()
                            ? base::UTF16ToUTF8(query_results_info.search_text)
                            : query_hostname_suffix_;

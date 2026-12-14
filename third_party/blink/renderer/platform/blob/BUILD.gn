@@ -39,25 +39,6 @@ blink_platform_sources("blob") {
   ]
 }
 
-source_set("unit_tests") {
-  visibility = [ "//third_party/blink/renderer/platform:*" ]
-  testonly = true
-
-  sources = [
-  ]
-
-  configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
-
-  deps = [
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:test_headers",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-}
-
 source_set("test_support") {
   # This target defines test files for platform:test_support that
   # blink_platform_unittests and blink_unittests can use.

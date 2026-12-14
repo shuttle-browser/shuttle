@@ -112,6 +112,10 @@
 #include "third_party/blink/public/mojom/installedapp/related_application.mojom.h"
 #endif
 
+#if BUILDFLAG(IS_WIN)
+#include "components/app_launch_prefetch/app_launch_prefetch.h"
+#endif
+
 namespace content {
 
 std::unique_ptr<BrowserMainParts> ContentBrowserClient::CreateBrowserMainParts(
@@ -346,13 +350,6 @@ void ContentBrowserClient::EnsureRequiredHeadersForIsolatedApp(
     network::mojom::URLResponseHead* response_head,
     const std::optional<FrameTreeNodeId>& frame_tree_node) {}
 
-bool ContentBrowserClient::ShouldTryToUseExistingProcessHost(
-    BrowserContext* browser_context,
-    const GURL& url) {
-  DCHECK(browser_context);
-  return false;
-}
-
 bool ContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
     RenderFrameHost* outermost_main_frame) {
   return true;
@@ -385,10 +382,6 @@ ContentBrowserClient::CreateScreenEnumerator() const {
 }
 
 bool ContentBrowserClient::OverridesAudioManager() {
-  return false;
-}
-
-bool ContentBrowserClient::EnforceSystemAudioEchoCancellation() {
   return false;
 }
 
@@ -430,11 +423,9 @@ bool ContentBrowserClient::ShouldUrlUseApplicationIsolationLevel(
   return false;
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 bool ContentBrowserClient::IsInitialWebUIURL(const GURL& url) {
   return false;
 }
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 bool ContentBrowserClient::IsTopChromeWebUIURL(const GURL& url) {
   return false;
@@ -729,16 +720,6 @@ GeneratedCodeCacheSettings ContentBrowserClient::GetGeneratedCodeCacheSettings(
 std::string ContentBrowserClient::GetWebUIHostnameForCodeCacheMetrics(
     const GURL& webui_url) const {
   return std::string();
-}
-
-bool ContentBrowserClient::IsWebUIBundledCodeCachingEnabled(
-    const GURL& webui_lock_url) const {
-  return false;
-}
-
-base::flat_map<GURL, int>
-ContentBrowserClient::GetWebUIResourceUrlToCodeCacheMap() const {
-  return base::flat_map<GURL, int>();
 }
 
 void ContentBrowserClient::AllowCertificateError(
@@ -1042,6 +1023,12 @@ ContentBrowserClient::GetRendererSandboxPolicyExtension(
   return std::nullopt;
 }
 
+app_launch_prefetch::SubprocessType
+ContentBrowserClient::GetRendererSubprocessType(
+    const base::CommandLine& command_line) {
+  return app_launch_prefetch::SubprocessType::kRenderer;
+}
+
 bool ContentBrowserClient::IsUtilityCetCompatible(
     const std::string& utility_sub_type) {
   return true;
@@ -1152,7 +1139,8 @@ void ContentBrowserClient::WillCreateURLLoaderFactory(
   DCHECK(browser_context);
 }
 
-bool ContentBrowserClient::WillInterceptWebSocket(RenderFrameHost*) {
+bool ContentBrowserClient::WillInterceptWebSocket(RenderFrameHost*,
+                                                  BrowserContext*) {
   return false;
 }
 

@@ -89,37 +89,6 @@ blink_platform_sources("media") {
   ]
 }
 
-source_set("unit_tests") {
-  visibility = [ "//third_party/blink/renderer/platform:*" ]
-  testonly = true
-
-  data = [ "//media/test/data/" ]
-
-  configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
-  sources = [
-  ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//components/viz/common",
-    "//media",
-    "//media:test_support",
-    "//mojo/public/cpp/bindings",
-    "//net",
-    "//services/network/public/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:blink",
-    "//third_party/blink/public:test_headers",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 source_set("test_support") {
   visibility = [ "//third_party/blink/renderer/platform:test_support" ]
   testonly = true

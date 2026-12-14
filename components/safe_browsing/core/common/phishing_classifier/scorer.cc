@@ -8,8 +8,10 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 #include "base/containers/span.h"
 #include "base/functional/callback_helpers.h"
@@ -109,7 +111,7 @@ void Scorer::ApplyImageEmbeddingTfLiteModelHelper(
     const SkBitmap& bitmap,
     int input_width,
     int input_height,
-    const std::string& model_data,
+    std::string model_data,
     scoped_refptr<base::SequencedTaskRunner> callback_task_runner,
     base::OnceCallback<void(ImageFeatureEmbedding)> callback) {
   callback_task_runner->PostTask(

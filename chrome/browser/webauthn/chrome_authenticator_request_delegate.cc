@@ -26,6 +26,7 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/metrics/histogram_functions.h"
+#include "base/notimplemented.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -56,7 +57,9 @@
 #include "components/webauthn/content/browser/immediate_request_rate_limiter.h"
 #include "content/public/browser/authenticator_request_client_delegate.h"
 #include "content/public/browser/browser_context.h"
+#include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_authentication_request_proxy.h"
 #include "content/public/browser/web_contents.h"
 #include "crypto/random.h"
@@ -68,6 +71,7 @@
 #include "device/fido/fido_discovery_base.h"
 #include "device/fido/fido_discovery_factory.h"
 #include "device/fido/fido_request_handler_base.h"
+#include "device/fido/network_context_factory.h"
 #include "device/fido/public/features.h"
 #include "device/fido/public/fido_constants.h"
 #include "device/fido/public/fido_transport_protocol.h"
@@ -184,6 +188,32 @@ constexpr char kSigninHybridPasskeyOutcomeHistogram[] =
 constexpr char kHybridOutcomeHistogram[] = "WebAuthentication.Hybrid.Outcome";
 constexpr char kHybridQrEngagementHistogram[] =
     "WebAuthentication.Hybrid.QrEngagement";
+
+// Creates a network context factory for caBLE and enclave connections. With
+// `kWebAuthnHybridUseFrameNetworkContext`, requests go through the frame's
+// storage partition so they use the profile's network configuration (such as
+// its proxy settings).
+device::NetworkContextFactory CreateNetworkContextFactory(
+    content::GlobalRenderFrameHostId render_frame_host_id) {
+  if (base::FeatureList::IsEnabled(
+          device::kWebAuthnHybridUseFrameNetworkContext)) {
+    return base::BindRepeating(
+        [](content::GlobalRenderFrameHostId render_frame_host_id)
+            -> network::mojom::NetworkContext* {
+          content::RenderFrameHost* render_frame_host =
+              content::RenderFrameHost::FromID(render_frame_host_id);
+          CHECK(render_frame_host);
+          return render_frame_host->GetStoragePartition()->GetNetworkContext();
+        },
+        render_frame_host_id);
+  }
+  if (SystemNetworkContextManager::GetInstance()) {
+    return base::BindRepeating([]() {
+      return SystemNetworkContextManager::GetInstance()->GetContext();
+    });
+  }
+  return {};
+}
 
 }  // namespace
 
@@ -467,16 +497,9 @@ void ChromeAuthenticatorRequestDelegate::ConfigureDiscoveries(
 
   dialog_controller_->set_cable_transport_info(qr_string);
 
-  discovery_factory->set_cable_data(request_type, qr_generator_key);
-
-  if (SystemNetworkContextManager::GetInstance()) {
-    // caBLE and the enclave depend on the network context factory.
-    // TODO(nsatragno): this should probably use a storage partition network
-    // context instead. See the SystemNetworkContextManager class comments.
-    discovery_factory->set_network_context_factory(base::BindRepeating([]() {
-      return SystemNetworkContextManager::GetInstance()->GetContext();
-    }));
-  }
+  discovery_factory->set_cable_data(
+      request_type, qr_generator_key,
+      CreateNetworkContextFactory(render_frame_host_id_));
 
 #if BUILDFLAG(IS_MAC)
   ConfigureNSWindow(discovery_factory);
@@ -582,7 +605,7 @@ bool ChromeAuthenticatorRequestDelegate::EmbedderControlsAuthenticatorDispatch(
           AuthenticatorRequestDialogModel::Step::kNotStarted) {
     // If the inlined QR code suggestion feature is enabled, we do not want to
     // control (block) dispatch for hybrid authenticators during conditional UI,
-    // but only on official Chrome Sign-in pages. This starts the background
+    // but only on primary Chrome sign-in pages. This starts the background
     // hybrid handshake advertising immediately on page load to make the QR
     // string payload instantly available for rendering inside the Autofill
     // popup, while avoiding unnecessary Bluetooth advertising on other pages.
@@ -719,7 +742,8 @@ bool ChromeAuthenticatorRequestDelegate::MaybeHandleImmediateMediation(
   }
 
   if (auto* rate_limiter =
-          ImmediateRequestRateLimiterFactory::GetForProfile(profile())) {
+          webauthn::ImmediateRequestRateLimiterFactory::GetForProfile(
+              profile())) {
     if (!rate_limiter->IsRequestAllowed(*GetRenderFrameHost())) {
       FIDO_LOG(ERROR) << "Immediate request rate limit exceeded for the main "
                          "frame's origin.";
@@ -976,9 +1000,8 @@ void ChromeAuthenticatorRequestDelegate::UpdateModelForTransportAvailability(
       tai.attestation_conveyance_preference;
   dialog_model_->ble_adapter_is_powered =
       tai.ble_status == device::FidoRequestHandlerBase::BleStatus::kOn;
-  dialog_model_->show_security_key_on_qr_sheet =
-      tai.available_transports.contains(
-          device::FidoTransportProtocol::kUsbHumanInterfaceDevice);
+  dialog_model_->show_security_key_on_qr_sheet = tai.available_transports.Has(
+      device::FidoTransportProtocol::kUsbHumanInterfaceDevice);
   dialog_model_->is_off_the_record = GetBrowserContext()->IsOffTheRecord();
   dialog_model_->platform_has_biometrics = tai.platform_has_biometrics;
 }

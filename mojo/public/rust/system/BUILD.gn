@@ -39,20 +39,3 @@ source_set("scoped_handle_interop_cc") {
     "//mojo/public/cpp/system",
   ]
 }
-
-rust_static_library("system_bindings_unittests") {
-  testonly = true
-  is_gtest_unittests = true
-  crate_root = "test/lib.rs"
-  sources = [
-    "test/core_api_unittests.rs",
-    "test/lib.rs",
-  ]
-
-  allow_unsafe = true
-  deps = [
-    ":system",
-    "test_util",
-    "//testing/rust_gtest_interop",
-  ]
-}

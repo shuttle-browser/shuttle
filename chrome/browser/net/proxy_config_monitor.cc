@@ -32,7 +32,10 @@
 
 using content::BrowserThread;
 
-ProxyConfigMonitor::ProxyConfigMonitor(Profile* profile) {
+// Shuttle: `record_affiliation_metrics` is unused: no enterprise proxy service.
+ProxyConfigMonitor::ProxyConfigMonitor(
+    Profile* profile,
+    [[maybe_unused]] bool record_affiliation_metrics) {
   CHECK_CURRENTLY_ON(content::BrowserThread::UI, base::NotFatalUntil::M161);
   CHECK(profile, base::NotFatalUntil::M161);
 

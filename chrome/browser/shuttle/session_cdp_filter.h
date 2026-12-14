@@ -43,6 +43,10 @@ class SessionCdpFilter
   // Whether `target_id` is (or belongs to) a tab leased to the session, or
   // was opened by one (`opener_id`; popups are leased right after creation).
   bool Owns(const std::string& target_id, const std::string& opener_id);
+  // The error for a Target.sendMessageToTarget whose wrapped command the
+  // filter wouldn't let through directly, or "" if it may pass.
+  std::string WrappedCommandError(const base::DictValue* params,
+                                  int depth = 0);
 
   void HandleTargetEvent(const std::string& method,
                          base::DictValue message,

@@ -68,6 +68,13 @@ bool IsAccessibilityLabeledByEnabled() {
   return base::FeatureList::IsEnabled(::features::kAccessibilityLabeledBy);
 }
 
+BASE_FEATURE(kAccessibilityMapToNewClassNames,
+             base::FEATURE_DISABLED_BY_DEFAULT);
+bool IsAccessibilityMapToNewClassNamesEnabled() {
+  return base::FeatureList::IsEnabled(
+      ::features::kAccessibilityMapToNewClassNames);
+}
+
 BASE_FEATURE(kAccessibilityTreeForViews, base::FEATURE_DISABLED_BY_DEFAULT);
 bool IsAccessibilityTreeForViewsEnabled() {
   return base::FeatureList::IsEnabled(::features::kAccessibilityTreeForViews);
@@ -269,14 +276,23 @@ bool IsAccessibilityAndroidBackgroundThreadEnabled() {
              ::features::kAccessibilityAndroidBackgroundThread);
 }
 
+BASE_FEATURE(kAccessibilitySelectionOffsetTypes,
+             base::FEATURE_DISABLED_BY_DEFAULT);
+bool IsAccessibilitySelectionOffsetTypesEnabled() {
+  return base::FeatureList::IsEnabled(
+      ::features::kAccessibilitySelectionOffsetTypes);
+}
+
+BASE_FEATURE(kAccessibilityDeferDocumentSelectionChanged,
+             base::FEATURE_ENABLED_BY_DEFAULT);
+bool IsAccessibilityDeferDocumentSelectionChangedEnabled() {
+  return base::FeatureList::IsEnabled(
+      ::features::kAccessibilityDeferDocumentSelectionChanged);
+}
+
 #endif  // BUILDFLAG(IS_ANDROID)
 
 #if !BUILDFLAG(IS_ANDROID)
-BASE_FEATURE(kAXTreeFixing, base::FEATURE_DISABLED_BY_DEFAULT);
-bool IsAXTreeFixingEnabled() {
-  return base::FeatureList::IsEnabled(::features::kAXTreeFixing);
-}
-
 #if !BUILDFLAG(IS_CHROMEOS)
 BASE_FEATURE(kPageColorsSettings, base::FEATURE_DISABLED_BY_DEFAULT);
 bool IsPageColorsSettingsEnabled() {

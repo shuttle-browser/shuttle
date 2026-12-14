@@ -3,11 +3,3 @@
 # found in the LICENSE file.
 
 import("//testing/test.gni")
-
-group("all") {
-  testonly = true
-  deps = [
-    "partition_allocator:all",
-    "simulator:all",
-  ]
-}

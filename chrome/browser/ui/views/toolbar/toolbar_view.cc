@@ -655,6 +655,11 @@ views::View* ToolbarView::GetDefaultFocusableChild() {
   return location_bar_view_;
 }
 
+void ToolbarView::RequestFocus() {
+  // Shuttle: no WebUI toolbar, so there is no WebUI DOM focus to adjust.
+  AccessiblePaneView::RequestFocus();
+}
+
 void ToolbarView::InitLayout() {
   const int default_margin =
       GetLayoutConstant(LayoutConstant::kToolbarIconDefaultMargin);
@@ -855,7 +860,10 @@ page_actions::PageActionViewInterface* ToolbarView::GetPageActionViewInterface(
   if (!provider.Contains(action_id)) {
     return nullptr;
   }
-  return location_bar_view()->page_action_container()->GetPageActionView(
+  // TODO(crbug.com/584076024): Rename `GetPageActionViewInterface` (e.g. to
+  // `GetOrCreatePageActionViewInterface`) to reflect on-demand view creation
+  // and migrate visibility-only callers to a non-materializing query.
+  return location_bar_view()->page_action_container()->EnsurePageActionView(
       action_id);
 }
 
@@ -942,13 +950,6 @@ ToolbarButton* ToolbarView::GetBackButton() {
 
 ReloadControl* ToolbarView::GetReloadButton() {
   return reload_;
-}
-
-ToolbarButton* ToolbarView::GetDownloadButton() {
-  return pinned_toolbar_actions_container_
-             ? pinned_toolbar_actions_container_->GetButtonFor(
-                   kActionShowDownloads)
-             : nullptr;
 }
 
 std::optional<BrowserRootView::DropIndex> ToolbarView::GetDropIndex(

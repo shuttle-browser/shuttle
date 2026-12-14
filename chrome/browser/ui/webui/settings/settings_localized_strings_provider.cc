@@ -4,6 +4,8 @@
 
 #include "chrome/browser/ui/webui/settings/settings_localized_strings_provider.h"
 
+#include <algorithm>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -27,6 +29,7 @@
 #include "chrome/browser/obsolete_system/obsolete_system.h"
 #include "chrome/browser/performance_manager/public/user_tuning/battery_saver_mode_manager.h"
 #include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
+#include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
@@ -73,7 +76,6 @@
 #include "components/subresource_filter/core/browser/subresource_filter_features.h"
 #include "components/subscription_eligibility/subscription_eligibility_service.h"
 #include "components/zoom/page_zoom_constants.h"
-#include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui_data_source.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
@@ -116,8 +118,6 @@
 
 #if BUILDFLAG(IS_WIN)
 #include "chrome/browser/startup/startup_features.h"
-#include "device/fido/public/features.h"
-#include "device/fido/win/webauthn_api.h"
 #endif  // BUILDFLAG(IS_WIN)
 
 #if BUILDFLAG(IS_LINUX)
@@ -253,8 +253,6 @@ void AddA11yStrings(content::WebUIDataSource* html_source) {
       {"overscrollHistoryNavigationSubtitle",
        IDS_SETTINGS_OVERSCROLL_HISTORY_NAVIGATION_SUBTITLE},
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
-      {"axTreeFixingTitle", IDS_SETTINGS_AX_TREE_FIXING_TITLE},
-      {"axTreeFixingSubtitle", IDS_SETTINGS_AX_TREE_FIXING_SUBTITLE},
   };
   html_source->AddLocalizedStrings(kLocalizedStrings);
 
@@ -263,7 +261,6 @@ void AddA11yStrings(content::WebUIDataSource* html_source) {
                           features::IsPageColorsSettingsEnabled());
 #endif  // !BUILDFLAG(IS_CHROMEOS)
 
-  AddAxAnnotationsSectionStrings(html_source);
   AddCaptionSubpageStrings(html_source);
 }
 
@@ -335,6 +332,15 @@ void AddAboutStrings(content::WebUIDataSource* html_source, Profile* profile) {
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING) || \
     BUILDFLAG(GOOGLE_CHROME_FOR_TESTING_BRANDING)
   html_source->AddString("aboutTermsURL", chrome::kChromeUITermsURL);
+#endif
+#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+  html_source->AddBoolean(
+      "feedbackDisabledDialogEnabled",
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+      base::FeatureList::IsEnabled(features::kFeedbackDisabledDialog));
+#else
+      false);
+#endif
 #endif
 }
 
@@ -433,6 +439,7 @@ void AddAppearanceStrings(content::WebUIDataSource* html_source,
                                       ->GetPlatformRuntimeProperties()
                                       .supports_server_side_window_decorations;
   html_source->AddBoolean("showCustomChromeFrame", show_custom_chrome_frame);
+  html_source->AddBoolean("showQtThemeButton", ui::IsQtAvailable());
 #endif
 }
 
@@ -479,16 +486,10 @@ void AddClearBrowsingDataStrings(content::WebUIDataSource* html_source,
 void AddDefaultBrowserStrings(content::WebUIDataSource* html_source) {
   static constexpr webui::LocalizedString kLocalizedStrings[] = {
       {"defaultBrowser", IDS_SETTINGS_DEFAULT_BROWSER},
-      {"defaultBrowserDefault", IDS_SETTINGS_DEFAULT_BROWSER_DEFAULT},
-
-      {"defaultBrowserDefaultThankYou",
-       IDS_SETTINGS_DEFAULT_BROWSER_DEFAULT_THANK_YOU},
-      {"defaultBrowserMakeDefault", IDS_SETTINGS_DEFAULT_BROWSER_MAKE_DEFAULT},
-      {"defaultBrowserMakeDefaultUserValue",
+      {"defaultBrowserDefault", IDS_SETTINGS_DEFAULT_BROWSER_DEFAULT_THANK_YOU},
+      {"defaultBrowserMakeDefault",
        IDS_SETTINGS_DEFAULT_BROWSER_MAKE_DEFAULT_USER_VALUE},
       {"defaultBrowserMakeDefaultAndPin",
-       IDS_SETTINGS_DEFAULT_BROWSER_MAKE_DEFAULT_AND_PIN},
-      {"defaultBrowserMakeDefaultAndPinUserValue",
        IDS_SETTINGS_DEFAULT_BROWSER_MAKE_DEFAULT_AND_PIN_USER_VALUE},
       {"defaultBrowserMakeDefaultButton",
        IDS_SETTINGS_DEFAULT_BROWSER_MAKE_DEFAULT_BUTTON},
@@ -537,6 +538,16 @@ void AddResetStrings(content::WebUIDataSource* html_source, Profile* profile) {
        IDS_SETTINGS_RESET_LEARN_MORE_ACCESSIBILITY_TEXT},
   };
   html_source->AddLocalizedStrings(kLocalizedStrings);
+
+  html_source->AddLocalizedString("resetDialogLearnMore",
+                                  features::IsSettingsRefresh2026Enabled()
+                                      ? IDS_SETTINGS_RESET_DIALOG_LEARN_MORE
+                                      : IDS_LEARN_MORE);
+  html_source->AddLocalizedString(
+      "resetDialogLearnMoreAccessibilityText",
+      features::IsSettingsRefresh2026Enabled()
+          ? IDS_SETTINGS_RESET_DIALOG_LEARN_MORE
+          : IDS_SETTINGS_RESET_LEARN_MORE_ACCESSIBILITY_TEXT);
 
   html_source->AddBoolean(
       "showResetProfileBanner",
@@ -807,8 +818,6 @@ void AddOnStartupStrings(content::WebUIDataSource* html_source) {
 
 void AddSyncAccountControlStrings(content::WebUIDataSource* html_source) {
   static constexpr webui::LocalizedString kLocalizedStrings[] = {
-      {"turnOnSync",
-       IDS_SETTINGS_TURN_ON_SYNC_BUTTON_UPDATE_SETTINGS_UI_ENABLED},
       {"turnOffSync", IDS_SETTINGS_PEOPLE_SYNC_TURN_OFF},
   };
 
@@ -894,9 +903,6 @@ void AddPeopleStrings(content::WebUIDataSource* html_source, Profile* profile) {
 #endif
 
   AddSyncAccountControlStrings(html_source);
-#if BUILDFLAG(IS_CHROMEOS)
-  AddPasswordPromptDialogStrings(html_source);
-#endif
   AddBrowserSyncPageStrings(html_source);
 }
 
@@ -1055,9 +1061,6 @@ void AddPrivacyStrings(content::WebUIDataSource* html_source,
   html_source->AddString("cookiesSettingsHelpCenterURL",
                          chrome::kCookiesSettingsHelpCenterURL);
 
-  html_source->AddString("relatedWebsiteSetsLearnMoreURL",
-                         chrome::kRelatedWebsiteSetsLearnMoreURL);
-
   html_source->AddString("safeBrowsingHelpCenterURL",
                          chrome::kSafeBrowsingHelpCenterUpdatedURL);
 
@@ -1151,6 +1154,8 @@ void AddSearchStrings(content::WebUIDataSource* html_source, Profile* profile) {
       {"searchPageTitle", IDS_SETTINGS_SEARCH},
       {"searchExplanationLearnMoreA11yLabel",
        IDS_SETTINGS_SEARCH_EXPLANATION_ACCESSIBILITY_LABEL},
+      {"searchExplanationLearnMore",
+       IDS_SETTINGS_SEARCH_EXPLANATION_LEARN_MORE},
       {"searchEngineChoiceEntryPointSubtitle",
        IDS_SEARCH_ENGINE_CHOICE_SETTINGS_ENTRY_POINT_SUBTITLE},
       {"searchEnginesChange",
@@ -1603,10 +1608,6 @@ void AddSiteSettingsStrings(content::WebUIDataSource* html_source,
        IDS_SETTINGS_SITE_SETTINGS_DELETE_ALL_STORAGE_DIALOG_TITLE},
       {"siteSettingsDeleteDisplayedStorageDialogTitle",
        IDS_SETTINGS_SITE_SETTINGS_DELETE_DISPLAYED_STORAGE_DIALOG_TITLE},
-      {"siteSettingsRelatedWebsiteSetsLearnMore",
-       IDS_SETTINGS_SITE_SETTINGS_RELATED_WEBSITE_SETS_LEARN_MORE},
-      {"siteSettingsRelatedWebsiteSetsLearnMoreAccessibility",
-       IDS_SETTINGS_SITE_SETTINGS_RELATED_WEBSITE_SETS_LEARN_MORE_ACCESSIBILITY},
       {"siteSettingsClearAllStorageDescription",
        IDS_SETTINGS_SITE_SETTINGS_CLEAR_ALL_STORAGE_DESCRIPTION},
       {"siteSettingsClearDisplayedStorageDescription",
@@ -1629,12 +1630,6 @@ void AddSiteSettingsStrings(content::WebUIDataSource* html_source,
        IDS_SETTINGS_SITE_SETTINGS_CLEAR_DISPLAYED_STORAGE_SIGN_OUT},
       {"siteSettingsSiteDetailsSubpageAccessibilityLabel",
        IDS_SETTINGS_SITE_SETTINGS_SITE_DETAILS_SUBPAGE_ACCESSIBILITY_LABEL},
-      {"relatedWebsiteSetsMoreActionsTitle",
-       IDS_SETTINGS_SITE_SETTINGS_RELATED_WEBSITE_SETS_MORE_ACTIONS_TITLE},
-      {"relatedWebsiteSetsShowRelatedSitesButton",
-       IDS_SETTINGS_SITE_SETTINGS_RELATED_WEBSITE_SETS_SHOW_RELATED_SITES_BUTTON},
-      {"relatedWebsiteSetsSiteDeleteStorageButton",
-       IDS_SETTINGS_SITE_SETTINGS_RELATED_WEBSITE_SETS_SITE_DELETE_STORAGE_BUTTON},
       {"siteSettingsSiteClearStorage",
        IDS_SETTINGS_SITE_SETTINGS_SITE_CLEAR_STORAGE},
       {"siteSettingsSiteClearStorageConfirmationNew",
@@ -2497,16 +2492,12 @@ void AddSecurityKeysStrings(content::WebUIDataSource* html_source) {
        IDS_SETTINGS_SECURITY_KEYS_SAME_PIN_AS_CURRENT},
   };
   html_source->AddLocalizedStrings(kSecurityKeysStrings);
-  bool win_native_api_available = false;
-#if BUILDFLAG(IS_WIN)
-  win_native_api_available =
-      base::FeatureList::IsEnabled(device::kWebAuthUseNativeWinApi) &&
-      device::WinWebAuthnApi::GetDefault()->IsAvailable();
-#endif
+  const bool security_keys_subpage_enabled =
+      settings_utils::IsSecurityKeysSubpageEnabled();
   html_source->AddBoolean("enableSecurityKeysSubpage",
-                          !win_native_api_available);
+                          security_keys_subpage_enabled);
   html_source->AddBoolean("enableSecurityKeysBioEnrollment",
-                          !win_native_api_available);
+                          security_keys_subpage_enabled);
 }
 
 void AddShortcutInputStrings(content::WebUIDataSource* html_source) {
@@ -2528,8 +2519,7 @@ extern void AddPrivacySandboxStrings(content::WebUIDataSource* html_source,
                                      Profile* profile);
 
 void AddLocalizedStrings(content::WebUIDataSource* html_source,
-                         Profile* profile,
-                         content::WebContents* web_contents) {
+                         Profile* profile) {
   AddA11yStrings(html_source);
   AddAboutStrings(html_source, profile);
   AddAppearanceStrings(html_source, profile);

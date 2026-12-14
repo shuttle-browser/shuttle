@@ -34,6 +34,12 @@ void AXAnnotatorsManager::Annotate(const blink::WebDocument& document,
   }
 }
 
+void AXAnnotatorsManager::DidCreateNewDocument() {
+  for (const auto& annotator : ax_annotators_) {
+    annotator->DidCreateNewDocument();
+  }
+}
+
 void AXAnnotatorsManager::AccessibilityModeChanged(ui::AXMode old_mode,
                                                    ui::AXMode new_mode) {
   for (const auto& annotator : ax_annotators_) {

@@ -23,6 +23,7 @@
 namespace extensions {
 
 class ExtensionMojoBinderRegistryTest;
+class ExtensionMojoJsBrowserTest;
 class RendererStartupHelperTest;
 class ServiceWorkerTest;
 
@@ -51,6 +52,13 @@ ExtensionMojoBinderRegistry::~ExtensionMojoBinderRegistry() = default;
 template <>
 void ExtensionMojoBinderRegistry::RegisterProvider(
     base::PassKey<ExtensionMojoBinderRegistryTest>,
+    std::unique_ptr<ExtensionMojoBinderProvider> provider) {
+  RegisterProviderImpl(std::move(provider));
+}
+
+template <>
+void ExtensionMojoBinderRegistry::RegisterProvider(
+    base::PassKey<ExtensionMojoJsBrowserTest>,
     std::unique_ptr<ExtensionMojoBinderProvider> provider) {
   RegisterProviderImpl(std::move(provider));
 }

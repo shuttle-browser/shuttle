@@ -6,31 +6,5 @@ import("//chrome/common/features.gni")
 
 assert(is_win || is_mac || is_linux || is_chromeos || is_android)
 
-source_set("reduce_accept_language") {
-  sources = [ "reduce_accept_language_factory.h" ]
-
-  public_deps = [
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//components/keyed_service/core",
-    "//components/reduce_accept_language/browser",
-    "//content/public/browser",
-  ]
-}
-
-source_set("impl") {
-  sources = [ "reduce_accept_language_factory.cc" ]
-
-  public_deps = [ ":reduce_accept_language" ]
-
-  deps = [
-    "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/profiles:profile",
-    "//components/prefs",
-    "//components/reduce_accept_language/browser",
-    "//content/public/browser",
-  ]
-}
-
 if (!is_android) {
 }

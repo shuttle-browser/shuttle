@@ -6,7 +6,6 @@
 
 #include <memory>
 
-#include "base/check_is_test.h"
 #include "base/containers/to_vector.h"
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
@@ -17,6 +16,8 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/devtools/devtools_ui_controller.h"
 #include "chrome/browser/extensions/browser_extension_window_controller.h"
+#include "chrome/browser/metrics/critical_user_journeys/critical_user_journey_service_factory.h"
+#include "chrome/browser/metrics/critical_user_journeys/features.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_service_factory.h"
 #include "chrome/browser/ui/animation/browser_animation_controller.h"
@@ -39,6 +40,8 @@
 #include "chrome/browser/ui/browser_window_theme_observer/browser_window_theme_observer.h"
 #include "chrome/browser/ui/call_to_action/call_to_action_lock.h"
 #include "chrome/browser/ui/context_highlight/context_highlight_window_feature.h"
+#include "chrome/browser/ui/exclusive_access/browser_view_exclusive_access_context.h"
+#include "chrome/browser/ui/exclusive_access/exclusive_access_context.h"
 #include "chrome/browser/ui/exclusive_access/exclusive_access_manager.h"
 #include "chrome/browser/ui/extensions/extension_installed_watcher.h"
 #include "chrome/browser/ui/find_bar/find_bar.h"
@@ -52,6 +55,7 @@
 #include "chrome/browser/ui/tabs/organizer/organizer_panel_controller.h"
 #include "chrome/browser/ui/tabs/organizer/organizer_panel_utils.h"
 #include "chrome/browser/ui/tabs/split_tab_highlight_controller.h"
+#include "chrome/browser/ui/tabs/split_view_cuj_controller.h"
 #include "chrome/browser/ui/tabs/tab_drag_api/desktop_tab_drag_impl/tab_drag_window_adapter_impl.h"
 #include "chrome/browser/ui/tabs/tab_drag_api/tab_drag_service_feature.h"
 #include "chrome/browser/ui/tabs/tab_list_bridge.h"
@@ -59,8 +63,10 @@
 #include "chrome/browser/ui/tabs/tab_strip_api/controllers/tab_strip_ui_controller_injector_impl.h"
 #include "chrome/browser/ui/tabs/tab_strip_api/tab_strip_model_impl/tab_strip_model_injector.h"
 #include "chrome/browser/ui/tabs/tab_strip_api/tab_strip_service_feature.h"
+#include "chrome/browser/ui/tabs/tab_strip_focus_announcer.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
+#include "chrome/browser/ui/toasts/toast_controller.h"
 #include "chrome/browser/ui/toasts/toast_features.h"
 #include "chrome/browser/ui/toasts/toast_service.h"
 #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_utils.h"
@@ -85,6 +91,7 @@
 #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
 #include "chrome/browser/ui/views/location_bar/zoom_bubble_coordinator.h"
 #include "chrome/browser/ui/views/location_bar/zoom_bubble_manager_views.h"
+#include "chrome/browser/ui/views/omnibox/omnibox_latency_tracker.h"
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_closer.h"
 #include "chrome/browser/ui/views/toolbar/chrome_labs/chrome_labs_coordinator.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
@@ -364,6 +371,12 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
   // instantiated in this block (please keep this list ordered without taking
   // into consideration buildflags, repeating buildflags is ok):
   if (browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
+    if (metrics::CriticalUserJourneyServiceFactory::GetForProfile(profile) &&
+        base::FeatureList::IsEnabled(metrics::kSplitViewJourney)) {
+      split_view_cuj_controller_ =
+          std::make_unique<SplitViewCujController>(browser);
+    }
+
     if (organizer_panel::IsOrganizerPanelFeatureEnabled()) {
       organizer_panel_controller_ =
           GetUserDataFactory().CreateInstance<OrganizerPanelController>(
@@ -465,8 +478,17 @@ void BrowserWindowFeatures::InitPostWindowConstruction(
             *browser, browser_, browser_view->GetContentsContainerViews());
   }
 
+  // Must be before exclusive_access_manager_, which borrows this context.
+  // TestBrowserWindow has no UI context. Custom windows are restricted to
+  // tests by the Browser constructor.
+  if (browser_view) {
+    exclusive_access_context_ =
+        GetUserDataFactory().CreateInstance<BrowserViewExclusiveAccessContext>(
+            *browser, *browser, *browser_view);
+  }
+
   exclusive_access_manager_ = std::make_unique<ExclusiveAccessManager>(
-      browser, BrowserWindow::FromBrowser(browser)->GetExclusiveAccessContext(),
+      browser, exclusive_access_context_.get(),
       browser_command_controller_.get());
 
   // Must be after exclusive_access_manager_,
@@ -503,12 +525,14 @@ void BrowserWindowFeatures::InitPostWindowConstruction(
         *browser, browser_view, browser->GetUnownedUserDataHost());
   }
 
-  // Must be after exclusive_access_manager_.
+  // The host borrows the manager, context, and window fullscreen controller,
+  // which must all outlive it.
   if (browser_view) {
     fullscreen_control_host_ =
         GetUserDataFactory().CreateInstance<FullscreenControlHost>(
             *browser, browser_view, exclusive_access_manager_.get(),
-            browser->GetUnownedUserDataHost());
+            *BrowserViewExclusiveAccessContext::From(browser),
+            *fullscreen_controller_, browser->GetUnownedUserDataHost());
   }
 
   live_tab_context_ =
@@ -533,6 +557,9 @@ void BrowserWindowFeatures::InitPostWindowConstruction(
       browser->GetType() == BrowserWindowInterface::Type::TYPE_APP) {
     toast_service_ =
         GetUserDataFactory().CreateInstance<ToastService>(*browser, browser);
+    toast_controller_ = GetUserDataFactory().CreateInstance<ToastController>(
+        *browser, browser, toast_service_->toast_registry());
+    toast_controller_->Init();
   }
 
   upgrade_notification_controller_ =
@@ -568,6 +595,13 @@ void BrowserWindowFeatures::InitPostWindowConstruction(
                                                                      browser);
     }
 
+    // Only a `LocationBarView` can end the omnibox latency journeys.
+    if (browser_view && browser_view->GetLocationBarView()) {
+      omnibox_latency_tracker_ =
+          GetUserDataFactory().CreateInstance<OmniboxLatencyTracker>(*browser,
+                                                                     *browser);
+    }
+
 
 
     if (browser_view) {
@@ -579,6 +613,12 @@ void BrowserWindowFeatures::InitPostWindowConstruction(
     }
 
 
+    if (browser->GetTabStripModel()->SupportsTabGroups() &&
+        base::FeatureList::IsEnabled(features::kTabGroupsFocusing)) {
+      tab_strip_focus_announcer_ =
+          GetUserDataFactory().CreateInstance<TabStripFocusAnnouncer>(*browser,
+                                                                      browser);
+    }
   }
 
   // Initialize post-window dependent embedder features last.
@@ -609,7 +649,9 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
   // InitPostWindowConstruction (reverse).
 
   // TYPE_NORMAL members.
+  tab_strip_focus_announcer_.reset();
   split_tab_highlight_controller_.reset();
+  omnibox_latency_tracker_.reset();
   if (chrome_labs_coordinator_) {
     chrome_labs_coordinator_->TearDown();
   }
@@ -621,6 +663,8 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
   windows_taskbar_icon_updater_.reset();
 #endif
   upgrade_notification_controller_.reset();
+  // The controller borrows the registry owned by the service.
+  toast_controller_.reset();
   toast_service_.reset();
   scrim_view_controller_.reset();
   omnibox_popup_closer_.reset();
@@ -639,6 +683,8 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
 #endif
   browser_web_contents_delegate_.reset();
   exclusive_access_manager_.reset();
+  // Must be after exclusive_access_manager_, which borrows this context.
+  exclusive_access_context_.reset();
   if (devtools_ui_controller_) {
     devtools_ui_controller_->TearDown();
   }
@@ -656,6 +702,7 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
   // Init (reverse).
 
   // TYPE_NORMAL members.
+  split_view_cuj_controller_.reset();
 
   // Owned-by-all members.
   // Must be before window_feature_controller_ (raw pointer).

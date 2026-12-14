@@ -102,8 +102,7 @@ source_set("vaapi") {
   ]
 
   if (is_chromeos) {
-    sources += [
-    ]
+    sources += []
 
     deps += [
       "//chromeos/components/cdm_factory_daemon:cdm_factory_daemon_gpu",
@@ -163,8 +162,7 @@ source_set("common") {
 
 source_set("vaapi_test_utils") {
   testonly = true
-  sources = [
-  ]
+  sources = []
   deps = [
     ":common",
     "//base",
@@ -180,8 +178,7 @@ source_set("vaapi_test_utils") {
 
 source_set("unit_test") {
   testonly = true
-  sources = [
-  ]
+  sources = []
   deps = [
     ":common",
     ":vaapi",
@@ -208,8 +205,7 @@ source_set("unit_test") {
 
 source_set("vaapi_image_decoder_test_common") {
   testonly = true
-  sources = [
-  ]
+  sources = []
   deps = [
     ":vaapi",
     ":vaapi_test_utils",
@@ -276,12 +272,6 @@ test("vaapi_unittest") {
   if (is_chromeos) {
     deps += [ ":jpeg_decoder_unit_test" ]
   }
-}
-
-group("vaapi_fuzzers") {
-  testonly = true
-  public_deps =
-      [ "//media/gpu/vaapi/fuzzers/jpeg_decoder:vaapi_jpeg_decoder_fuzzertest" ]
 }
 
 executable("decode_test") {

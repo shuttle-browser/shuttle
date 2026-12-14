@@ -139,7 +139,12 @@ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kPasswordManagerMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kContactInfoMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kIdentityDocsMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kTravelMenuItem);
+DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel,
+                                      kOffersAndLoyaltyCardsMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kShowLensOverlay);
+DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kFindAndEditMenuItem);
+DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kCutMenuItem);
+DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kPasteMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kSaveAndShareMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kCastTitleItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuModel, kInstallAppItem);
@@ -210,6 +215,10 @@ FindAndEditSubMenuModel::FindAndEditSubMenuModel(
                                    features::IsRoundedIconsEnabled()
                                        ? kContentPasteIcon
                                        : kPasteMenuOldIcon);
+  SetElementIdentifierAt(GetIndexOfCommandId(IDC_CUT).value(),
+                         AppMenuModel::kCutMenuItem);
+  SetElementIdentifierAt(GetIndexOfCommandId(IDC_PASTE).value(),
+                         AppMenuModel::kPasteMenuItem);
 }
 
 class SaveAndShareSubMenuModel : public ui::SimpleMenuModel {
@@ -807,9 +816,6 @@ void AppMenuModel::LogMenuMetrics(int command_id) {
                                       delta);
       }
       LogMenuAction(MENU_ACTION_SHOW_DOWNLOADS);
-      base::UmaHistogramEnumeration(
-          "Download.OpenDownloadsFromMenu.PerProfileType",
-          profile_metrics::GetBrowserProfileType(browser_->GetProfile()));
       break;
     case IDC_OPTIONS:
       if (!uma_action_recorded_) {
@@ -1197,6 +1203,9 @@ void AppMenuModel::CreateFindAndEditSubMenu() {
       this, kFindAndEditMenuPlaceholder, IDS_FIND_AND_EDIT_MENU,
       sub_menus_.back().get(),
       features::IsRoundedIconsEnabled() ? kFindInPageIcon : kSearchMenuOldIcon);
+  SetElementIdentifierAt(
+      GetIndexOfCommandId(kFindAndEditMenuPlaceholder).value(),
+      kFindAndEditMenuItem);
 }
 
 void AppMenuModel::CreateZoomMenu() {

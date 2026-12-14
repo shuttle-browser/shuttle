@@ -5,6 +5,7 @@
 import("//chrome/common/features.gni")
 import("//chrome/test/include_js_tests.gni")
 import("//chromeos/dbus/config/use_real_dbus_clients.gni")
+import("//components/bidi_mapper/buildflags.gni")
 import("//components/captive_portal/core/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/safe_browsing/buildflags.gni")
@@ -44,9 +45,9 @@ source_set("configs") {
   deps = [
     ":net_export_ui",
     ":webui",
-    "//chrome/browser/ui/webui/agents",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/accessibility",
+    "//chrome/browser/ui/webui/agents",
     "//chrome/browser/ui/webui/bluetooth_internals",
     "//chrome/browser/ui/webui/chrome_urls",
     "//chrome/browser/ui/webui/components",
@@ -71,12 +72,17 @@ source_set("configs") {
     "//chrome/browser/ui/webui/suggest_internals",
     "//chrome/browser/ui/webui/usb_internals",
     "//chrome/browser/ui/webui/version",
+    "//components/bidi_mapper:buildflags",
     "//components/lens:buildflags",
     "//components/webui/user_actions",
     "//skia",
     "//third_party/abseil-cpp:absl",
     "//ui/webui:buildflags",
   ]
+
+  if (enable_bidi_mapper) {
+    deps += [ "//components/bidi_mapper/host" ]
+  }
 
   if (is_win || is_chromeos) {
   }
@@ -106,24 +112,16 @@ source_set("configs") {
     deps += [
       "//chrome/browser/ui/webui/feed_internals",
       "//chrome/browser/ui/webui/notifications_internals",
+      "//chrome/browser/ui/webui/tabstrip_ntb",
       "//chrome/browser/ui/webui/webapks",
     ]
-  }
-
-  if (enable_webui_tabstrip_ntb) {
-    deps += [ "//chrome/browser/ui/webui/tabstrip_ntb" ]
-  }
-
-  if (safe_browsing_mode == 1) {
   }
 
   if (safe_browsing_mode != 0) {
   }
 
   if (is_win || is_mac || is_linux || is_chromeos) {
-    deps += [
-      "//chrome/browser/ui/webui/settings",
-    ]
+    deps += [ "//chrome/browser/ui/webui/settings" ]
 
     if (!is_chromeos) {
       deps += []
@@ -139,8 +137,7 @@ source_set("configs") {
   }
 
   if (enable_dice_support) {
-    deps += [
-    ]
+    deps += []
   }
 
   if (enable_session_service) {
@@ -174,9 +171,7 @@ source_set("configs") {
   }
 
   if (enable_extensions_core) {
-    deps += [
-      "//chrome/browser/ui/webui/extensions",
-    ]
+    deps += [ "//chrome/browser/ui/webui/extensions" ]
   }
 
   if (enable_extensions) {
@@ -211,8 +206,7 @@ source_set("configs") {
   }
 
   if (enable_webui_ntp) {
-    deps += [
-    ]
+    deps += []
   }
 
   if (enable_webui_history) {
@@ -231,14 +225,12 @@ source_set("webui") {
 
   public_deps = [
     ":plural_string_handler",
+    ":webui_hosts",
+    ":webui_url_hashes",
     "//content/public/browser",
   ]
 
-  deps = [
-    ":webui_hosts",
-    ":webui_url_hashes",
-    "//chrome/common",
-  ]
+  deps = [ "//chrome/common" ]
   if (enable_extensions_core) {
     deps += [ "//chrome/browser/extensions" ]
   }
@@ -262,6 +254,20 @@ source_set("webui_util") {
   ]
 }
 
+source_set("webui_url_utils") {
+  sources = [
+    "webui_url_utils.cc",
+    "webui_url_utils.h",
+  ]
+
+  deps = [
+    "//chrome/common",
+    "//content/public/browser",
+    "//content/public/common",
+    "//url",
+  ]
+}
+
 # favicon_source.cc uses IDR_DEFAULT_FAVICON_*_{32,64} resources that
 # //ui/resources only defines under "not is_android or is_desktop_android or
 # enable_webui_ntp"; gate the target to where it was compiled inside :ui.
@@ -281,6 +287,7 @@ if (enable_extensions_core || enable_webui_ntp ||
       "//chrome/browser/profiles:profile",
       "//chrome/browser/search",
       "//chrome/browser/search_engines",
+      "//chrome/browser/ui/webui/top_chrome",
       "//chrome/common",
       "//components/favicon_base",
       "//components/google/core/common",
@@ -298,10 +305,7 @@ if (enable_extensions_core || enable_webui_ntp ||
     # webui_util_desktop.h is included only under #if !BUILDFLAG(IS_ANDROID);
     # the util target itself is desktop-only.
     if (is_win || is_mac || is_linux || is_chromeos) {
-      deps += [
-        "//chrome/browser/ui/webui/top_chrome",
-        "//chrome/browser/ui/webui/util",
-      ]
+      deps += [ "//chrome/browser/ui/webui/util" ]
     }
   }
 }
@@ -336,6 +340,7 @@ source_set("theme_source") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/color:mixers",
+    "//chrome/browser/ui/webui/top_chrome",
     "//chrome/common",
     "//chrome/common:channel_info",
     "//components/version_info",
@@ -347,20 +352,17 @@ source_set("theme_source") {
     "//url",
   ]
 
-  # //chrome/browser/themes, the ntp_resource_cache and top_chrome are
-  # desktop-only; their headers are only used under #if !BUILDFLAG(IS_ANDROID)
-  # in theme_source.cc.
+  # //chrome/browser/themes and the ntp_resource_cache are desktop-only; their
+  # headers are only used under #if !BUILDFLAG(IS_ANDROID) in theme_source.cc.
   if (!is_android) {
     deps += [
       "//chrome/browser/themes",
       "//chrome/browser/ui/webui/ntp:ntp_resource_cache",
-      "//chrome/browser/ui/webui/top_chrome",
     ]
   }
 
   if (is_chromeos) {
-    deps += [
-    ]
+    deps += []
   }
 
   # ThemeSource uses InstantService::ShouldServiceRequest() and InstantService
@@ -368,6 +370,37 @@ source_set("theme_source") {
   # bidirectional pair. //chrome/browser/search owns the real dep edge and the
   # corresponding allow_circular_includes_from, since search transitively
   # reaches theme_source via the NTP targets.
+}
+
+source_set("theme_colors_source_manager") {
+  sources = [
+    "theme_colors_source_manager.cc",
+    "theme_colors_source_manager_factory.cc",
+  ]
+  public = [
+    "theme_colors_source_manager.h",
+    "theme_colors_source_manager_factory.h",
+  ]
+  public_deps = [
+    "//chrome/browser/profiles:profile",
+    "//components/keyed_service/core",
+    "//content/public/common",
+    "//url",
+  ]
+  deps = [
+    ":theme_source",
+    "//chrome/browser/themes",
+    "//chrome/browser/ui:ui_features",
+    "//chrome/common:chrome_features",
+    "//content/public/browser",
+    "//ui/base",
+    "//ui/color",
+    "//ui/native_theme",
+  ]
+
+  if (!is_android) {
+    deps += [ "//chrome/browser/ui/views/frame:browser_view_header" ]
+  }
 }
 
 if (!is_android) {
@@ -387,7 +420,6 @@ if (!is_android) {
       "//chrome/browser/ui/webui/util",
     ]
   }
-
 }
 
 source_set("plural_string_handler") {
@@ -416,23 +448,6 @@ source_set("log_web_ui_url") {
   if (!is_android) {
     deps += [ "//chrome/browser/ui/webui/top_chrome" ]
   }
-}
-
-source_set("fileicon_source") {
-  sources = [ "fileicon_source.cc" ]
-  public = [ "fileicon_source.h" ]
-  public_deps = [
-    "//chrome/browser:icon_manager",
-    "//content/public/browser",
-  ]
-  deps = [
-    "//base",
-    "//chrome/browser:browser_process",
-    "//chrome/common",
-    "//ui/base",
-    "//ui/gfx",
-    "//ui/gfx/codec",
-  ]
 }
 
 source_set("metrics_handler") {
@@ -479,9 +494,7 @@ source_set("chrome_web_ui_controller_factory") {
   ]
 
   if (is_android) {
-    deps += [
-      "//chrome/browser/ui/webui/management",
-    ]
+    deps += [ "//chrome/browser/ui/webui/management" ]
   } else {
     deps += [
       "//chrome/browser/shuttle",
@@ -524,9 +537,7 @@ source_set("chrome_web_ui_controller_factory") {
   }
 
   if (!is_android || is_desktop_android) {
-    deps += [
-      "//chrome/browser/ui/webui/management",
-    ]
+    deps += [ "//chrome/browser/ui/webui/management" ]
   }
 
   if (is_chromeos) {
@@ -658,6 +669,23 @@ if (!is_android) {
     ]
   }
 
+  source_set("fileicon_source") {
+    sources = [ "fileicon_source.cc" ]
+    public = [ "fileicon_source.h" ]
+    public_deps = [
+      "//chrome/browser:icon_manager",
+      "//content/public/browser",
+    ]
+    deps = [
+      "//base",
+      "//chrome/browser:browser_process",
+      "//chrome/common",
+      "//ui/base",
+      "//ui/gfx",
+      "//ui/gfx/codec",
+    ]
+  }
+
   source_set("policy_indicator_localized_strings_provider") {
     sources = [ "policy_indicator_localized_strings_provider.cc" ]
     public = [ "policy_indicator_localized_strings_provider.h" ]
@@ -670,38 +698,6 @@ if (!is_android) {
     if (is_chromeos) {
       deps += [ "//chromeos/ash/components/demo_mode" ]
     }
-  }
-
-  source_set("theme_colors_source_manager") {
-    sources = [
-      "theme_colors_source_manager.cc",
-      "theme_colors_source_manager_factory.cc",
-    ]
-    public = [
-      "theme_colors_source_manager.h",
-      "theme_colors_source_manager_factory.h",
-    ]
-    public_deps = [
-      "//chrome/browser/profiles:profile",
-      "//components/keyed_service/core",
-    ]
-    deps = [
-      ":theme_source",
-      "//chrome/browser/themes",
-      "//chrome/browser/ui:ui_features",
-      "//chrome/browser/ui/views/frame:browser_view_header",
-      "//chrome/browser/ui/webui/omnibox_popup",
-      "//chrome/common:chrome_features",
-      "//content/public/browser",
-      "//content/public/common",
-      "//ui/base",
-      "//ui/color",
-    ]
-
-    # webui_toolbar_ui.cc and omnibox_popup_ui.cc include
-    # theme_colors_source_manager(_factory).h, while this target depends on
-    # //chrome/browser/ui (which pulls in omnibox_popup transitively).
-    allow_circular_includes_from = [ "//chrome/browser/ui/webui/omnibox_popup" ]
   }
 
   source_set("webui_load_timer") {
@@ -740,4 +736,3 @@ source_set("net_export_ui") {
 
 if (!is_android) {
 }
-

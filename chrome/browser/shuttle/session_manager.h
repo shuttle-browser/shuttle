@@ -212,8 +212,7 @@ class SessionManager : public TabStripModelObserver {
   void TabGroupedStateChanged(TabStripModel* tab_strip,
                               std::optional<tab_groups::TabGroupId> old_group,
                               std::optional<tab_groups::TabGroupId> new_group,
-                              tabs::TabInterface* tab,
-                              int index) override;
+                              tabs::TabHandle tab_handle) override;
   void OnTabStripModelDestroyed(TabStripModel* tab_strip) override;
   // A person switching to a session tab counts as activity.
   void OnTabStripModelChanged(

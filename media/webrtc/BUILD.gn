@@ -37,28 +37,3 @@ component("webrtc") {
   if (chrome_wide_echo_cancellation_supported) {
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//build:chromecast_buildflags",
-    "//media:test_support",
-    "//media/webrtc",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/webrtc_overrides:webrtc_component",
-  ]
-  if (chrome_wide_echo_cancellation_supported) {
-  }
-  sources = [
-  ]
-}
-
-source_set("perftests") {
-  testonly = true
-  deps = []
-  if (chrome_wide_echo_cancellation_supported) {
-  }
-}

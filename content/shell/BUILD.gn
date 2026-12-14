@@ -282,7 +282,6 @@ if (is_android) {
 mojom("content_browsertests_mojom") {
   generate_legacy_js = false
   sources = [
-    "common/main_frame_counter_test.mojom",
     "common/memory_coordinator/memory_coordinator_test.mojom",
     "common/power_monitor_test.mojom",
     "common/render_frame_test_helper.mojom",

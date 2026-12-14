@@ -69,16 +69,10 @@ source_set("themes") {
     deps += [ "//extensions/browser" ]
   }
   if (enable_extensions) {
-    public += [
-      "browser_theme_pack.h",
-    ]
-    sources += [
-      "browser_theme_pack.cc",
-    ]
+    public += [ "browser_theme_pack.h" ]
+    sources += [ "browser_theme_pack.cc" ]
     public_deps += [ "//components/sync/model" ]
-    deps += [
-      "//components/crx_file",
-    ]
+    deps += [ "//components/crx_file" ]
   }
   if (is_win) {
     sources += [
@@ -87,10 +81,16 @@ source_set("themes") {
     ]
   }
   if (is_linux) {
-    public += [ "theme_service_aura_linux.h" ]
-    sources += [ "theme_service_aura_linux.cc" ]
+    public += [
+      "chrome_linux_ui_getter.h",
+      "theme_service_aura_linux.h",
+    ]
+    sources += [
+      "chrome_linux_ui_getter.cc",
+      "theme_service_aura_linux.cc",
+    ]
+    public_deps += [ "//ui/linux:linux_ui" ]
     deps += [
-      "//ui/linux:linux_ui",
       "//ui/linux:linux_ui_factory",
       "//ui/ozone",
     ]
@@ -110,5 +110,4 @@ source_set("themes") {
 }
 
 if (!is_android) {
-
 }

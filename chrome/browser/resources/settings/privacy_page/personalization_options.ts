@@ -37,9 +37,7 @@ import type {PropertyValues} from '//resources/lit/v3_0/lit.rollup.js';
 // </if>
 import {PrefService} from '/shared/settings/prefs2/pref_service.js';
 import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
-import type {MetricsReporting, PrivacyPageBrowserProxy} from '/shared/settings/privacy_page/privacy_page_browser_proxy.js';
-import {PrivacyPageBrowserProxyImpl} from '/shared/settings/privacy_page/privacy_page_browser_proxy.js';
-// <if expr="is_chromeos">
+// <if expr="_google_chrome and is_chromeos">
 import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
 
 // </if>
@@ -52,6 +50,8 @@ import {RelaunchMixinLit, RestartType} from '../relaunch_mixin_lit.js';
 
 import {getCss} from './personalization_options.css.js';
 import {getHtml} from './personalization_options.html.js';
+import type {MetricsReporting, PrivacyPageBrowserProxy} from './privacy_page_browser_proxy.js';
+import {PrivacyPageBrowserProxyImpl} from './privacy_page_browser_proxy.js';
 
 export interface SettingsPersonalizationOptionsElement {
   $: {
@@ -89,12 +89,6 @@ export class SettingsPersonalizationOptionsElement extends
       showRestart_: {type: Boolean},
       // </if>
 
-      showSearchAggregatorSuggest_: {type: Boolean},
-
-      // <if expr="_google_chrome">
-      shouldUseMetricsConsentRestructure_: {type: Boolean},
-      // </if>
-
       spellCheckDictionariesPref_: {type: Object},
     };
   }
@@ -104,11 +98,11 @@ export class SettingsPersonalizationOptionsElement extends
   protected accessor showRestart_: boolean = false;
   // </if>
 
-  protected accessor showSearchAggregatorSuggest_: boolean =
+  protected readonly showSearchAggregatorSuggest_: boolean =
       loadTimeData.getBoolean('showSearchAggregatorSuggest');
 
   // <if expr="_google_chrome">
-  protected accessor shouldUseMetricsConsentRestructure_: boolean =
+  protected readonly shouldUseMetricsConsentRestructure_: boolean =
       loadTimeData.getBoolean('shouldUseMetricsConsentRestructure');
   // </if>
 
@@ -165,15 +159,8 @@ export class SettingsPersonalizationOptionsElement extends
     return (pageVisibility.privacy as PrivacyPageVisibility).searchPrediction;
   }
 
-  // <if expr="is_chromeos">
-  protected onMetricsReportingLinkClick_() {
-    // TODO(wesokuhara) Deep link directly to metrics toggle via settingId.
-    OpenWindowProxyImpl.getInstance().openUrl(
-        loadTimeData.getString('osSettingsPrivacyHubSubpageUrl'));
-  }
-  // </if>
-
   // <if expr="_google_chrome">
+  // <if expr="not is_chromeos">
   protected onUseSpellingServiceSettingsBooleanControlChange_(event: Event) {
     // If turning on using the spelling service, automatically turn on
     // spellcheck so that the spelling service can run.
@@ -183,7 +170,6 @@ export class SettingsPersonalizationOptionsElement extends
     }
   }
 
-  // <if expr="not is_chromeos">
   protected showSpellCheckControlToggle_(): boolean {
     return !!this.spellCheckDictionariesPref_ &&
         this.spellCheckDictionariesPref_.value.length > 0;
@@ -191,6 +177,12 @@ export class SettingsPersonalizationOptionsElement extends
   // </if><!-- not chromeos -->
 
   // <if expr="is_chromeos">
+  protected onMetricsReportingLinkClick_() {
+    // TODO(wesokuhara) Deep link directly to metrics toggle via settingId.
+    OpenWindowProxyImpl.getInstance().openUrl(
+        loadTimeData.getString('osSettingsPrivacyHubSubpageUrl'));
+  }
+
   protected showSpellCheckControlLink_(): boolean {
     return !!this.spellCheckDictionariesPref_ &&
         this.spellCheckDictionariesPref_.value.length > 0;

@@ -86,12 +86,12 @@ std::vector<std::unique_ptr<FidoDiscoveryBase>> FidoDiscoveryFactory::Create(
       if (device::BluetoothAdapterFactory::Get()->IsLowEnergySupported() &&
           qr_generator_key_.has_value()) {
         std::vector<std::unique_ptr<FidoDiscoveryBase>> ret;
-          ret.emplace_back(std::make_unique<cablev2::Discovery>(
-              request_type_.value(), network_context_factory_,
-              qr_generator_key_, std::move(contact_device_stream_),
-              std::move(cable_pairing_callback_),
-              std::move(cable_invalidated_pairing_callback_),
-              std::move(cable_event_callback_), cable_must_support_ctap_));
+        ret.emplace_back(std::make_unique<cablev2::Discovery>(
+            request_type_.value(), network_context_factory_, qr_generator_key_,
+            std::move(contact_device_stream_),
+            std::move(cable_pairing_callback_),
+            std::move(cable_invalidated_pairing_callback_),
+            std::move(cable_event_callback_), cable_must_support_ctap_));
         return ret;
       }
       return {};
@@ -120,9 +120,11 @@ bool FidoDiscoveryFactory::IsTestOverride() {
 void FidoDiscoveryFactory::set_cable_data(
     FidoRequestType request_type,
     const std::optional<std::array<uint8_t, cablev2::kQRKeySize>>&
-        qr_generator_key) {
+        qr_generator_key,
+    NetworkContextFactory network_context_factory) {
   request_type_ = request_type;
   qr_generator_key_ = std::move(qr_generator_key);
+  network_context_factory_ = std::move(network_context_factory);
 }
 
 void FidoDiscoveryFactory::set_cable_pairing_callback(

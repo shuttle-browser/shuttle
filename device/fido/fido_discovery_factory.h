@@ -24,7 +24,6 @@
 #include "device/fido/public/fido_constants.h"
 #include "device/fido/public/fido_transport_protocol.h"
 #include "services/device/public/mojom/usb_manager.mojom.h"
-#include "services/network/public/mojom/network_context.mojom-forward.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "base/apple/owned_objc.h"
@@ -54,15 +53,16 @@ class COMPONENT_EXPORT(DEVICE_FIDO) FidoDiscoveryFactory {
   // WebAuthn testing API.
   virtual bool IsTestOverride();
 
-  // set_cable_data configures the QR code generator key for hybrid.
+  // set_cable_data configures the QR code generator key and network context
+  // factory for hybrid.
   virtual void set_cable_data(
       FidoRequestType request_type,
       const std::optional<std::array<uint8_t, cablev2::kQRKeySize>>&
-          qr_generator_key);
+          qr_generator_key,
+      NetworkContextFactory network_context_factory);
 
-  void set_network_context_factory(
-      NetworkContextFactory network_context_factory) {
-    network_context_factory_ = std::move(network_context_factory);
+  const NetworkContextFactory& network_context_factory_for_testing() const {
+    return network_context_factory_;
   }
 
   // set_cable_pairing_callback installs a repeating callback that will be

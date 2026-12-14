@@ -128,17 +128,6 @@ mojom("url_mojom_scheme_host_port") {
   blink_cpp_typemaps = cpp_typemaps
 }
 
-mojom("test_url_mojom_gurl") {
-  generate_blink = true
-  sources = [ "url_test.mojom" ]
-
-  public_deps = [
-    ":url_mojom_gurl",
-    ":url_mojom_origin",
-    ":url_mojom_scheme_host_port",
-  ]
-}
-
 component("mojom_traits") {
   output_name = "url_mojom_traits"
 

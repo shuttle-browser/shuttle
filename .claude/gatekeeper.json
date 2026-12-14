@@ -1,18 +1,84 @@
 {
   "allow": [
-    { "path": "chrome/browser/resources/chrome_app/manifest.json", "rule": "generic-api-key", "reason": "upstream Chromium component extension manifest (restored by 86 fix, grit bundles it): the \"key\" is the public key that pins the extension ID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "chrome/browser/resources/help_app/manifest.json", "rule": "generic-api-key", "reason": "upstream Chromium component extension manifest (restored by 86 fix, grit bundles it): the \"key\" is the public key that pins the extension ID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "chrome/browser/resources/webstore_app/manifest.json", "rule": "generic-api-key", "reason": "upstream Chromium component extension manifest (restored by 86 fix, grit bundles it): the \"key\" is the public key that pins the extension ID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "tools/shuttle/test-data/popup-extension/manifest.json", "rule": "generic-api-key", "reason": "fork 67/68 test fixture: the extension manifest \"key\" is a public key that pins the test extension's ID (the probes derive chrome-extension://<id> from it); no private key exists in the repo, not a secret" },
-    { "path": "components/certificate_transparency/data/log_list.json", "rule": "generic-api-key", "reason": "upstream Chromium data: public Certificate Transparency log keys, not secrets; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "third_party/blink/web_tests/external/wpt/fedcm/support/delegation-issuance.py", "rule": "generic-api-key", "reason": "upstream Chromium WPT fixture (156): RFC 4122 example UUID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "net/device_bound_sessions/single_sign_on_key_manager_unittest.cc", "rule": "generic-api-key", "reason": "upstream Chromium unit test (157): placeholder key digest strings, not secrets; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "third_party/blink/web_tests/external/wpt/web-bundle/subresource-loading/sri-message-signatures.https.tentative.html", "rule": "generic-api-key", "reason": "upstream Chromium WPT fixture (157): test signature public key, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "third_party/blink/perf_tests/speedometer21/resources/flightjs-example-app/components/es5-shim/**", "pack": true, "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "third_party/material_web_components/**", "pack": true, "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "third_party/mediapipe/src/**", "pack": true, "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "third_party/polymer/v3_0/**", "pack": true, "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "third_party/rust/chromium_crates_io/vendor/cxx-v1/book/**", "pack": true, "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)" },
-    { "path": "tools/android/dependency_analysis/js/**", "pack": true, "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)" }
+    {
+      "path": "chrome/browser/resources/chrome_app/manifest.json",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium component extension manifest (restored by 86 fix, grit bundles it): the \"key\" is the public key that pins the extension ID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "chrome/browser/resources/help_app/manifest.json",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium component extension manifest (restored by 86 fix, grit bundles it): the \"key\" is the public key that pins the extension ID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "chrome/browser/resources/webstore_app/manifest.json",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium component extension manifest (restored by 86 fix, grit bundles it): the \"key\" is the public key that pins the extension ID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "tools/shuttle/test-data/popup-extension/manifest.json",
+      "rule": "generic-api-key",
+      "reason": "fork 67/68 test fixture: the extension manifest \"key\" is a public key that pins the test extension's ID (the probes derive chrome-extension://<id> from it); no private key exists in the repo, not a secret"
+    },
+    {
+      "path": "components/certificate_transparency/data/log_list.json",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium data: public Certificate Transparency log keys, not secrets; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "third_party/blink/web_tests/external/wpt/fedcm/support/delegation-issuance.py",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium WPT fixture (156): RFC 4122 example UUID, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "net/device_bound_sessions/single_sign_on_key_manager_unittest.cc",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium unit test (157): placeholder key digest strings, not secrets; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "third_party/blink/web_tests/external/wpt/web-bundle/subresource-loading/sri-message-signatures.https.tentative.html",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium WPT fixture (157): test signature public key, not a secret; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "third_party/blink/perf_tests/speedometer21/resources/flightjs-example-app/components/es5-shim/**",
+      "pack": true,
+      "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "third_party/material_web_components/**",
+      "pack": true,
+      "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "third_party/mediapipe/src/**",
+      "pack": true,
+      "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "third_party/polymer/v3_0/**",
+      "pack": true,
+      "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "third_party/rust/chromium_crates_io/vendor/cxx-v1/book/**",
+      "pack": true,
+      "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "tools/android/dependency_analysis/js/**",
+      "pack": true,
+      "reason": "upstream Chromium package, never published by Shuttle; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "net/data/ssl/chrome_root_store/signer_set.textproto",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium Root Store data (160 merge): key_sha256 values are SHA-256 hashes of public signer keys, not secrets; gatekeeper covers our own additions (tools/shuttle/, fork commits)"
+    },
+    {
+      "path": "DEPS",
+      "rule": "generic-api-key",
+      "reason": "upstream Chromium DEPS (160 merge): '*_revision' values are public git commit hashes (e.g. ukey2_revision), not secrets"
+    }
   ]
 }

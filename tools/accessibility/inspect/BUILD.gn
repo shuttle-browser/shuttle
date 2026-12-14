@@ -2,36 +2,3 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-executable("ax_dump_events") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//content/test:test_support",
-  ]
-
-  if (is_win) {
-    libs = [ "oleacc.lib" ]
-  }
-}
-
-executable("ax_dump_tree") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//content/test:test_support",
-  ]
-
-  if (is_win) {
-    libs = [ "oleacc.lib" ]
-  }
-}

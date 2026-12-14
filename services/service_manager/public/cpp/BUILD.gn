@@ -98,25 +98,3 @@ component("mojom_traits") {
 
   defines = [ "IS_SERVICE_MANAGER_MOJOM_TRAITS_IMPL" ]
 }
-
-source_set("unittests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    ":cpp",
-    ":test_mojom",
-    "//base",
-    "//base/test:test_support",
-    "//services/service_manager/public/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}
-
-mojom("test_mojom") {
-  testonly = true
-  sources = [ "standalone_connector_impl_unittest.test-mojom" ]
-}

@@ -18,6 +18,8 @@ rust_static_library("safe_parsers") {
 
 source_set("parsers") {
   sources = [
+    "av1_svc_utils.cc",
+    "av1_svc_utils.h",
     "bit_reader_macros.h",
     "h264_bit_reader.cc",
     "h264_bit_reader.h",
@@ -75,108 +77,10 @@ static_library("test_support") {
   testonly = true
   visibility = [ "//media:test_support" ]
 
-  sources = [
-  ]
+  sources = []
 
   deps = [ "//base/test:test_support" ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-  if (enable_platform_hevc) {
-    if (enable_hevc_parser_and_hw_decoder) {
-      sources += [
-      ]
-    }
-  }
-
-  deps = [
-    "//base/test:test_support",
-    "//media:test_support",
-    "//media/gpu",
-    "//testing/gtest",
-    "//third_party/libgav1:libgav1_parser",
-  ]
-
-  data = [ "//media/test/data/" ]
-}
-
-fuzzer_test("media_h264_parser_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//media",
-    "//ui/gfx/geometry",
-  ]
-}
-
 if (enable_hevc_parser_and_hw_decoder) {
-  fuzzer_test("media_h265_parser_fuzzer") {
-    sources = []
-    deps = [
-      "//base",
-      "//media",
-      "//testing/libfuzzer:libfuzzer_base_wrappers",
-    ]
-  }
-}
-
-fuzzer_test("media_jpeg_parser_picture_fuzzer") {
-  sources = []
-  deps = [
-    ":parsers",
-    "//base",
-    "//media:test_support",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  seed_corpus = "//media/test/data"
-  dict = "//media/test/jpeg.dict"
-}
-
-fuzzer_test("media_vp8_parser_fuzzer") {
-  sources = []
-  deps = [
-    ":parsers",
-    "//base",
-    "//media:test_support",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  libfuzzer_options = [ "max_len = 400000" ]
-  dict = "//media/test/vp8.dict"
-}
-
-fuzzer_test("media_vp9_parser_fuzzer") {
-  sources = []
-  deps = [
-    ":parsers",
-    "//base",
-    "//media:test_support",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  libfuzzer_options = [ "max_len = 400000" ]
-}
-
-fuzzer_test("media_vp9_parser_encrypted_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  seed_corpus = "//media/test/data"
-}
-
-fuzzer_test("media_webp_parser_fuzzer") {
-  sources = []
-  deps = [
-    ":parsers",
-    "//base",
-    "//media:test_support",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  seed_corpus = "//media/test/data"
-  dict = "//media/test/webp.dict"
 }

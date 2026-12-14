@@ -7,6 +7,7 @@ import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
+import("//components/on_device_translation/buildflags/features.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//content/browser/devtools/features.gni")
 import("//pdf/features.gni")
@@ -19,18 +20,14 @@ assert(!is_ios, "Chromium/iOS shouldn't use anything in //chrome")
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 group("resources") {
-  public_deps = [
-  ]
+  public_deps = [ "//components/browser_apis/tab_strip/resources" ]
 
   if (enable_webui_ntp) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (enable_extensions_core) {
-    public_deps += [
-      ":component_extension_resources",
-    ]
+    public_deps += [ ":component_extension_resources" ]
   }
 
   if (!is_android) {
@@ -41,7 +38,6 @@ group("resources") {
       "certificate_manager:resources",
       "content_settings:resources",
       "craft:resources",
-      "downloads:resources",
       "inspect:resources",
       "key_value_pair_viewer_shared:resources",
       "omnibox_popup:resources",
@@ -51,10 +47,10 @@ group("resources") {
       "webui_gallery:resources",
     ]
     if (is_chrome_branded) {
-      public_deps += [
-        ":preinstalled_web_apps_resources",
-      ]
+      public_deps += [ ":preinstalled_web_apps_resources" ]
     }
+  } else {
+    public_deps += [ "tabstrip_ntb:resources" ]
   }
 
   if (is_chromeos) {
@@ -67,9 +63,7 @@ group("resources") {
   }
 
   if (enable_extensions) {
-    public_deps += [
-      "accessibility:reading_mode_gdocs_extension_resources",
-    ]
+    public_deps += [ "accessibility:reading_mode_gdocs_extension_resources" ]
   }
 
   if (is_mac) {
@@ -97,21 +91,18 @@ group("resources") {
   }
 
   if (!is_android && !is_chromeos) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (is_win) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (enable_dice_support || is_chromeos) {
   }
 
   if (enable_dice_support) {
-    public_deps += [
-    ]
+    public_deps += []
   }
 
   if (enable_extensions_core) {
@@ -134,16 +125,15 @@ group("resources") {
     public_deps += [ "certificate_viewer:resources" ]
   }
 
+  if (enable_webui_bookmarks) {
+  }
+
+  if (enable_webui_downloads) {
+    public_deps += [ "downloads:resources" ]
+  }
+
   if (enable_webui_history) {
     public_deps += [ "history:resources" ]
-  }
-
-  if (enable_webui_tabstrip_ntb) {
-    public_deps += [ "tabstrip_ntb:resources" ]
-  }
-
-  if (!is_android || enable_webui_tabstrip_ntb) {
-    public_deps += [ "//components/browser_apis/tab_strip/resources" ]
   }
 
   if (enable_compose) {
@@ -155,8 +145,10 @@ group("resources") {
 
 if (enable_webui_generate_code_cache) {
   group("code_cache_resources") {
-    public_deps = [
-    ]
+    public_deps = []
+    if (enable_webui_ntp) {
+      public_deps += []
+    }
   }
 }
 
@@ -276,8 +268,6 @@ if (!is_android) {
     ]
     output_dir = "$root_gen_dir/chrome"
   }
-
-
 }
 
 group("dev_ui_resources") {
@@ -317,8 +307,7 @@ group("dev_ui_resources") {
   }
 
   if (is_android) {
-    public_deps += [
-    ]
+    public_deps += []
   } else {
     public_deps += [
       "color_pipeline_internals:resources",
@@ -330,6 +319,10 @@ group("dev_ui_resources") {
 
   if (is_android || is_linux || is_chromeos || is_win) {
     public_deps += [ "//chrome/browser/resources/sandbox_internals:resources" ]
+  }
+
+  if (enable_on_device_translation && !is_chromeos) {
+    public_deps += [ "on_device_translation_internals:resources" ]
   }
 
   if (enable_session_service) {
@@ -394,6 +387,11 @@ repack("dev_ui_paks") {
 
   if (is_android || is_linux || is_chromeos || is_win) {
     sources += [ "$root_gen_dir/chrome/sandbox_internals_resources.pak" ]
+  }
+
+  if (enable_on_device_translation && !is_chromeos) {
+    sources +=
+        [ "$root_gen_dir/chrome/on_device_translation_internals_resources.pak" ]
   }
 
   if (enable_session_service) {

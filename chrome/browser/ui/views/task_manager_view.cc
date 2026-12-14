@@ -647,7 +647,7 @@ void TaskManagerView::Init() {
   tab_table->SetGrouper(this);
   tab_table->SetGrouperVisibility(false);
   tab_table->SetSortOnPaint(true);
-  tab_table->set_observer(this);
+  tab_table->SetObserver(this);
   tab_table->SetSelectOnFocus(true);
   tab_table->set_context_menu_controller(this);
   set_context_menu_controller(this);
@@ -660,7 +660,7 @@ void TaskManagerView::Init() {
         agent_model_.get(), AgentUsageTableModel::GetColumns(),
         views::TableType::kTextOnly, /*single_selection=*/true);
     agent_table_ = agent_table.get();
-    agent_table->set_observer(this);
+    agent_table->SetObserver(this);
     agent_table->SetSelectOnFocus(true);
   }
 

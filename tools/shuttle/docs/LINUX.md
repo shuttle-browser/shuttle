@@ -56,7 +56,8 @@ Checkout: README "Build from source" (add `target_os = ["linux"]` to `.gclient`,
   overwrites a tarball. `SHUTTLE_LOCAL_PACKAGE=1` = local test package (no receipt, `SHUTTLE_NO_SIDECAR=1` allowed). The file list follows upstream
   `chrome/installer/linux/common/installer.py`, plus agent-browser (+ LICENSE/NOTICE) via
   `fetch-agent-browser.sh <dir> linux-x64`. Binaries are stripped, xz -9: ~85 MB packed, ~291 MB unpacked.
-- Page tools: the browser looks for `agent-browser` next to the binary (`SHUTTLE_AGENT_BROWSER` overrides).
+- Page tools: the browser looks for `agent-browser` next to the binary (`SHUTTLE_AGENT_BROWSER` overrides). A bare
+  `out/Release` or `out/Dev` has none: `scripts/fetch-agent-browser.sh <out dir> linux-x64` before smoke-all.
 - Sandbox: Linux uses the user-namespace sandbox (`chrome://sandbox`: "adequately sandboxed"). Ubuntu 23.10+/24.04 block
   unprivileged user namespaces through AppArmor, and Shuttle then fails with "No usable sandbox!". For those systems the
   tarball ships the setuid helper `chrome-sandbox` (`sandbox/linux/suid/*` restored in fork commit 31): run once

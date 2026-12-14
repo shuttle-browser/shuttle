@@ -5,7 +5,6 @@
 import("//build/config/chromeos/args.gni")
 import("//components/spellcheck/spellcheck_build_features.gni")
 import("//extensions/buildflags/buildflags.gni")
-import("//pdf/features.gni")
 
 source_set("site_isolation") {
   public = [

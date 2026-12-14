@@ -6,6 +6,19 @@ assert(!is_android)
 
 import("//build/config/ozone.gni")
 
+source_set("session_tab_group_utils") {
+  public = [ "session_tab_group_utils.h" ]
+
+  sources = [ "session_tab_group_utils.cc" ]
+
+  public_deps = [ "//components/tab_groups" ]
+
+  deps = [
+    "//chrome/browser/ui/tabs:tab_group",
+    "//chrome/browser/ui/tabs:tab_strip",
+  ]
+}
+
 source_set("sessions") {
   public = [ "session_service_browser_helper.h" ]
 
@@ -20,6 +33,7 @@ source_set("sessions") {
   ]
 
   deps = [
+    ":session_tab_group_utils",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/sessions",
     "//chrome/browser/ui/browser_window:create_browser_window",

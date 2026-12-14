@@ -13,10 +13,12 @@
 
 #include "base/command_line.h"
 #include "base/compiler_specific.h"
+#include "base/feature_list.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/metrics/field_trial.h"
+#include "base/metrics/histogram_functions.h"
 #include "base/path_service.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/sequenced_task_runner.h"
@@ -26,6 +28,7 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/prefs/chrome_command_line_pref_store.h"
 #include "chrome/browser/prefs/profile_pref_store_manager.h"
@@ -55,7 +58,6 @@
 #include "components/search_engines/default_search_manager.h"
 #include "components/search_engines/search_engines_pref_names.h"
 #include "components/signin/public/base/signin_pref_names.h"
-#include "components/signin/public/base/signin_switches.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "extensions/buildflags/buildflags.h"
@@ -104,6 +106,14 @@ bool g_disable_domain_check_for_testing = false;
 // histogram enum. Each tracked preference must be given a unique reporting ID.
 // See CleanupDeprecatedTrackedPreferences() in pref_hash_filter.cc to remove a
 // deprecated tracked preference.
+//
+// WARNING: Adding an existing (untracked or NO_ENFORCEMENT) preference here as
+// ENFORCE_ON_LOAD, or switching an existing entry to ENFORCE_ON_LOAD, will
+// RESET its value for existing users on their next startup. Values are not
+// migrated from Preferences to Secure Preferences outside of first run (see
+// https://crbug.com/574078135 for context). To protect an existing pref without
+// losing data, register a new protected pref and migrate the value through the
+// PrefService. See services/preferences/tracked/README.md.
 const auto kTrackedPrefs = std::to_array<prefs::TrackedPreferenceMetadata>({
     {0, prefs::kShowHomeButton, EnforcementLevel::ENFORCE_ON_LOAD,
      PrefTrackingStrategy::ATOMIC, ValueType::IMPERSONAL},
@@ -229,13 +239,14 @@ enum SettingsEnforcementGroup {
 
 SettingsEnforcementGroup GetSettingsEnforcementGroup() {
 #if BUILDFLAG(IS_WIN)
-  if (!g_disable_domain_check_for_testing) {
-    static const bool is_domain_joined = base::IsEnterpriseDevice();
-    if (is_domain_joined &&
-        !base::FeatureList::IsEnabled(
-            tracked::kEnableEncryptedTrackedPrefOnEnterprise)) {
-      return GROUP_NO_ENFORCEMENT;
-    }
+  // Check the default-enabled feature before `base::IsEnterpriseDevice()`
+  // (already cached internally) so default startups short-circuit loading
+  // netapi32.dll and querying Azure AD on the main thread.
+  if (!g_disable_domain_check_for_testing &&
+      !base::FeatureList::IsEnabled(
+          tracked::kEnableEncryptedTrackedPrefOnEnterprise) &&
+      base::IsEnterpriseDevice()) {
+    return GROUP_NO_ENFORCEMENT;
   }
 #endif
 
@@ -345,12 +356,35 @@ namespace chrome_prefs {
 
 std::unique_ptr<PrefService> CreateLocalState(
     const base::FilePath& pref_filename,
-    scoped_refptr<PersistentPrefStore> pref_store,
-    policy::PolicyService* policy_service,
     scoped_refptr<PrefRegistry> pref_registry,
     policy::BrowserPolicyConnector* policy_connector) {
+  // ManagementService needs Local State but creating local state needs
+  // ManagementService, instantiate the underlying PrefStore early and share it
+  // between both.
+  auto pref_store = base::MakeRefCounted<JsonPrefStore>(pref_filename);
+
+  // Try and read the local state prefs, if it succeeds, use it as the
+  // ManagementService's cache.
+  const auto read_error = pref_store->ReadPrefs();
+
+  // Record whether `ReadPrefs()` found the Local State file.
+  // Use `read_error` to avoid a separate `PathExists()` call at startup.
+  base::UmaHistogramBoolean(
+      "UMA.Startup.LocalStateFileExistence",
+      read_error != JsonPrefStore::PREF_READ_ERROR_NO_FILE);
+
+  if (read_error == JsonPrefStore::PREF_READ_ERROR_NONE) {
+    policy::ManagementServiceFactory::GetForPlatform()->UsePrefStoreAsCache(
+        pref_store);
+  }
+
+  // Get the policy service only after the management cache is set. The first
+  // `GetPolicyService()` call creates the platform policy provider, which loads
+  // policies synchronously and reads the management trustworthiness.
+  policy::PolicyService* policy_service = policy_connector->GetPolicyService();
+
   PrefServiceFactory factory;
-  PrepareFactory(&factory, pref_filename, policy_service, pref_store,
+  PrepareFactory(&factory, pref_filename, policy_service, std::move(pref_store),
                  /*extension_prefs=*/nullptr,
                  /*async=*/false, policy_connector);
   return factory.Create(std::move(pref_registry));

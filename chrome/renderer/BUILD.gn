@@ -300,6 +300,7 @@ static_library("renderer") {
     ]
 
     deps += [
+      "//chrome/renderer/webui",
       "//services/screen_ai/buildflags",
       "//services/strings",
       "//third_party/re2",

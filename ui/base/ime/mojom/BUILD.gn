@@ -89,9 +89,3 @@ mojom("mojom") {
   export_define_blink = "BLINK_PLATFORM_IMPLEMENTATION=1"
   export_header_blink = "third_party/blink/public/platform/web_common.h"
 }
-
-mojom("test_interfaces") {
-  sources = [ "ime_mojom_traits_test.mojom" ]
-
-  public_deps = [ ":mojom" ]
-}

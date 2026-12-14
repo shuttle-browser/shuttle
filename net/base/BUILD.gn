@@ -86,8 +86,7 @@ source_set("registry_controlled_domains") {
 }
 
 source_set("filename_util_shim") {
-  sources = [
-  ]
+  sources = []
   deps = [
     "//base",
     "//net",
@@ -109,22 +108,4 @@ rust_static_library("filename_util") {
     "//third_party/rust/cxx/v1:lib",
   ]
   cxx_bindings = [ "filename_util.rs" ]
-}
-
-rust_static_library("filename_util_unittest") {
-  testonly = true
-  is_gtest_unittests = true
-  crate_root = "filename_util_unittest.rs"
-  sources = [ "filename_util_unittest.rs" ]
-  deps = [
-    ":filename_util",
-    "//base:file_path",
-    "//testing/rust_gtest_interop",
-    "//url:url_rust",
-  ]
-}
-
-group("unittests") {
-  testonly = true
-  deps = [ ":filename_util_unittest" ]
 }

@@ -19,6 +19,7 @@ import("//third_party/blink/public/public_features.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")
 import("//third_party/blink/renderer/config.gni")
 import("//third_party/blink/renderer/platform/platform_generated.gni")
+import("//third_party/harfbuzz/harfbuzz.gni")
 import("//third_party/jinja2/jinja2.gni")
 import("//third_party/libgav1/options.gni")
 import("//third_party/webrtc/webrtc.gni")
@@ -143,6 +144,7 @@ compiled_action("character_data") {
 
 executable("character_data_generator") {
   sources = [
+    "text/character_emoji_data.h",
     "text/character_property.h",
     "text/character_property_data.h",
     "text/character_property_data_generator.cc",
@@ -175,6 +177,7 @@ group("make_platform_generated") {
   public_deps = [
     ":bindings_buildflags",
     ":color_data",
+    ":font_buildflags",
     ":font_family_names",
     ":runtime_enabled_features",
     ":runtime_feature_state_override_context",
@@ -201,7 +204,6 @@ source_set("character_property_data") {
     ":platform_export",
     "//third_party/blink/renderer/platform/heap",
     "//third_party/blink/renderer/platform/instrumentation",
-    "//third_party/harfbuzz",
     "//third_party/icu",
   ]
 }
@@ -253,7 +255,6 @@ source_set("font_rust_support") {
     "//third_party/blink/renderer/platform/loader",
     "//third_party/blink/renderer/platform/network",
     "//third_party/blink/renderer/platform/scheduler",
-    "//third_party/harfbuzz",
     "//third_party/icu",
   ]
 }
@@ -264,18 +265,6 @@ rust_static_library("rustfft_ffi") {
   sources = [ crate_root ]
   cxx_bindings = [ crate_root ]
   deps = [ "//third_party/rust/rustfft/v6:lib" ]
-}
-
-rust_static_library("rustfft_ffi_unittests") {
-  testonly = true
-  is_gtest_unittests = true
-  crate_root = "audio/rustfft_ffi_unittest.rs"
-  sources = [ crate_root ]
-  deps = [
-    ":rustfft_ffi",
-    "//testing/rust_gtest_interop",
-    "//third_party/rust/rustfft/v6:lib",
-  ]
 }
 
 import("//build/config/pch.gni")
@@ -323,6 +312,7 @@ group("blink_platform_public_deps") {
     "//third_party/blink/renderer/platform/network:make_generated",
     "//third_party/blink/renderer/platform/wtf",
     "//third_party/boringssl",
+    "//third_party/harfbuzz",
     "//third_party/libwebp",
     "//third_party/ots",
     "//third_party/woff2:woff2_dec",
@@ -359,6 +349,13 @@ buildflag_header("bindings_buildflags") {
     "BLINK_BINDINGS_TRACE_ENABLED=$enable_blink_bindings_tracing",
     "HAS_ZSTD_COMPRESSION=$has_zstd_compression",
   ]
+}
+
+buildflag_header("font_buildflags") {
+  header = "buildflags.h"
+  header_dir = "third_party/blink/renderer/platform/fonts"
+
+  flags = [ "ENABLE_HARFRUST=$enable_harfrust" ]
 }
 
 config("blink_platform_implementation") {
@@ -408,6 +405,21 @@ source_set("allow_discouraged_type") {
 
   visibility = []  # Allow re-assignment of list.
   visibility = [ "//third_party/blink/renderer/platform/*" ]
+}
+
+source_set("multi_token_hash_traits") {
+  public = [ "mojo/multi_token_hash_traits.h" ]
+
+  visibility = []  # Allow re-assignment of list.
+  visibility = [
+    ":*",
+    "//third_party/blink/public/mojom/tokens:*",
+  ]
+
+  public_deps = [
+    "//third_party/blink/public/common/tokens:tokens_headers",
+    "//third_party/blink/renderer/platform/wtf",
+  ]
 }
 
 source_set("image_headers") {
@@ -841,6 +853,7 @@ component("platform") {
     "fonts/shaping/harfbuzz_font_data.h",
     "fonts/shaping/harfbuzz_shaper.cc",
     "fonts/shaping/harfbuzz_shaper.h",
+    "fonts/shaping/hb_shim.h",
     "fonts/shaping/ng_shape_cache.h",
     "fonts/shaping/run_segmenter.cc",
     "fonts/shaping/run_segmenter.h",
@@ -956,8 +969,6 @@ component("platform") {
     "graphics/box_reflection.h",
     "graphics/canvas_2d_color_params.cc",
     "graphics/canvas_2d_color_params.h",
-    "graphics/canvas_2d_resource_provider.cc",
-    "graphics/canvas_2d_resource_provider.h",
     "graphics/canvas_drawable_paint_record.h",
     "graphics/canvas_drawable_paint_state.cc",
     "graphics/canvas_drawable_paint_state.h",
@@ -967,8 +978,6 @@ component("platform") {
     "graphics/canvas_image_provider.h",
     "graphics/canvas_non_2d_resource_provider.cc",
     "graphics/canvas_non_2d_resource_provider.h",
-    "graphics/canvas_resource.cc",
-    "graphics/canvas_resource.h",
     "graphics/canvas_resource_dispatcher.cc",
     "graphics/canvas_resource_dispatcher.h",
     "graphics/canvas_snapshot_info.h",
@@ -1526,6 +1535,8 @@ component("platform") {
     "peerconnection/webrtc_video_track_source.h",
     "region_capture_crop_id.cc",
     "region_capture_crop_id.h",
+    "renderer_process_security_state.cc",
+    "renderer_process_security_state.h",
     "resolution_units.h",
     "restriction_target_id.h",
     "runtime_enabled_feature_checks.cc",
@@ -1548,6 +1559,7 @@ component("platform") {
     "text/character_break_iterator.cc",
     "text/character_break_iterator.h",
     "text/character_emoji.cc",
+    "text/character_emoji_data.h",
     "text/character_property.h",
     "text/character_property_data.h",
     "text/character_variation_sequences.cc",
@@ -1828,6 +1840,7 @@ component("platform") {
   public_deps = [
     ":allow_discouraged_type",
     ":blink_platform_public_deps",
+    ":multi_token_hash_traits",
     ":platform_export",
     "//components/language_detection/core",
     "//gpu/command_buffer/client:raster_interface",
@@ -1896,13 +1909,13 @@ component("platform") {
     "//third_party/blink/renderer/platform/wtf",
     "//third_party/ced",
     "//third_party/emoji-segmenter",
-    "//third_party/harfbuzz",
     "//third_party/highway:libhwy",
     "//third_party/icu",
     "//third_party/libgav1:libgav1_parser",
     "//third_party/libgav1:libgav1_utils_constants",
     "//third_party/libyuv",
     "//third_party/one_euro_filter",
+    "//third_party/rust/harfrust_capi",
     "//third_party/webrtc_overrides:webrtc_component",
     "//third_party/zlib/google:compression_utils",
     "//ui/base/cursor/mojom:cursor_type_blink",
@@ -1934,8 +1947,7 @@ component("platform") {
 
   if (is_android) {
     deps += [ "//third_party/cpu_features:ndk_compat" ]
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_mac) {
@@ -2041,7 +2053,6 @@ static_library("test_support") {
   defines = [ "BLINK_PLATFORM_TEST_IMPLEMENTATION" ]
 
   sources = [
-    "graphics/test/fake_gles2_interface.h",
     "graphics/test/fake_web_graphics_context_3d_provider.h",
     "graphics/test/gpu_compositing_test_platform.h",
     "graphics/test/gpu_test_utils.cc",
@@ -2128,6 +2139,13 @@ static_library("test_support") {
     ]
   }
 
+  if (use_dawn) {
+    sources += [
+      "graphics/gpu/webgpu_native_test_support.cc",
+      "graphics/gpu/webgpu_native_test_support.h",
+    ]
+  }
+
   configs += [
     ":blink_platform_pch",
     "//third_party/blink/renderer:config",
@@ -2145,7 +2163,6 @@ static_library("test_support") {
     "//testing/gtest",
     "//testing/perf",
     "//third_party/blink/public:test_headers",
-    "//third_party/blink/public/test/mojom:modules_test_automation_blink",
     "//third_party/blink/renderer/platform/blob:test_support",
     "//third_party/blink/renderer/platform/heap:test_support",
     "//third_party/blink/renderer/platform/loader:test_support",
@@ -2169,6 +2186,9 @@ static_library("test_support") {
     "//third_party/blink/renderer/modules",
     "//third_party/blink/renderer/platform/network:test_support",
   ]
+  if (use_dawn) {
+    deps += [ "//third_party/dawn/src/dawn/native" ]
+  }
   allow_circular_includes_from =
       [ "//third_party/blink/renderer/platform/loader:test_support" ]
 
@@ -2177,186 +2197,7 @@ static_library("test_support") {
   }
 }
 
-test("blink_platform_unittests") {
-  deps = [ ":blink_platform_unittests_sources" ]
-
-  if (enable_jxl_decoder) {
-    fuzztests = [ "JXLImageDecoderFuzzTest.FuzzJXLDecoder" ]
-  }
-
-  if (enable_nocompile_tests) {
-    deps += [ ":blink_platform_nocompile_tests" ]
-  }
-
-  if (is_fuchsia) {
-    additional_manifest_fragments = [
-      "//build/config/fuchsia/test/test_fonts.shard.test-cml",
-      "//build/config/fuchsia/test/mark_vmo_executable.shard.test-cml",
-    ]
-  }
-
-  if (is_android) {
-    deps += [
-      # Required because of an indirect dependency on //media/base/android via
-      # platform/media:unit_tests.
-      "//media/base/android:media_java",
-    ]
-  }
-  if (is_ios) {
-    bundle_deps = [
-      ":blink_platform_unittests_bundle_data",
-      "//media:unit_tests_bundle_data",
-      "//testing/buildbot/filters:blink_platform_unittests_filters_bundle_data",
-    ]
-  }
-}
-
 if (enable_nocompile_tests) {
-  nocompile_source_set("blink_platform_nocompile_tests") {
-    sources = [
-      "heap/test/heap_bind_nocompile.nc",
-      "wtf/cross_thread_functional_nocompile.nc",
-      "wtf/functional_nocompile.nc",
-      "wtf/text/string_view_nocompile.nc",
-    ]
-
-    deps = [
-      ":platform",
-      "//base",
-    ]
-  }
-}
-
-source_set("blink_platform_unittests_sources") {
-  visibility = []  # Allow re-assignment of list.
-  visibility = [ "*" ]
-  testonly = true
-
-  sources = [
-    "widget/compositing/test/stub_layer_tree_view_delegate.h",
-  ]
-
-  if (use_dawn) {
-  }
-
-  if (rtc_use_h265) {
-  }
-
-  if (is_android) {
-    sources += [
-      "fonts/android/font_cache_android_test.cc",
-      "fonts/android/font_prewarmer_android_test.cc",
-    ]
-  } else if (is_win) {
-  } else if (is_mac) {
-    sources += [
-    ]
-  } else if (is_posix || is_fuchsia) {
-  }
-
-  sources += [ "testing/run_all_tests.cc" ]
-
-  configs += [
-    ":blink_platform_pch",
-    "//third_party/blink/renderer/platform/wtf:wtf_config",
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-  ]
-
-  deps = [
-    ":platform",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//cc",
-    "//cc:test_support",
-    "//components/input",
-    "//components/viz/common/resources:shared_image_format",
-    "//gin",
-    "//media:media_buildflags",
-    "//media:test_support",
-    "//media/capture/mojom:video_capture",
-    "//media/mojo:test_support",
-    "//media/webrtc",
-    "//mojo/core/embedder",
-    "//mojo/public/cpp/bindings/tests:for_blink_tests",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//mojo/public/interfaces/bindings/tests:test_interfaces_blink",
-    "//net/traffic_annotation:test_support",
-    "//services/network/public/cpp:test_support",
-    "//services/viz/public/mojom",
-    "//skia",
-    "//skia:skcms",
-    "//skia:test_fonts",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:test_headers",
-    "//third_party/blink/public/strings",
-    "//third_party/blink/renderer/platform/blob:unit_tests",
-    "//third_party/blink/renderer/platform/image-decoders:unit_tests",
-    "//third_party/blink/renderer/platform/instrumentation:unit_tests",
-    "//third_party/blink/renderer/platform/loader:unit_tests",
-    "//third_party/blink/renderer/platform/media:unit_tests",
-    "//third_party/blink/renderer/platform/network:unit_tests",
-    "//third_party/blink/renderer/platform/scheduler:unit_tests",
-    "//third_party/blink/renderer/platform/wtf",
-    "//third_party/dawn/src/dawn/native",
-    "//third_party/dawn/src/dawn/wire",
-    "//third_party/harfbuzz",
-    "//third_party/libyuv",
-    "//third_party/webrtc/api/task_queue:task_queue_test",
-    "//third_party/webrtc_overrides:metronome_like_task_queue_test",
-    "//third_party/webrtc_overrides:webrtc_component",
-    "//ui/base:features",
-    "//ui/base/prediction",
-    "//ui/gfx",
-    "//ui/gfx:test_support",
-    "//ui/gfx/geometry",
-    "//ui/gfx/mojom:test_interfaces_blink",
-    "//url",
-    "//url:url_test_support",
-    "//url/mojom:test_url_mojom_gurl_blink",
-  ]
-
-  deps += [
-    ":bridge_ice_controller_tests",
-    ":font_rust_headers",
-    ":rustfft_ffi_unittests",
-    "fonts:font_format_bindings",
-    "fonts:ift_patcher_bindings",
-    "//build/rust/crubit",
-  ]
-
-  data_deps = [ ":blink_platform_unittests_data" ]
-
-  defines = [ "INSIDE_BLINK" ]
-  if (use_minikin_hyphenation) {
-    defines += [ "USE_MINIKIN_HYPHENATION" ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("bridge_ice_controller_tests") {
-  visibility = []  # Allow re-assignment of list.
-  visibility = [ ":*" ]
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    ":test_support",
-    "//components/webrtc:thread_wrapper",
-    "//third_party/webrtc_overrides:ice_controller_test_utils",
-    "//third_party/webrtc_overrides:webrtc_component",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
 
 if (is_ios) {
@@ -2407,72 +2248,6 @@ executable("image_decode_to_nia") {
   defines = [ "INSIDE_BLINK" ]
 }
 
-test("blink_platform_perftests") {
-  sources = [
-    "testing/blink_perf_test_suite.cc",
-    "testing/blink_perf_test_suite.h",
-    "testing/run_all_perf_tests.cc",
-    "testing/shaping_line_breaker_perf_test.cc",
-  ]
-
-  configs += [
-    "//third_party/blink/renderer/platform/wtf:wtf_config",
-    "//third_party/blink/renderer:config",
-  ]
-
-  deps = [
-    ":platform",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//gin",
-    "//mojo/public/cpp/bindings/tests:for_blink_tests",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//mojo/public/interfaces/bindings/tests:test_interfaces_blink",
-    "//services/network/public/cpp",
-    "//testing/gtest",
-    "//testing/perf",
-    "//third_party/harfbuzz",
-  ]
-}
-
-group("blink_platform_unittests_data") {
-  testonly = true
-
-  data = [
-    "testing/data/",
-
-    # Required by some image decoder tests.
-    "image-decoders/testing/",
-    "//third_party/blink/web_tests/external/wpt/webcodecs/four-colors-limited-range-420-8bpc.jpg",
-    "//third_party/blink/web_tests/fast/replaced/resources/compass.jpg",
-    "//third_party/blink/web_tests/images/resources/",
-    "//third_party/blink/web_tests/images/bmp-suite/",
-    "//third_party/blink/web_tests/images/jpeg-suite/",
-
-    # Required by dark mode image classifier tests.
-    "//third_party/blink/web_tests/dark-mode/images/resources/",
-
-    # Required by some font tests.
-    "//third_party/blink/web_tests/external/wpt/fonts/",
-    "//third_party/blink/web_tests/external/wpt/css/css-fonts/resources",
-    "//third_party/blink/web_tests/third_party/",
-
-    # Required by FontFormatCheckTest.EbdtEblc.
-    "//third_party/blink/web_tests/resources/EbdtMono/",
-  ]
-
-  if (enable_jxl_decoder) {
-    # Required by JXL image decoder tests.
-    data += [ "//third_party/blink/web_tests/external/wpt/jpegxl/" ]
-  }
-
-  data_deps = [
-    "//testing/buildbot/filters:blink_platform_unittests",
-    "//third_party/hyphenation-patterns:test_data",
-  ]
-}
-
 if (current_cpu == "x86" || current_cpu == "x64") {
   source_set("blink_x86_avx") {
     sources = blink_platform_avx_files
@@ -2490,52 +2265,8 @@ if (current_cpu == "x86" || current_cpu == "x64") {
   }
 }
 
-test("blink_fuzzer_unittests") {
-  deps = [
-    ":test_support",
-    "//base/test:test_support",
-    "//gin",
-    "//mojo/core/embedder",
-    "//skia:test_fonts",
-    "//third_party/blink/public:test_support",
-  ]
-
-  sources = [ "testing/run_all_tests.cc" ]
-
-  if (is_linux || is_chromeos || is_fuchsia) {
-    deps += [
-      "//third_party/blink/renderer/platform/scheduler:scheduler_fuzzer_tests",
-    ]
-  }
-
-  if (is_fuchsia) {
-    additional_manifest_fragments = [
-      "//build/config/fuchsia/test/test_fonts.shard.test-cml",
-      "//build/config/fuchsia/test/mark_vmo_executable.shard.test-cml",
-    ]
-  }
-}
-
-# This source set is used for fuzzers that need an environment similar to unit
-# tests.
-source_set("blink_fuzzer_test_support") {
-  testonly = true
-  visibility = []  # Allow re-assignment of list.
-  visibility = [ "*" ]
-  sources = [
-    "testing/blink_fuzzer_test_support.cc",
-    "testing/blink_fuzzer_test_support.h",
-  ]
-  public_deps = [ ":test_support" ]
-  deps = [
-    ":platform",
-    "//base/test:test_config",
-    "//content/test:test_support",
-  ]
-}
-
 if (is_android) {
-  java_group("blink_fuzzer_test_support_assets") {
+  java_group("blink_fuzzer_test_support_java") {
     testonly = true
     visibility = []  # Allow re-assignment of list.
     visibility = [ "*" ]
@@ -2549,19 +2280,6 @@ if (is_android) {
 
       # Provides org.chromium.ui.base.ResourceBundle.
     ]
-  }
-}
-
-# This source set is used by image decoder fuzzers to initialize their decoders.
-source_set("blink_image_decoder_fuzzer_test_support") {
-  testonly = true
-  visibility = []  # Allow re-assignment of list.
-  visibility = [ "*" ]
-  sources = [
-  ]
-  deps = [ ":platform" ]
-  if (enable_jxl_decoder) {
-    deps += [ "//third_party/rust/jxl/v0_8/wrapper:jxl_rs" ]
   }
 }
 
@@ -2844,37 +2562,4 @@ blink_text_codec_fuzzer("UTF_8") {
 }
 
 blink_text_codec_fuzzer("WINDOWS_1252") {
-}
-
-# NOTE: These are legacy unit tests and tests that require a Platform
-# object. Do not add more unless the test requires a Platform object.
-# These tests are a part of the blink_unittests binary.
-source_set("unit_tests") {
-  testonly = true
-  visibility = []
-  visibility = [ "//third_party/blink/renderer/*" ]
-  sources = [
-
-    # Tests migrated from the web/tests directory.
-  ]
-
-  configs += [
-    ":blink_platform_pch",
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-  ]
-
-  deps = [
-    ":platform",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//cc",
-    "//components/viz/test:test_support",
-    "//skia:skcms",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:test_headers",
-  ]
-  public_deps = [ "//gpu:raster" ]
 }

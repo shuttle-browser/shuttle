@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "base/check_deref.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/dom/column_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/scroll_button_pseudo_element.h"
@@ -407,6 +408,9 @@ void AttachScrollMarkers(LayoutObject& parent,
 const LayoutResult* BlockNode::Layout(
     const ConstraintSpace& constraint_space,
     const FragmentationLayoutInput& fragmentation) const {
+  // Guard against re-entrant layout.
+  LayoutObject::InLayoutScope in_layout(box_);
+
   const BlockBreakToken* break_token = fragmentation.break_token;
 
   // The exclusion space internally is a pointer to a shared vector, and
@@ -562,7 +566,8 @@ const LayoutResult* BlockNode::Layout(
   // block-start edge or the inline-start edge, it produces a negative
   // MaximumScrollOffset(), and can cause a wrong clamping. So we delay
   // clamping the offset.
-  PaintLayerScrollableArea::DelayScrollOffsetClampScope delay_clamp_scope;
+  PaintLayerScrollableArea::DelayScrollOffsetClampScope delay_clamp_scope(
+      CHECK_DEREF(box_->GetFrameView()));
 
   std::optional<PhysicalSize> optional_old_box_size;
   if (layout_result->Status() == LayoutResult::kSuccess &&
@@ -618,15 +623,6 @@ const LayoutResult* BlockNode::Layout(
       params.previous_result = nullptr;
       box_->SetShouldSkipLayoutCache(true);
 
-#if DCHECK_IS_ON()
-      // Ensure turning on/off scrollbars only once at most, when we call
-      // |LayoutWithAlgorithm| recursively.
-      DEFINE_STATIC_LOCAL(
-          Persistent<GCedHeapHashSet<WeakMember<LayoutBox>>>, scrollbar_changed,
-          (MakeGarbageCollected<GCedHeapHashSet<WeakMember<LayoutBox>>>()));
-      DCHECK(scrollbar_changed->insert(box_.Get()).is_new_entry);
-#endif
-
       // Scrollbar changes are hard to detect. Make sure everyone gets the
       // message.
       box_->SetNeedsLayout(layout_invalidation_reason::kScrollbarChanged,
@@ -638,14 +634,17 @@ const LayoutResult* BlockNode::Layout(
       FinishLayout(block_flow, constraint_space, break_token, layout_result,
                    old_box_size);
 
-#if DCHECK_IS_ON()
-      scrollbar_changed->erase(box_);
-#endif
-
       scrollbars_after = ComputeScrollbars(constraint_space, *this);
       DCHECK(!freeze_horizontal || !freeze_vertical ||
              scrollbars_after == scrollbars_before);
     } while (scrollbars_after != scrollbars_before);
+  }
+
+  if (!Style().ScrollMarkerGroupNone() &&
+      !DisableLayoutSideEffectsScope::IsDisabled()) {
+    // With all the contents laid out, we can populate the scroll-marker-group
+    // with scroll markers.
+    HandleScrollMarkerGroup();
   }
 
   // We always need to update the ShapeOutsideInfo even if the layout is
@@ -772,6 +771,21 @@ const LayoutResult* BlockNode::LayoutRepeatableRoot(
   return result;
 }
 
+const LayoutResult* BlockNode::LayoutReentrant(
+    const ConstraintSpace& space) const {
+  // Temporarily set this object as not being laid out, so that the inner
+  // Layout() may set and clear the flag on its own.
+  box_->SetBeingLaidOut(false);
+
+  const LayoutResult* result = Layout(space);
+
+  // Set it as being laid out again, so that the outer Layout() may clear the
+  // flag.
+  box_->SetBeingLaidOut(true);
+
+  return result;
+}
+
 void BlockNode::FinishRepeatableRoot() const {
   DCHECK(!DisableLayoutSideEffectsScope::IsDisabled());
 
@@ -794,12 +808,38 @@ void BlockNode::FinishRepeatableRoot() const {
   FragmentRepeater::DeepCloneRepeatableRoot(*box_);
 }
 
+void BlockNode::SealScrollMarkerGroupForLayout() const {
+  DCHECK(box_->IsScrollMarkerGroup());
+
+  // A scroll-marker-group is usually a box sibling of its originating scroller
+  // element (except if this is the root node, in which case it's a child of its
+  // originating element).
+  //
+  // If it is a sibling, it may still not be a true sibling of its originating
+  // element in the box fragment tree, if one of them is out-of-flow positioned,
+  // and the other one is not. Make sure that detaching/attaching doesn't mark
+  // outside the scroll-marker-group (and thus parts of the document tree that
+  // we may already be done with).
+  box_->SetNeedsLayout(layout_invalidation_reason::kScrollMarkersChanged,
+                       kMarkOnlyThis);
+  box_->SetChildNeedsLayout(kMarkOnlyThis);
+}
+
 void BlockNode::PrepareForLayout() const {
   auto* block = DynamicTo<LayoutBlock>(box_.Get());
   if (block && block->IsScrollContainer()) {
     DCHECK(block->GetScrollableArea());
     if (block->GetScrollableArea()->ShouldPerformScrollAnchoring())
       block->GetScrollableArea()->GetScrollAnchor()->NotifyBeforeLayout();
+
+    if (BlockNode group_node = GetScrollMarkerGroup()) {
+      // We're about to lay out a node that has a scroll marker group. Scroll
+      // markers may be added or removed, via ::column::scroll-marker
+      // pseudo-elements during layout of the scrollable originating element
+      // (this element). This should not mark anything for layout on the outside
+      // of the group.
+      group_node.SealScrollMarkerGroupForLayout();
+    }
   }
 
   // Scroll markers are found and attached when the scrollable container has
@@ -916,6 +956,17 @@ void BlockNode::StoreResultInLayoutBox(const LayoutResult* result,
                                        bool clear_trailing_results) const {
   const auto& fragment = To<PhysicalBoxFragment>(result->GetPhysicalFragment());
   wtf_size_t fragment_idx = 0;
+
+  // If the "is hidden due to layout" flag changed, we must mark this on the
+  // layout object.
+  if (!break_token && !box_->IsFragmentLessBox()) {
+    const auto& previous_fragment =
+        box_->GetLayoutResult(0)->GetPhysicalFragment();
+    if (fragment.IsHiddenDueToLayout() !=
+        previous_fragment.IsHiddenDueToLayout()) {
+      box_->MarkIsHiddenDueToLayoutChanged();
+    }
+  }
 
   if (fragment.IsOnlyForNode()) {
     box_->SetCachedLayoutResult(std::move(result), 0);
@@ -1397,16 +1448,11 @@ void BlockNode::PopulateScrollMarkerGroup(const BlockNode& scroller) const {
 
   StyleEngine::AttachScrollMarkersScope scope(GetDocument().GetStyleEngine());
 
-  // We're about to repopulate the layout tree inside a scroll marker group,
-  // i.e. detach potentially old and attach current scroll markers.
-  //
-  // The scroll marker group may not be a true layout sibling of its scroller,
-  // if one is out-of-flow positioned, and the other one is not. Make sure that
-  // detaching and attaching don't mark outside the group subtree (and thus
-  // parts of the document tree that we may already be done with).
-  box_->SetNeedsLayout(layout_invalidation_reason::kScrollMarkersChanged,
-                       kMarkOnlyThis);
-  box_->SetChildNeedsLayout(kMarkOnlyThis);
+  // We're most likely going to reattach nodes here, and since we're in the
+  // middle of layout, but not necessarily in the container of the
+  // scroll-marker-group, seal the node for layout escapement, so that any
+  // marking for layout stays on the inside.
+  SealScrollMarkerGroupForLayout();
 
   // Detach all markers.
   while (LayoutObject* child = GetLayoutBox()->SlowFirstChild()) {

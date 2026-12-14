@@ -53,24 +53,3 @@ blink_modules_sources("file_system_access") {
     "//third_party/blink/renderer/platform",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-
-  configs += [
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-    "//third_party/blink/renderer/core:blink_core_pch",
-  ]
-
-  deps = [
-    "//testing/gtest",
-    "//third_party/blink/renderer/core:unit_test_support",
-    "//third_party/blink/renderer/modules",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-    "//third_party/blink/renderer/platform/wtf",
-  ]
-}

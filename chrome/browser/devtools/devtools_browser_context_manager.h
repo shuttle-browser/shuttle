@@ -33,6 +33,11 @@ class DevToolsBrowserContextManager {
   void DisposeBrowserContext(
       content::BrowserContext* context,
       content::DevToolsManagerDelegate::DisposeCallback callback);
+#if BUILDFLAG(IS_ANDROID)
+  tabs::TabInterface* CreateTabForBrowserContext(
+      Profile* otr_profile,
+      std::unique_ptr<content::WebContents> web_contents);
+#endif  // BUILDFLAG(IS_ANDROID)
 
  private:
   friend class base::NoDestructor<DevToolsBrowserContextManager>;

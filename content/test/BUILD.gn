@@ -490,8 +490,7 @@ static_library("test_support") {
     ]
 
     if (!is_fuchsia) {
-      sources += [
-      ]
+      sources += []
       deps += [ "//components/soda" ]
       public_deps += [ "//components/soda:test_support" ]
     }
@@ -507,12 +506,10 @@ static_library("test_support") {
   # HID support is not available without udev.
   is_linux_without_udev = (is_linux || is_chromeos) && !use_udev
   if (!is_linux_without_udev) {
-    sources += [
-    ]
+    sources += []
   }
   if (!is_linux_without_udev && !is_android) {
-    sources += [
-    ]
+    sources += []
     deps += [
       "//components/webauthn/core/browser:test_support",
       "//device/base",
@@ -542,8 +539,7 @@ static_library("test_support") {
   }
 
   if (use_aura) {
-    sources += [
-    ]
+    sources += []
 
     deps += [
       "//ui/aura:test_support",
@@ -624,18 +620,15 @@ static_library("test_support") {
   }
 
   if (enable_vr) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_linux || is_chromeos) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (enable_smart_card) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_fuchsia) {
@@ -665,6 +658,7 @@ if (is_fuchsia) {
       "//tools/perf/:perf",
     ]
   }
+
   group("fuchsia_telemetry_test_data") {
     testonly = true
     data = [ "//content/test/gpu/fuchsia_util.py" ]
@@ -692,16 +686,12 @@ mojom("content_test_mojo_bindings") {
   sources = [
     "../public/test/mojo_capability_control_test_interfaces.mojom",
     "../public/test/test_service.mojom",
-    "frame_host_test_interface.mojom",
   ]
   public_deps = [
     "//mojo/public/mojom/base",
     "//url/mojom:url_mojom_gurl",
   ]
 }
-
-
-
 
 mojom("test_interfaces") {
   testonly = true
@@ -774,7 +764,6 @@ if (is_android) {
     ]
   }
 }
-
 
 if (is_ios) {
   bundle_data("content_shell_pak_bundle_data") {

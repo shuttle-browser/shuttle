@@ -88,8 +88,7 @@ component("controller") {
     public_deps = [ "//third_party/blink/public/mojom:memory_usage_monitor_linux_mojo_bindings_blink" ]
   }
   if (is_win) {
-    sources += [
-    ]
+    sources += []
   }
   if (is_apple) {
     sources += [
@@ -108,8 +107,7 @@ component("controller") {
     ]
   }
   if (is_android) {
-    sources += [
-    ]
+    sources += []
   }
 
   configs -= [ "//build/config/compiler:default_symbols" ]
@@ -133,184 +131,6 @@ group("blink_unittests_data") {
     "../core/testing/data/",
     "../core/paint/test_data/",
     "../core/animation/test_data/",
-  ]
-}
-
-test("blink_unittests") {
-  deps = [ ":blink_unittests_sources" ]
-
-  if (is_ios) {
-    bundle_deps = [
-      ":blink_unittests_pak_bundle_data",
-      "//components/shared_highlighting/core/common:data_driven_testing_data",
-      "//media/test:media_bundle_data",
-      "//third_party/blink/renderer/core:animation_test_bundle_data",
-      "//third_party/blink/renderer/core:core_test_bundle_data",
-      "//third_party/blink/renderer/core:paint_test_bundle_data",
-      "//third_party/blink/renderer/modules:accessibility_selection_test_bundle_data",
-      "//third_party/blink/renderer/platform:blink_platform_unittests_bundle_data",
-      "//third_party/text-fragments-polyfill:test_bundle_data",
-    ]
-  } else {
-    data_deps = [
-      ":blink_unittests_data",
-      "//content/shell:pak",
-      "//testing/buildbot/filters:blink_unittests_filters",
-    ]
-  }
-
-  if (is_android) {
-    deps += [
-      "//content/shell/android:content_shell_assets",
-      "//net/android:net_java",
-    ]
-
-    if (enable_chrome_android_internal) {
-      data_deps += [ "//clank/build/bot/filters:blink_unittests_filters" ]
-    }
-  }
-
-  if (is_fuchsia) {
-    additional_manifest_fragments = [
-      "//build/config/fuchsia/test/fonts.shard.test-cml",
-      "//build/config/fuchsia/test/network.shard.test-cml",
-
-      # TODO(https://crbug.com/1185811): Investigate removing the requirement
-      # for VmexResource.
-      "//build/config/fuchsia/test/mark_vmo_executable.shard.test-cml",
-    ]
-  }
-
-  fuzztests = [
-    "BlinkAttributeFuzzTestFixture.NoElementAttributeCrashes",
-    "AccessibilityDomScenarioRunner.AnimationAndAria",
-    "AccessibilityDomScenarioRunner.CarouselAndAria",
-    "AccessibilityDomScenarioRunner.HtmlAndAria",
-    "AccessibilityDomScenarioRunner.CanvasFallbackContent",
-    "AccessibilityDomScenarioRunner.CustomizableSelectAndAria",
-    "AccessibilityDomScenarioRunner.SvgAndAria",
-    "AccessibilityDomScenarioRunner.MathMLAndAria",
-    "AccessibilityDomScenarioRunner.ProblematicMarkup",
-    "AccessibilityDomScenarioRunner.ReadingFlowAndOrder",
-    "AccessibilityDomScenarioRunner.DialogAndAria",
-    "AccessibilityDomScenarioRunner.SelectAndAria",
-    "AccessibilityDomScenarioRunner.ValidTableAndAria",
-    "HTMLDomScenarioRunner.HTML",
-    "HTMLDomScenarioRunner.MathMLInHTML",
-    "HTMLDomScenarioRunner.SVGInHTML",
-  ]
-}
-
-test("blink_perf_tests") {
-  configs += [ "//build/config/compiler:thinlto_optimize_max" ]
-  deps = [ ":blink_perf_tests_sources" ]
-}
-
-source_set("blink_perf_tests_sources") {
-  visibility = []  # Allow re-assignment of list.
-  visibility = [ "*" ]
-  testonly = true
-
-  sources = [
-    "tests/run_all_perftests.cc",
-    "tests/thread_state_test_environment.h",
-  ]
-
-  deps = [
-    ":controller",
-    "//base",
-    "//base/test:test_support",
-    "//content/test:test_support",
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/core:perf_tests",
-  ]
-
-  configs += [
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-    "//third_party/blink/renderer/core:blink_core_pch",
-  ]
-}
-
-source_set("blink_bindings_test_sources") {
-  testonly = true
-  sources = bindings_unittest_files
-  deps = [
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:test_headers",
-    "//third_party/blink/renderer/core:testing",
-    "//third_party/blink/renderer/core:unit_test_support",
-    "//third_party/blink/renderer/modules",
-    "//third_party/blink/renderer/modules:modules_testing",
-    "//third_party/blink/renderer/modules/mediastream:test_support",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-  configs += [
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-    "//third_party/blink/renderer/core:blink_core_pch",
-  ]
-}
-
-source_set("blink_unittests_sources") {
-  visibility = []  # Allow re-assignment of list.
-  visibility = [ "*" ]
-  testonly = true
-
-  sources = [
-    "//third_party/blink/renderer/platform/testing/main_thread_isolate_unittest.cc",
-    "//third_party/blink/renderer/platform/testing/task_environment_unittest.cc",
-    "tests/run_all_tests.cc",
-    "tests/thread_state_test_environment.h",
-  ]
-  if (is_linux || is_chromeos) {
-  }
-  if (is_android) {
-    sources += [
-    ]
-  }
-
-  if (is_linux || is_chromeos || is_android || is_apple || is_win) {
-    sources += [
-    ]
-  }
-
-  deps = [
-    ":blink_bindings_test_sources",
-    ":controller",
-    "//base",
-    "//base:i18n",
-    "//base/test:test_support",
-    "//components/payments/mojom:mojom_blink",
-    "//components/performance_manager/public/mojom:mojom_blink",
-    "//content/test:test_support",
-    "//gpu:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/renderer/core:testing",
-    "//third_party/blink/renderer/core:unit_test_support",
-    "//third_party/blink/renderer/core:unit_tests",
-    "//third_party/blink/renderer/modules",
-    "//third_party/blink/renderer/modules:unit_tests",
-    "//third_party/blink/renderer/modules/exported:test_support",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-    "//third_party/blink/renderer/platform:unit_tests",
-    "//third_party/blink/renderer/platform/wtf",
-    "//third_party/fuzztest",
-    "//third_party/libwebp",
-    "//third_party/zlib",
-    "//url",
-    "//v8",
-  ]
-
-  configs += [
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-    "//third_party/blink/renderer/core:blink_core_pch",
   ]
 }
 

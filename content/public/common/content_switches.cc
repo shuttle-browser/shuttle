@@ -133,9 +133,6 @@ const char kDisableGestureRequirementForPresentation[] =
 // then the GPU process won't launch.
 const char kDisableGpu[]                    = "disable-gpu";
 
-// Prevent the compositor from using its GPU implementation.
-const char kDisableGpuCompositing[]         = "disable-gpu-compositing";
-
 // Disable proactive early init of GPU process.
 const char kDisableGpuEarlyInit[]           = "disable-gpu-early-init";
 
@@ -374,7 +371,7 @@ const char kEnablePluginPlaceholderTesting[] =
 const char kEnablePreciseMemoryInfo[] = "enable-precise-memory-info";
 
 // Enables Privacy Sandbox APIs: Attribution Reporting, Fledge, Topics, Fenced
-// Frames, Shared Storage, Private Aggregation, and their associated features.
+// Frames, Private Aggregation, and their associated features.
 const char kEnablePrivacySandboxAdsApis[] = "enable-privacy-sandbox-ads-apis";
 
 // Set options to cache V8 data. (none, code, or default)
@@ -576,14 +573,6 @@ const char kProcessType[]                   = "type";
 // child processes at launch. See https://crbug.com/40850085.
 const char kPseudonymizationSaltHandle[] = "pseudonymization-salt-handle";
 
-// Reduce the accept-language for HTTP header and JS navigator.languages, and
-// only most preferred language: https://github.com/Tanych/accept-language.
-const char kReduceAcceptLanguage[] = "reduce-accept-language";
-
-// Reduce the accept-language for HTTP header, and only send most preferred
-// language in the request header: https://github.com/Tanych/accept-language.
-const char kReduceAcceptLanguageHTTP[] = "reduce-accept-language-http";
-
 // Reduce the minor version number in the User-Agent string. This flag
 // implements phase 4 of User-Agent reduction:
 // https://blog.chromium.org/2021/09/user-agent-reduction-origin-trial-and-dates.html.
@@ -623,6 +612,11 @@ const char kGpuChannelRequestStartTimeTicks[] =
 // Very high values for this setting can lead to high memory/resource usage
 // or instability.
 const char kRendererProcessLimit[]          = "renderer-process-limit";
+
+// Handle to a browser-owned read-only shared memory region containing
+// security-sensitive renderer process capabilities.
+const char kRendererProcessSecurityStateHandle[] =
+    "renderer-process-security-state-handle";
 
 // Causes the renderer process to display a dialog on launch. Passing this flag
 // also adds sandbox::policy::kNoSandbox on Windows non-official builds, since

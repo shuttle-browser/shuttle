@@ -10,6 +10,7 @@
 #include "base/files/file_path.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
+#include "base/i18n/language_tag.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "build/build_config.h"
@@ -24,7 +25,7 @@ WebDataServiceWrapper::WebDataServiceWrapper() = default;
 
 WebDataServiceWrapper::WebDataServiceWrapper(
     const base::FilePath& context_path,
-    const std::string& application_locale,
+    const base::i18n::LanguageTag& application_locale,
     const scoped_refptr<base::SequencedTaskRunner>& ui_task_runner,
     const ShowErrorCallback& show_error_callback,
     os_crypt_async::OSCryptAsync* os_crypt) {

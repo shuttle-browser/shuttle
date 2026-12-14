@@ -42,12 +42,10 @@ source_set("util") {
     ":common_constants",
     "//components/policy/proto",
     "//components/version_info",
-  ]
-
-  deps = [
-    "//base",
     "//net",
   ]
+
+  deps = [ "//base" ]
 
   if (is_chromeos) {
     deps += [
@@ -209,7 +207,6 @@ source_set("internal") {
     ]
   }
 
-
   # Compile on Linux for fuzzer and since code is reused on Chrome OS.
   if (is_win || is_linux || is_chromeos) {
     sources += [
@@ -252,8 +249,7 @@ source_set("internal") {
       "policy_scheduler.cc",
       "policy_scheduler.h",
     ]
-    sources -= [
-    ]
+    sources -= []
   }
   if (is_apple) {
     sources += [
@@ -285,7 +281,10 @@ source_set("internal") {
 
 source_set("common_constants") {
   configs += [ "//components/policy:component_implementation" ]
-  public_deps = [ "//build:branding_buildflags" ]
+  public_deps = [
+    "//build:branding_buildflags",
+    "//components/policy/buildflags",
+  ]
   deps = [ "//base" ]
   sources = [
     "../../policy_export.h",
@@ -318,4 +317,3 @@ source_set("policy_path_constants") {
   # minimal dependencies.
   deps = [ "//build:branding_buildflags" ]
 }
-

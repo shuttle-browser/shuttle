@@ -142,7 +142,8 @@ TabDragWindowAdapterImpl::DetachToNewWindow(
   params.initial_show_state = ui::mojom::WindowShowState::kDefault;
   params.initial_workspace = std::string();
 
-  BrowserWindowInterface* new_window = CreateBrowserWindow(std::move(params));
+  BrowserWindowInterface* new_window =
+      CreateBrowserWindow(std::move(params));
   if (!new_window) {
     return base::unexpected(
         mojo_base::mojom::Error::New(mojo_base::mojom::Code::kInternal,

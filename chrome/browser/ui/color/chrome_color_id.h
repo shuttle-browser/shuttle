@@ -44,6 +44,7 @@
   E_CPONLY(kColorAppMenuZoomButtonBackground) \
   E_CPONLY(kColorAppMenuZoomButtonHover) \
   E_CPONLY(kColorAppMenuZoomSeparator) \
+  E_CPONLY(kColorAppMenuSeparator) \
   /* Actor UI colors.*/ \
   /* Content settings activity indicators popup dialog colors */ \
   E_CPONLY(kColorActivityIndicatorForeground) \
@@ -230,7 +231,6 @@
   E_CPONLY(kColorInfoBarButtonIconHovered) \
   E_CPONLY(kColorInfoBarContentAreaSeparator) \
   E_CPONLY(kColorInfoBarForeground) \
-  E_CPONLY(kColorInfoBarQueuedCountPillBackground) \
   E_CPONLY(kColorInfoBarQueuedCountPillForeground) \
   /* There is also a kColorInfoBarIcon in /ui/color/color_id.h */ \
   /* Intent Picker colors. */ \

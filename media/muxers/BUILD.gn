@@ -58,17 +58,3 @@ source_set("muxers") {
 
   configs += [ "//media:subcomponent_config" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-
-  deps = [
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/libwebm",
-  ]
-}

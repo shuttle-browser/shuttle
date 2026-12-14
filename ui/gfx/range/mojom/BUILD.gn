@@ -35,12 +35,6 @@ mojom("mojom") {
   generate_legacy_js_bindings = true
 }
 
-mojom("test_interfaces") {
-  sources = [ "range_traits_test_service.mojom" ]
-
-  public_deps = [ ":mojom" ]
-}
-
 source_set("mojom_traits") {
   sources = [ "range_mojom_traits.h" ]
   public_deps = [

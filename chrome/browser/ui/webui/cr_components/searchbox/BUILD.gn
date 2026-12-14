@@ -40,6 +40,7 @@ source_set("searchbox_impl") {
   ]
   deps = [
     ":searchbox",
+    "//build:branding_buildflags",
     "//chrome/browser:browser_process",
     "//chrome/browser/autocomplete",
     "//chrome/browser/media/webrtc",
@@ -51,6 +52,7 @@ source_set("searchbox_impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/search_engines",
+    "//chrome/browser/speech",
     "//chrome/browser/tab_list",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/browser_window",
@@ -70,6 +72,7 @@ source_set("searchbox_impl") {
     "//components/sessions",
     "//components/vector_icons",
     "//net",
+    "//ui/base",
   ]
   if (!is_android) {
     deps += [

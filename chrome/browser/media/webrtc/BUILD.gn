@@ -151,10 +151,10 @@ source_set("webrtc") {
     "//chrome/browser/media:access_handler",
     "//chrome/browser/media/prefs",
     "//chrome/browser/permissions/system",
+    "//chrome/browser/policy",
     "//chrome/browser/policy:policy_util",
     "//chrome/browser/profiles:profile_manager",
     "//chrome/browser/profiles:profile_util",
-    "//chrome/browser/safe_browsing",
     "//chrome/browser/status_icons",
     "//chrome/browser/ui:screen_capture_notification_ui",
     "//chrome/browser/ui:simple_message_box_headers",
@@ -231,7 +231,6 @@ source_set("webrtc") {
       "//chrome/browser/controlled_frame:media_access_handler",
       "//chrome/browser/ui:browser_window_header",
       "//chrome/browser/ui/tabs:tab_strip",
-      "//chrome/browser/ui/views/frame:browser_view_header",
       "//extensions/browser",
       "//extensions/browser/kiosk",
       "//extensions/common",
@@ -279,6 +278,21 @@ source_set("webrtc") {
     deps += [ "//components/remote_cocoa/browser" ]
   }
 
+  if (is_linux && use_dbus) {
+    sources += [
+      "camera_portal_focus_notifier_linux.cc",
+      "camera_portal_focus_notifier_linux.h",
+    ]
+    public_deps += [
+      "//chrome/browser/ui/browser_window",
+      "//ui/views",
+    ]
+    deps += [
+      "//media/capture:capture_switches",
+      "//ui/base",
+    ]
+  }
+
   if (is_linux && use_ozone) {
     sources += [ "window_icon_util_ozone.cc" ]
     deps += [ "//ui/ozone" ]
@@ -302,18 +316,19 @@ source_set("webrtc") {
       "multi_capture/multi_capture_usage_indicator_service_factory.h",
       "window_icon_util_chromeos.cc",
     ]
+    public_deps += [
+      "//chrome/browser/notifications",
+      "//components/session_manager/core",
+    ]
     deps += [
       "//ash/public/cpp",
+      "//ash/strings",
       "//chrome/browser/ash/arc/screen_capture",
       "//chrome/browser/ash/notifications",
       "//chrome/browser/ash/policy/handlers",
-      "//chrome/browser/ash/policy/uploading",
       "//chrome/browser/ash/profiles",
-      "//chrome/browser/ash/system_web_apps/apps/camera_app",
       "//chrome/browser/ash/system_web_apps/apps/recorder_app",
       "//chrome/browser/chromeos/policy/dlp",
-      "//chrome/browser/ui/ash/keyboard",
-      "//chrome/browser/ui/ash/media_client",
       "//chromeos/ash/components/browser_context_helper",
       "//chromeos/ash/components/system",
       "//components/user_manager",
@@ -321,10 +336,6 @@ source_set("webrtc") {
     allow_circular_includes_from = [
       "//chrome/browser/ash/policy/handlers",
       "//chrome/browser/ash/arc/screen_capture",
-      "//chrome/browser/ash/policy/uploading",
-      "//chrome/browser/ui/ash/keyboard",
-      "//chrome/browser/ui/ash/media_client",
-      "//chrome/browser/ash/system_web_apps/apps/camera_app",
       "//chrome/browser/ash/system_web_apps/apps/recorder_app",
     ]
   }
@@ -346,7 +357,7 @@ source_set("webrtc") {
   defines = [ "ZLIB_CONST" ]
 
   if (toolkit_views) {
-    deps += [ "//chrome/browser/ui/views/frame:browser_widget" ]
+    deps += [ "//ui/views" ]
   }
 }
 

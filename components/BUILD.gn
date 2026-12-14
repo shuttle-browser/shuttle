@@ -7,6 +7,7 @@ import("//build/config/cast.gni")
 import("//build/config/chrome_build.gni")
 import("//build/config/features.gni")
 import("//build/config/ui.gni")
+import("//components/bidi_mapper/buildflags.gni")
 import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/guest_contents/common/buildflags.gni")
@@ -187,7 +188,11 @@ if (is_android) {
       "//components/stylus_handwriting/android:stylus_handwriting_junit_tests",
       "//components/subresource_filter/android:junit",
       "//components/supervised_user/android:junit",
+      "//components/sync/android:junit",
+      "//components/sync_preferences/synced_set_up/android:junit",
+      "//components/tab_groups:junit",
       "//components/thin_webview/internal:junit",
+      "//components/trusted_vault/android:junit",
       "//components/ukm/android:ukm_junit_tests",
       "//components/variations/android:components_variations_junit_tests",
       "//components/webapk/android/libs/client:junit",

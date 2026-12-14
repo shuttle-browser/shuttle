@@ -30,7 +30,6 @@
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
-#include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h"
 #include "components/download/public/common/download_danger_type.h"
@@ -153,8 +152,7 @@ void DownloadBubbleUIController::OnOfflineItemUpdated(const OfflineItem& item) {
   OfflineItemModel model(offline_manager_, item);
   bool may_show_details =
       model.ShouldShowInBubble() &&
-      (browser_ == ProfileBrowserCollection::GetForProfile(profile_.get())
-                       ->GetLastActiveBrowser());
+      browser_ == GetLastActiveBrowserForDownloadBubble(profile_.get());
   // Consider dangerous in-progress downloads to be completed.
   bool is_done = model.IsDone() ||
                  (model.GetState() == download::DownloadItem::IN_PROGRESS &&
@@ -171,8 +169,7 @@ void DownloadBubbleUIController::OnDownloadItemUpdated(
   DownloadItemModel model(item);
   bool may_show_details =
       model.ShouldShowInBubble() &&
-      (browser_ == ProfileBrowserCollection::GetForProfile(profile_.get())
-                       ->GetLastActiveBrowser());
+      browser_ == GetLastActiveBrowserForDownloadBubble(profile_.get());
   // Consider dangerous in-progress downloads to be completed.
   bool is_done = item->IsDone() ||
                  (item->GetState() == download::DownloadItem::IN_PROGRESS &&

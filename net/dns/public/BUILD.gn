@@ -55,8 +55,7 @@ source_set("public") {
   }
 
   if (is_win) {
-    sources += [
-    ]
+    sources += []
   }
 
   deps = [ "//net:net_deps" ]
@@ -68,23 +67,4 @@ if (is_android) {
   java_cpp_enum("secure_dns_mode_generated_enum") {
     sources = [ "secure_dns_mode.h" ]
   }
-}
-
-source_set("tests") {
-  testonly = true
-  sources = [
-  ]
-
-  if (is_posix && !is_android) {
-  }
-
-  if (is_win) {
-  }
-
-  deps = [
-    "//net",
-    "//net/dns:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
 }

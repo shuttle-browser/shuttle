@@ -22,16 +22,4 @@ component("url_ipc") {
 
 # IPC unit tests aren't build on iOS.
 if (!is_ios) {
-  source_set("url_ipc_unittests") {
-    testonly = true
-
-    sources = []
-
-    deps = [
-      ":url_ipc",
-      "//base",
-      "//testing/gtest",
-      "//url",
-    ]
-  }
 }

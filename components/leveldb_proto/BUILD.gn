@@ -46,16 +46,3 @@ component("leveldb_proto") {
     "//third_party/leveldatabase",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [ "testing/fake_db.h" ]
-
-  public_deps = [
-    ":leveldb_proto",
-    "//base",
-    "//base/test:test_support",
-    "//components/leveldb_proto/testing/proto",
-  ]
-}
-

@@ -51,6 +51,9 @@ source_set("browser") {
     "//services/network/public/mojom",
   ]
 
+  if (enable_spelling_service) {
+  }
+
   if (is_mac) {
     sources += [ "spellcheck_platform_mac.mm" ]
   }
@@ -64,4 +67,3 @@ source_set("browser") {
     deps += [ "android:jni_headers" ]
   }
 }
-

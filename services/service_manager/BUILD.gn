@@ -4,19 +4,6 @@
 
 import("//testing/test.gni")
 
-group("all") {
-  testonly = true
-  deps = [ ":service_manager" ]
-
-  if (!is_ios) {
-    deps += [
-      # These tests heavily rely on service binaries, which are not supported on
-      # iOS.
-      "//services/service_manager/tests",
-    ]
-  }
-}
-
 source_set("service_manager") {
   sources = [
     "background_service_manager.cc",

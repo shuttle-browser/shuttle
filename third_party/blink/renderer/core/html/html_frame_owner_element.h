@@ -127,6 +127,8 @@ class CORE_EXPORT HTMLFrameOwnerElement : public HTMLElement,
   mojom::blink::ColorScheme GetColorScheme() const override;
   mojom::blink::PreferredColorScheme GetPreferredColorScheme() const override;
   bool ShouldLazyLoadChildren() const final;
+  bool IsDisplayLocked() const final;
+  void UpdateThrottlingStatusAfterMove();
   void DidReportResourceTiming();
   bool HasPendingFallbackTimingInfo() const;
 
@@ -256,7 +258,7 @@ class CORE_EXPORT HTMLFrameOwnerElement : public HTMLElement,
       mojom::blink::PreferredColorScheme::kLight};
 };
 
-class SubframeLoadingDisabler {
+class [[nodiscard]] SubframeLoadingDisabler {
   STACK_ALLOCATED();
 
  public:

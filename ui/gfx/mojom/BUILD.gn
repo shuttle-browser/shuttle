@@ -486,18 +486,6 @@ if (is_win) {
   }
 }
 
-mojom("test_interfaces") {
-  generate_blink = true
-  sources = [ "traits_test_service.mojom" ]
-
-  enabled_features = []
-  if (use_blink) {
-    enabled_features += [ "use_blink" ]
-  }
-
-  public_deps = [ ":mojom" ]
-}
-
 component("native_handle_types_mojom_traits") {
   output_name = "gfx_native_types_shared_mojom_traits"
   defines = [ "IS_GFX_NATIVE_HANDLE_TYPES_SHARED_MOJOM_TRAITS_IMPL" ]

@@ -36,7 +36,6 @@
       <property name="given name" code="GNam" description="The given name of the window." type="text">
         <cocoa key="givenName"/>
       </property>
-      <!-- "name" is an alias for "title" -->
       <property name="name" code="pnam" description="The full title of the window." type="text" access="r">
         <cocoa key="title"/>
       </property>
@@ -105,8 +104,8 @@
     </command>
 
     <command name="close" code="coreclos" description="Close a window.">
-      <access-group identifier="*"/>
       <cocoa class="NSCloseCommand"/>
+      <access-group identifier="*"/>
       <direct-parameter description="the document(s) or window(s) to close." type="specifier"/>
     </command>
 
@@ -195,7 +194,11 @@
       <property name="id" code="ID  " description="Unique ID of the tab." type="text" access="r">
         <cocoa key="uniqueID"/>
       </property>
-      <property name="title" code="pnam" description="The title of the tab." type="text" access="r"/>
+      <property name="name" code="pnam" description="The title of the tab." type="text" access="r">
+        <cocoa key="title"/>
+        <!-- Synonym for compatibility with old scripts. -->
+        <synonym name="title"/>
+      </property>
       <property name="URL" code="URL " description="The url visible to the user." type="text"/>
       <property name="loading" code="ldng" description="Is loading?" type="boolean" access="r"/>
       <responds-to command="undo">

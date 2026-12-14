@@ -12,15 +12,12 @@ assert(!is_android, "Android does not use these settings")
 build_webui("build") {
   grd_prefix = "settings"
 
-  static_files = [
-    "settings.html",
-  ]
+  static_files = [ "settings.html" ]
 
   # -----------------web_component_files start ---------------------------------
   web_component_files = [
     "privacy_page/privacy_page_index.ts",
     "site_settings/ads_page.ts",
-    "site_settings/all_sites.ts",
     "site_settings/ar_page.ts",
     "site_settings/auto_picture_in_picture_page.ts",
     "site_settings/automatic_downloads_page.ts",
@@ -99,6 +96,7 @@ build_webui("build") {
     "site_settings/all_sites_icons.html.ts",
     "a11y_page/a11y_page_index.html.ts",
     "a11y_page/a11y_page_index.ts",
+    "about_page/about_page_action_rows.html.ts",
     "about_page/about_page_browser_proxy.ts",
     "about_page/about_page.html.ts",
     "about_page/about_page.ts",
@@ -193,6 +191,7 @@ build_webui("build") {
     "performance_page/tab_discard/exception_validation_mixin.ts",
     "performance_page/tab_hover_preview_page.html.ts",
     "performance_page/tab_hover_preview_page.ts",
+    "pref_service_observer_mixin.ts",
     "privacy_page/cookies_page.html.ts",
     "privacy_page/cookies_page.ts",
     "privacy_page/do_not_track_toggle.html.ts",
@@ -201,13 +200,10 @@ build_webui("build") {
     "privacy_page/personalization_options.ts",
     "privacy_page/privacy_page.html.ts",
     "privacy_page/privacy_page.ts",
+    "privacy_page/privacy_page_browser_proxy.ts",
     "privacy_page/security/fingerprint_progress_arc.html.ts",
     "privacy_page/security/fingerprint_progress_arc.ts",
     "privacy_page/security/safe_browsing_types.ts",
-    "privacy_page/security/secure_dns.html.ts",
-    "privacy_page/security/secure_dns.ts",
-    "privacy_page/security/secure_dns_input.html.ts",
-    "privacy_page/security/secure_dns_input.ts",
     "privacy_page/security/security_keys_bio_enroll_dialog.html.ts",
     "privacy_page/security/security_keys_bio_enroll_dialog.ts",
     "privacy_page/security/security_keys_browser_proxy.ts",
@@ -286,6 +282,8 @@ build_webui("build") {
     "site_favicon.ts",
     "site_settings/add_site_dialog.html.ts",
     "site_settings/add_site_dialog.ts",
+    "site_settings/all_sites.html.ts",
+    "site_settings/all_sites.ts",
     "site_settings/anti_abuse_page.html.ts",
     "site_settings/anti_abuse_page.ts",
     "site_settings/category_setting_exceptions.html.ts",
@@ -308,6 +306,7 @@ build_webui("build") {
     "time.ts",
     "tooltip_mixin.ts",
     "tooltip_mixin_lit.ts",
+    "web_ui_listener_mixin.ts",
     "window_proxy.ts",
   ]
 
@@ -334,6 +333,10 @@ build_webui("build") {
       "languages_page/languages_util.ts",
       "languages_page/spell_check_page.html.ts",
       "languages_page/spell_check_page.ts",
+      "privacy_page/security/secure_dns.html.ts",
+      "privacy_page/security/secure_dns.ts",
+      "privacy_page/security/secure_dns_input.html.ts",
+      "privacy_page/security/secure_dns_input.ts",
       "relaunch_confirmation_dialog.html.ts",
       "relaunch_confirmation_dialog.ts",
       "system_page/system_page.html.ts",
@@ -356,16 +359,8 @@ build_webui("build") {
     ]
   }
 
-  if (is_win || is_mac || is_linux) {
-    ts_files += [
-      "a11y_page/ax_annotations_section.html.ts",
-      "a11y_page/ax_annotations_section.ts",
-    ]
-  }
-
   if (is_mac) {
-    ts_files += [
-    ]
+    ts_files += []
   }
 
   if (is_win || is_mac) {
@@ -380,7 +375,6 @@ build_webui("build") {
   }
 
   css_files = [
-    "settings_columned_section.css",
     "settings_columned_section_lit.css",
     "settings_shared.css",
     "settings_shared_lit.css",
@@ -414,6 +408,8 @@ build_webui("build") {
     "languages_page/languages_page.css",
     "languages_page/languages_page_index.css",
     "languages_page/spell_check_page.css",
+    "on_startup_page/on_startup_page.css",
+    "on_startup_page/startup_url_dialog.css",
     "on_startup_page/startup_url_entry.css",
     "on_startup_page/startup_urls_page.css",
     "performance_page/battery_page.css",
@@ -422,6 +418,7 @@ build_webui("build") {
     "performance_page/speed_page.css",
     "performance_page/tab_discard/exception_current_sites_list.css",
     "performance_page/tab_discard/exception_entry.css",
+    "performance_page/tab_discard/exception_input_shared.css",
     "performance_page/tab_discard/exception_list.css",
     "performance_page/tab_discard/exception_tabbed_add_dialog.css",
     "privacy_page/cookies_page.css",
@@ -436,6 +433,7 @@ build_webui("build") {
     "privacy_page/security/security_keys_reset_dialog.css",
     "privacy_page/security/security_keys_set_pin_dialog.css",
     "privacy_page/security/security_page.css",
+    "reset_page/reset_page.css",
     "reset_page/reset_profile_banner.css",
     "reset_page/reset_profile_dialog.css",
     "search_page/extension_controlled_message.css",
@@ -462,16 +460,25 @@ build_webui("build") {
     "site_favicon.css",
     "site_settings/action_link.css",
     "site_settings/add_site_dialog.css",
+    "site_settings/all_sites.css",
     "site_settings/category_setting_exceptions.css",
     "site_settings/chooser_exception_list.css",
     "site_settings/chooser_exception_list_entry.css",
     "site_settings/clear_storage_dialog_shared.css",
+    "site_settings/file_system_site_details.css",
+    "site_settings/file_system_site_entry.css",
+    "site_settings/file_system_site_entry_item.css",
+    "site_settings/md_select.css",
     "site_settings/media_picker.css",
     "site_settings/search_highlight_style.css",
     "site_settings/settings_category_default_radio_group.css",
+    "site_settings/site_entry.css",
+    "site_settings/site_list.css",
     "site_settings/site_list_entry.css",
     "site_settings/site_settings_shared.css",
     "site_settings/site_settings_shared_lit.css",
+    "site_settings/storage_access_site_list_entry.css",
+    "site_settings/storage_access_static_site_list_entry.css",
     "site_settings/zoom_levels.css",
     "system_page/system_page.css",
   ]

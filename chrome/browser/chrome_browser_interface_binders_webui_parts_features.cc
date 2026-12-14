@@ -33,8 +33,6 @@
 #include "chrome/browser/ui/webui/tab_strip_internals/tab_strip_internals_ui.h"
 #endif
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-#endif  // BUILDFLAG(FULL_SAFE_BROWSING)
 
 namespace chrome::internal {
 

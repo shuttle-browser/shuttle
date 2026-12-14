@@ -65,6 +65,7 @@ blink_platform_sources("loader") {
     "fetch/guardrail_policy_asset_type.h",
     "fetch/https_state.cc",
     "fetch/https_state.h",
+    "fetch/https_state_features.h",
     "fetch/integrity_metadata.cc",
     "fetch/integrity_metadata.h",
     "fetch/loader_freeze_mode.h",
@@ -204,8 +205,6 @@ blink_platform_sources("loader") {
       get_target_outputs(":make_platform_loader_generated_delivery_type_names")
 
   deps = [
-    ":make_platform_loader_generated_delivery_type_names",
-    ":make_platform_loader_generated_fetch_initiator_type_names",
     "//components/link_header_util",
     "//components/persistent_cache",
     "//components/variations/net",
@@ -223,42 +222,13 @@ blink_platform_sources("loader") {
     "//third_party/blink/renderer/platform/scheduler",
   ]
   public_deps = [
+    ":make_platform_loader_generated_delivery_type_names",
+    ":make_platform_loader_generated_fetch_initiator_type_names",
     "//third_party/blink/public/mojom:mojom_platform_headers",
     "//third_party/blink/renderer/platform/heap",
   ]
   allow_circular_includes_from =
       [ "//third_party/blink/renderer/platform/network:network" ]
-}
-
-source_set("unit_tests") {
-  # This target defines test files for blink_platform_unittests and only the
-  # blink_platform_unittests target should depend on it.
-  visibility = [ "//third_party/blink/renderer/platform:*" ]
-  testonly = true
-
-  # Source files for blink_platform_unittests.
-  sources = [
-  ]
-
-  configs += [ "//third_party/blink/renderer/platform:blink_platform_config" ]
-
-  deps = [
-    "//base/test:test_support",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//net:test_support",
-    "//net/traffic_annotation:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:test_headers",
-    "//third_party/blink/renderer/platform",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
 
 source_set("test_support") {

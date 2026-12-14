@@ -8,6 +8,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -279,7 +280,9 @@ LanguageSettingsPrivateGetLanguageListFunction::Run() {
     if (spellcheck_language_set.contains(entry.code)) {
       language.supports_spellcheck = true;
     }
-    if (l10n_util::IsUserFacingUILocale(entry.code)) {
+    if (std::optional<base::i18n::LanguageTag> locale =
+            base::i18n::GetLanguageTagFromString(entry.code);
+        locale && l10n_util::IsUserFacingUILocale(*locale)) {
       language.supports_ui = true;
     }
 #if BUILDFLAG(IS_CHROMEOS)

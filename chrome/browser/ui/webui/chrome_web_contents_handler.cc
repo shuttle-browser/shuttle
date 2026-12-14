@@ -66,8 +66,8 @@ WebContents* ChromeWebContentsHandler::OpenURLFromTab(
     }
     // TODO(erg): OpenURLParams should pass a user_gesture flag, pass it to
     // CreateParams, and pass the real value to nav_params below.
-    browser = CreateBrowserWindow(BrowserWindowCreateParams(
-        BrowserWindowInterface::TYPE_NORMAL, profile, true));
+    browser = CreateBrowserWindow(BrowserWindowCreateParams(BrowserWindowInterface::TYPE_NORMAL, profile,
+                                  true));
   }
   NavigateParams nav_params(browser, params.url, params.transition);
   nav_params.FillNavigateParamsFromOpenURLParams(params);
@@ -125,8 +125,8 @@ void ChromeWebContentsHandler::AddNewContents(
         BrowserWindowInterface::CreationStatus::kOk) {
       return;
     }
-    browser = CreateBrowserWindow(BrowserWindowCreateParams(
-        BrowserWindowInterface::TYPE_NORMAL, profile, user_gesture));
+    browser = CreateBrowserWindow(BrowserWindowCreateParams(BrowserWindowInterface::TYPE_NORMAL, profile,
+                                  user_gesture));
   }
   NavigateParams params(browser, std::move(new_contents));
   params.source_contents = source;

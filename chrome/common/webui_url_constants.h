@@ -68,6 +68,10 @@ inline constexpr char16_t kChromeUICreditsURL16[] = u"chrome://credits/";
 inline constexpr char kChromeUIDefaultHost[] = "version";
 inline constexpr char kChromeUIDelayedHangUIHost[] = "delayeduithreadhang";
 inline constexpr char kChromeUIDeviceLogHost[] = "device-log";
+// TODO(crbug.com/570417844): Finalize the settings URL path with UX/PM
+// before launch.
+inline constexpr char kChromeUIDeviceTabVisibilitySettingsURL[] =
+    "chrome://settings/deviceTabVisibility";
 inline constexpr char kChromeUIDevToolsBlankPath[] = "blank";
 inline constexpr char kChromeUIDevToolsBundledPath[] = "bundled";
 inline constexpr char kChromeUIDevToolsCustomPath[] = "custom";
@@ -236,6 +240,7 @@ inline constexpr char kChromeUITabStripInternalsHost[] = "tab-strip-internals";
 // chrome_autocomplete_provider_client.cc to be listed by the built-in
 // AutocompleteProvider.
 
+inline constexpr char kAccessibilityFontSubPage[] = "accessibility/font";
 inline constexpr char kAccessibilitySubPage[] = "accessibility";
 inline constexpr char kAdPrivacySubPage[] = "adPrivacy";
 inline constexpr char kAllSitesSettingsSubpage[] = "content/all";
@@ -247,11 +252,13 @@ inline constexpr char kExperimentalAISettingsSubPage[] = "ai";
 inline constexpr char kFileSystemSettingsSubpage[] =
     "content/filesystem/siteDetails";
 inline constexpr char kFontsSubPage[] = "fonts";
+inline constexpr char kGeneralSubPage[] = "general";
 inline constexpr char kHelpSubPage[] = "help";
 inline constexpr char kHandlerSettingsSubPage[] = "handlers";
 inline constexpr char kLanguageOptionsSubPage[] = "languages";
 inline constexpr char kManageProfileSubPage[] = "manageProfile";
 inline constexpr char kOnDeviceSiteDataSubpage[] = "content/siteData";
+inline constexpr char kOffersAndLoyaltyCardsSubPage[] = "offersAndLoyaltyCards";
 inline constexpr char kPeopleSubPage[] = "people";
 inline constexpr char kPerformanceSubPage[] = "performance";
 inline constexpr char kPrivacyGuideSubPage[] = "privacy/guide";
@@ -264,14 +271,17 @@ inline constexpr char kSafetyCheckSubPage[] = "safetyCheck";
 inline constexpr char kSafetyHubSubPage[] = "safetyCheck";
 inline constexpr char kSearchEnginesSubPage[] = "searchEngines";
 inline constexpr char kSearchSubPage[] = "search";
+inline constexpr char kSecurityKeysSubPage[] = "securityKeys";
 inline constexpr char kSecuritySubPage[] = "security";
 inline constexpr char kSignOutSubPage[] = "signOut";
 inline constexpr char kSiteDetailsSubpage[] = "content/siteDetails";
 inline constexpr char kSuggestionsSubPage[] = "ai/suggestions";
 inline constexpr char kSyncSetupSubPage[] = "syncSetup";
+inline constexpr char kSystemSubPage[] = "system";
 inline constexpr char kTriggeredResetProfileSettingsSubPage[] =
     "triggeredResetProfileSettings";
 
+inline constexpr char kOnDeviceAiSubpage[] = "ai/onDeviceAi";
 #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
 inline constexpr char kChromeUICertificateManagerDialogURL[] =
     "chrome://certificate-manager";

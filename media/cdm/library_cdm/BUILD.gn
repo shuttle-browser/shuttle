@@ -2,25 +2,8 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-source_set("test_support") {
-  testonly = true
-
-  visibility = [ "//media/cdm:unit_tests" ]
-
-  sources = [
-  ]
-
-  deps = [
-    ":cdm_host_proxy",
-    "//base",
-    "//media/cdm:cdm_api",
-    "//testing/gmock",
-  ]
-}
-
 source_set("cdm_host_proxy") {
-  sources = [
-  ]
+  sources = []
 
   deps = [
     "//base",

@@ -21,6 +21,10 @@
 
 class BrowserView;
 
+namespace shared {
+class NewTabButton;
+}
+
 namespace views {
 class ActionViewController;
 class Button;
@@ -153,6 +157,7 @@ class HorizontalTabStripRegionViewNew : public BaseTabStripRegionView {
   void ChildPreferredSizeChanged(views::View* child) override;
 
   bool HasLeadingButtons() const;
+  views::Button* new_tab_button_for_testing();
 
   // TabStripRegionView:
   gfx::Size GetMinimumSize() const override;
@@ -170,7 +175,7 @@ class HorizontalTabStripRegionViewNew : public BaseTabStripRegionView {
   void UpdateTabStripMargin();
 
   raw_ptr<views::View> reserved_grab_handle_space_ = nullptr;
-  raw_ptr<views::Button> new_tab_button_ = nullptr;
+  raw_ptr<shared::NewTabButton> new_tab_button_ = nullptr;
 
   std::unique_ptr<views::ActionViewController> action_view_controller_;
 

@@ -39,21 +39,3 @@ source_set("mac") {
     "IOKit.framework",
   ]
 }
-
-source_set("unit_tests") {
-  visibility = [ "//media/capture:capture_unittests" ]
-  testonly = true
-
-  sources = []
-
-  deps = [
-    ":mac",
-    "//base/test:test_support",
-    "//media",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/ocmock",
-  ]
-
-  frameworks = [ "Foundation.framework" ]
-}

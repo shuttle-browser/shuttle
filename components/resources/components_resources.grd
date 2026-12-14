@@ -25,6 +25,11 @@ dev_ui_components_resources.grd.
       <if expr="is_android">
         <part file="android_system_error_page_resources.grdp" />
       </if>
+      <if expr="not is_android">
+        <if expr="enable_bidi_mapper">
+          <part file="bidi_mapper_resources.grdp" />
+        </if>
+      </if>
       <if expr="enable_supervised_users">
         <part file="supervised_user_resources.grdp" />
       </if>

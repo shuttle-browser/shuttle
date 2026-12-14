@@ -46,36 +46,3 @@ static_library("request_util") {
     "//services/network/public/cpp",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-  ]
-
-  public_deps = [
-    ":common",
-    ":request_util",
-    "//base",
-    "//base/test:test_support",
-    "//google_apis:test_support",
-    "//net:test_support",
-  ]
-}
-
-source_set("common_unittests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    ":common",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//services/network:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

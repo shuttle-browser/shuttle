@@ -787,6 +787,9 @@ void LayerTreeImpl::PullPropertiesFrom(
 
   if (commit_state.next_commit_forces_redraw)
     ForceRedrawNextActivation();
+  if (commit_state.next_commit_forces_minimal_damage) {
+    ForceMinimalDamageNextActivation();
+  }
   if (commit_state.next_commit_forces_recalculate_raster_scales)
     ForceRecalculateRasterScales();
   AddPresentationCallbacks(
@@ -1044,6 +1047,10 @@ void LayerTreeImpl::PushPropertiesTo(LayerTreeImpl* target_tree) {
     target_tree->ForceRedrawNextActivation();
     next_activation_forces_redraw_ = false;
   }
+  if (next_activation_forces_minimal_damage_) {
+    target_tree->ForceMinimalDamageNextActivation();
+    next_activation_forces_minimal_damage_ = false;
+  }
 
   target_tree->PassSwapPromises(std::move(swap_promise_list_));
   swap_promise_list_.clear();
@@ -1097,6 +1104,7 @@ void LayerTreeImpl::PushPropertiesTo(LayerTreeImpl* target_tree) {
   target_tree->set_source_frame_number(source_frame_number());
   target_tree->set_trace_id(trace_id());
   target_tree->set_background_color(background_color());
+  target_tree->SetDeferredValues(deferred_values_);
   target_tree->set_have_scroll_event_handlers(have_scroll_event_handlers());
   target_tree->did_raster_inducing_scroll_ = did_raster_inducing_scroll_;
   target_tree->set_event_listener_properties(
@@ -2119,6 +2127,12 @@ void LayerTreeImpl::DidBecomeActive() {
   if (next_activation_forces_redraw_) {
     host_impl_->SetViewportDamage(GetDeviceViewport());
     next_activation_forces_redraw_ = false;
+  }
+  if (next_activation_forces_minimal_damage_) {
+    const gfx::Rect viewport = GetDeviceViewport();
+    host_impl_->SetViewportDamage(gfx::IntersectRects(
+        viewport, gfx::Rect(viewport.origin(), gfx::Size(1, 1))));
+    next_activation_forces_minimal_damage_ = false;
   }
 
   // Always reset this flag on activation, as we would only have activated

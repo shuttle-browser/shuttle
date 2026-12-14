@@ -87,7 +87,6 @@
 #include "chrome/browser/push_messaging/push_messaging_service_factory.h"
 #include "chrome/browser/push_messaging/push_messaging_service_impl.h"
 #include "chrome/browser/reader_mode/profile_utils.h"
-#include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/sessions/exit_type_service.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
@@ -209,7 +208,6 @@
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/ui/startup/features.h"
 #include "content/public/common/page_zoom.h"
-#include "ui/accessibility/accessibility_features.h"
 #endif
 
 #if BUILDFLAG(ENABLE_BACKGROUND_MODE)
@@ -411,8 +409,6 @@ void ProfileImpl::RegisterProfilePrefs(
   registry->RegisterBooleanPref(prefs::kPdfAnnotationsEnabled, true);
 #endif
   registry->RegisterIntegerPref(prefs::kEnterpriseBadgingTemporarySetting, 0);
-
-  registry->RegisterUint64Pref(prefs::kLomProfileId, 0u);
 }
 
 
@@ -422,8 +418,7 @@ ProfileImpl::ProfileImpl(
     CreateMode create_mode,
     base::Time path_creation_time,
     scoped_refptr<base::SequencedTaskRunner> io_task_runner)
-    : Profile(),
-      path_(path),
+    : Profile(path),
       path_creation_time_(path_creation_time),
       io_task_runner_(std::move(io_task_runner)),
       start_time_(base::Time::Now()),
@@ -450,7 +445,7 @@ ProfileImpl::ProfileImpl(
 
 #if BUILDFLAG(IS_ANDROID)
   auto* startup_data = g_browser_process->startup_data();
-  if (profiles::IsAndroidMultiprofileStartupDataEnabled() && startup_data &&
+  if (profiles::IsMultipleProfilesEnabled() && startup_data &&
       !startup_data->GetProfileKey()) {
     // StartupData pre-creates objects only for the first profile, which has
     // already taken them over.
@@ -487,11 +482,11 @@ ProfileImpl::ProfileImpl(
     // Consider removing this initialization and fixing failing tests.
     // See https://crbug.com/40635309 for reference.
     ash::InitializeAccountManager(
-        std::move(shared_url_loader_factory), path_,
+        std::move(shared_url_loader_factory), GetPath(),
         base::DoNothing() /* initialization_callback */);
 
     auto* account_manager =
-        ash::AccountManagerFactory::Get()->GetAccountManager(path_.value());
+        ash::AccountManagerFactory::Get()->GetAccountManager(GetPath().value());
     account_manager->SetPrefService(GetPrefs());
   }
 #endif
@@ -512,7 +507,7 @@ ProfileImpl::ProfileImpl(
 #if BUILDFLAG(IS_ANDROID)
 void ProfileImpl::TakePrefsFromStartupData() {
   auto* startup_data = g_browser_process->startup_data();
-  if (profiles::IsAndroidMultiprofileStartupDataEnabled()) {
+  if (profiles::IsMultipleProfilesEnabled()) {
     // StartupData's prefs, policy cache and proto databases live in its
     // profile directory, so only the profile at that path may take them over.
     // The first profile created must therefore be the startup profile.
@@ -541,8 +536,8 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
   key_ = std::make_unique<ProfileKey>(GetPath());
 #if BUILDFLAG(IS_ANDROID)
   // On Android this is only called when
-  // profiles::IsAndroidMultiprofileStartupDataEnabled() is true (see the
-  // constructor), so the flag doesn't need to be checked again here.
+  // `profiles::IsMultipleProfilesEnabled()` is true (see the constructor), so
+  // the flag doesn't need to be checked again here.
   //
   // Some SimpleKeyedServices created with the browser context services (e.g.
   // the image fetcher) need the key's ProtoDatabaseProvider before the default
@@ -618,7 +613,7 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
       pref_registry_, CreateExtensionPrefStore(this, false),
       profile_policy_connector_->policy_service(),
       g_browser_process->browser_policy_connector(),
-      std::move(pref_validation_delegate), GetIOTaskRunner(), key_.get(), path_,
+      std::move(pref_validation_delegate), GetIOTaskRunner(), key_.get(), GetPath(),
       async_prefs, g_browser_process->os_crypt_async());
   key_->SetPrefs(prefs_.get());
 }
@@ -675,7 +670,7 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
   // It would be nice to use PathService for fetching this directory, but
   // the cache directory depends on the profile directory, which isn't available
   // to PathService.
-  chrome::GetUserCacheDirectory(path_, &base_cache_path);
+  chrome::GetUserCacheDirectory(GetPath(), &base_cache_path);
   // Always create the cache directory asynchronously.
   CreateProfileDirectory(io_task_runner_.get(), base_cache_path, false);
 
@@ -885,10 +880,6 @@ ProfileImpl::CreateZoomLevelDelegate(const base::FilePath& partition_path) {
   return std::make_unique<ChromeZoomLevelPrefs>(
       GetPrefs(), GetPath(), partition_path,
       zoom::ZoomEventManager::GetForBrowserContext(this)->GetWeakPtr());
-}
-
-base::FilePath ProfileImpl::GetPath() const {
-  return path_;
 }
 
 base::Time ProfileImpl::GetCreationTime() const {
@@ -1205,11 +1196,6 @@ ProfileImpl::GetFederatedIdentityPermissionContext() {
   return FederatedIdentityPermissionContextFactory::GetForProfile(this);
 }
 
-content::ReduceAcceptLanguageControllerDelegate*
-ProfileImpl::GetReduceAcceptLanguageControllerDelegate() {
-  return ReduceAcceptLanguageFactory::GetForProfile(this);
-}
-
 content::OriginTrialsControllerDelegate*
 ProfileImpl::GetOriginTrialsControllerDelegate() {
   return OriginTrialsFactory::GetForBrowserContext(this);
@@ -1294,17 +1280,24 @@ void ProfileImpl::ChangeAppLocale(const std::string& new_locale,
     }
     case APP_LOCALE_CHANGED_VIA_LOGIN:
     case APP_LOCALE_CHANGED_VIA_PUBLIC_SESSION_LOGIN: {
+      if (!locale_change_guard_) {
+        locale_change_guard_ = std::make_unique<ash::LocaleChangeGuard>(
+            local_state,
+            g_browser_process->GetFeatures()->application_locale_storage(),
+            this);
+      }
+      // If the user's UI locale (new_locale) differs from the login screen's
+      // locale (cur_locale), mark it so LocaleChangeGuard notifies Ash to
+      // reload UI strings on session start; otherwise Ash UI is already in that
+      // locale.
+      const std::string cur_locale = g_browser_process->GetApplicationLocale();
+      if (!LocaleNotChanged(cur_locale, new_locale)) {
+        locale_change_guard_->MarkLocaleChangedDuringLogin();
+      }
+
       if (!pref_locale.empty()) {
         CHECK(LocaleNotChanged(pref_locale, new_locale),
               base::NotFatalUntil::M162);
-
-        if (!locale_change_guard_) {
-          locale_change_guard_ = std::make_unique<ash::LocaleChangeGuard>(
-              local_state,
-              g_browser_process->GetFeatures()->application_locale_storage(),
-              this);
-        }
-        locale_change_guard_->set_locale_changed_during_login(true);
 
         std::string accepted_locale =
             GetPrefs()->GetString(ash::prefs::kApplicationLocaleAccepted);
@@ -1317,13 +1310,11 @@ void ProfileImpl::ChangeAppLocale(const std::string& new_locale,
                                 new_locale);
         } else {
           // Back up locale of login screen.
-          std::string cur_locale = g_browser_process->GetApplicationLocale();
           GetPrefs()->SetString(ash::prefs::kApplicationLocaleBackup,
                                 cur_locale);
           locale_change_guard_->PrepareChangingLocale(cur_locale, new_locale);
         }
       } else {
-        std::string cur_locale = g_browser_process->GetApplicationLocale();
         std::string backup_locale =
             GetPrefs()->GetString(ash::prefs::kApplicationLocaleBackup);
         // Profile synchronization takes time and is not completed at that
@@ -1463,8 +1454,8 @@ void ProfileImpl::UpdateAvatarInStorage() {
                                       ->GetProfileAttributesStorage()
                                       .GetProfileAttributesWithPath(GetPath());
   if (entry) {
-    // Shuttle: there is no profile avatar UI, the index is always 0.
-    entry->SetAvatarIconIndex(0);
+    // Shuttle: no avatar UI, always the placeholder.
+    entry->SetAvatarIconIndex(kShuttleAvatarIconIndex);
     entry->SetIsUsingDefaultAvatar(
         GetPrefs()->GetBoolean(prefs::kProfileUsingDefaultAvatar));
     entry->SetIsUsingGAIAPicture(

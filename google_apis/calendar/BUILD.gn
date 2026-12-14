@@ -5,8 +5,7 @@
 import("//testing/test.gni")
 
 static_library("calendar") {
-  sources = [
-  ]
+  sources = []
 
   deps = [
     "//base",
@@ -16,38 +15,5 @@ static_library("calendar") {
     "//google_apis/common",
     "//net",
     "//services/network/public/cpp",
-  ]
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = []
-
-  public_deps = [
-    ":calendar",
-    "//base",
-    "//base/test:test_support",
-    "//google_apis:test_support",
-    "//google_apis/common",
-    "//google_apis/common:test_support",
-    "//net:test_support",
-  ]
-}
-
-source_set("calendar_unittests") {
-  testonly = true
-
-  sources = [
-  ]
-
-  deps = [
-    ":calendar",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//services/network:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
   ]
 }

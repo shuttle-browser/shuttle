@@ -15,6 +15,7 @@ if (!is_android) {
       "omnibox_popup_handler.h",
       "omnibox_popup_ui.h",
       "omnibox_popup_web_contents_helper.h",
+      "omnibox_popup_window_context.h",
     ]
     deps = [
       "//base",
@@ -30,7 +31,9 @@ if (!is_android) {
       "//chrome/browser/ui/omnibox",
       "//chrome/browser/ui/views/omnibox",
       "//chrome/browser/ui/webui:favicon_source",
+      "//chrome/browser/ui/webui:theme_colors_source_manager",
       "//chrome/browser/ui/webui:webui_util",
+      "//chrome/browser/ui/webui/cr_components/searchbox",
       "//chrome/browser/ui/webui/metrics_reporter",
       "//chrome/browser/ui/webui/omnibox_popup/mojom",
       "//chrome/browser/ui/webui/sanitized_image:sanitized_image_source",
@@ -42,6 +45,7 @@ if (!is_android) {
       "//components/omnibox/browser:suggest_template_info_mojo_utils",
       "//components/search_engines",
       "//components/strings",
+      "//components/tabs:public",
       "//content/public/browser",
       "//ui/base",
       "//ui/base/ime:text_input_types",

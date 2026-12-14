@@ -380,7 +380,7 @@ void ChromeSigninClient::OnPrimaryAccountChanged(
 
 #if !BUILDFLAG(IS_CHROMEOS)
         RecordOpenTabCount(access_point, consent_level);
-#endif
+#endif  // !BUILDFLAG(IS_CHROMEOS)
 
         break;
     }

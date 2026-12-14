@@ -68,14 +68,16 @@ extern const base::FeatureParam<bool> kWebUIOmniboxPopupDebugSxSParam;
 
 // Whether to show the lens search chip in the composebox.
 extern const base::FeatureParam<bool> kShowLensSearchChip;
-// If enabled, then the WebUI Omnibox will be rendered in a WebView in the
-// BrowserView.
-extern const base::FeatureParam<bool> kWebUIOmniboxFullPopupUseBrowserView;
 // If enabled, then LocationBarView hosts the Full WebUI Omnibox in a WebView
 // in place of its text field, and the page pops its dropdown out of the
 // toolbar with the Unbounded Element API.
 extern const base::FeatureParam<bool>
     kWebUIOmniboxFullPopupHostUnboundedInLocationBar;
+// For development only: also use the unbounded omnibox with the WebUI location
+// bar, which doesn't host the omnibox yet (crbug.com/584371333). Has no effect
+// unless `kWebUIOmniboxFullPopupHostUnboundedInLocationBar` is enabled too.
+extern const base::FeatureParam<bool>
+    kWebUIOmniboxFullPopupHostUnboundedInWebUILocationBar;
 extern const base::FeatureParam<bool> kWebUIOmniboxFullPopupMultiline;
 // If enabled, the Full WebUI Omnibox shows a button in the input that opens a
 // form to file dogfood feedback.
@@ -90,11 +92,10 @@ bool IsWebUIOmniboxPopupEnabled();
 // Returns true if the webui omnibox should use the WebuiOmniboxFullHandler
 bool ShouldUseWebUIOmniboxFullHandler();
 
-// Returns true if `kWebUIOmniboxInBrowserView` is enabled.
-bool IsWebUIOmniboxInBrowserViewEnabled();
-
 // Returns true if `kWebUIOmniboxFullPopupHostUnboundedInLocationBar` is
-// enabled and Blink's `kUnboundedElement` feature is on.
+// enabled, Blink's `kUnboundedElement` feature is on, and the WebUI location
+// bar is off (only `LocationBarView` can host the omnibox), unless
+// `kWebUIOmniboxFullPopupHostUnboundedInWebUILocationBar` is enabled.
 bool ShouldHostUnboundedOmniboxInLocationBar();
 
 // Whether the page, rather than the Views frame, paints the full popup's drop

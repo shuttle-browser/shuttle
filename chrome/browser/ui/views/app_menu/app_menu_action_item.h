@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "base/feature_list.h"
 #include "base/memory/raw_ptr.h"
@@ -18,7 +19,9 @@
 #include "ui/base/models/image_model.h"
 #include "ui/base/models/menu_separator_types.h"
 #include "ui/color/color_id.h"
+#include "ui/gfx/range/range.h"
 
+class AppMenuContextMenuDelegate;
 class AppMenuDragAndDropDelegate;
 
 // Defines action item display types, class properties, and factory functions
@@ -75,10 +78,13 @@ class AppMenuActionItem {
   static const ui::ClassProperty<ui::ColorId>* const kContainerColorKey;
   static const ui::ClassProperty<ui::ColorId>* const kForegroundColorKey;
   static const ui::ClassProperty<std::u16string*>* const kTextOverrideKey;
+  static const ui::ClassProperty<std::vector<gfx::Range>*>* const
+      kHighlightRangesKey;
   static const ui::ClassProperty<ui::ImageModel*>* const kIconOverrideKey;
   static const ui::ClassProperty<ui::ImageModel*>* const kMinorIconKey;
   static const ui::ClassProperty<std::u16string*>* const kMinorTextKey;
   static const ui::ClassProperty<std::u16string*>* const kSecondaryTextKey;
+  static const ui::ClassProperty<std::u16string*>* const kSearchContextKey;
   static const ui::ClassProperty<ui::MenuSeparatorType>* const kSeparatorKey;
   static const ui::ClassProperty<std::u16string*>* const kChipTextKey;
   static const ui::ClassProperty<bool>* const kIsCheckableKey;
@@ -88,6 +94,8 @@ class AppMenuActionItem {
       kNewBadgeFeatureKey;
   static const ui::ClassProperty<bool>* const kIsAlertedKey;
   static const ui::ClassProperty<int>* const kActionParamKey;
+  static const ui::ClassProperty<AppMenuContextMenuDelegate*>* const
+      kContextMenuDelegateKey;
   static const ui::ClassProperty<AppMenuDragAndDropDelegate*>* const
       kDragAndDropDelegateKey;
 
@@ -115,8 +123,10 @@ class AppMenuActionItem {
 
 DECLARE_UI_CLASS_PROPERTY_TYPE(AppMenuActionItem::DisplayType)
 DECLARE_UI_CLASS_PROPERTY_TYPE(AppMenuActionItem::ItemHeight)
+DECLARE_UI_CLASS_PROPERTY_TYPE(AppMenuContextMenuDelegate*)
 DECLARE_UI_CLASS_PROPERTY_TYPE(AppMenuDragAndDropDelegate*)
 DECLARE_UI_CLASS_PROPERTY_TYPE(const base::Feature*)
+DECLARE_UI_CLASS_PROPERTY_TYPE(std::vector<gfx::Range>*)
 DECLARE_UI_CLASS_PROPERTY_TYPE(ui::ImageModel*)
 DECLARE_UI_CLASS_PROPERTY_TYPE(ui::MenuSeparatorType)
 

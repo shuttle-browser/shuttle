@@ -20,12 +20,17 @@ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_liste
 // <if expr="not is_android">
 import {assert} from 'chrome://resources/js/assert.js';
 // </if>
+import {assertNotReachedCase} from 'chrome://resources/js/assert.js';
 import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
 import {sanitizeInnerHtml} from 'chrome://resources/js/parse_html_subset.js';
 import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
-import type {Application, BrowserReportingResponse, Extension, ManagementBrowserProxy} from './management_browser_proxy.js';
-import { ManagementBrowserProxyImpl, ReportingType} from './management_browser_proxy.js';
+import type {Application, Extension, ManagementBrowserProxy} from './management_browser_proxy.js';
+import {ManagementBrowserProxyImpl} from './management_browser_proxy.js';
+// <if expr="not is_chromeos">
+import type {BrowserReportingResponse} from './management_browser_proxy.js';
+import {ReportingType} from './management_browser_proxy.js';
+// </if>
 // <if expr="is_chromeos">
 import type {DeviceReportingResponse} from './management_browser_proxy.js';
 import { DeviceReportingType} from './management_browser_proxy.js';
@@ -34,10 +39,12 @@ import {getCss} from './management_ui.css.js';
 import {getHtml} from './management_ui.html.js';
 // clang-format on
 
+// <if expr="not is_chromeos">
 interface BrowserReportingData {
   messageIds: string[];
   icon?: string;
 }
+// </if>
 
 const ManagementUiElementBase =
     WebUiListenerMixinLit(I18nMixinLit(CrLitElement));
@@ -67,10 +74,12 @@ export class ManagementUiElement extends ManagementUiElementBase {
        */
       applicationReportingSubtitle_: {type: String},
 
+      // <if expr="not is_chromeos">
       /**
        * List of messages related to browser reporting.
        */
       browserReportingInfo_: {type: Array},
+      // </if>
 
       /**
        * List of messages related to extension reporting.
@@ -126,7 +135,9 @@ export class ManagementUiElement extends ManagementUiElementBase {
   }
 
   protected accessor applications_: Application[]|null = null;
+  // <if expr="not is_chromeos">
   protected accessor browserReportingInfo_: BrowserReportingData[]|null = null;
+  // </if>
   protected accessor extensions_: Extension[]|null = null;
   protected accessor managedWebsites_: string[]|null = null;
   protected accessor managedWebsitesSubtitle_: string = '';
@@ -164,7 +175,9 @@ export class ManagementUiElement extends ManagementUiElementBase {
 
     document.documentElement.classList.remove('loading');
     this.updateManagedFields_();
+    // <if expr="not is_chromeos">
     this.initReportingInfo_();
+    // </if>
 
     // <if expr="not is_android">
     const enableWebuiRefresh2026 =
@@ -175,10 +188,12 @@ export class ManagementUiElement extends ManagementUiElementBase {
     }
     // </if>
 
+    // <if expr="not is_chromeos">
     this.addWebUiListener(
         'browser-reporting-info-updated',
         (reportingInfo: BrowserReportingResponse[]) =>
             this.onBrowserReportingInfoReceived_(reportingInfo));
+    // </if>
 
     this.addWebUiListener('managed_data_changed', () => {
       this.updateManagedFields_();
@@ -194,6 +209,7 @@ export class ManagementUiElement extends ManagementUiElementBase {
     // </if>
   }
 
+  // <if expr="not is_chromeos">
   private initReportingInfo_() {
     this.browserProxy_.initBrowserReportingInfo().then(
         reportingInfo => this.onBrowserReportingInfoReceived_(reportingInfo));
@@ -226,6 +242,7 @@ export class ManagementUiElement extends ManagementUiElementBase {
             .map(reportingType => reportingInfoMap[reportingType]) as
         BrowserReportingData[];
   }
+  // </if>
 
   private getExtensions_() {
     this.browserProxy_.getExtensions().then(extensions => {
@@ -367,7 +384,7 @@ export class ManagementUiElement extends ManagementUiElementBase {
             'management:policy-filled' :
             'management:policy-old';
       default:
-        return 'cr:computer';
+        assertNotReachedCase(reportingType);
     }
   }
 
@@ -378,33 +395,13 @@ export class ManagementUiElement extends ManagementUiElementBase {
   }
   // </if>
 
+  // <if expr="not is_chromeos">
   /**
    * @return Whether there are browser reporting info to show.
    */
   protected showBrowserReportingInfo_(): boolean {
     return !!this.browserReportingInfo_ &&
         this.browserReportingInfo_.length > 0;
-  }
-
-  /**
-   * @return Whether there are extension reporting info to show.
-   */
-  protected showExtensionReportingInfo_(): boolean {
-    return !!this.extensions_ && this.extensions_.length > 0;
-  }
-
-  /**
-   * @return Whether there are application reporting info to show.
-   */
-  protected showApplicationReportingInfo_(): boolean {
-    return !!this.applications_ && this.applications_.length > 0;
-  }
-
-  /**
-   * @return Whether there is managed websites info to show.
-   */
-  protected showManagedWebsitesInfo_(): boolean {
-    return !!this.managedWebsites_ && this.managedWebsites_.length > 0;
   }
 
   /**
@@ -435,8 +432,30 @@ export class ManagementUiElement extends ManagementUiElementBase {
             'management:link' :
             'management:link-old';
       default:
-        return 'cr:security';
+        assertNotReachedCase(reportingType);
     }
+  }
+  // </if>
+
+  /**
+   * @return Whether there are extension reporting info to show.
+   */
+  protected showExtensionReportingInfo_(): boolean {
+    return !!this.extensions_ && this.extensions_.length > 0;
+  }
+
+  /**
+   * @return Whether there are application reporting info to show.
+   */
+  protected showApplicationReportingInfo_(): boolean {
+    return !!this.applications_ && this.applications_.length > 0;
+  }
+
+  /**
+   * @return Whether there is managed websites info to show.
+   */
+  protected showManagedWebsitesInfo_(): boolean {
+    return !!this.managedWebsites_ && this.managedWebsites_.length > 0;
   }
 
   // <if expr="not is_android">

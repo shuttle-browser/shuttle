@@ -47,6 +47,7 @@ class RenderFrameHost;
 
 namespace device {
 class FidoAuthenticator;
+class FidoDiscoveryBase;
 class FidoDiscoveryFactory;
 class PublicKeyCredentialDescriptor;
 class PublicKeyCredentialUserEntity;

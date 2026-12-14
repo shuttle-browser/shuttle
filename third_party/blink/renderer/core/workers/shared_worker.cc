@@ -34,10 +34,10 @@
 #include <optional>
 
 #include "base/feature_list.h"
+#include "base/memory/scoped_refptr.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/buildflag.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "services/network/public/cpp/permissions_policy/permissions_policy.h"
 #include "third_party/blink/public/common/blob/blob_utils.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
@@ -50,10 +50,8 @@
 #include "third_party/blink/renderer/core/fetch/request.h"
 #include "third_party/blink/renderer/core/fileapi/public_url_manager.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
-#include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/messaging/message_channel.h"
 #include "third_party/blink/renderer/core/messaging/message_port.h"
-#include "third_party/blink/renderer/core/permissions_policy/permissions_policy_parser.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/script/script.h"
 #include "third_party/blink/renderer/core/workers/shared_worker_client_holder.h"
@@ -164,8 +162,13 @@ SharedWorker* SharedWorker::CreateImpl(
 
   if (!worker->CheckCanReadScriptURLForNoThrow(script_url) ||
       !worker->CheckAllowedByCSPForNoThrow(script_url)) {
-    // Return the unconnected worker. The port_ will be closed when remote_port
-    // goes out of scope after returning from this function.
+    // Return the unconnected worker and dispatch an error event asynchronously
+    // so script has a chance to register an event handler. The port_ will be
+    // closed when remote_port goes out of scope after returning from this
+    // function.
+    context->GetTaskRunner(TaskType::kInternalLoading)
+        ->PostTask(FROM_HERE, BindOnce(&SharedWorker::DispatchErrorEvent,
+                                       WrapPersistent(worker)));
     return worker;
   }
 
@@ -275,45 +278,29 @@ SharedWorker::ParsePermissionsPolicy(const KURL& script_url,
   if (!RuntimeEnabledFeatures::PermissionsPolicyForSharedWorkersEnabled()) {
     return network::PermissionsPolicyFeaturesBitset();
   }
-  const SecurityOrigin* self_origin =
-      GetExecutionContext()->GetSecurityOrigin();
-  scoped_refptr<const SecurityOrigin> src_origin =
-      SecurityOrigin::Create(script_url);
-  PolicyParserMessageBuffer logger;
-  network::PermissionsPolicyFeaturesBitset parsed_permissions_policy =
-      PermissionsPolicyParser::ParseAllowForWorkers(
-          allow, *self_origin, *src_origin, logger, GetExecutionContext());
-  for (const auto& message : logger.GetMessages()) {
-    GetExecutionContext()->AddConsoleMessage(
-        MakeGarbageCollected<ConsoleMessage>(
-            mojom::blink::ConsoleMessageSource::kOther, message.level,
-            message.content));
+  scoped_refptr<const SecurityOrigin> worker_origin =
+      ComputeWorkerOrigin(script_url);
+  std::optional<network::ParsedPermissionsPolicy> parsed_permissions_policy =
+      AbstractWorker::ParsePermissionsPolicy(*worker_origin, allow);
+  if (!parsed_permissions_policy) {
+    GetExecutionContext()
+        ->GetTaskRunner(TaskType::kInternalLoading)
+        ->PostTask(FROM_HERE, BindOnce(&SharedWorker::DispatchErrorEvent,
+                                       WrapPersistent(this)));
+    return std::nullopt;
   }
-  const network::PermissionsPolicy* permissions_policy =
-      GetExecutionContext()->GetSecurityContext().GetPermissionsPolicy();
-  CHECK(permissions_policy);
-  const url::Origin src_url_origin = src_origin->ToUrlOrigin();
-  for (const auto& entry :
-       GetDefaultFeatureNameMap(GetExecutionContext()->IsIsolatedContext())) {
-    if (parsed_permissions_policy.Contains(entry.value) &&
-        !permissions_policy->CanDelegateFeatureToOrigin(entry.value,
-                                                        src_url_origin)) {
-      GetExecutionContext()->AddConsoleMessage(
-          MakeGarbageCollected<ConsoleMessage>(
-              mojom::blink::ConsoleMessageSource::kSecurity,
-              mojom::blink::ConsoleMessageLevel::kError,
-              StrCat({"Permissions-Policy feature '", entry.key,
-                      "' specified in the 'allow' option cannot be delegated "
-                      "by the creating context to the worker script's "
-                      "origin."})));
-      GetExecutionContext()
-          ->GetTaskRunner(TaskType::kInternalLoading)
-          ->PostTask(FROM_HERE, BindOnce(&SharedWorker::DispatchErrorEvent,
-                                         WrapWeakPersistent(this)));
-      return std::nullopt;
+  const url::Origin worker_url_origin = worker_origin->ToUrlOrigin();
+  network::PermissionsPolicyFeaturesBitset allowed_features;
+  for (const auto& decl : *parsed_permissions_policy) {
+    // The 'allow' parameter for shared workers determines the feature->boolean
+    // mapping of whether each feature is enabled or not in the worker. Since
+    // workers cannot be navigated away, we can just check here whether the
+    // worker's origin (which is immutable) is allowed or not.
+    if (decl.Contains(worker_url_origin)) {
+      allowed_features.Add(decl.feature);
     }
   }
-  return parsed_permissions_policy;
+  return allowed_features;
 }
 
 const AtomicString& SharedWorker::InterfaceName() const {

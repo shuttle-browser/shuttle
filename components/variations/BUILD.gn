@@ -51,6 +51,8 @@ component("variations") {
     "entropy_provider.h",
     "experiment_group_ids.cc",
     "experiment_group_ids.h",
+    "experiment_overlay.cc",
+    "experiment_overlay.h",
     "fake_crash.cc",
     "fake_crash.h",
     "feature_overrides.cc",

@@ -25,7 +25,6 @@
 #include "chrome/common/chrome_features.h"
 #include "components/browser_apis/tab_drag/tab_drag_api.mojom.h"
 #include "components/omnibox/browser/searchbox.mojom.h"
-#include "components/omnibox/common/omnibox_features.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/signin/public/base/signin_buildflags.h"

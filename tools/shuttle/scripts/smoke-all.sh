@@ -119,7 +119,7 @@ if [[ $with == *,network,* ]]; then
   else note launch-network FAIL; stop; fi
 fi
 if [[ $with == *,automation,* ]]; then
-  if launch "$tmp/auto" --enable-automation; then probe automation 60 check-automation.mjs "$tmp/auto"; closed automation
+  if launch "$tmp/auto" --enable-automation; then probe automation 60 check-automation.mjs "$tmp/auto" "--$mode"; closed automation
   else note launch-auto FAIL; stop; fi
 fi
 n=$(grep -acE "$G" "$log"); if [[ $n == 0 ]]; then note log-fatals PASS; else note log-fatals "FAIL ($n lines)"; fi

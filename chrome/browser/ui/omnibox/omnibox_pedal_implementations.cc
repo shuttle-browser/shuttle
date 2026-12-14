@@ -4,7 +4,6 @@
 
 #include "chrome/browser/ui/omnibox/omnibox_pedal_implementations.h"
 
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/utf_string_conversions.h"

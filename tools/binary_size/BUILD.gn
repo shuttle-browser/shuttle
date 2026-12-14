@@ -10,19 +10,11 @@ python_library("binary_size_trybot_py") {
   pydeps_file = "supersize.pydeps"
   data = [
     "diagnose_bloat.py",
+    "generate_commit_size_analysis.py",
     "supersize.json",
     "trybot_commit_size_checker.py",
     "//build/android/resource_sizes.py",
     "//infra/config/generated/builders/try/android-binary-size/gn-args.json",
-  ]
-}
-
-python_library("sizes_py") {
-  testonly = true
-  pydeps_file = "sizes.pydeps"
-  data_deps = [
-    "//build/util:test_results",
-    "//third_party/catapult/tracing:convert_chart_json",
   ]
 }
 

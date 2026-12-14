@@ -4,6 +4,7 @@
 
 #include "chrome/browser/ui/views/app_menu/action_app_menu_metrics.h"
 
+#include "base/auto_reset.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/metrics/user_metrics.h"
@@ -20,6 +21,12 @@ namespace {
 constexpr char kMenuActionHistogram[] = "WrenchMenu.MenuAction";
 constexpr char kMenuHeightPercentageHistogram[] =
     "WrenchMenu.MenuHeightPercentage";
+constexpr char kSearchSelectedActionHistogram[] =
+    "WrenchMenu.Search.SelectedAction";
+constexpr char kSearchTimeToActionHistogram[] =
+    "WrenchMenu.Search.TimeToAction";
+constexpr char kSearchTimeFromFirstKeystrokeToActionHistogram[] =
+    "WrenchMenu.Search.TimeFromFirstKeystrokeToAction";
 constexpr char kTimeToActionHistogram[] = "WrenchMenu.TimeToAction";
 constexpr char kTimeToActionPrefix[] = "WrenchMenu.TimeToAction.";
 
@@ -35,9 +42,17 @@ ActionAppMenuMetrics::~ActionAppMenuMetrics() = default;
 
 void ActionAppMenuMetrics::OnMenuOpened() {
   menu_opened_timer_ = base::ElapsedTimer();
+  first_search_input_timer_.reset();
   uma_action_recorded_ = false;
+  logged_search_time_to_action_ = false;
   base::RecordAction(base::UserMetricsAction("ShowAppMenu"));
   LogMenuActionHistogram(MENU_ACTION_MENU_OPENED);
+}
+
+void ActionAppMenuMetrics::OnSearchInput() {
+  if (!first_search_input_timer_.has_value()) {
+    first_search_input_timer_.emplace();
+  }
 }
 
 void ActionAppMenuMetrics::OnWillShowSubMenu(actions::BaseAction* base_action) {
@@ -55,43 +70,63 @@ void ActionAppMenuMetrics::OnWillShowSubMenu(actions::BaseAction* base_action) {
   }
 }
 
-void ActionAppMenuMetrics::LogMenuAction(actions::BaseAction* base_action) {
+void ActionAppMenuMetrics::LogMenuAction(actions::BaseAction* base_action,
+                                         ActionSource source) {
   actions::ActionItem* action_ptr = base_action->GetActionItem();
   CHECK(action_ptr);
 
+  if (source == ActionSource::kSearchResult) {
+    RecordSearchTimeToAction();
+  }
+
   if (action_ptr->GetActionId().has_value()) {
+    base::AutoReset<bool> record_selected(
+        &record_search_selected_action_, source == ActionSource::kSearchResult);
     LogMenuActionWithId(action_ptr->GetActionId().value());
     return;
   }
 
-  for (actions::BaseAction* parent = base_action->GetParent(); parent;
-       parent = parent->GetParent()) {
-    std::optional<actions::ActionId> parent_id =
-        parent->GetActionItem()->GetActionId();
-    if (parent_id == kActionBookmarksSubmenu) {
-      RecordAction(MENU_ACTION_BOOKMARK_OPEN, "OpenBookmark");
-      return;
+  auto try_log_from_ancestors = [this](actions::BaseAction* start) {
+    for (actions::BaseAction* parent = start->GetParent(); parent;
+         parent = parent->GetParent()) {
+      std::optional<actions::ActionId> parent_id =
+          parent->GetActionItem()->GetActionId();
+      if (parent_id == kActionBookmarksSubmenu) {
+        RecordAction(MENU_ACTION_BOOKMARK_OPEN, "OpenBookmark");
+        return true;
+      }
+      if (parent_id == kActionRecentTabsSubmenu) {
+        LogMenuActionWithId(kActionOpenRecentTab);
+        return true;
+      }
+      if (parent_id == kActionOtherDeviceTabsSubmenu) {
+        LogMenuActionWithId(kActionOpenOtherDeviceTab);
+        return true;
+      }
+      if (parent_id == kActionProfileSubmenu) {
+        RecordAction(MENU_ACTION_SWITCH_TO_ANOTHER_PROFILE,
+                     "SwitchToAnotherProfile");
+        return true;
+      }
+      if (parent_id == kActionSavedTabGroupsSubmenu) {
+        base::RecordAction(base::UserMetricsAction(
+            "TabGroups_SavedTabGroups_OpenedFromAppMenu"));
+        RecordTimeToAction();
+        return true;
+      }
     }
-    if (parent_id == kActionRecentTabsSubmenu) {
-      LogMenuActionWithId(kActionOpenRecentTab);
-      return;
-    }
-    if (parent_id == kActionOtherDeviceTabsSubmenu) {
-      LogMenuActionWithId(kActionOpenOtherDeviceTab);
-      return;
-    }
-    if (parent_id == kActionProfileSubmenu) {
-      RecordAction(MENU_ACTION_SWITCH_TO_ANOTHER_PROFILE,
-                   "SwitchToAnotherProfile");
-      return;
-    }
-    if (parent_id == kActionSavedTabGroupsSubmenu) {
-      base::RecordAction(base::UserMetricsAction(
-          "TabGroups_SavedTabGroups_OpenedFromAppMenu"));
-      RecordTimeToAction();
-      return;
-    }
+    return false;
+  };
+
+  // Search results wrap menu items in an IndirectActionItem under an ephemeral
+  // search container, so fall back to the underlying ActionItem's ancestors.
+  if (!try_log_from_ancestors(base_action) && base_action != action_ptr) {
+    try_log_from_ancestors(action_ptr);
   }
+}
+
+void ActionAppMenuMetrics::LogSettingsSearch() {
+  RecordAction(MENU_ACTION_SEARCH_IN_SETTINGS, "SearchInSettings");
 }
 
 void ActionAppMenuMetrics::RecordMenuHeightPercentage(int menu_height,
@@ -107,6 +142,15 @@ void ActionAppMenuMetrics::SetTimerForTesting(base::ElapsedTimer timer) {
   menu_opened_timer_ = std::move(timer);
 }
 
+void ActionAppMenuMetrics::RecordMenuActionHistogram(int action_id) {
+  const auto menu_action = static_cast<AppMenuAction>(action_id);
+  LogMenuActionHistogram(menu_action);
+  if (record_search_selected_action_) {
+    UMA_HISTOGRAM_ENUMERATION(kSearchSelectedActionHistogram, menu_action,
+                              LIMIT_MENU_ACTION);
+  }
+}
+
 void ActionAppMenuMetrics::RecordAction(
     int action_id,
     std::string_view time_to_action_suffix) {
@@ -117,7 +161,7 @@ void ActionAppMenuMetrics::RecordAction(
         menu_opened_timer_.Elapsed());
     RecordTimeToAction();
   }
-  LogMenuActionHistogram(static_cast<AppMenuAction>(action_id));
+  RecordMenuActionHistogram(action_id);
 }
 
 void ActionAppMenuMetrics::RecordTimeToAction() {
@@ -126,6 +170,20 @@ void ActionAppMenuMetrics::RecordTimeToAction() {
                                   menu_opened_timer_.Elapsed());
     uma_action_recorded_ = true;
   }
+}
+
+void ActionAppMenuMetrics::RecordSearchTimeToAction() {
+  if (logged_search_time_to_action_) {
+    return;
+  }
+  base::UmaHistogramMediumTimes(kSearchTimeToActionHistogram,
+                                menu_opened_timer_.Elapsed());
+  if (first_search_input_timer_.has_value()) {
+    base::UmaHistogramMediumTimes(
+        kSearchTimeFromFirstKeystrokeToActionHistogram,
+        first_search_input_timer_->Elapsed());
+  }
+  logged_search_time_to_action_ = true;
 }
 
 void ActionAppMenuMetrics::LogMenuActionWithId(actions::ActionId action_id) {
@@ -182,10 +240,6 @@ void ActionAppMenuMetrics::LogMenuActionWithId(actions::ActionId action_id) {
       break;
     case kActionOpenOtherDeviceTab:
       RecordAction(MENU_ACTION_OTHER_DEVICE_TAB, "OpenOtherDeviceTab");
-      break;
-    case kActionRecentTabsLoginForDeviceTabs:
-      RecordAction(MENU_ACTION_RECENT_TABS_LOGIN_FOR_DEVICE_TABS,
-                   "LoginForDeviceTabs");
       break;
     case kActionRecentTabsSeeDeviceTabs:
       RecordAction(MENU_ACTION_RECENT_TABS_SEE_DEVICE_TABS, "SeeDeviceTabs");
@@ -366,6 +420,9 @@ void ActionAppMenuMetrics::LogMenuActionWithId(actions::ActionId action_id) {
     case kActionShowSigninWhenPaused:
       RecordAction(MENU_SHOW_SIGNIN_WHEN_PAUSED, "ShowSigninWhenPaused");
       break;
+    case kActionShowPasskeyUnlock:
+      RecordAction(MENU_ACTION_SHOW_PASSKEY_UNLOCK, "ShowPasskeyUnlock");
+      break;
     case kActionOpenGuestProfile:
       RecordAction(MENU_ACTION_OPEN_GUEST_PROFILE, "OpenGuestProfile");
       break;
@@ -397,6 +454,10 @@ void ActionAppMenuMetrics::LogMenuActionWithId(actions::ActionId action_id) {
       break;
     case kActionShowTravel:
       RecordAction(MENU_ACTION_SHOW_TRAVEL, "ShowTravel");
+      break;
+    case kActionShowOffersAndLoyaltyCards:
+      RecordAction(MENU_ACTION_SHOW_OFFERS_AND_LOYALTY_CARDS,
+                   "ShowOffersAndLoyaltyCards");
       break;
 
     case kActionPerformance:

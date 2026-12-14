@@ -459,8 +459,8 @@ bool ProfileAttributesEntry::IsDasherlessManagement() const {
 }
 
 size_t ProfileAttributesEntry::GetAvatarIconIndex() const {
-  // Shuttle: there is no profile avatar UI, the index is always 0.
-  return 0;
+  // Shuttle: no avatar UI, always the placeholder (see the header).
+  return kShuttleAvatarIconIndex;
 }
 
 size_t ProfileAttributesEntry::GetMetricsBucketIndex() {

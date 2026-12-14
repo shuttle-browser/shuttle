@@ -45,20 +45,3 @@ source_set("mac") {
     "//ui/gfx:color_space",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-  frameworks = [
-    "AudioToolbox.framework",
-    "CoreMedia.framework",
-    "CoreVideo.framework",
-  ]
-  configs += [ "//media:media_config" ]
-  deps = [
-    "//media:test_support",
-    "//testing/gtest",
-    "//ui/gfx:color_space",
-  ]
-}

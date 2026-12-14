@@ -18,7 +18,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
-#include "chrome/common/chrome_features.h"
 #include "content/public/browser/browser_thread.h"
 #include "device/bluetooth/dbus/bluez_dbus_manager.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -32,6 +31,8 @@
 #include "chrome/browser/ui/ui_features.h"
 #include "ui/ozone/public/ozone_platform.h"
 #if BUILDFLAG(USE_DBUS)
+#include "chrome/browser/media/webrtc/camera_portal_focus_notifier_linux.h"
+#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "components/dbus/thread_linux/dbus_thread_linux.h"
 #endif  // BUILDFLAG(USE_DBUS)
 #endif  // BUILDFLAG(IS_LINUX)
@@ -42,7 +43,6 @@
 #endif
 
 #if BUILDFLAG(USE_DBUS) && !BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/dbus_memory_pressure_evaluator_linux.h"
 #include "chrome/browser/lifetime/session_end_listener_linux.h"
 #endif
 
@@ -130,24 +130,23 @@ void ChromeBrowserMainPartsLinux::PreProfileInit() {
   ChromeBrowserMainPartsPosix::PreProfileInit();
 }
 
-#if BUILDFLAG(USE_DBUS) && !BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
 void ChromeBrowserMainPartsLinux::PostBrowserStart() {
-  auto* monitor = memory_pressure::MultiSourceMemoryPressureMonitor::Get();
-  if (monitor &&
-      base::FeatureList::IsEnabled(features::kLinuxLowMemoryMonitor)) {
-    monitor->SetSystemEvaluator(
-        std::make_unique<DbusMemoryPressureEvaluatorLinux>(
-            monitor->CreateVoter()));
-  }
+  camera_portal_focus_notifier_ =
+      CameraPortalFocusNotifierLinux::CreateIfEnabled(
+          GlobalBrowserCollection::GetInstance());
   ChromeBrowserMainPartsPosix::PostBrowserStart();
 }
-#endif  // BUILDFLAG(USE_DBUS) && !BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
 
 void ChromeBrowserMainPartsLinux::PostDestroyThreads() {
 #if BUILDFLAG(IS_CHROMEOS)
   // No-op; per PostBrowserStart() comment, this is done elsewhere.
 #else
 #if BUILDFLAG(USE_DBUS)
+#if BUILDFLAG(IS_LINUX)
+  camera_portal_focus_notifier_.reset();
+#endif
   session_end_listener_.reset();
 #endif
   bluez::BluezDBusManager::Shutdown();

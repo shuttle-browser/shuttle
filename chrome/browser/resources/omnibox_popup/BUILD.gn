@@ -18,11 +18,11 @@ build_webui("build") {
     "app.ts",
     "full_app.html.ts",
     "full_app.ts",
+    "latency_journey_recorder.ts",
     "omnibox_popup.ts",
     "omnibox_popup_classic.ts",
     "omnibox_popup_searchbox.html.ts",
     "omnibox_popup_searchbox.ts",
-    "profile_load_time_data.ts",
     "textfield_model.ts",
   ]
   css_files = [
@@ -42,6 +42,7 @@ build_webui("build") {
   ]
 
   ts_definitions = [
+    "//tools/typescript/definitions/chrome_request_presentation_time.d.ts",
     "//tools/typescript/definitions/chrome_send.d.ts",
     "//tools/typescript/definitions/pending.d.ts",
   ]
@@ -49,9 +50,7 @@ build_webui("build") {
   mojo_files_deps =
       [ "//chrome/browser/ui/webui/omnibox_popup/mojom:mojom_ts__generator" ]
 
-  mojo_files = [
-    "$root_gen_dir/chrome/browser/ui/webui/omnibox_popup/mojom/omnibox_popup.mojom-webui.ts",
-  ]
+  mojo_files = [ "$root_gen_dir/chrome/browser/ui/webui/omnibox_popup/mojom/omnibox_popup.mojom-webui.ts" ]
 
   webui_context_type = "trusted"
   optimize = optimize_webui

@@ -6,13 +6,18 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 #include <utility>
 
+#include "base/auto_reset.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback.h"
+#include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/strings/grit/components_strings.h"
 #include "components/vector_icons/vector_icons.h"
+#include "ui/accessibility/ax_action_data.h"
+#include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/models/image_model.h"
@@ -43,11 +48,7 @@ constexpr int kIconPadding = 12;
 }  // namespace
 
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuSearchBarView,
-                                      kSearchFieldElementId);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuSearchBarView,
                                       kSearchIconElementId);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuSearchBarView,
-                                      kBackButtonElementId);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuSearchBarView,
                                       kClearButtonElementId);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(AppMenuSearchBarView,
@@ -63,36 +64,66 @@ class AppMenuSearchBarView::SearchField : public views::Textfield,
   SearchField& operator=(const SearchField&) = delete;
   ~SearchField() override;
 
-  void SetLeadingIcon(LeadingIcon icon);
-
-  [[nodiscard]] base::CallbackListSubscription AddBackPressedCallback(
-      base::RepeatingClosure callback);
-
   // views::Textfield:
   gfx::Size CalculatePreferredSize(
       const views::SizeBounds& available_size) const override;
   void Layout(PassKey) override;
+  bool OnMousePressed(const ui::MouseEvent& event) override;
+  void OnGestureEvent(ui::GestureEvent* event) override;
+  void OnFocus() override;
+  void OnBlur() override;
+  bool HandleAccessibleAction(const ui::AXActionData& action_data) override;
 
   // views::TextfieldController:
+  void ContentsChanged(views::Textfield* sender,
+                       const std::u16string& new_contents) override;
   bool HandleKeyEvent(views::Textfield* sender,
                       const ui::KeyEvent& key_event) override;
 
+  // Sets the query programmatically. Runs the query changed callbacks, which
+  // ContentsChanged() only runs for user edits.
+  void SetQuery(std::u16string_view text);
+
+  bool was_focused() const { return focus_history_ != FocusHistory::kNone; }
+  bool was_focused_by_pointer() const {
+    return focus_history_ == FocusHistory::kPointer;
+  }
+
+  // Runs `callback` once per change of the query, with the final text. The
+  // textfield's own text changed callbacks also run for the intermediate
+  // states of an edit, such as the empty text an IME composition update
+  // passes through between removing the old composition and inserting the
+  // new one.
+  [[nodiscard]] base::CallbackListSubscription AddQueryChangedCallback(
+      base::RepeatingClosure callback);
+
  private:
-  // Notifies `back_pressed_callbacks_`, then clears the query.
-  void OnBackPressed();
+  enum class FocusHistory {
+    kNone,
+    kNonPointer,
+    kPointer,
+  };
 
   // Empties the query and keeps the search bar focused.
   void ClearQuery();
 
+  // Runs the query changed callbacks if the text differs from the one they
+  // last saw. An edit that leaves the text as it was, such as committing a
+  // composition unchanged, is not a change of the query.
+  void NotifyIfQueryChanged();
+
   // Shows the clear button only while there is a query.
   void UpdateClearButtonVisibility();
 
-  LeadingIcon leading_icon_ = LeadingIcon::kSearch;
   raw_ptr<views::ImageView> search_icon_ = nullptr;
-  raw_ptr<views::ImageButton> back_button_ = nullptr;
   raw_ptr<views::ImageButton> clear_button_ = nullptr;
-  base::RepeatingClosureList back_pressed_callbacks_;
-  base::CallbackListSubscription text_changed_subscription_;
+  base::RepeatingClosureList query_changed_callbacks_;
+  // The text the query changed callbacks last ran for.
+  std::u16string notified_query_;
+  FocusHistory focus_history_ = FocusHistory::kNone;
+  // True while handling a mouse press or gesture so OnFocus() classifies
+  // pointer focus without leaking into later keyboard focus.
+  bool pending_pointer_focus_ = false;
 };
 
 AppMenuSearchBarView::SearchField::SearchField() {
@@ -101,8 +132,8 @@ AppMenuSearchBarView::SearchField::SearchField() {
   const auto* provider = ChromeLayoutProvider::Get();
   int icon_size =
       provider->GetDistanceMetric(DISTANCE_ACTION_APP_MENU_DEFAULT_ICON_SIZE);
-  int icon_text_spacing =
-      provider->GetDistanceMetric(DISTANCE_RELATED_CONTROL_HORIZONTAL_SMALL);
+  int icon_text_spacing = provider->GetDistanceMetric(
+      DISTANCE_ACTION_APP_MENU_SEARCH_ICON_TEXT_SPACING);
   // Leaves room for the leading icon and the clear button.
   int horizontal_inset = kIconPadding + icon_size + icon_text_spacing;
 
@@ -125,20 +156,6 @@ AppMenuSearchBarView::SearchField::SearchField() {
   search_icon->SetProperty(views::kElementIdentifierKey, kSearchIconElementId);
   search_icon_ = AddChildView(std::move(search_icon));
 
-  auto back_button = views::CreateVectorImageButtonWithNativeTheme(
-      base::BindRepeating(&SearchField::OnBackPressed, base::Unretained(this)),
-      features::IsRoundedIconsEnabled() ? vector_icons::kArrowBackIcon
-                                        : vector_icons::kArrowBackOldIcon,
-      icon_size);
-  back_button->GetViewAccessibility().SetName(
-      l10n_util::GetStringUTF16(IDS_ACCNAME_BACK));
-  back_button->SetTooltipText(l10n_util::GetStringUTF16(IDS_ACCNAME_BACK));
-  back_button->SetVisible(false);
-  back_button->SetFocusBehavior(FocusBehavior::NEVER);
-  back_button->SetProperty(views::kElementIdentifierKey, kBackButtonElementId);
-  views::InstallCircleHighlightPathGenerator(back_button.get());
-  back_button_ = AddChildView(std::move(back_button));
-
   auto clear_button = views::CreateVectorImageButtonWithNativeTheme(
       base::BindRepeating(&SearchField::ClearQuery, base::Unretained(this)),
       features::IsRoundedIconsEnabled()
@@ -154,15 +171,8 @@ AppMenuSearchBarView::SearchField::SearchField() {
                             kClearButtonElementId);
   views::InstallCircleHighlightPathGenerator(clear_button.get());
   clear_button_ = AddChildView(std::move(clear_button));
-  text_changed_subscription_ = AddTextChangedCallback(base::BindRepeating(
-      &SearchField::UpdateClearButtonVisibility, base::Unretained(this)));
 
-  auto* ink_drop = views::InkDrop::Get(this);
-  ink_drop->SetMode(views::InkDropHost::InkDropMode::ON);
-  views::InkDrop::UseInkDropForFloodFillRipple(ink_drop,
-                                               /*highlight_on_hover=*/true,
-                                               /*highlight_on_focus=*/true);
-  ink_drop->SetBaseColor(ui::kColorSysStateHoverOnSubtle);
+  views::InkDrop::Get(this)->SetBaseColor(ui::kColorSysStateHoverOnSubtle);
   views::InstallRoundRectHighlightPathGenerator(this, gfx::Insets(),
                                                 kCornerRadius);
 }
@@ -187,35 +197,89 @@ void AppMenuSearchBarView::SearchField::Layout(PassKey) {
                                  icon_size, icon_size);
 
   search_icon_->SetBoundsRect(leading_bounds);
-  back_button_->SetBoundsRect(leading_bounds);
   clear_button_->SetBoundsRect(gfx::Rect(width() - kIconPadding - icon_size,
                                          leading_bounds.y(), icon_size,
                                          icon_size));
 }
 
-void AppMenuSearchBarView::SearchField::SetLeadingIcon(LeadingIcon icon) {
-  if (leading_icon_ == icon) {
-    return;
+bool AppMenuSearchBarView::SearchField::OnMousePressed(
+    const ui::MouseEvent& event) {
+  base::AutoReset<bool> pointer_focus(&pending_pointer_focus_, true);
+  const bool handled = views::Textfield::OnMousePressed(event);
+  if (HasFocus()) {
+    focus_history_ = FocusHistory::kPointer;
   }
-  leading_icon_ = icon;
-  search_icon_->SetVisible(icon == LeadingIcon::kSearch);
-  back_button_->SetVisible(icon == LeadingIcon::kBack);
+  return handled;
+}
+
+void AppMenuSearchBarView::SearchField::OnGestureEvent(
+    ui::GestureEvent* event) {
+  base::AutoReset<bool> pointer_focus(&pending_pointer_focus_, true);
+  views::Textfield::OnGestureEvent(event);
+  if (event->type() == ui::EventType::kGestureTap && HasFocus()) {
+    focus_history_ = FocusHistory::kPointer;
+  }
+}
+
+void AppMenuSearchBarView::SearchField::OnFocus() {
+  views::Textfield::OnFocus();
+  if (pending_pointer_focus_) {
+    focus_history_ = FocusHistory::kPointer;
+  } else if (focus_history_ == FocusHistory::kNone) {
+    focus_history_ = FocusHistory::kNonPointer;
+  }
+  if (auto* ink_drop = views::InkDrop::Get(this)) {
+    ink_drop->SetMode(views::InkDropHost::InkDropMode::OFF);
+  }
+}
+
+void AppMenuSearchBarView::SearchField::OnBlur() {
+  views::Textfield::OnBlur();
+  if (auto* ink_drop = views::InkDrop::Get(this)) {
+    ink_drop->SetMode(views::InkDropHost::InkDropMode::ON);
+  }
+}
+
+bool AppMenuSearchBarView::SearchField::HandleAccessibleAction(
+    const ui::AXActionData& action_data) {
+  const bool handled = views::Textfield::HandleAccessibleAction(action_data);
+  // kSetValue sets the text programmatically, which ContentsChanged() does
+  // not report.
+  if (handled && action_data.action == ax::mojom::Action::kSetValue) {
+    NotifyIfQueryChanged();
+  }
+  return handled;
+}
+
+void AppMenuSearchBarView::SearchField::ContentsChanged(
+    views::Textfield* sender,
+    const std::u16string& new_contents) {
+  NotifyIfQueryChanged();
+}
+
+void AppMenuSearchBarView::SearchField::SetQuery(std::u16string_view text) {
+  SetText(text);
+  NotifyIfQueryChanged();
 }
 
 base::CallbackListSubscription
-AppMenuSearchBarView::SearchField::AddBackPressedCallback(
+AppMenuSearchBarView::SearchField::AddQueryChangedCallback(
     base::RepeatingClosure callback) {
-  return back_pressed_callbacks_.Add(std::move(callback));
-}
-
-void AppMenuSearchBarView::SearchField::OnBackPressed() {
-  back_pressed_callbacks_.Notify();
-  ClearQuery();
+  return query_changed_callbacks_.Add(std::move(callback));
 }
 
 void AppMenuSearchBarView::SearchField::ClearQuery() {
-  SetText(std::u16string());
+  SetQuery(std::u16string_view());
   RequestFocus();
+}
+
+void AppMenuSearchBarView::SearchField::NotifyIfQueryChanged() {
+  if (GetText() == notified_query_) {
+    return;
+  }
+  notified_query_ = GetText();
+  UpdateClearButtonVisibility();
+  query_changed_callbacks_.Notify();
 }
 
 void AppMenuSearchBarView::SearchField::UpdateClearButtonVisibility() {
@@ -253,7 +317,7 @@ AppMenuSearchBarView::AppMenuSearchBarView() {
   auto* separator = AddChildView(std::make_unique<views::Separator>());
   separator->SetProperty(views::kElementIdentifierKey, kSeparatorElementId);
   separator->SetOrientation(views::Separator::Orientation::kHorizontal);
-  separator->SetColorId(ui::kColorMenuSeparator);
+  separator->SetColorId(kColorAppMenuSeparator);
   separator->SetProperty(
       views::kMarginsKey,
       gfx::Insets::TLBR(
@@ -265,26 +329,25 @@ AppMenuSearchBarView::AppMenuSearchBarView() {
 
 AppMenuSearchBarView::~AppMenuSearchBarView() = default;
 
-void AppMenuSearchBarView::SetLeadingIcon(LeadingIcon icon) {
-  search_field_->SetLeadingIcon(icon);
-}
-
 std::u16string_view AppMenuSearchBarView::GetText() const {
   return search_field_->GetText();
 }
 
 void AppMenuSearchBarView::SetText(std::u16string_view text) {
-  search_field_->SetText(text);
+  search_field_->SetQuery(text);
 }
 
-base::CallbackListSubscription AppMenuSearchBarView::AddTextChangedCallback(
-    views::PropertyChangedCallback callback) {
-  return search_field_->AddTextChangedCallback(std::move(callback));
+bool AppMenuSearchBarView::was_focused() const {
+  return search_field_->was_focused();
 }
 
-base::CallbackListSubscription AppMenuSearchBarView::AddBackPressedCallback(
+bool AppMenuSearchBarView::was_focused_by_pointer() const {
+  return search_field_->was_focused_by_pointer();
+}
+
+base::CallbackListSubscription AppMenuSearchBarView::AddQueryChangedCallback(
     base::RepeatingClosure callback) {
-  return search_field_->AddBackPressedCallback(std::move(callback));
+  return search_field_->AddQueryChangedCallback(std::move(callback));
 }
 
 BEGIN_METADATA(AppMenuSearchBarView)

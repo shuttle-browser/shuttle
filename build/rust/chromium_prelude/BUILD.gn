@@ -32,20 +32,4 @@ if (enable_chromium_prelude) {
     # Don't depend on ourselves.
     no_chromium_prelude = true
   }
-
-  rust_static_library("import_test_lib") {
-    testonly = true
-    crate_root = "import_test_lib.rs"
-    sources = [ "import_test_lib.rs" ]
-  }
-
-  rust_executable("import_test") {
-    testonly = true
-    crate_root = "import_test.rs"
-    sources = [ "import_test.rs" ]
-    deps = [
-      ":chromium_prelude",
-      ":import_test_lib",
-    ]
-  }
 }

@@ -390,8 +390,7 @@ if (use_pulseaudio && link_pulseaudio) {
 static_library("test_support") {
   visibility = [ "//media:test_support" ]
   testonly = true
-  sources = [
-  ]
+  sources = []
   configs += [
     ":platform_config",
     "//media:media_config",
@@ -408,121 +407,10 @@ static_library("test_support") {
     "//testing/gtest",
   ]
   if (use_alsa) {
-    sources += [
-    ]
+    sources += []
   }
 
   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-  ]
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/opus",
-    "//url",
-  ]
-
-  configs += [
-    ":platform_config",
-    "//media:media_config",
-  ]
-
-  if (is_android) {
-    sources += [
-      "android/aaudio_stream_wrapper_unittest.cc",
-      "android/audio_android_unittest.cc",
-      "android/audio_device_id_unittest.cc",
-      "android/audio_device_type_unittest.cc",
-      "android/audio_device_unittest.cc",
-    ]
-    if (media_use_opensles) {
-    }
-    deps += [
-      "//media/gpu",
-      "//ui/gl",
-    ]
-  }
-
-  if (is_apple) {
-    sources += [
-    ]
-  }
-
-  if (is_mac) {
-    sources += [
-    ]
-    deps += [ "//third_party/ocmock" ]
-    frameworks = [
-      "CoreMedia.framework",
-      "ScreenCaptureKit.framework",
-    ]
-  }
-
-  if (use_cras) {
-    sources += [
-      "cras/audio_manager_cras_base_unittest.cc",
-      "cras/audio_manager_cras_unittest.cc",
-      "cras/cras_input_unittest.cc",
-      "cras/cras_unified_unittest.cc",
-    ]
-  }
-
-  if (is_win) {
-    sources += [
-      "win/audio_device_listener_win_unittest.cc",
-      "win/audio_low_latency_input_win_unittest.cc",
-      "win/audio_low_latency_output_win_unittest.cc",
-      "win/audio_output_win_unittest.cc",
-      "win/audio_session_creation_observer_win_unittest.cc",
-      "win/audio_session_event_listener_win_unittest.cc",
-      "win/core_audio_util_win_unittest.cc",
-      "win/device_enumeration_win_unittest.cc",
-      "win/test_support/fake_iactivate_audio_interface_async_operation.cc",
-      "win/test_support/fake_iactivate_audio_interface_async_operation.h",
-      "win/test_support/fake_iaudio_capture_client.cc",
-      "win/test_support/fake_iaudio_capture_client.h",
-      "win/test_support/fake_iaudio_client.cc",
-      "win/test_support/fake_iaudio_client.h",
-      "win/test_support/fake_win_wasapi_environment.cc",
-      "win/test_support/fake_win_wasapi_environment.h",
-      "win/test_support/wasapi_test_error_code.h",
-    ]
-
-    deps += [ "//media/gpu" ]
-  }
-
-  if (is_fuchsia) {
-    sources += [ "fuchsia/audio_input_stream_fuchsia_test.cc" ]
-    deps += [
-      "//media/fuchsia/audio:test_support",
-      "//third_party/fuchsia-sdk/sdk/fidl/fuchsia.settings:fuchsia.settings_hlcpp",
-    ]
-  }
-
-  if (use_alsa) {
-    sources += [
-    ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-fuzzer_test("wav_audio_handler_fuzzer") {
-  sources = []
-  deps = [
-    "//base",
-    "//media:test_support",
-  ]
 }

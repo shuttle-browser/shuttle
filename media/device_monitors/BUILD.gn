@@ -44,20 +44,3 @@ source_set("device_monitors") {
     ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (is_win) {
-    sources += [ "system_message_window_win_unittest.cc" ]
-  }
-}

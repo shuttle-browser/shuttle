@@ -25,6 +25,7 @@ source_set("impl") {
     "//chrome/browser/app_mode",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/exclusive_access",
+    "//chrome/browser/ui/exclusive_access:browser_view_exclusive_access_context",
     "//chrome/browser/ui/fullscreen",
     "//chrome/browser/ui/views/exclusive_access",
     "//chrome/browser/ui/views/frame:browser_view_header",

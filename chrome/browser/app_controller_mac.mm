@@ -57,7 +57,6 @@
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
@@ -830,8 +829,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 // (NSApplicationDelegate protocol) This is the Apple-approved place to override
 // the default handlers.
 - (void)applicationWillFinishLaunching:(NSNotification*)notification {
-  NSWindow.allowsAutomaticWindowTabbing = NO;
-
   [self initShareMenu];
 }
 
@@ -1261,7 +1258,8 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 
   // Display the active downloads, creating new browser windows if necessary.
   for (auto& profile : weakProfiles) {
-    if (!profile.get()) {
+    if (!profile.get() || GetBrowserWindowCreationStatusForProfile(*profile) !=
+                              BrowserWindowInterface::CreationStatus::kOk) {
       continue;
     }
 
@@ -2317,6 +2315,10 @@ void TabRestorer::RestoreByID(Profile* profile, SessionID session_id) {
 // static
 void TabRestorer::DoRestoreTab(Profile* profile, SessionID session_id) {
   CHECK(profile, base::NotFatalUntil::M163);
+  if (GetBrowserWindowCreationStatusForProfile(*profile) !=
+      BrowserWindowInterface::CreationStatus::kOk) {
+    return;
+  }
   auto* service = TabRestoreServiceFactory::GetForProfile(profile);
   if (!service)
     return;

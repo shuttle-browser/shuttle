@@ -16,6 +16,7 @@
 #include "base/time/time.h"
 #include "base/values.h"
 #include "build/build_config.h"
+#include "chrome/browser/speech/speech_audio_level_observer.h"
 #include "chrome/browser/ui/views/permissions/permission_prompt_observer.h"
 #include "components/omnibox/browser/autocomplete_controller.h"
 #include "components/omnibox/browser/omnibox_client.h"
@@ -70,6 +71,7 @@ class Size;
 class SearchboxHandler : public searchbox::mojom::PageHandler,
                          public AutocompleteController::Observer,
                          public PermissionPromptObserver::Observer,
+                         public speech::SpeechAudioLevelObserver::Observer,
                          public TemplateURLServiceObserver {
  public:
   // LINT.IfChange(OmniboxWebUIMatchActivationStatus)
@@ -167,6 +169,9 @@ class SearchboxHandler : public searchbox::mojom::PageHandler,
   // PermissionPromptObserver::Observer:
   void OnPermissionPromptChanged(bool is_showing,
                                  const gfx::Size& prompt_size) override;
+
+  // speech::SpeechAudioLevelObserver::Observer:
+  void OnSpeechAudioLevelChanged(float level) override;
 
   // TemplateURLServiceObserver:
   void OnTemplateURLServiceChanged() override;

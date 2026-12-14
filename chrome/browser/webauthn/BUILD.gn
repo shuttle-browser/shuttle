@@ -17,6 +17,7 @@ source_set("webauthn") {
     "//components/webauthn:features",
     "//content/public/browser",
     "//device/fido",
+    "//services/metrics/public/cpp:metrics_cpp",
   ]
 
   if (is_android) {
@@ -78,6 +79,7 @@ source_set("impl") {
     "//base",
     "//chrome/browser/profiles:profile",
     "//content/public/browser",
+    "//services/metrics/public/cpp:ukm_builders",
     "//url",
   ]
 
@@ -200,6 +202,7 @@ source_set("chrome_web_authentication_delegate") {
     "//chrome/browser/profiles:profile",
     "//chrome/common:constants",
     "//components/prefs",
+    "//components/webauthn:features",
     "//device/fido",
   ]
 
@@ -208,16 +211,32 @@ source_set("chrome_web_authentication_delegate") {
   }
 
   if (!is_android) {
-    public += [ "chrome_web_authentication_delegate.h" ]
-    sources += [ "chrome_web_authentication_delegate.cc" ]
+    # TODO(crbug.com/506062130): Build the remoteClientDataJSON permission
+    # context on Android once the content setting is registered there.
+    public += [
+      "chrome_web_authentication_delegate.h",
+      "remote_client_data_json_permission_context.h",
+    ]
+    sources += [
+      "chrome_web_authentication_delegate.cc",
+      "remote_client_data_json_permission_context.cc",
+    ]
 
     deps += [
+      "//components/content_settings/core/browser",
+      "//components/content_settings/core/common",
       "//components/device_event_log",
+      "//components/permissions",
       "//components/webauthn/core/browser",
+      "//services/network/public/mojom:mojom_permissions_policy",
+      "//url",
     ]
 
     if (is_chromeos) {
-      deps += [ "//chromeos/components/webauthn" ]
+      deps += [
+        "//chromeos/components/kiosk",
+        "//chromeos/components/webauthn",
+      ]
     }
   }
 

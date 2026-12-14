@@ -89,6 +89,10 @@ source_set("enterprise") {
     ]
   }
 
+  if (is_linux || is_win || is_mac || is_android) {
+    public += [ "reporting/legacy_tech/legacy_tech_report_policy_handler.h" ]
+  }
+
   if (is_linux || is_win || is_mac) {
   }
 
@@ -125,6 +129,7 @@ source_set("impl") {
     "//chrome/browser/devtools",
     "//chrome/browser/enterprise/browser_management:management_identity",
     "//chrome/browser/enterprise/browser_management:management_identity_impl",
+    "//chrome/browser/history",
     "//chrome/browser/image_fetcher",
     "//chrome/browser/interstitials",
     "//chrome/browser/net",
@@ -152,6 +157,7 @@ source_set("impl") {
     "//components/enterprise/common/proto:extensions_workflow_events_proto",
     "//components/guest_view/browser",
     "//components/image_fetcher/core",
+    "//components/keyed_service/core",
     "//components/policy/proto",
     "//components/pref_registry",
     "//components/safe_browsing/content/browser",
@@ -177,6 +183,7 @@ source_set("impl") {
     ]
     deps += [
       "//chrome/browser/enterprise/util:jni_headers",
+      "//chrome/browser/flags:flags_android",
       "//chrome/browser/ui/android/tab_model",
       "//components/enterprise/browser/reporting/android:jni_headers",
       "//components/enterprise/browser/reporting/android:signals_reporting_scheduler",

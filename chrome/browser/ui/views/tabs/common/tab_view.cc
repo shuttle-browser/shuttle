@@ -7,7 +7,9 @@
 #include <optional>
 #include <string>
 
+#include "base/check_deref.h"
 #include "base/functional/callback_helpers.h"
+#include "base/memory/raw_ref.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/user_metrics.h"
 #include "base/metrics/user_metrics_action.h"
@@ -134,13 +136,12 @@ std::unique_ptr<TabView::LayoutManager> CreateTabViewLayout(
 
 class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
  public:
-  explicit TabStyleViewDelegateImpl(const TabView* tab_view)
-      : tab_view_(tab_view) {
-    CHECK(tab_view_);
-  }
+  TabStyleViewDelegateImpl(const TabView& tab_view,
+                           const TabStripCollectionController& controller)
+      : tab_view_(tab_view), controller_(controller) {}
   ~TabStyleViewDelegateImpl() override = default;
 
-  const views::View* GetView() const override { return tab_view_; }
+  const views::View* GetView() const override { return &tab_view_.get(); }
 
   bool IsActive() const override { return tab_view_->IsActive(); }
 
@@ -160,11 +161,10 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
   }
 
   std::optional<SkColor> GetGroupColor() const override {
-    const auto* controller = tab_view_->collection_node()
-                                 ? tab_view_->collection_node()->GetController()
-                                 : nullptr;
-    return controller ? controller->GetGroupColor(tab_view_->GetTabInterface())
-                      : std::nullopt;
+    const tabs::TabInterface* const tab_interface =
+        tab_view_->GetTabInterface();
+    return tab_interface ? controller_->GetGroupColor(tab_interface)
+                         : std::nullopt;
   }
 
   bool IsInFocusedGroup() const override {
@@ -172,10 +172,7 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
     if (!group.has_value()) {
       return false;
     }
-    const auto* controller = tab_view_->collection_node()
-                                 ? tab_view_->collection_node()->GetController()
-                                 : nullptr;
-    return controller && controller->GetFocusedGroup() == group;
+    return controller_->GetFocusedGroup() == group;
   }
 
   bool IsGroupCollapsed() const override {
@@ -183,10 +180,7 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
     if (!group.has_value()) {
       return false;
     }
-    const auto* controller = tab_view_->collection_node()
-                                 ? tab_view_->collection_node()->GetController()
-                                 : nullptr;
-    return controller && controller->IsGroupCollapsed(group.value());
+    return controller_->IsGroupCollapsed(group.value());
   }
 
   bool IsSplit() const override { return tab_view_->split(); }
@@ -208,7 +202,8 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
     if (children.size() < 2) {
       return true;
     }
-    return tab_view_ == children[base::i18n::IsRTL() ? children.size() - 1 : 0];
+    return &tab_view_.get() ==
+           children[base::i18n::IsRTL() ? children.size() - 1 : 0];
   }
 
   bool IsRightSplitTab() const override {
@@ -224,17 +219,16 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
     if (children.size() < 2) {
       return true;
     }
-    return tab_view_ == children[base::i18n::IsRTL() ? 0 : children.size() - 1];
+    return &tab_view_.get() ==
+           children[base::i18n::IsRTL() ? 0 : children.size() - 1];
   }
 
   const TabStyleViewDelegate* GetAdjacentTab(bool leading) const override {
-    const auto* controller = tab_view_->collection_node()
-                                 ? tab_view_->collection_node()->GetController()
-                                 : nullptr;
+    const tabs::TabInterface* const tab_interface =
+        tab_view_->GetTabInterface();
     const TabCollectionNode* adjacent_node =
-        controller
-            ? controller->GetAdjacentTab(tab_view_->GetTabInterface(), leading)
-            : nullptr;
+        tab_interface ? controller_->GetAdjacentTab(tab_interface, leading)
+                      : nullptr;
     const TabView* adjacent_view =
         adjacent_node ? views::AsViewClass<TabView>(adjacent_node->view())
                       : nullptr;
@@ -254,29 +248,21 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
   }
 
   GlowHoverController* GetHoverControllerForTesting() override {
-    return const_cast<TabView*>(tab_view_.get())
+    return const_cast<TabView*>(&tab_view_.get())
         ->GetHoverControllerForTesting();  // IN-TEST
   }
 
   BrowserFrameView* GetBrowserFrameView() const override {
-    const auto* controller = GetController();
-    return controller ? controller->GetBrowserFrameView() : nullptr;
+    return controller_->GetBrowserFrameView();
   }
 
   BrowserWindowInterface* GetBrowserWindowInterface() const override {
-    const auto* controller = GetController();
-    return controller ? controller->GetBrowserWindowInterface() : nullptr;
+    return controller_->GetBrowserWindowInterface();
   }
 
-  int GetTabCount() const override {
-    const auto* controller = GetController();
-    return controller ? controller->GetTabCount() : 0;
-  }
+  int GetTabCount() const override { return controller_->GetTabCount(); }
 
-  bool IsGlassFrame() const override {
-    const auto* controller = GetController();
-    return controller ? controller->IsGlassFrame() : false;
-  }
+  bool IsGlassFrame() const override { return controller_->IsGlassFrame(); }
 
   bool IsPinned() const override { return tab_view_->pinned_; }
 
@@ -285,20 +271,12 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
   }
 
   int GetStrokeThickness() const override {
-    const auto* controller = GetController();
-    return controller ? controller->GetStrokeThickness() : 0;
+    return controller_->GetStrokeThickness();
   }
 
  private:
-  const TabStripCollectionController* GetController() const {
-    if (tab_view_->collection_node()) {
-      return tab_view_->collection_node()->GetController();
-    }
-    const TabStripView* tab_strip_view = GetTabStripView(tab_view_.get());
-    return tab_strip_view ? tab_strip_view->GetController() : nullptr;
-  }
-
-  const raw_ptr<const TabView> tab_view_;
+  const raw_ref<const TabView> tab_view_;
+  const raw_ref<const TabStripCollectionController> controller_;
 };
 
 TabView::TabView(TabCollectionNode* collection_node)
@@ -306,7 +284,9 @@ TabView::TabView(TabCollectionNode* collection_node)
       collection_node_(collection_node),
       orientation_(collection_node->orientation()),
       tab_styling_(TabStyleViews::Create(
-          std::make_unique<TabStyleViewDelegateImpl>(this),
+          std::make_unique<TabStyleViewDelegateImpl>(
+              *this,
+              CHECK_DEREF(collection_node->GetController())),
           orientation_)),
       // Title must be below the favicon in the z-order as the title should be
       // drawn under the favicon during the title animation for horizontal tabs.
@@ -443,15 +423,7 @@ void TabView::UpdateFocusFreezing() {
 }
 
 void TabView::UpdateHovered(bool hovered) {
-  if (hovered_ == hovered) {
-    return;
-  }
-
-  if (split_) {
-    hovered_ = hovered;
-    UpdateColors();
-    UpdateZOrder();
-    InvalidateLayout();
+  if (IsHovering() == hovered) {
     return;
   }
 
@@ -477,9 +449,7 @@ void TabView::ShowHover(TabStyle::ShowHoverStyle style) {
     }
     hover_controller_->Show(style);
   }
-  UpdateColors();
-  UpdateZOrder();
-  InvalidateLayout();
+  OnHoverStateChanged();
 }
 
 void TabView::HideHover(TabStyle::HideHoverStyle style) {
@@ -494,18 +464,28 @@ void TabView::HideHover(TabStyle::HideHoverStyle style) {
   if (hover_controller_) {
     hover_controller_->Hide(style);
   }
-  UpdateColors();
-  UpdateZOrder();
-  InvalidateLayout();
+  OnHoverStateChanged();
+}
+
+void TabView::OnHoverStateChanged(base::PassKey<SplitTabView>) {
+  OnHoverStateChanged();
+}
+
+bool TabView::IsHovering() const {
+  if (split_) {
+    const auto* split_view = views::AsViewClass<SplitTabView>(parent());
+    return split_view && split_view->IsHovering();
+  }
+  return hovered_;
 }
 
 bool TabView::IsHoverAnimationActive() const {
   if (split_) {
-    auto* split_view = views::AsViewClass<SplitTabView>(parent());
+    const auto* split_view = views::AsViewClass<SplitTabView>(parent());
     // Ask the parent if its hover animation is running.
-    return split_view &&
-           (hovered_ || (split_view->hover_controller() &&
-                         split_view->hover_controller()->ShouldDraw()));
+    return split_view && (split_view->IsHovering() ||
+                          (split_view->hover_controller() &&
+                           split_view->hover_controller()->ShouldDraw()));
   }
 
   return hovered_ || (hover_controller_ && hover_controller_->ShouldDraw());
@@ -862,7 +842,9 @@ void TabView::AddedToWidget() {
 
 void TabView::RemovedFromWidget() {
   paint_as_active_subscription_ = {};
-  UpdateHovered(false);
+  if (!split_) {
+    UpdateHovered(false);
+  }
 }
 
 void TabView::OnFocus() {
@@ -918,7 +900,8 @@ gfx::Size TabView::GetMinimumSize() const {
 }
 
 void TabView::OnBoundsChanged(const gfx::Rect& previous_bounds) {
-  if (orientation_ == TabStripOrientation::kVertical) {
+  if (orientation_ == TabStripOrientation::kVertical &&
+      previous_bounds.size() != size()) {
     SetClipPath(GetPath());
   }
 }
@@ -1002,7 +985,7 @@ bool TabView::IsApparentlyActive() const {
   if (active_) {
     return true;
   }
-  if (hovered_) {
+  if (IsHovering()) {
     return GetHoverOpacity() > 0.5f;
   }
   return selected_;
@@ -1142,7 +1125,7 @@ void TabView::UpdateZOrder() {
     target_z = ZOrderLevel::kActive;
   } else if (selected_) {
     target_z = ZOrderLevel::kSelected;
-  } else if (hovered_ || HasFocus()) {
+  } else if (IsHovering() || HasFocus()) {
     target_z = ZOrderLevel::kHovered;
   }
 
@@ -1385,6 +1368,12 @@ void TabView::UpdateHoverCard(HoverCardAnchorTarget* target,
           collection_node_->GetController()->GetHoverCardController()) {
     hover_card_controller->UpdateHoverCard(target, hover_card_update_type);
   }
+}
+
+void TabView::OnHoverStateChanged() {
+  UpdateColors();
+  UpdateZOrder();
+  InvalidateLayout();
 }
 
 SkScalar TabView::GetCornerRadius() const {

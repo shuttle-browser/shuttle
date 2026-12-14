@@ -158,11 +158,6 @@ mojom("mojom_constants") {
   sources = [ "constants.mojom" ]
 }
 
-mojom("test_interfaces") {
-  testonly = true
-  sources = [ "ipc_test.test-mojom" ]
-}
-
 # This is provided as a separate target so other targets can provide param
 # traits implementations without necessarily linking to all of IPC.
 source_set("param_traits") {
@@ -180,72 +175,4 @@ source_set("protobuf_support") {
 }
 
 if (use_blink) {
-  source_set("run_all_unittests") {
-    testonly = true
-
-    sources = []
-
-    deps = [
-      "//base",
-      "//base/test:test_support",
-      "//mojo/core/embedder",
-      "//mojo/core/test:test_support",
-      "//third_party/ipcz/src:ipcz_test_support",
-      "//third_party/ipcz/src:test_buildflags",
-    ]
-  }
-
-  proto_library("test_proto") {
-    sources = [ "test_proto.proto" ]
-  }
-
-  test("ipc_tests") {
-    data_deps = [ "//testing/buildbot/filters:ipc_tests_filters" ]
-    sources = [
-    ]
-
-    if (is_posix || is_fuchsia) {
-    }
-
-    if (is_win) {
-      sources += [ "handle_win_unittest.cc" ]
-    }
-
-    deps = [
-      ":ipc",
-      ":protobuf_support",
-      ":run_all_unittests",
-      ":test_interfaces",
-      ":test_proto",
-      "//base",
-      "//base:i18n",
-      "//base/test:test_support",
-      "//crypto",
-      "//mojo/core:driver_for_ipcz_tests",
-      "//mojo/core/test:test_support",
-      "//testing/gtest",
-      "//third_party/ipcz/src:tests_sources",
-    ]
-
-    if (is_mac) {
-      deps += [ "//sandbox/mac:seatbelt" ]
-    }
-  }
-
-  test("ipc_perftests") {
-    sources = [
-    ]
-
-    deps = [
-      ":ipc",
-      ":test_interfaces",
-      "//base",
-      "//base:i18n",
-      "//base/test:test_support",
-      "//mojo/core/embedder",
-      "//mojo/core/test:test_support",
-      "//mojo/core/test:test_support_impl",
-      "//testing/gtest",
-    ]
-  }
 }

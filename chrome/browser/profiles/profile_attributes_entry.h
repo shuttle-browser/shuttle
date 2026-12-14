@@ -86,6 +86,11 @@ struct ProfileManagementOidcTokens {
   bool is_token_encrypted = false;
 };
 
+// Shuttle: there is no profile avatar UI. Every profile uses upstream's
+// placeholder avatar (index 26, ProfileMetrics::AVATAR_PLACEHOLDER); since 160
+// the legacy desktop avatars 0-25 hit NOTREACHED in LogProfileAvatar().
+inline constexpr size_t kShuttleAvatarIconIndex = 26;
+
 class ProfileAttributesEntry {
  public:
   static void RegisterLocalStatePrefs(PrefRegistrySimple* registry);

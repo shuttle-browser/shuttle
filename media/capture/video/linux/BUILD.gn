@@ -82,10 +82,7 @@ source_set("linux") {
 }
 
 source_set("test_support") {
-  visibility = [
-    ":unit_tests",
-    "//media/capture:test_support",
-  ]
+  visibility = [ ":unit_tests" ]
   testonly = true
 
   sources = [
@@ -129,7 +126,6 @@ source_set("unit_tests") {
     "//gpu/command_buffer/client",
     "//media:test_support",
     "//media/capture",
-    "//media/capture:test_support",
     "//media/capture/mojom:image_capture",
     "//media/capture/mojom:image_capture_types",
     "//mojo/core/embedder",

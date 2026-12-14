@@ -98,7 +98,9 @@ BrowserNativeWidgetAuraLinux::GetWindowClass() const {
             browser.GetProfile()->GetOriginalProfile()->GetPath());
     if (!desktop_id.empty()) {
       window_class.wm_class_name = desktop_id;
-      window_class.wayland_app_id = desktop_id;
+      window_class.wm_class_class =
+          shell_integration_linux::GetProgramClassClassForDesktopId(desktop_id);
+      window_class.wayland_app_id = window_class.wm_class_class;
     }
   }
   return window_class;
@@ -135,18 +137,24 @@ bool BrowserNativeWidgetAuraLinux::UseCustomFrame() const {
     return true;
   }
 
-  // Normal browser windows get a custom frame (per the user's preference).
-  if (use_custom_frame_pref_.GetValue() && browser_view()->GetIsNormalType()) {
+  // Floating windows always get a custom frame.
+  if (browser_view()->GetIsFloatingType()) {
     return true;
   }
 
-  // Floating (e.g. picture-in-picture) windows get a custom frame.
-  return browser_view()->GetIsFloatingType();
+  // Normal browser windows get a custom frame per the user's preference.
+  // Shuttle: no web app windows.
+  return use_custom_frame_pref_.GetValue() && browser_view()->GetIsNormalType();
 }
 
 void BrowserNativeWidgetAuraLinux::TabDraggingKindChanged(
     TabDragKind tab_drag_kind) {
   host_->TabDraggingKindChanged(tab_drag_kind);
+}
+
+gfx::Insets BrowserNativeWidgetAuraLinux::GetInvisibleFrameInsets(
+    bool restored) const {
+  return host_ ? host_->GetInvisibleFrameInsets(restored) : gfx::Insets();
 }
 
 void BrowserNativeWidgetAuraLinux::ClientDestroyedWidget() {

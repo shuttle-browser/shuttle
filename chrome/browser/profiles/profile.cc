@@ -16,7 +16,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/observer_list.h"
 #include "base/path_service.h"
-#include "base/rand_util.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/task_traits.h"
@@ -96,17 +95,13 @@ using perfetto::protos::pbzero::ChromeTrackEvent;
 
 }  // namespace
 
-Profile::Profile() {
+Profile::Profile(const base::FilePath& path) : path_(path) {
 #if DCHECK_IS_ON()
   base::AutoLock lock(GetProfileInstancesLock());
   GetProfileInstances().insert(this);
 #endif  // DCHECK_IS_ON()
 
   BrowserContextDependencyManager::GetInstance()->MarkBrowserContextLive(this);
-
-#if BUILDFLAG(IS_ANDROID)
-  InitJavaObject();
-#endif
 }
 
 Profile::~Profile() {
@@ -154,6 +149,10 @@ void Profile::AddObserver(ProfileObserver* observer) {
 
 void Profile::RemoveObserver(ProfileObserver* observer) {
   observers_.RemoveObserver(observer);
+}
+
+base::FilePath Profile::GetPath() const {
+  return path_;
 }
 
 base::FilePath Profile::GetBaseName() const {
@@ -269,6 +268,11 @@ void Profile::RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
 
 bool Profile::IsIncognitoProfile() const {
   return false;
+}
+
+bool Profile::IsIncognitoBranded() const {
+  // Shuttle: no off-the-record profiles (and no Android Incognito CCT).
+  return IsIncognitoProfile();
 }
 
 bool Profile::IsEnterpriseIsolatedModeProfile() const {
@@ -413,19 +417,6 @@ variations::VariationsClient* Profile::GetVariationsClient() {
 
 base::WeakPtr<Profile> Profile::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
-}
-
-uint64_t Profile::GetLomProfileId() {
-  PrefService* prefs = GetPrefs();
-  CHECK(prefs);
-  uint64_t id = prefs->GetUint64(prefs::kLomProfileId);
-  if (id == 0u) {
-    while (id == 0u) {
-      id = base::RandUint64();
-    }
-    prefs->SetUint64(prefs::kLomProfileId, id);
-  }
-  return id;
 }
 
 std::string Profile::ToDebugString() const {
