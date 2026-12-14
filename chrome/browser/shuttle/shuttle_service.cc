@@ -329,7 +329,7 @@ base::expected<std::string, std::string> ShuttleService::CreateThrowawayAgent(
                                  base::NumberToString(max),
                                  "): delete one or wait for one to expire"}));
   }
-  if (!profiles_->ThrowawayCleanupDone()) {
+  if (!profiles_->StartupCleanupDone()) {
     // The previous run's throwaway files are still being removed (a moment
     // after startup).
     return base::unexpected(

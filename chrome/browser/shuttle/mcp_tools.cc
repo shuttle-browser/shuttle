@@ -449,6 +449,18 @@ void CreateAgent(const ToolContext& context,
     std::move(callback).Run(ToolResult::Error(error));
     return;
   }
+  if (!context.service->profiles().StartupCleanupDone()) {
+    // A previous run's leftovers (deleted agents' caches) are still being
+    // removed (a moment after startup).
+    std::move(callback).Run(
+        ToolResult::Error("Shuttle is still starting up: retry in a second"));
+    return;
+  }
+  if (context.service->profiles().IsDeleting(*id)) {
+    std::move(callback).Run(ToolResult::Error(
+        "Agent " + *id + " is still being deleted: retry in a second"));
+    return;
+  }
   if (!context.service->profiles().Create(*id, identity)) {
     std::move(callback).Run(ToolResult::Error("Agent already exists: " + *id));
     return;

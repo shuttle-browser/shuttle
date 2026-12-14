@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "base/files/file_path.h"
 #include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
@@ -128,15 +129,23 @@ class ProfileRegistry {
   std::optional<Entry> Get(const std::string& id) const;
   std::vector<Entry> List() const;
 
-  // Returns false if the profile already exists. Fields must be valid.
+  // Returns false if the profile already exists or IsDeleting(). Fields must
+  // be valid. Only once StartupCleanupDone().
   bool Create(const std::string& id, const Identity& identity);
+  // Whether a deleted agent's storage and caches with this id are still being
+  // removed: the id can't be created again until then.
+  bool IsDeleting(const std::string& id) const {
+    return deleting_.contains(id);
+  }
 
   // Creates a throwaway agent and returns its generated id. Fields must be
   // valid (no avatar, no persist_session_cookies). Only once
-  // ThrowawayCleanupDone(): the startup cleanup of a previous run's files
-  // must not see a new agent's.
+  // StartupCleanupDone().
   std::string CreateThrowaway(const Identity& identity);
-  bool ThrowawayCleanupDone() const { return startup_cleanup_done_; }
+  // Whether the startup cleanup (a previous run's throwaway files, deleted
+  // agents' cache directories moved to the trash) has finished. It must not see a new agent's
+  // files, so no agent is created before.
+  bool StartupCleanupDone() const { return startup_cleanup_done_; }
   // A live throwaway agent (registry entry), whatever its id looks like.
   bool IsThrowaway(const std::string& id) const;
   std::vector<std::string> ThrowawayIds() const;
@@ -158,8 +167,11 @@ class ProfileRegistry {
   content::StoragePartitionConfig PartitionConfig(const std::string& id) const;
 
   // Forgets `id` and wipes its storage. Its tabs must be closed already.
-  // `done` runs once the data is cleared. A throwaway agent's save-text files
-  // (<profile>/shuttle/secrets/<id>) go too.
+  // `done` runs once the data is cleared and its cache directory outside the
+  // profile directory (~/Library/Caches, ~/.cache) is moved to the trash
+  // (deleted in the background); the id is IsDeleting() until then. A
+  // throwaway agent's save-text files (<profile>/shuttle/secrets/<id>) go
+  // too.
   void Delete(const std::string& id, base::OnceClosure done);
 
   // The sequence that writes and deletes agents' save-text files
@@ -177,6 +189,9 @@ class ProfileRegistry {
  private:
   void Obliterate(const std::string& id, base::OnceClosure done);
   void OnObliterated(const std::string& id, base::OnceClosure done);
+  void OnCacheTrashed(const std::string& id, base::OnceClosure done);
+  // Deletes the cache trash on cache_trash_runner_.
+  void EmptyCacheTrashLater();
   void SetPendingDelete(const std::string& id, bool pending);
   void DeleteThrowaway(const std::string& id, base::OnceClosure done);
 
@@ -186,11 +201,19 @@ class ProfileRegistry {
   };
 
   raw_ptr<Profile> profile_;
+  // chrome::GetUserCacheDirectory() of the profile, or empty if the caches
+  // live in the profile directory.
+  const base::FilePath cache_root_;
   scoped_refptr<base::SequencedTaskRunner> file_task_runner_;
+  // Deletes renamed cache directories: best effort, abandoned at shutdown
+  // (the next start finishes it).
+  scoped_refptr<base::SequencedTaskRunner> cache_trash_runner_;
   bool startup_cleanup_done_ = false;
   // Ids whose partition was loaded at deletion; their directories go at the
   // next launch.
   std::set<std::string> gc_required_;
+  // Ids being obliterated (storage, then caches): Create refuses them.
+  std::set<std::string> deleting_;
   // Throwaway agents, by id. Never in prefs.
   std::map<std::string, Throwaway> throwaway_;
   // Every throwaway id handed out in this run (never reused: a new agent must

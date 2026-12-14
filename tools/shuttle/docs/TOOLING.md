@@ -708,6 +708,17 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **Session CDP filter vs upstream protocol additions** (160): `chrome/browser/shuttle/session_cdp_filter.cc` checks a
+  fixed list of methods; new upstream commands pass unchecked. 160's `Target.loadTarget` (any tab by id, browser-wide)
+  slipped through until 87 fix 3. After every merge, diff `third_party/blink/public/devtools_protocol/` between the
+  old and new snapshot and judge each new command that takes a `targetId` or acts browser-wide; commands wrapped in
+  `Target.sendMessageToTarget` need the same check (`WrappedCommandError`). Probe in `smoke-isolation.mjs`.
+- **Small fixes on MAGWIN** (2026-12-13): an incremental `MacDev` cross build of a few `chrome/browser/shuttle` files
+  takes about 25 s; only `libchrome_dll.dylib` relinks. Copy just that dylib to the Mac's `out/MacDev` (checksum), then
+  `smoke-all`. Switching MAGWIN's branch changes the build for the Linux `out/Dev` too.
+- **smoke-all `tab-guards` flake** (2026-12-13, once in 7 runs): "the allocate-tab beforeunload tab has a user
+  gesture" failed, passed on rerun; the createTarget variant passed in the same run. Not fixed; rerun first.
+
 - **fix-gn-refs on file-level prunes** (2026-12-10, fork 84): three bugs that whole-directory prunes never hit, all
   fixed. (1) A label/path into a dir that merely lost files and has no BUILD.gn counted as dead, so it dropped
   `//third_party/protobuf/src` from `proto_library.gni` (protoc "File not found" on Linux) and opus/puffin
@@ -1327,3 +1338,13 @@ browser chrome through `scripts/lib/popup-window.py` (Python 3 and libX11). It l
 uses `test-data/popup-extension`, and serves only neutral loopback pages. Checks cover ordinary and agent popups,
 app popups, redirects, nested popups, narrow windows, live name/color edits and page titles. The `baseline` mode
 records the appearance before the label change; cookie-preservation assertions still fail before the cookie fix.
+
+### Agent cache purge check
+
+`scripts/check-cache-purge.sh <binary|Shuttle.app>` (fork 88, manual, not in `smoke-all`): the agent caches live in
+the platform cache tree (`~/Library/Caches/<product>/<profile>`, `~/.cache/...`) only when the profile sits under the
+app-data dir (`~/Library/Application Support`, `~/.config`). smoke-all's temp profiles map the cache into the profile,
+so the purge code never runs there. The script uses its own `ShuttleCachePurgeCheck` profile in the real location
+(removed afterwards) and a local cacheable page: delete after close and while loaded, the restart sweep, owner marker,
+trash, id reservation, and the guards (non-cache content, uppercase names, unrelated `.trash-*`, regular files, links,
+another profile's marker, shared tree, a FIFO marker). 23 checks; on a build without 88 eight of them fail.
