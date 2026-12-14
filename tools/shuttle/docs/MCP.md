@@ -39,6 +39,10 @@ Many agents share one Shuttle instance. Smoke tests: `scripts/smoke-mcp.mjs`, `s
   this was recorded start at the first start of the version that added it. Throwaway agents have their own clock.
 - `keep: true` (`create-agent` / `update-agent`, toggle "Keep this agent" on `chrome://agents`): never deleted in bulk.
   `delete-agent` still deletes it. Refused on throwaway agents.
+- `delete-agent` wipes the agent's storage partition and its cache dir in the separate cache tree
+  (`~/Library/Caches/<product>/<profile>/Storage/ext/shuttle-<id>`, `~/.cache/...` on Linux; fork 88). Until both
+  are gone the id is reserved: `create-agent` with it answers "still being deleted: retry in a second". At startup,
+  cache dirs of agents that no longer exist are swept; `create-agent` answers "still starting up" until then.
 - `delete-idle-agents { olderThanDays, exclude?, ids?, dryRun? }` deletes persistent agents that have no open session,
   aren't kept and were last active at least `olderThanDays` (integer 1-3650) days ago; `exclude` = ids or names with
   `*`/`?` wildcards. Returns `{ agents: [{id, name, lastActiveAt}], deleted, dryRun, skipped? }`.

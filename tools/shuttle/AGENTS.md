@@ -120,6 +120,8 @@ Worked for 154 → 155 (first merge, 2026-10-14; log in TOOLING "Upstream merges
    Linux evaluates branches the Mac gen never sees: SH-MagWin's `gn gen` + `check-ninja-inputs.py` before building.
 5b. Before step 5's loop: `gn format --dry-run` over all merge-touched .gn/.gni (orphan hunks of deleted test
    targets), live targets the clean merge dropped (main ∩ upstream target names), new upstream test targets by hand.
+5c. CDP protocol additions: diff `third_party/blink/public/devtools_protocol/` old vs new snapshot; every new command
+   taking a `targetId` or acting browser-wide needs a decision in `session_cdp_filter.cc` (TOOLING gotcha, 160).
 6. `scripts/check-ninja-inputs.py` (missing inputs on chrome's graph; restore from `chromium` only if used), the
    undefined-IDS_ and reformat sweeps (TOOLING "Upstream merges"), then a `-k 0` build.
 7. Once the merge is green and on `main`: move `main` with `git checkout -B main github/main` (checking out the old
@@ -153,7 +155,8 @@ never close the browser, local pages only (anything needing the internet skips u
 | `smoke-push.mjs` | opt-in `push`: Web Push subscribe (needs `SHUTTLE_SMOKE_NET=1`, 30-90 s) |
 | `check-automation.mjs [udd]` | opt-in `automation` (own launch, `--enable-automation`): no prompt, no infobar, `navigator.webdriver` false |
 
-`scripts/linux-nsw-check.sh` stays a manual Linux helper (`docs/LINUX.md`).
+`scripts/linux-nsw-check.sh` stays a manual Linux helper (`docs/LINUX.md`); `scripts/check-cache-purge.sh <binary>` is
+the manual check for fork 88's cache purge (needs a profile in the real app-data dir; TOOLING).
 
 Helpers: `scripts/test-browser.sh [close]` (manual test browser on 9333 with two agents, mktemp profile), `scripts/mcp-call.mjs <port> <tool> '<json>'`,
 `scripts/launch-shuttle.sh` (interactive run on 9222),

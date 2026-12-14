@@ -1720,3 +1720,27 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   it flat and wrapped (failed before each fix). SH-Review: pass. **Respin onto 160.0.8195.39** (merge `69b8a7b2d6`, V8
   16.0.141.21; SH-Review: 0 findings). Linux release at `25a1c3c233`: green, smoke-all 24/24 headless + X11 + Wayland.
   Mac dev build and Linux dev at the respin pending.
+
+## Fork commit 88 (2026-12-13/14, branch `sh/agent-cache-purge`): deleted agents purge their cache tree
+
+- Found on the lead's Mac: `~/Library/Caches/Shuttle/Default/Storage/ext` held 22 GB, 15 GB of it from 98 deleted
+  agents. `Profile::AsyncObliterateStoragePartition` only removes `<profile>/Storage/ext/shuttle-<id>`; the HTTP and
+  code caches live in the parallel cache tree (`chrome::GetUserCacheDirectory`: `~/Library/Caches`, `~/.cache`), which
+  nothing removed. The 98 leftovers were deleted by hand (maintainer's go, 2026-12-13).
+- **88** `ProfileRegistry` (`profile_registry.cc`): after obliterating, the agent's cache dir is renamed to
+  `<ext>/.shuttle-trash-<16 hex>` on the file sequence and deleted on a `BEST_EFFORT` / `CONTINUE_ON_SHUTDOWN` sequence
+  (the next start finishes it); the startup cleanup moves every `shuttle-<id>` cache dir without a registered agent
+  (deleted while loaded, crashes, older versions). The id stays reserved (`IsDeleting`) until Chromium's obliteration
+  and the rename finish; `create-agent` answers "still being deleted: retry in a second", and "still starting up"
+  until the startup cleanup is done (`ThrowawayCleanupDone` renamed `StartupCleanupDone`).
+- Fails closed: no link followed below the platform cache base; the tree must not be the profile's own `Storage/ext`
+  and must carry a `.shuttle-profile` owner marker naming this profile (claimed, dirs created, at the first start); a
+  marker naming another profile (Linux profiles sharing `XDG_CACHE_HOME`) or a lost simultaneous claim sets
+  `.shuttle-shared` and neither profile cleans the tree; only canonical ids; only dirs holding `def/` with cache entries
+  (`Cache`, `Code Cache`, GPU caches) are moved; any read error keeps the dir; only verified links are unlinked; the
+  marker is read as a regular file `O_NONBLOCK`. Not covered: a `--disk-cache-dir` override; POSIX only.
+- Commits `d92c8f7f26` (88), `113c6aafbf`, `b619a1198e`, `be2e49b5e2`, `c5da2d5723` (fix 1-4), rebased onto `main`
+  after PR #64. SH-Review `_docs/reviews/REVIEW-88-agent-cache-purge.md`: four rounds (same-id races, linked or
+  shared cache roots, shutdown backlog, unrelated trash, fail-open inspection, FIFO marker, unmarked fresh trees),
+  then pass. MacDev (cross-built on MAGWIN) green, smoke-all 23/23; a scripted check of 23 cases on a profile under
+  `Application Support` (TOOLING "Agent cache purge check").
