@@ -79,7 +79,7 @@ for f in ${files[@]+"${files[@]}"}; do
       fi
       mkdir -p "$WORK/sign" "$(dirname "$dst")"; cp "$f" "$WORK/sign/$b"
       rpmsign --addsign --define "__gpg $GPG" --define "_gpg_name $KEY" "$WORK/sign/$b" 2>&1 | grep -v GPG_TTY || true
-      rpm -qp --qf '%{RSAHEADER:pgpsig}\n' "$WORK/sign/$b" 2>/dev/null | grep -qi "Key ID $(echo "${KEY: -16}" | tr A-F a-f)" \
+      grep -qi "Key ID $(echo "${KEY: -16}" | tr A-F a-f)" < <(rpm -qp --qf '%{RSAHEADER:pgpsig}\n' "$WORK/sign/$b" 2>/dev/null) \
         || { echo "FATAL: $b: rpmsign did not add our signature" >&2; exit 2; }
       mv "$WORK/sign/$b" "$dst"
       echo "$in $suite/$b" >> "$R/.state/rpm-inputs"
