@@ -102,6 +102,7 @@ await withBrowser(async ({send, attach, evaluate, mcp, ext, url, requests}) => {
   await probe('pinned agent opener keeps its lease', {windowId: parent.windowId, index: parent.index + 1, pinned: true, active: false, openerTabId: parent.id}, 'destination-a', seeds['destination-a'].session);
   await probe('agent redirect', {windowId: parent.windowId, active: false, openerTabId: parent.id}, 'destination-a', seeds['destination-a'].session, true);
   await probe('ordinary redirect', {windowId: parent.windowId, index: parent.index + 1, active: false}, null, null, true);
+  await ext(`chrome.tabs.update(${parent.id},{active:true})`);
   await probe('default ordinary position', {windowId: parent.windowId, active: false}, null, null);
   await probe('clamped ordinary position', {windowId: parent.windowId, index: 100000, active: false}, null, null);
   const splitTab = await probe('split partner supplies agent ownership', {windowId: parent.windowId, splitWithTabId: parent.id, active: false}, 'destination-a', seeds['destination-a'].session, false, true);
