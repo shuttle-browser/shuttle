@@ -22,6 +22,7 @@
 #include "chrome/browser/shuttle/tab_placement.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
 #include "components/tab_groups/tab_group_id.h"
+#include "content/public/browser/storage_partition_config.h"
 #include "ui/gfx/geometry/size.h"
 #include "url/gurl.h"
 
@@ -141,6 +142,22 @@ class SessionManager : public TabStripModelObserver {
       std::optional<gfx::Size> viewport,
       const TabPlacement& placement = TabPlacement());
   void ReleaseTab(content::WebContents* contents);
+  struct NavigationOwner {
+    std::string agent;
+    std::string session;
+  };
+  base::expected<NavigationOwner, std::string> ResolveNavigationOwner(
+      content::WebContents* source,
+      const std::optional<content::StoragePartitionConfig>& inherited_partition,
+      std::optional<tab_groups::TabGroupId> group) const;
+  bool LeaseNavigationTab(content::WebContents* contents,
+                          const NavigationOwner& owner);
+  void FinishNavigationTab(content::WebContents* contents);
+  // The agent's tab group in `tab_strip`, if it has one there.
+  std::optional<tab_groups::TabGroupId> GroupOfAgentIn(
+      const std::string& agent_id,
+      const TabStripModel* tab_strip) const;
+
   // Closes without beforeunload/unload handlers (no dialog can keep the tab):
   // for automatic closes, which must not leave a tab behind.
   void DiscardTab(content::WebContents* contents);
@@ -273,10 +290,6 @@ class SessionManager : public TabStripModelObserver {
   std::unique_ptr<ScopedProfileKeepAlive> sessions_profile_keep_alive_;
 #endif
   SessionClosedCallback session_closed_callback_;
-  // The agent's tab group in `tab_strip`, if it has one there.
-  std::optional<tab_groups::TabGroupId> GroupOfAgentIn(
-      const std::string& agent_id,
-      const TabStripModel* tab_strip) const;
   // Starts the agent's group in `tab_strip` with the tab at `index` (not for
   // an unknown agent).
   void StartGroup(TabStripModel* tab_strip,

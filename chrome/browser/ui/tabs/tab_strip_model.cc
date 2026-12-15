@@ -2047,17 +2047,12 @@ void TabStripModel::AddWebContents(
   AddTab(std::move(tab), index, transition, add_types, group);
 }
 
-void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
-                           int index,
-                           ui::PageTransition transition,
-                           int add_types,
-                           std::optional<tab_groups::TabGroupId> group) {
-  for (auto& observer : observers_) {
-    observer.OnTabWillBeAdded();
-  }
-
-  ReentrancyCheck reentrancy_check(&reentrancy_guard_);
-
+TabStripModel::TabInsertion TabStripModel::GetTabInsertion(
+    int index,
+    ui::PageTransition transition,
+    int add_types,
+    std::optional<tab_groups::TabGroupId> group,
+    bool inherit_group) {
   // If the newly-opened tab is part of the same task as the parent tab, we want
   // to inherit the parent's opener attribute, so that if this tab is then
   // closed we'll jump back to the parent tab.
@@ -2076,7 +2071,7 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
 
     // The current active index is our opener. If the tab we are adding is not
     // in a group, set the group of the tab to that of its opener.
-    if (!group.has_value()) {
+    if (!group.has_value() && inherit_group) {
       group = GetTabGroupForTab(active_index());
     }
   } else {
@@ -2100,7 +2095,15 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
                            static_cast<int>(grouped_tabs.end()));
       }
     } else if (GetTabGroupForTab(index - 1) == GetTabGroupForTab(index)) {
-      group = GetTabGroupForTab(index);
+      const auto adjacent_group = GetTabGroupForTab(index);
+      auto* agents = shuttle::ShuttleService::Get(profile_);
+      if (adjacent_group && agents &&
+          !agents->AgentOfGroup(*adjacent_group).empty()) {
+        // Position alone does not grant ownership. Keep the group contiguous.
+        index = group_model_->GetTabGroup(*adjacent_group)->ListTabs().end();
+      } else {
+        group = adjacent_group;
+      }
     }
 
     // Pinned tabs cannot be added to a group.
@@ -2129,18 +2132,40 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
     // is re-activated, not the next-adjacent.
     inherit_opener = true;
   }
+  return {index, add_types | (inherit_opener ? ADD_INHERIT_OPENER : 0), group};
+}
+
+void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
+                           int index,
+                           ui::PageTransition transition,
+                           int add_types,
+                           std::optional<tab_groups::TabGroupId> group) {
+  AddTab(std::move(tab), transition,
+         GetTabInsertion(index, transition, add_types, group));
+}
+
+void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
+                           ui::PageTransition transition,
+                           const TabInsertion& insertion) {
+  for (auto& observer : observers_) {
+    observer.OnTabWillBeAdded();
+  }
+  ReentrancyCheck reentrancy_check(&reentrancy_guard_);
+  int index = insertion.index;
+  const int add_types = insertion.add_types;
+  const auto group = insertion.group;
   tabs::TabModel* tab_ptr = tab.get();
   tab->OnAddedToModel(this);
-  InsertTabAtImpl(index, std::move(tab),
-                  add_types | (inherit_opener ? ADD_INHERIT_OPENER : 0), group);
+  InsertTabAtImpl(index, std::move(tab), add_types, group);
   // Reset the index, just in case insert ended up moving it on us.
   index = GetIndexOfTab(tab_ptr);
 
   // In the "quick look-up" case detailed above, we want to reset the opener
   // relationship on any active tab change, even to another tab in the same tree
   // of openers. A jump would be too confusing at that point.
-  if (inherit_opener && ui::PageTransitionTypeIncludingQualifiersIs(
-                            transition, ui::PAGE_TRANSITION_TYPED)) {
+  if ((add_types & ADD_INHERIT_OPENER) &&
+      ui::PageTransitionTypeIncludingQualifiersIs(transition,
+                                                  ui::PAGE_TRANSITION_TYPED)) {
     tab_ptr->set_reset_opener_on_active_tab_change(true);
   }
 

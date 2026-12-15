@@ -11,6 +11,8 @@ source_set("shuttle") {
   public = [
     "agent_usage.h",
     "home_tab.h",
+    "profile_registry.h",
+    "session_manager.h",
     "shuttle_service.h",
     "shuttle_service_factory.h",
     "tab_placement.h",
@@ -18,12 +20,15 @@ source_set("shuttle") {
   ]
 
   public_deps = [
+    ":agent_partition",
     ":network_access",
     "//base",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/task_manager",
+    "//chrome/browser/ui/tabs:tab_strip_model_observer",
     "//components/keyed_service/core",
     "//components/prefs",
+    "//components/tab_groups",
     "//content/public/browser",
     "//ui/gfx",
   ]
@@ -102,8 +107,8 @@ source_set("impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/task_manager",
-    "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/navigator",
     "//chrome/browser/ui/tabs:tab_enums",
     "//chrome/browser/ui/tabs:tab_group",

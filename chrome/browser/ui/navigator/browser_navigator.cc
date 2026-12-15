@@ -25,11 +25,13 @@
 #include "chrome/browser/platform_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
+#include "chrome/browser/shuttle/agent_partition.h"
+#include "chrome/browser/shuttle/home_tab.h"
+#include "chrome/browser/shuttle/session_manager.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/tab_contents/tab_util.h"
 #include "chrome/browser/ui/browser_init_state.h"
 #include "chrome/browser/ui/browser_ui_controller/browser_ui_controller.h"
-#include "chrome/browser/shuttle/agent_partition.h"
-#include "chrome/browser/shuttle/home_tab.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
@@ -428,7 +430,8 @@ Profile* GetSourceProfile(NavigateParams* params) {
 
 std::unique_ptr<content::WebContents> CreateTargetContents(
     const NavigateParams& params,
-    const GURL& url) {
+    const GURL& url,
+    const shuttle::SessionManager::NavigationOwner& owner) {
   // Always create the new WebContents in a new SiteInstance (and therefore a
   // new BrowsingInstance), *unless* there's a |params.opener|.
   //
@@ -457,6 +460,17 @@ std::unique_ptr<content::WebContents> CreateTargetContents(
     }
   }
 
+  auto* agents = shuttle::ShuttleService::Get(params.browser->GetProfile());
+  if (!owner.agent.empty() && !agents) {
+    return nullptr;
+  }
+  if (!owner.agent.empty() && !params.opener) {
+    initial_site_instance_for_new_contents =
+        content::SiteInstance::CreateForFixedStoragePartition(
+            params.browser->GetProfile(), url,
+            agents->profiles().PartitionConfig(owner.agent));
+  }
+
   WebContents::CreateParams create_params(
       params.browser->GetProfile(), initial_site_instance_for_new_contents);
   create_params.main_frame_name = params.frame_name;
@@ -478,7 +492,11 @@ std::unique_ptr<content::WebContents> CreateTargetContents(
   }
 #endif
 
-  return WebContents::Create(create_params);
+  auto contents = WebContents::Create(create_params);
+  if (agents && !agents->sessions().LeaseNavigationTab(contents.get(), owner)) {
+    return nullptr;
+  }
+  return contents;
 }
 
 }  // namespace
@@ -623,6 +641,10 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
     return nullptr;
   }
 
+  // Keep actual provenance separate from Chromium's ambient UI source.
+  base::WeakPtr<content::WebContents> ownership_source =
+      params->source_contents ? params->source_contents->GetWeakPtr() : nullptr;
+
   // If no source WebContents was specified, we use the selected one from the
   // target browser. This must happen before GetBrowserAndTabForDisposition()
   // has a chance to replace |params->browser| with another one, but after the
@@ -765,6 +787,7 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
     // source information that may cause state to be shared.
     params->opener = nullptr;
     params->source_contents = nullptr;
+    ownership_source.reset();
     params->source_site_instance = nullptr;
     params->referrer = content::Referrer();
   }
@@ -799,7 +822,38 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
   base::WeakPtr<content::NavigationHandle> navigation_handle;
 
   std::unique_ptr<tabs::TabModel> tab_to_insert;
+  std::optional<TabStripModel::TabInsertion> tab_insertion;
   if (params->contents_to_insert) {
+    // Native contents already have their partition and possibly an opener
+    // lease. Resolve placement without adopting the active tab's identity.
+    auto* strip = params->browser->GetTabStripModel();
+    auto* agents = shuttle::ShuttleService::Get(params->browser->GetProfile());
+    const std::string agent = shuttle::ProfileRegistry::IdForConfig(
+        params->contents_to_insert->GetPrimaryMainFrame()
+            ->GetStoragePartition()
+            ->GetConfig());
+    std::optional<tab_groups::TabGroupId> group;
+    if (agents && !agent.empty()) {
+      group = agents->sessions().GroupOfAgentIn(agent, strip);
+    } else if (ownership_source) {
+      group = strip->GetTabGroupForTab(
+          strip->GetIndexOfWebContents(ownership_source.get()));
+      if (group && agents && !agents->AgentOfGroup(*group).empty()) {
+        group.reset();
+      }
+    } else if (params->group &&
+               (!agents || agents->AgentOfGroup(*params->group).empty())) {
+      group = params->group;
+    }
+    if (source_browser != params->browser) {
+      params->tabstrip_index = strip->count();
+    }
+    if (params->tabstrip_index != -1) {
+      params->tabstrip_add_types |= AddTabTypes::ADD_FORCE_INDEX;
+    }
+    tab_insertion = strip->GetTabInsertion(
+        params->tabstrip_index, params->transition, params->tabstrip_add_types,
+        group, /*inherit_group=*/false);
     tab_to_insert =
         std::make_unique<tabs::TabModel>(std::move(params->contents_to_insert),
                                          params->browser->GetTabStripModel());
@@ -839,9 +893,60 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
     if (!contents_to_navigate_or_insert) {
       if (params->disposition !=
           ui::mojom::WindowOpenDisposition::kCurrentTab) {
-        tab_to_insert = std::make_unique<tabs::TabModel>(
-            CreateTargetContents(*params, params->url),
-            params->browser->GetTabStripModel());
+        auto* strip = params->browser->GetTabStripModel();
+        if (source_browser != params->browser) {
+          params->tabstrip_index = strip->count();
+        }
+        if (params->tabstrip_index != -1) {
+          params->tabstrip_add_types |= AddTabTypes::ADD_FORCE_INDEX;
+        }
+        content::WebContents* source =
+            params->opener
+                ? content::WebContents::FromRenderFrameHost(params->opener)
+                : ownership_source.get();
+        auto* agents =
+            shuttle::ShuttleService::Get(params->browser->GetProfile());
+        std::optional<content::StoragePartitionConfig> inherited_partition;
+        if (params->source_site_instance) {
+          inherited_partition =
+              params->browser->GetProfile()
+                  ->GetStoragePartition(params->source_site_instance.get())
+                  ->GetConfig();
+        }
+        std::optional<tab_groups::TabGroupId> group = params->group;
+        if (source) {
+          group =
+              strip->GetTabGroupForTab(strip->GetIndexOfWebContents(source));
+        } else if (inherited_partition) {
+          const std::string inherited_agent =
+              shuttle::ProfileRegistry::IdForConfig(*inherited_partition);
+          group =
+              agents && !inherited_agent.empty()
+                  ? agents->sessions().GroupOfAgentIn(inherited_agent, strip)
+                  : std::nullopt;
+        } else if (!group &&
+                   !(params->tabstrip_add_types & AddTabTypes::ADD_PINNED)) {
+          group = strip->GetFocusedGroup();
+        }
+        tab_insertion = strip->GetTabInsertion(
+            params->tabstrip_index, params->transition,
+            params->tabstrip_add_types, group,
+            (!source && !inherited_partition) || group.has_value());
+        shuttle::SessionManager::NavigationOwner owner;
+        if (agents) {
+          auto resolved_owner = agents->sessions().ResolveNavigationOwner(
+              source, inherited_partition, tab_insertion->group);
+          if (!resolved_owner.has_value()) {
+            return {};
+          }
+          owner = std::move(*resolved_owner);
+        }
+        auto contents = CreateTargetContents(*params, params->url, owner);
+        if (!contents) {
+          return {};
+        }
+        tab_to_insert =
+            std::make_unique<tabs::TabModel>(std::move(contents), strip);
         if (params->source_contents &&
             ((params->tabstrip_add_types & AddTabTypes::ADD_INHERIT_OPENER) ||
              params->user_gesture)) {
@@ -925,9 +1030,22 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
         }
       }
       // The navigation should insert a new tab into the target Browser.
-      params->browser->GetTabStripModel()->AddTab(
-          std::move(tab_to_insert), params->tabstrip_index, params->transition,
-          params->tabstrip_add_types, group);
+      if (tab_insertion) {
+        params->browser->GetTabStripModel()->AddTab(
+            std::move(tab_to_insert), params->transition, *tab_insertion);
+      } else {
+        params->browser->GetTabStripModel()->AddTab(
+            std::move(tab_to_insert), params->tabstrip_index,
+            params->transition, params->tabstrip_add_types, group);
+      }
+
+      if (tab_insertion) {
+        if (auto* agents =
+                shuttle::ShuttleService::Get(params->browser->GetProfile())) {
+          agents->sessions().FinishNavigationTab(
+              contents_to_navigate_or_insert);
+        }
+      }
 
       // For NEW_SPLIT_VIEW, pair the new tab with the active tab. The
       // "already split" case is handled above by navigating the partner pane.

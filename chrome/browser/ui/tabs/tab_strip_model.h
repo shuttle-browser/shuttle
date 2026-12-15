@@ -634,6 +634,21 @@ class TabStripModel {
       ui::PageTransition transition,
       int add_types,
       std::optional<tab_groups::TabGroupId> group = std::nullopt);
+  struct TabInsertion {
+    int index;
+    int add_types;
+    std::optional<tab_groups::TabGroupId> group;
+  };
+  // Resolve once before navigation; insertion consumes the same decision.
+  TabInsertion GetTabInsertion(
+      int index,
+      ui::PageTransition transition,
+      int add_types,
+      std::optional<tab_groups::TabGroupId> group = std::nullopt,
+      bool inherit_group = true);
+  void AddTab(std::unique_ptr<tabs::TabModel> tab,
+              ui::PageTransition transition,
+              const TabInsertion& insertion);
   void AddTab(std::unique_ptr<tabs::TabModel> tab,
               int index,
               ui::PageTransition transition,
