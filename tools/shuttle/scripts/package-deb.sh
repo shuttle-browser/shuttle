@@ -60,7 +60,7 @@ ELFS=()
 for f in "$IN"/*; do
   [ -f "$f" ] || continue
   case $(basename "$f") in libqt5_shim.so|libqt6_shim.so) continue ;; esac   # Qt deps stay optional
-  head -c4 "$f" | grep -q 'ELF' && ELFS+=("$f")
+  grep -q 'ELF' < <(head -c4 "$f") && ELFS+=("$f")   # no pipe: grep -q's early exit can't fail it (SC2337)
 done
 fail=0
 glibc_max=$(for f in "${ELFS[@]}"; do objdump -T "$f" | grep -o 'GLIBC_[0-9.]*'; done | sort -uV | tail -1)
