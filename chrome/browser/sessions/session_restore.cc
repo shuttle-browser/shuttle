@@ -1221,6 +1221,12 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
          tab_groups) {
       const tab_groups::TabGroupId& new_tab_group_id =
           new_group_ids.at(session_tab_group->id);
+      // Shuttle restores tabs without their historical groups. GetTabGroup()
+      // checks membership rather than returning null for an absent group.
+      if (!browser->GetTabStripModel()->group_model()->ContainsTabGroup(
+              new_tab_group_id)) {
+        continue;
+      }
       if (session_tab_group->saved_guid) {
         // We add this mapping to ensure the call to
         // TabStripModel::ChangeTabGroupVisuals results in writing the saved
@@ -1230,13 +1236,6 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
             new_tab_group_id, session_tab_group->saved_guid.value());
       }
 
-      TabGroup* model_tab_group =
-          browser->GetTabStripModel()->group_model()->GetTabGroup(
-              new_tab_group_id);
-      // Shuttle: restored tabs come back ungrouped (browser_tabrestore).
-      if (!model_tab_group) {
-        continue;
-      }
       browser->GetTabStripModel()->ChangeTabGroupVisuals(
           new_tab_group_id, session_tab_group->visual_data);
     }
