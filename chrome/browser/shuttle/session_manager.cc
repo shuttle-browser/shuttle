@@ -704,6 +704,65 @@ std::unique_ptr<content::WebContents> SessionManager::CreateAgentContents(
   return content::WebContents::Create(create_params);
 }
 
+base::expected<SessionManager::NavigationOwner, std::string>
+SessionManager::ResolveNavigationOwner(
+    content::WebContents* source,
+    const std::optional<content::StoragePartitionConfig>& inherited_partition,
+    std::optional<tab_groups::TabGroupId> group) const {
+  NavigationOwner owner;
+  if (source) {
+    owner.agent = ProfileRegistry::IdForConfig(
+        source->GetPrimaryMainFrame()->GetStoragePartition()->GetConfig());
+    owner.session = SessionOf(source);
+  } else if (inherited_partition) {
+    owner.agent = ProfileRegistry::IdForConfig(*inherited_partition);
+  } else if (group) {
+    owner.agent = AgentOfGroup(*group);
+  }
+  if (owner.agent.empty()) {
+    return NavigationOwner{};
+  }
+  if (!registry_->StartupCleanupDone() || !registry_->Exists(owner.agent)) {
+    return base::unexpected("Agent is not available");
+  }
+  if (!owner.session.empty()) {
+    const Session* session = Get(owner.session);
+    if (!session || session->agent != owner.agent) {
+      return base::unexpected("Opener session is not available");
+    }
+  }
+  return owner;
+}
+
+bool SessionManager::LeaseNavigationTab(content::WebContents* contents,
+                                        const NavigationOwner& owner) {
+  if (owner.agent.empty()) {
+    return true;
+  }
+  if (!registry_->Exists(owner.agent) ||
+      contents->GetPrimaryMainFrame()->GetStoragePartition()->GetConfig() !=
+          registry_->PartitionConfig(owner.agent)) {
+    return false;
+  }
+  std::string session_id = owner.session;
+  if (session_id.empty()) {
+    session_id = Open(owner.agent).id;
+  } else if (!Get(session_id) || Get(session_id)->agent != owner.agent) {
+    return false;
+  }
+  Lease(contents, session_id);
+  return true;
+}
+
+void SessionManager::FinishNavigationTab(content::WebContents* contents) {
+  const auto location = FindInTabStrips(contents);
+  const std::string session_id = SessionOf(contents);
+  if (!session_id.empty() && location.tab_strip &&
+      !location.tab_strip->IsTabPinned(location.index)) {
+    AddToSessionGroup(contents->GetWeakPtr(), session_id);
+  }
+}
+
 void SessionManager::ReleaseTab(content::WebContents* contents) {
   TabLocation location = FindInTabStrips(contents);
   if (location.tab_strip) {
@@ -833,6 +892,9 @@ void SessionManager::AddToSessionGroup(
   }
   TabStripModel* tab_strip = location.tab_strip;
   Observe(tab_strip);
+  if (tab_strip->IsTabPinned(location.index)) {
+    return;
+  }
   if (std::optional<tab_groups::TabGroupId> group =
           GroupOfAgentIn(agent_id, tab_strip)) {
     if (tab_strip->GetTabGroupForTab(location.index) != *group) {
@@ -1014,8 +1076,9 @@ void SessionManager::TakeBackIfUngrouped(
     }
     return;
   }
-  if (location.tab_strip->GetTabGroupForTab(location.index)) {
-    return;  // Dropped back into a group (its own or another agent's).
+  if (location.tab_strip->GetTabGroupForTab(location.index) ||
+      location.tab_strip->IsTabPinned(location.index)) {
+    return;  // Grouping and pinning do not transfer storage ownership.
   }
   TakeBackTab(contents.get());
 }

@@ -1117,6 +1117,7 @@ void TabsCreateFunction::OpenTabInBrowser(BrowserWindowInterface& browser,
   options.pinned = pinned_;
   options.index = index_;
   options.split_with_tab_id = split_with_tab_id_;
+  options.opener = opener_tab;
 
   base::expected<content::WebContents*, std::string> result =
       OpenTabHelper::OpenTab(validated_url_, browser, *this, options);

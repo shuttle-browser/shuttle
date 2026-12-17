@@ -15,6 +15,7 @@
 #include "chrome/browser/extensions/extension_tab_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/tab_list/tab_list_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/create_browser_window.h"
@@ -228,6 +229,19 @@ base::expected<content::WebContents*, std::string> OpenTabHelper::OpenTab(
 
   navigate_params.tabstrip_index = index;
   navigate_params.user_gesture = false;
+  navigate_params.source_contents = params.opener;
+  if (split_tab) {
+    auto* agents = shuttle::ShuttleService::Get(
+        Profile::FromBrowserContext(function.browser_context()));
+    if (params.opener && agents &&
+        agents->AgentOfTab(params.opener) !=
+            agents->AgentOfTab(split_tab->GetContents())) {
+      return base::unexpected(tabs_constants::kSplitViewCreationFailedError);
+    }
+    if (!params.opener) {
+      navigate_params.source_contents = split_tab->GetContents();
+    }
+  }
 
   // Default to not pinning the tab unless splitting with a pinned tab.
   // Setting the 'pinned' property explicitly will override this default.
