@@ -29,6 +29,7 @@ class BrowserWindowInterface;
 class CommandObserver;
 class GURL;
 class Profile;
+class SessionID;
 enum class DevToolsOpenedByAction;
 
 namespace content {
@@ -148,6 +149,9 @@ bool CanZoomIn(content::WebContents* contents);
 bool CanZoomOut(content::WebContents* contents);
 bool CanResetZoom(content::WebContents* contents);
 void RestoreTab(BrowserWindowInterface* browser);
+void RestoreTabById(BrowserWindowInterface* browser,
+                    SessionID id,
+                    ui::mojom::WindowOpenDisposition disposition);
 void SelectNextTab(
     BrowserWindowInterface* browser,
     TabStripUserGestureDetails gesture_detail = TabStripUserGestureDetails(

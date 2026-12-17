@@ -59,6 +59,8 @@
 #include "chrome/browser/sessions/session_service_log.h"
 #include "chrome/browser/sessions/session_service_lookup.h"
 #include "chrome/browser/sessions/session_service_utils.h"
+#include "chrome/browser/shuttle/agent_restore_data.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/ui/browser_init_state.h"
 #include "chrome/browser/ui/browser_tabrestore.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
@@ -405,6 +407,13 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     std::vector<RestoredTab> restored_tabs;
     // Create a browser instance to put the restored tabs in.
     for (auto i = begin; i != end; ++i) {
+      if (std::ranges::none_of((*i)->tabs, [this](const auto& tab) {
+            return !tab->navigations.empty() &&
+                   chrome::CanRestoreTab(profile_, tab->extra_data,
+                                         tab->group.has_value());
+          })) {
+        continue;
+      }
       BrowserWindowInterface* window = CreateRestoredBrowser(
           BrowserTypeForWindowType((*i)->type), (*i)->bounds, (*i)->workspace,
           (*i)->visible_on_all_workspaces, (*i)->show_state, (*i)->app_name,
@@ -442,6 +451,10 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
                                  ui::mojom::WindowOpenDisposition disposition) {
     CHECK(is_foreign_session_restore_, base::NotFatalUntil::M163);
     CHECK(!tab.navigations.empty(), base::NotFatalUntil::M163);
+    if (!chrome::CanRestoreTab(profile_, tab.extra_data,
+                               tab.group.has_value())) {
+      return nullptr;
+    }
     int selected_index = tab.current_navigation_index;
     selected_index = std::max(
         0,
@@ -477,9 +490,14 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
           tab.user_agent_override, tab.extra_data,
           true /* from_session_restore */, std::nullopt);
       // Start loading the tab immediately.
-      web_contents->GetController().LoadIfNecessary();
+      if (web_contents) {
+        web_contents->GetController().LoadIfNecessary();
+      }
     }
 
+    if (!web_contents) {
+      return nullptr;
+    }
     if (use_new_window) {
       browser->GetTabStripModel()->ActivateTabAt(
           0, TabStripUserGestureDetails(
@@ -674,6 +692,17 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
       return;
     }
 
+    auto* agents = shuttle::ShuttleService::Get(profile_);
+    if (agents && !agents->profiles().StartupCleanupDone()) {
+      if (!waiting_for_agents_) {
+        waiting_for_agents_ = true;
+        agents->profiles().WhenStartupCleanupDone(
+            base::BindOnce(&SessionRestoreImpl::ProcessSessionWindowsIfReady,
+                           weak_factory_.GetWeakPtr()));
+      }
+      return;
+    }
+
     SortWindowsByWindowId();
 
     if (synchronous_) {
@@ -784,12 +813,37 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     }
 #endif  //  BUILDFLAG(IS_CHROMEOS)
 
+    bool first_restorable_window = true;
     for (const std::unique_ptr<sessions::SessionWindow>& window : *windows) {
+      if (window->tabs.empty()) {
+        continue;
+      }
+      const int selected =
+          std::clamp(window->selected_tab_index, 0,
+                     static_cast<int>(window->tabs.size()) - 1);
+      const auto selected_id = window->tabs[selected]->tab_id;
+      std::erase_if(window->tabs, [this](const auto& tab) {
+        return tab->navigations.empty() ||
+               !chrome::CanRestoreTab(profile_, tab->extra_data,
+                                      tab->group.has_value());
+      });
+      if (window->tabs.empty()) {
+        continue;
+      }
+      window->selected_tab_index = 0;
+      for (size_t i = 0; i < window->tabs.size(); ++i) {
+        if (window->tabs[i]->tab_id == selected_id) {
+          window->selected_tab_index = i;
+          break;
+        }
+      }
+      const bool is_first_window = first_restorable_window;
+      first_restorable_window = false;
       ++(*window_count);
       // 1. Choose between restoring tabs in an existing browser or in a newly
       //    created browser.
       BrowserWindowInterface* browser = nullptr;
-      const bool is_first_window = window.get() == windows->begin()->get();
+
       const bool is_normal_window =
           window->type == sessions::SessionWindow::TYPE_NORMAL;
       const bool is_app_window =
@@ -1009,8 +1063,20 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     // possible yet due the ordering of TabStripModelObserver notifications in
     // an edge case.
 
-    const int selected_tab_index = std::clamp(
+    int selected_tab_index = std::clamp(
         window.selected_tab_index, 0, static_cast<int>(window.tabs.size() - 1));
+    auto can_restore = [this](const auto& tab) {
+      return !tab->navigations.empty() &&
+             chrome::CanRestoreTab(profile_, tab->extra_data,
+                                   tab->group.has_value());
+    };
+    if (!can_restore(window.tabs[selected_tab_index])) {
+      const auto first = std::ranges::find_if(window.tabs, can_restore);
+      if (first == window.tabs.end()) {
+        return;
+      }
+      selected_tab_index = std::distance(window.tabs.begin(), first);
+    }
 
 #if defined(USE_AURA)
     // Each restored tab's WebContents window is parented to the browser's
@@ -1032,7 +1098,11 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     // base::Time) can be mapped onto the TimeTicks timeline WebContents wants.
     const base::Time now = base::Time::Now();
     const base::TimeTicks now_ticks = base::TimeTicks::Now();
+    int restored_count = 0;
     for (int i = 0; i < static_cast<int>(window.tabs.size()); ++i) {
+      if (!can_restore(window.tabs[i])) {
+        continue;
+      }
       const sessions::SessionTab& tab = *(window.tabs[i]);
 
       // Loads are scheduled for each restored tab unless the tab is going to
@@ -1047,7 +1117,7 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
       // If the browser already has tabs, we want to restore the new ones after
       // the existing ones. E.g. this happens in Win8 Metro where we merge
       // windows or when launching a hosted app from the app launcher.
-      int tab_index = i + initial_tab_count;
+      int tab_index = restored_count++ + initial_tab_count;
       RestoreTab(tab, browser, is_active_browser, restored_tabs, new_group_ids,
                  &tabs_by_split_id, tab_index, is_selected_tab,
                  last_active_time_ticks, tab.last_active_time,
@@ -1092,7 +1162,9 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     // It's possible (particularly for foreign sessions) to receive a tab
     // without valid navigations. In that case, just skip it.
     // See crbug.com/40290475.
-    if (tab.navigations.empty()) {
+    if (tab.navigations.empty() ||
+        !chrome::CanRestoreTab(profile_, tab.extra_data,
+                               tab.group.has_value())) {
       return;
     }
 
@@ -1105,10 +1177,27 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     scoped_refptr<content::SessionStorageNamespaceHandle>
         session_storage_namespace;
     if (!tab.session_storage_persistent_id.empty()) {
+      content::StoragePartition* partition =
+          profile_->GetDefaultStoragePartition();
+      if (const auto saved_agent = tab.extra_data.find(shuttle::kRestoreAgent);
+          saved_agent != tab.extra_data.end()) {
+        auto* service = shuttle::ShuttleService::Get(profile_);
+        const auto agent = service
+                               ? service->profiles().Get(saved_agent->second)
+                               : std::nullopt;
+        const auto created = tab.extra_data.find(shuttle::kRestoreAgentCreated);
+        if (!agent || created == tab.extra_data.end() ||
+            created->second !=
+                base::NumberToString(agent->created.ToDeltaSinceWindowsEpoch()
+                                         .InMicroseconds())) {
+          return;
+        }
+        partition = profile_->GetStoragePartition(
+            service->profiles().PartitionConfig(agent->id), true);
+      }
       session_storage_namespace =
-          profile_->GetDefaultStoragePartition()
-              ->GetDOMStorageContext()
-              ->RecreateSessionStorage(tab.session_storage_persistent_id);
+          partition->GetDOMStorageContext()->RecreateSessionStorage(
+              tab.session_storage_persistent_id);
     }
 
     // Relabel group IDs to prevent duplicating groups. See crbug.com/40055647.
@@ -1130,7 +1219,9 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
         last_active_time_ticks, last_active_time,
         session_storage_namespace.get(), tab.user_agent_override,
         tab.extra_data, true /* from_session_restore */, is_active_browser);
-    CHECK(web_contents, base::NotFatalUntil::M163);
+    if (!web_contents) {
+      return;  // Deleted/recreated agent or legacy group without identity.
+    }
 
     RestoredTab restored_tab(web_contents, is_selected_tab,
                              tab.extension_app_id.empty(), tab.pinned,
@@ -1219,10 +1310,14 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
 
     for (const std::unique_ptr<sessions::SessionTabGroup>& session_tab_group :
          tab_groups) {
-      const tab_groups::TabGroupId& new_tab_group_id =
-          new_group_ids.at(session_tab_group->id);
-      // Shuttle restores tabs without their historical groups. GetTabGroup()
-      // checks membership rather than returning null for an absent group.
+      const auto group = new_group_ids.find(session_tab_group->id);
+      if (group == new_group_ids.end()) {
+        continue;  // Every tab from this identity was rejected.
+      }
+      const tab_groups::TabGroupId& new_tab_group_id = group->second;
+      // Agent leases recreate their current group instead of using this
+      // historical id. GetTabGroup() CHECKs membership, so reject stale ids
+      // before looking up a group or recording saved-group metadata.
       if (!browser->GetTabStripModel()->group_model()->ContainsTabGroup(
               new_tab_group_id)) {
         continue;
@@ -1440,6 +1535,7 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
   // processing the windows together in one pass.
   bool got_app_windows_ = false;
   bool got_browser_windows_ = false;
+  bool waiting_for_agents_ = false;
 
   // Set of URLs to open in addition to those restored from the session.
   StartupTabs startup_tabs_;

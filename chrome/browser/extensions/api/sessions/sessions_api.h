@@ -95,6 +95,8 @@ class SessionsRestoreFunction : public ExtensionFunction {
   DECLARE_EXTENSION_FUNCTION("sessions.restore", SESSIONS_RESTORE)
 
  private:
+  void OnRegistryReady();
+  ResponseAction RestoreWhenReady();
   ResponseValue GetRestoredTabResult(content::WebContents* contents);
   ResponseValue GetRestoredWindowResult(int window_id);
   ResponseAction RestoreMostRecentlyClosed(BrowserWindowInterface* browser);

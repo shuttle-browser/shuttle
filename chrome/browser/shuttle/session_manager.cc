@@ -10,32 +10,35 @@
 
 #include "base/auto_reset.h"
 #include "base/command_line.h"
-#include "base/logging.h"
-#include "base/functional/bind.h"
 #include "base/containers/span.h"
+#include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/json/json_writer.h"
+#include "base/logging.h"
 #include "base/rand_util.h"
 #include "base/scoped_observation.h"
-#include "base/types/expected_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/types/expected_macros.h"
 #include "base/values.h"
 #include "chrome/browser/headless/headless_mode_util.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
-#include "chrome/browser/shuttle/home_tab_manager.h"
-#include "chrome/browser/shuttle/profile_registry.h"
-#include "chrome/browser/shuttle/switches.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/sessions/session_service.h"
+#include "chrome/browser/sessions/session_service_factory.h"
+#include "chrome/browser/shuttle/agent_restore_data.h"
+#include "chrome/browser/shuttle/home_tab_manager.h"
+#include "chrome/browser/shuttle/profile_registry.h"
+#include "chrome/browser/shuttle/switches.h"
 #include "chrome/browser/tab_list/tab_removed_reason.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_collection_observer.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
+#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/browser/ui/navigator/browser_navigator.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
@@ -44,6 +47,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
+#include "components/sessions/content/session_tab_helper.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tab_groups/tab_group_visual_data.h"
 #include "components/tabs/public/tab_group.h"
@@ -51,6 +55,7 @@
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/devtools_agent_host_client.h"
 #include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/site_instance.h"
 #include "content/public/browser/storage_partition.h"
@@ -135,6 +140,13 @@ class AgentTabLease : public content::WebContentsUserData<AgentTabLease>,
   }
 
   // content::WebContentsObserver:
+  void DidFinishNavigation(content::NavigationHandle* navigation) override {
+    if (manager_ && navigation->IsInPrimaryMainFrame() &&
+        navigation->HasCommitted()) {
+      manager_->RecordRestoreData(web_contents(), true);
+    }
+  }
+
   void DidOpenRequestedURL(content::WebContents* new_contents,
                            content::RenderFrameHost* source_render_frame_host,
                            const GURL& url,
@@ -704,6 +716,86 @@ std::unique_ptr<content::WebContents> SessionManager::CreateAgentContents(
   return content::WebContents::Create(create_params);
 }
 
+std::map<std::string, std::string> SessionManager::CaptureRestoreData(
+    content::WebContents* contents) const {
+  const std::string agent_id = ProfileRegistry::IdForConfig(
+      contents->GetPrimaryMainFrame()->GetStoragePartition()->GetConfig());
+  if (agent_id.empty()) {
+    if (const auto* session = Get(SessionOf(contents))) {
+      // Inconsistent ownership is ambiguous, never ordinary history.
+      return {{kRestoreAgent, session->agent}};
+    }
+    return {{kRestoreOrdinary, "true"}};
+  }
+  // Keep an ownership marker even when the identity cannot be restored.
+  std::map<std::string, std::string> data = {{kRestoreAgent, agent_id}};
+  const auto agent = registry_->Get(agent_id);
+  if (agent && !agent->throwaway && !agent->created.is_null()) {
+    data[kRestoreAgentCreated] = base::NumberToString(
+        agent->created.ToDeltaSinceWindowsEpoch().InMicroseconds());
+  }
+  return data;
+}
+
+bool SessionManager::RestoreTabLease(
+    content::WebContents* contents,
+    const std::map<std::string, std::string>& data) {
+  const auto id = data.find(kRestoreAgent);
+  if (id == data.end()) {
+    return true;
+  }
+  const auto agent = registry_->Get(id->second);
+  const auto created = data.find(kRestoreAgentCreated);
+  if (!registry_->StartupCleanupDone() || !agent || agent->throwaway ||
+      agent->created.is_null() || created == data.end() ||
+      created->second !=
+          base::NumberToString(
+              agent->created.ToDeltaSinceWindowsEpoch().InMicroseconds()) ||
+      contents->GetPrimaryMainFrame()->GetStoragePartition()->GetConfig() !=
+          registry_->PartitionConfig(agent->id)) {
+    return false;
+  }
+  // A historical tab never joins an existing session or its CDP connections.
+  const std::string session_id = Open(agent->id).id;
+  Lease(contents, session_id);
+  return true;
+}
+
+void SessionManager::FinishRestoredTab(content::WebContents* contents) {
+  const auto session_id = SessionOf(contents);
+  if (!session_id.empty()) {
+    const auto location = FindInTabStrips(contents);
+    if (location.tab_strip &&
+        !location.tab_strip->IsTabPinned(location.index)) {
+      AddToSessionGroup(contents->GetWeakPtr(), session_id);
+    }
+    RecordRestoreData(contents);
+  }
+}
+
+void SessionManager::RecordRestoreData(content::WebContents* contents,
+                                       bool include_navigation) {
+  if (contents->IsBeingDestroyed()) {
+    return;
+  }
+  auto* helper = sessions::SessionTabHelper::FromWebContents(contents);
+  auto* service = SessionServiceFactory::GetForProfileIfExisting(profile_);
+  if (!helper || !service) {
+    return;
+  }
+  for (const auto& [key, value] : CaptureRestoreData(contents)) {
+    service->AddTabExtraData(helper->window_id(), helper->session_id(),
+                             key.c_str(), value);
+  }
+  if (include_navigation) {
+    const auto location = FindInTabStrips(contents);
+    if (location.tab_strip) {
+      service->TabRestored(contents,
+                           location.tab_strip->IsTabPinned(location.index));
+    }
+  }
+}
+
 void SessionManager::ReleaseTab(content::WebContents* contents) {
   TabLocation location = FindInTabStrips(contents);
   if (location.tab_strip) {
@@ -811,6 +903,7 @@ void SessionManager::Lease(content::WebContents* contents,
                            const std::string& session_id) {
   AgentTabLease::CreateForWebContents(contents, session_id,
                                       weak_factory_.GetWeakPtr());
+  RecordRestoreData(contents);
 }
 
 void SessionManager::AddToSessionGroup(
@@ -1014,8 +1107,9 @@ void SessionManager::TakeBackIfUngrouped(
     }
     return;
   }
-  if (location.tab_strip->GetTabGroupForTab(location.index)) {
-    return;  // Dropped back into a group (its own or another agent's).
+  if (location.tab_strip->GetTabGroupForTab(location.index) ||
+      location.tab_strip->IsTabPinned(location.index)) {
+    return;  // Grouping and pinning do not transfer storage ownership.
   }
   TakeBackTab(contents.get());
 }
@@ -1144,6 +1238,11 @@ void SessionManager::OnTabStripModelChanged(
     TabStripModel* tab_strip,
     const TabStripModelChange& change,
     const TabStripSelectionChange& selection) {
+  if (change.type() == TabStripModelChange::kInserted) {
+    for (const auto& inserted : change.GetInsert()->contents) {
+      RecordRestoreData(inserted.contents);
+    }
+  }
   if (selection.active_tab_changed() && selection.new_contents) {
     const std::string session_id = SessionOf(selection.new_contents);
     if (!session_id.empty()) {

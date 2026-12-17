@@ -14,6 +14,7 @@
 #include "components/sessions/core/session_types.h"
 
 class BrowserWindowInterface;
+class Profile;
 
 namespace content {
 class SessionStorageNamespaceHandle;
@@ -26,6 +27,12 @@ struct SerializedUserAgentOverride;
 }  // namespace sessions
 
 namespace chrome {
+
+// Validate persisted ownership before creating a browser or choosing a selected
+// tab. Legacy grouped entries without an identity fail closed.
+bool CanRestoreTab(Profile* profile,
+                   const std::map<std::string, std::string>& extra_data,
+                   bool was_grouped);
 
 // Add a tab with its session history restored from the SessionRestore and
 // TabRestoreService systems. If `select` is true, the tab is selected.
@@ -71,7 +78,8 @@ content::WebContents* ReplaceRestoredTab(
     content::SessionStorageNamespaceHandle* session_storage_namespace,
     const sessions::SerializedUserAgentOverride& user_agent_override,
     const std::map<std::string, std::string>& extra_data,
-    bool from_session_restore);
+    bool from_session_restore,
+    bool pin = false);
 
 }  // namespace chrome
 

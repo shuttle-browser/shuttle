@@ -297,22 +297,22 @@ void RecentTabsSubMenuModel::ExecuteCommand(int command_id, int event_flags) {
     if (item.session_tag.empty()) {  // Restore tab of local session.
       base::RecordAction(
           base::UserMetricsAction("WrenchMenu_OpenRecentTabFromLocal"));
-      service->RestoreEntryById(context, item.tab_id, disposition);
+      chrome::RestoreTabById(browser_, item.tab_id, disposition);
     } else {
       return;
     }
   } else if (IsCommandType(CommandType::Window, command_id)) {
     base::RecordAction(base::UserMetricsAction("WrenchMenu_OpenRecentWindow"));
-    service->RestoreEntryById(context, local_window_items_.at(command_id),
-                              disposition);
+    chrome::RestoreTabById(browser_, local_window_items_.at(command_id),
+                           disposition);
   } else if (IsCommandType(CommandType::Group, command_id)) {
     base::RecordAction(base::UserMetricsAction("WrenchMenu_OpenRecentGroup"));
-    service->RestoreEntryById(context, local_group_items_.at(command_id),
-                              disposition);
+    chrome::RestoreTabById(browser_, local_group_items_.at(command_id),
+                           disposition);
   } else if (IsCommandType(CommandType::Split, command_id)) {
     base::RecordAction(base::UserMetricsAction("WrenchMenu_OpenRecentSplit"));
-    service->RestoreEntryById(context, local_split_items_.at(command_id),
-                              disposition);
+    chrome::RestoreTabById(browser_, local_split_items_.at(command_id),
+                           disposition);
   } else {
     CHECK(IsCommandType(CommandType::Submenu, command_id) ||
           IsCommandType(CommandType::OtherDevice, command_id));

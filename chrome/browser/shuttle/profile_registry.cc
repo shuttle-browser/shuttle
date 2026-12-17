@@ -640,12 +640,25 @@ ProfileRegistry::ProfileRegistry(Profile* profile)
             if (self) {
               self->startup_cleanup_done_ = true;
               self->EmptyCacheTrashLater();
+              auto callbacks = std::move(self->startup_callbacks_);
+              for (auto& done : callbacks) {
+                std::move(done).Run();
+              }
             }
           },
           weak_factory_.GetWeakPtr()));
 }
 
 ProfileRegistry::~ProfileRegistry() = default;
+
+void ProfileRegistry::WhenStartupCleanupDone(base::OnceClosure done) {
+  if (startup_cleanup_done_) {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(FROM_HERE,
+                                                             std::move(done));
+  } else {
+    startup_callbacks_.push_back(std::move(done));
+  }
+}
 
 // static
 void ProfileRegistry::RegisterProfilePrefs(
