@@ -20,7 +20,7 @@ const temp = await mkdtemp(join(tmpdir(), 'shuttle-grouped-restart-'));
 const profile = join(temp, 'profile');
 const log = await open(join(temp, 'browser.log'), 'w');
 const display = process.argv[3] === '--native'
-  ? ['--ozone-platform=headless', '--disable-gpu', '--in-process-gpu']
+  ? ['--ozone-platform=headless', '--disable-gpu', '--in-process-gpu', '--ozone-override-screen-size=2200,1400']
   : ['--headless'];
 let requests = 0;
 const site = http.createServer((req, res) => {
@@ -47,7 +47,7 @@ async function until(fn, label) {
 }
 async function launch(restoring = false) {
   browser = spawn(binary, [...display, '--remote-debugging-port=0',
-    `--user-data-dir=${profile}`, '--enable-automation', '--no-first-run',
+    `--user-data-dir=${profile}`, '--window-size=1200,900', '--enable-automation', '--no-first-run',
     '--no-default-browser-check', '--disable-background-networking',
     '--password-store=basic', ...(restoring ? ['--restore-last-session'] : ['about:blank']),
   ], {stdio: ['ignore', log.fd, log.fd]});
@@ -106,6 +106,8 @@ try {
   const session = await mcp('open-session', {agent: 'grouped-restart', idleTimeoutMinutes: 0});
   await mcp('allocate-tab', {sessionId: session.sessionId, url});
   await until(() => requests === 1, 'initial grouped page');
+  await until(async () => (await send('Target.getTargets')).targetInfos.some(
+    t => t.url === url && t.title === 'Grouped restart regression'), 'committed grouped page');
   await close();
   await launch(true);
   await until(async () => (await send('Target.getTargets')).targetInfos.some(t => t.url === url), 'restored page');
