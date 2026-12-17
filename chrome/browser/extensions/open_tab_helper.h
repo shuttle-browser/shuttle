@@ -33,7 +33,7 @@ class OpenTabHelper {
     std::optional<int> index;
     std::optional<int> bookmark_id;
     std::optional<int> split_with_tab_id;
-    content::WebContents* opener = nullptr;
+    raw_ptr<content::WebContents> opener = nullptr;
   };
 
 #if !BUILDFLAG(IS_ANDROID)

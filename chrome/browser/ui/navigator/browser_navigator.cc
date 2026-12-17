@@ -827,6 +827,7 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
     // Native contents already have their partition and possibly an opener
     // lease. Resolve placement without adopting the active tab's identity.
     auto* strip = params->browser->GetTabStripModel();
+    strip->PrepareToAddTab();
     auto* agents = shuttle::ShuttleService::Get(params->browser->GetProfile());
     const std::string agent = shuttle::ProfileRegistry::IdForConfig(
         params->contents_to_insert->GetPrimaryMainFrame()
@@ -894,6 +895,7 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
       if (params->disposition !=
           ui::mojom::WindowOpenDisposition::kCurrentTab) {
         auto* strip = params->browser->GetTabStripModel();
+        strip->PrepareToAddTab();
         if (source_browser != params->browser) {
           params->tabstrip_index = strip->count();
         }

@@ -2047,6 +2047,12 @@ void TabStripModel::AddWebContents(
   AddTab(std::move(tab), index, transition, add_types, group);
 }
 
+void TabStripModel::PrepareToAddTab() {
+  for (auto& observer : observers_) {
+    observer.OnTabWillBeAdded();
+  }
+}
+
 TabStripModel::TabInsertion TabStripModel::GetTabInsertion(
     int index,
     ui::PageTransition transition,
@@ -2140,6 +2146,7 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
                            ui::PageTransition transition,
                            int add_types,
                            std::optional<tab_groups::TabGroupId> group) {
+  PrepareToAddTab();
   AddTab(std::move(tab), transition,
          GetTabInsertion(index, transition, add_types, group));
 }
@@ -2147,9 +2154,6 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
 void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
                            ui::PageTransition transition,
                            const TabInsertion& insertion) {
-  for (auto& observer : observers_) {
-    observer.OnTabWillBeAdded();
-  }
   ReentrancyCheck reentrancy_check(&reentrancy_guard_);
   int index = insertion.index;
   const int add_types = insertion.add_types;

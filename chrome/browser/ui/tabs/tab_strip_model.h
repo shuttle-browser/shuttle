@@ -639,7 +639,10 @@ class TabStripModel {
     int add_types;
     std::optional<tab_groups::TabGroupId> group;
   };
-  // Resolve once before navigation; insertion consumes the same decision.
+  // Finish callbacks that may move groups before reading insertion provenance.
+  void PrepareToAddTab();
+  // Resolve after PrepareToAddTab and before navigation. Insertion consumes the
+  // same decision without running preparatory callbacks a second time.
   TabInsertion GetTabInsertion(
       int index,
       ui::PageTransition transition,
