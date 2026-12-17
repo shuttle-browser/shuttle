@@ -37,7 +37,6 @@
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/favicon/favicon_utils.h"
-#include "chrome/grit/generated_resources.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
@@ -48,6 +47,7 @@
 #include "chrome/browser/sessions/session_service_factory.h"
 #include "chrome/browser/sessions/session_service_lookup.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/ui/accelerator_utils.h"
 #include "chrome/browser/ui/browser_command_controller.h"
 #include "chrome/browser/ui/browser_init_state.h"
@@ -94,6 +94,7 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
+#include "chrome/grit/generated_resources.h"
 #include "components/browsing_data/content/browsing_data_helper.h"
 #include "components/embedder_support/user_agent_utils.h"
 #include "components/favicon/content/content_favicon_driver.h"
@@ -821,6 +822,20 @@ BrowserWindowInterface* OpenEmptyWindow(Profile* profile,
 }
 
 void OpenWindowWithRestoredTabs(Profile* profile) {
+  if (profile->ShutdownStarted()) {
+    return;
+  }
+  auto* agents = shuttle::ShuttleService::Get(profile);
+  if (agents && !agents->profiles().StartupCleanupDone()) {
+    agents->profiles().WhenStartupCleanupDone(base::BindOnce(
+        [](base::WeakPtr<Profile> weak_profile) {
+          if (weak_profile) {
+            OpenWindowWithRestoredTabs(weak_profile.get());
+          }
+        },
+        profile->GetWeakPtr()));
+    return;
+  }
   sessions::TabRestoreService* service =
       TabRestoreServiceFactory::GetForProfile(profile);
   if (service) {

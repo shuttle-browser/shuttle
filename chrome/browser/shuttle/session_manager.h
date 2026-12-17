@@ -141,6 +141,15 @@ class SessionManager : public TabStripModelObserver {
       std::optional<gfx::Size> viewport,
       const TabPlacement& placement = TabPlacement());
   void ReleaseTab(content::WebContents* contents);
+  // Session restore must retain identity before creating/loading a page. The
+  // The identity must still exist even when its original group is gone.
+  std::map<std::string, std::string> CaptureRestoreData(
+      content::WebContents* contents) const;
+  bool RestoreTabLease(content::WebContents* contents,
+                       const std::map<std::string, std::string>& data);
+  void FinishRestoredTab(content::WebContents* contents);
+  void RecordRestoreData(content::WebContents* contents,
+                         bool include_navigation = false);
   // Closes without beforeunload/unload handlers (no dialog can keep the tab):
   // for automatic closes, which must not leave a tab behind.
   void DiscardTab(content::WebContents* contents);

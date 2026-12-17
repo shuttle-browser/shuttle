@@ -8,6 +8,14 @@ namespace sessions {
 
 TabRestoreServiceClient::~TabRestoreServiceClient() = default;
 
+bool TabRestoreServiceClient::IsReadyToRestore() {
+  return true;
+}
+
+bool TabRestoreServiceClient::ShouldRestoreTab(const tab_restore::Tab&) {
+  return true;
+}
+
 void TabRestoreServiceClient::OnTabRestored(const GURL& url) {}
 
 }  // namespace sessions

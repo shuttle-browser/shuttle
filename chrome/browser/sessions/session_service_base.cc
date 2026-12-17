@@ -29,6 +29,8 @@
 #include "chrome/browser/sessions/session_service_log.h"
 #include "chrome/browser/sessions/session_service_utils.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
+#include "chrome/browser/shuttle/session_manager.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/ui/browser_init_state.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_collection.h"
@@ -43,6 +45,7 @@
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/window_feature_controller/window_feature_controller.h"
 #include "chrome/browser/ui/window_metadata/window_metadata_controller.h"
+#include "components/sessions/content/content_platform_specific_tab_data.h"
 #include "components/sessions/content/content_serialized_navigation_builder.h"
 #include "components/sessions/content/session_tab_helper.h"
 #include "components/sessions/core/command_storage_manager.h"
@@ -59,7 +62,9 @@
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_details.h"
 #include "content/public/browser/navigation_entry.h"
+#include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/session_storage_namespace_handle.h"
+#include "content/public/browser/storage_partition.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -308,17 +313,26 @@ void SessionServiceBase::TabInserted(WebContents* contents) {
   }
   SetTabWindow(session_tab_helper->window_id(),
                session_tab_helper->session_id());
+  if (auto* service = shuttle::ShuttleService::Get(profile())) {
+    for (const auto& [key, value] :
+         service->sessions().CaptureRestoreData(contents)) {
+      ScheduleCommand(sessions::CreateAddTabExtraDataCommand(
+          session_tab_helper->session_id(), key, value));
+    }
+  }
+
   // Record the association between the SessionStorageNamespaceHandle and the
   // tab.
   //
-  // TODO(ajwong): This should be processing the whole map rather than
-  // just the default. This in particular will not work for tabs with only
-  // isolated apps which won't have a default partition.
+  // Use the active partition, including isolated agent storage. A namespace
+  // not created yet is recorded after the first committed navigation.
   content::SessionStorageNamespaceHandle* session_storage_namespace =
-      contents->GetController().GetDefaultSessionStorageNamespace();
-  ScheduleCommand(sessions::CreateSessionStorageAssociatedCommand(
-      session_tab_helper->session_id(), session_storage_namespace->id()));
-  session_storage_namespace->SetShouldPersist(true);
+      sessions::SessionStorageNamespaceForTab(contents);
+  if (session_storage_namespace) {
+    ScheduleCommand(sessions::CreateSessionStorageAssociatedCommand(
+        session_tab_helper->session_id(), session_storage_namespace->id()));
+    session_storage_namespace->SetShouldPersist(true);
+  }
 
   // The tab being inserted is most likely already registered by
   // Browser::WebContentsCreated, but just register the UserData again.
@@ -332,10 +346,12 @@ void SessionServiceBase::TabClosing(WebContents* contents) {
       sessions::SessionTabHelper::FromWebContents(contents);
   if (ShouldDeleteSessionStorageOnTabClosing(session_tab_helper->window_id())) {
     content::SessionStorageNamespaceHandle* session_storage_namespace =
-        contents->GetController().GetDefaultSessionStorageNamespace();
+        sessions::SessionStorageNamespaceForTab(contents);
     // Allow the associated sessionStorage to get deleted; the tab close is
     // being committed and it won't be needed in session restore.
-    session_storage_namespace->SetShouldPersist(false);
+    if (session_storage_namespace) {
+      session_storage_namespace->SetShouldPersist(false);
+    }
   }
   TabClosed(session_tab_helper->window_id(), session_tab_helper->session_id());
 }
@@ -351,6 +367,11 @@ void SessionServiceBase::TabRestored(WebContents* tab, bool pinned) {
     return;
   }
 
+  if (auto* storage = sessions::SessionStorageNamespaceForTab(tab)) {
+    // An isolated namespace may first be created after TabInserted. Its saved
+    // id is useful across restart only if its owner also retains the data.
+    storage->SetShouldPersist(true);
+  }
   BuildCommandsForTab(session_tab_helper->window_id(), tab, -1, std::nullopt,
                       std::nullopt, pinned, nullptr);
   command_storage_manager()->StartSaveTimer();
@@ -661,6 +682,14 @@ void SessionServiceBase::BuildCommandsForTab(
   command_storage_manager()->AppendRebuildCommand(
       sessions::CreateSetTabWindowCommand(window_id, session_id));
 
+  if (auto* service = shuttle::ShuttleService::Get(profile())) {
+    for (const auto& [key, value] :
+         service->sessions().CaptureRestoreData(tab)) {
+      command_storage_manager()->AppendRebuildCommand(
+          sessions::CreateAddTabExtraDataCommand(session_id, key, value));
+    }
+  }
+
   const int current_index = tab->GetController().GetCurrentEntryIndex();
   const int min_index =
       std::max(current_index - sessions::gMaxPersistNavigationCount, 0);
@@ -710,9 +739,11 @@ void SessionServiceBase::BuildCommandsForTab(
 
   // Record the association between the sessionStorage namespace and the tab.
   content::SessionStorageNamespaceHandle* session_storage_namespace =
-      tab->GetController().GetDefaultSessionStorageNamespace();
-  ScheduleCommand(sessions::CreateSessionStorageAssociatedCommand(
-      session_tab_helper->session_id(), session_storage_namespace->id()));
+      sessions::SessionStorageNamespaceForTab(tab);
+  if (session_storage_namespace) {
+    ScheduleCommand(sessions::CreateSessionStorageAssociatedCommand(
+        session_tab_helper->session_id(), session_storage_namespace->id()));
+  }
 }
 
 void SessionServiceBase::BuildCommandsForBrowser(

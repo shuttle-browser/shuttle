@@ -36,6 +36,7 @@
 #include "components/sessions/core/session_constants.h"
 #include "components/sessions/core/session_id.h"
 #include "components/sessions/core/session_types.h"
+#include "components/sessions/core/tab_restore_pruning.h"
 #include "components/sessions/core/tab_restore_service.h"
 #include "components/sessions/core/tab_restore_service_client.h"
 #include "components/sessions/core/tab_restore_service_observer.h"
@@ -187,7 +188,9 @@ void ReconstructSplits(
                    std::vector<raw_ptr<tab_restore::Tab>>>& split_tabs_map,
     const std::map<SessionID, LiveTab*>& restored_tab_map) {
   for (const auto& [split_id, tabs] : split_tabs_map) {
-    CHECK(tabs.size() == 2);
+    if (!context || tabs.size() != 2) {
+      continue;
+    }
     auto leading_it = restored_tab_map.find(tabs[0]->id);
     auto trailing_it = restored_tab_map.find(tabs[1]->id);
     if (leading_it != restored_tab_map.end() &&
@@ -1018,6 +1021,9 @@ std::optional<std::vector<LiveTab*>> TabRestoreServiceHelper::RestoreEntryById(
     LiveTabContext* context,
     SessionID id,
     ui::mojom::WindowOpenDisposition disposition) {
+  if (!client_->IsReadyToRestore()) {
+    return std::nullopt;
+  }
   auto entry_iterator = GetEntryIteratorById(id);
   if (entry_iterator == entries_.end()) {
     return std::nullopt;
@@ -1025,6 +1031,88 @@ std::optional<std::vector<LiveTab*>> TabRestoreServiceHelper::RestoreEntryById(
 
   if (observer_) {
     observer_->OnRestoreEntryById(id, entry_iterator);
+  }
+  // Drop rejected isolated tabs before creating any window or choosing its
+  // selected tab. A deleted identity must not leave a blank restored window.
+  bool rejected_requested_tab = false;
+  auto reject = [this, id, &rejected_requested_tab](const auto& tab) {
+    if (client_->ShouldRestoreTab(*tab)) {
+      return false;
+    }
+    rejected_requested_tab |= tab->id == id || tab->original_id == id;
+    return true;
+  };
+  bool empty = false;
+  std::optional<SessionID> surviving_requested_tab;
+  const bool restore_whole_entry =
+      (*entry_iterator)->id == id || (*entry_iterator)->original_id == id;
+  switch ((*entry_iterator)->type) {
+    case tab_restore::Type::TAB:
+      empty =
+          !client_->ShouldRestoreTab(static_cast<const Tab&>(**entry_iterator));
+      break;
+    case tab_restore::Type::WINDOW: {
+      auto& window = static_cast<Window&>(**entry_iterator);
+      if (window.tabs.empty()) {
+        empty = true;
+        break;
+      }
+      const int selected = std::clamp(window.selected_tab_index, 0,
+                                      static_cast<int>(window.tabs.size()) - 1);
+      const auto selected_id = window.tabs[selected]->id;
+      std::erase_if(window.tabs, reject);
+      const auto split_result =
+          NormalizeRestoreSplits(window.tabs, window.split_tabs, id);
+      rejected_requested_tab |= split_result.rejected_request;
+      surviving_requested_tab = split_result.surviving_requested_tab;
+      rejected_requested_tab |=
+          PruneEmptyRestoreGroups(window.tabs, window.tab_groups, id);
+      empty = window.tabs.empty();
+      window.selected_tab_index = 0;
+      for (size_t i = 0; i < window.tabs.size(); ++i) {
+        if (window.tabs[i]->id == selected_id) {
+          window.selected_tab_index = i;
+          break;
+        }
+      }
+      break;
+    }
+    case tab_restore::Type::GROUP: {
+      auto& group = static_cast<Group&>(**entry_iterator);
+      std::erase_if(group.tabs, reject);
+      const auto split_result =
+          NormalizeRestoreSplits(group.tabs, group.split_tabs, id);
+      rejected_requested_tab |= split_result.rejected_request;
+      surviving_requested_tab = split_result.surviving_requested_tab;
+      empty = group.tabs.empty();
+      break;
+    }
+    case tab_restore::Type::SPLIT: {
+      auto& split = static_cast<Split&>(**entry_iterator);
+      std::erase_if(split.tabs, reject);
+      empty = split.tabs.empty();
+      if (split.tabs.size() == 1) {
+        auto survivor = std::move(split.tabs.front());
+        MakeRestoredTabStandalone(*survivor);
+        if (restore_whole_entry) {
+          survivor->original_id = id;
+        }
+        *entry_iterator = std::move(survivor);
+      }
+      break;
+    }
+  }
+  if (empty) {
+    entries_.erase(entry_iterator);
+    NotifyEntriesChanged();
+    return std::vector<LiveTab*>();
+  }
+  if (rejected_requested_tab && !restore_whole_entry) {
+    NotifyEntriesChanged();
+    return std::vector<LiveTab*>();
+  }
+  if (surviving_requested_tab && !restore_whole_entry) {
+    id = *surviving_requested_tab;
   }
   restoring_ = true;
   auto& entry = **entry_iterator;

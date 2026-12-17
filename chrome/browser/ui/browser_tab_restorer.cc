@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/user_metrics.h"
@@ -9,6 +10,7 @@
 #include "base/supports_user_data.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_live_tab_context.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
@@ -105,7 +107,41 @@ void BrowserTabRestorer::OnBrowserRemoved(BrowserWindowInterface* browser) {
 
 }  // namespace
 
+void RestoreTabById(BrowserWindowInterface* browser,
+                    SessionID id,
+                    ui::mojom::WindowOpenDisposition disposition) {
+  auto* agents = shuttle::ShuttleService::Get(browser->GetProfile());
+  if (agents && !agents->profiles().StartupCleanupDone()) {
+    agents->profiles().WhenStartupCleanupDone(base::BindOnce(
+        [](base::WeakPtr<BrowserWindowInterface> weak_browser, SessionID id,
+           ui::mojom::WindowOpenDisposition disposition) {
+          if (weak_browser) {
+            RestoreTabById(weak_browser.get(), id, disposition);
+          }
+        },
+        browser->GetWeakPtr(), id, disposition));
+    return;
+  }
+  auto* service =
+      TabRestoreServiceFactory::GetForProfile(browser->GetProfile());
+  auto* context = BrowserLiveTabContext::From(browser);
+  if (service && context) {
+    service->RestoreEntryById(context, id, disposition);
+  }
+}
+
 void RestoreTab(BrowserWindowInterface* browser) {
+  auto* agents = shuttle::ShuttleService::Get(browser->GetProfile());
+  if (agents && !agents->profiles().StartupCleanupDone()) {
+    agents->profiles().WhenStartupCleanupDone(base::BindOnce(
+        [](base::WeakPtr<BrowserWindowInterface> weak_browser) {
+          if (weak_browser) {
+            RestoreTab(weak_browser.get());
+          }
+        },
+        browser->GetWeakPtr()));
+    return;
+  }
   base::RecordAction(base::UserMetricsAction("RestoreTab"));
 
   sessions::TabRestoreService* service =
