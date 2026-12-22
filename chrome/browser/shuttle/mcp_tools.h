@@ -42,6 +42,8 @@ struct ToolContext {
   raw_ptr<ShuttleService> service;
   // Host header of the MCP request ("127.0.0.1:9222"), for CDP URLs.
   std::string host;
+  // The MCP client's session (McpClients), or "" for a stateless client.
+  std::string client_id;
 };
 
 using ToolFunction = void (*)(const ToolContext& context,

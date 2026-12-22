@@ -1752,5 +1752,8 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   (`copied_from_base_feature_if: "overridden"`). `DeclarativeWebMCP` stays off. Only `runtime_enabled_features.cc` changes.
 - **90** `webmcp_tools.{h,cc}`: MCP tools `webmcp-tools` and `webmcp-call` over an internal DevTools session (domain
   `WebMCP`); MCP.md "Page-provided tools". Probe `smoke-webmcp.mjs`, in `smoke-all.sh`.
-- **State: syntax-checked only; not built, smoke not run, no SH-Review yet.** Next: `plans/WEBMCP-TOOLS.md`
-  (`webmcp-enable`, native tools per MCP client).
+- **91** MCP client sessions (`Mcp-Session-Id`, event stream, DELETE) in `devtools_http_handler` and the new
+  `mcp_clients.{h,cc}`; `webmcp-enable` / `webmcp-disable` replace `webmcp-tools`; page tools as native MCP tools per
+  client and tab (`WebMcpWatcher` in `webmcp_tools`, `webmcp_schema.{h,cc}`). Also the SH-Review fixes for 90: capped URL,
+  no parsing of oversized messages, bounded early results, "cancellation was requested".
+- **State: syntax-checked only; not built, smoke not run.** Design: `plans/WEBMCP-TOOLS.md`.

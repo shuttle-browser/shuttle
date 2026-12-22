@@ -163,10 +163,27 @@ DevToolsManagerDelegate::CreateConnectionFilter(const std::string& session_id,
   return nullptr;
 }
 
-void DevToolsManagerDelegate::HandleMcpRequest(const std::string& host,
-                                               const std::string& body,
-                                               HttpResponseCallback callback) {
-  std::move(callback).Run(404, "text/plain", "Not found");
+DevToolsManagerDelegate::McpRequest::McpRequest() = default;
+DevToolsManagerDelegate::McpRequest::McpRequest(McpRequest&&) = default;
+DevToolsManagerDelegate::McpRequest&
+DevToolsManagerDelegate::McpRequest::operator=(McpRequest&&) = default;
+DevToolsManagerDelegate::McpRequest::~McpRequest() = default;
+
+DevToolsManagerDelegate::McpResponse::McpResponse() = default;
+DevToolsManagerDelegate::McpResponse::McpResponse(int status,
+                                                  std::string content_type,
+                                                  std::string body)
+    : status(status),
+      content_type(std::move(content_type)),
+      body(std::move(body)) {}
+DevToolsManagerDelegate::McpResponse::McpResponse(McpResponse&&) = default;
+DevToolsManagerDelegate::McpResponse&
+DevToolsManagerDelegate::McpResponse::operator=(McpResponse&&) = default;
+DevToolsManagerDelegate::McpResponse::~McpResponse() = default;
+
+void DevToolsManagerDelegate::HandleMcpRequest(McpRequest request,
+                                               McpResponseCallback callback) {
+  std::move(callback).Run(McpResponse(404, "text/plain", "Not found"));
 }
 
 DevToolsManagerDelegate::~DevToolsManagerDelegate() = default;

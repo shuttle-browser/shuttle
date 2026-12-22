@@ -83,9 +83,9 @@ class DevToolsHttpHandler {
   // Shuttle: the in-browser MCP server at /mcp.
   void OnMcpRequest(int connection_id, const net::HttpServerRequestInfo& info);
   void SendMcpResponse(int connection_id,
-                       int status,
-                       std::string content_type,
-                       std::string body);
+                       DevToolsManagerDelegate::McpResponse response);
+  void WriteMcpStream(int connection_id, std::string data);
+  void CloseMcpStream(int connection_id);
   void OnFrontendResourceRequest(int connection_id, std::string_view path);
   void OnWebSocketRequest(int connection_id,
                           const net::HttpServerRequestInfo& info);
@@ -137,6 +137,9 @@ class DevToolsHttpHandler {
   using ConnectionToClientMap =
       std::map<int, std::unique_ptr<DevToolsAgentHostClientImpl>>;
   ConnectionToClientMap connection_to_client_;
+  // Shuttle: open MCP event streams; the closure tells their owner that the
+  // socket closed.
+  std::map<int, base::OnceClosure> mcp_streams_;
   raw_ptr<DevToolsManagerDelegate> delegate_;
   std::unique_ptr<DevToolsSocketFactory> socket_factory_;
   base::WeakPtrFactory<DevToolsHttpHandler> weak_factory_{this};

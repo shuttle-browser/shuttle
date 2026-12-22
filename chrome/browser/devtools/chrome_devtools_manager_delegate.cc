@@ -262,9 +262,8 @@ void ChromeDevToolsManagerDelegate::Activate(
 }
 
 void ChromeDevToolsManagerDelegate::HandleMcpRequest(
-    const std::string& host,
-    const std::string& body,
-    HttpResponseCallback callback) {
+    McpRequest request,
+    McpResponseCallback callback) {
   // The MCP server starts once the profile is loaded (GetLastUsedProfile()
   // would block on it).
   Profile* profile = ProfileManager::GetLastUsedProfileIfLoaded();
@@ -273,11 +272,11 @@ void ChromeDevToolsManagerDelegate::HandleMcpRequest(
                     profile->GetOriginalProfile())
               : nullptr;
   if (!service) {
-    std::move(callback).Run(503, "text/plain",
-                            "Shuttle is still starting up.");
+    std::move(callback).Run(
+        McpResponse(503, "text/plain", "Shuttle is still starting up."));
     return;
   }
-  service->HandleMcpRequest(host, body, std::move(callback));
+  service->HandleMcpRequest(std::move(request), std::move(callback));
 }
 
 std::unique_ptr<content::DevToolsManagerDelegate::ConnectionFilter>

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string_view>
 #include <utility>
 
@@ -105,6 +106,8 @@ const char kNativeFilePathStyle[] = "posix";
 
 const int32_t kSendBufferSizeForDevTools = 256 * 1024 * 1024;  // 256Mb
 const int32_t kReceiveBufferSizeForDevTools = 100 * 1024 * 1024;  // 100Mb
+// Shuttle: events are about 100 bytes; more are dropped if the client stalls.
+const int32_t kSendBufferSizeForMcpStream = 64 * 1024;
 
 const char kRemoteUrlPattern[] =
     "https://chrome-devtools-frontend.appspot.com/serve_rev/%s/%s.html";
@@ -218,6 +221,11 @@ class ServerWrapper : net::HttpServer::Delegate {
   void Send404(int connection_id);
   void Send500(int connection_id, const std::string& message);
   void Close(int connection_id);
+  // Shuttle: turns the connection into an MCP event stream, which takes no
+  // further requests. `Forget` runs once its owner knows it closed.
+  void StartMcpStream(int connection_id);
+  void WriteMcpStream(int connection_id, std::string data);
+  void ForgetMcpStream(int connection_id);
 
   ~ServerWrapper() override {}
 
@@ -243,6 +251,8 @@ class ServerWrapper : net::HttpServer::Delegate {
   bool bundles_resources_;
   // Shuttle: network-mode token ("" = localhost only, no token).
   const std::string access_token_;
+  // Shuttle: connections that are MCP event streams.
+  std::set<int> mcp_streams_;
 };
 
 ServerWrapper::ServerWrapper(base::WeakPtr<DevToolsHttpHandler> handler,
@@ -335,6 +345,27 @@ void ServerWrapper::Send500(int connection_id,
 
 void ServerWrapper::Close(int connection_id) {
   server_->Close(connection_id);
+}
+
+void ServerWrapper::StartMcpStream(int connection_id) {
+  mcp_streams_.insert(connection_id);
+  // A client that stops reading must not pile up events.
+  server_->SetSendBufferSize(connection_id, kSendBufferSizeForMcpStream);
+  net::HttpServerResponseInfo headers(net::HTTP_OK);
+  headers.AddHeader("Content-Type", "text/event-stream");
+  headers.AddHeader("Cache-Control", "no-cache");
+  PopulateDefaultResponseHeaders(headers);
+  // The comment makes clients see the open stream at once.
+  WriteMcpStream(connection_id,
+                 base::StrCat({headers.Serialize(), ": open\n\n"}));
+}
+
+void ServerWrapper::WriteMcpStream(int connection_id, std::string data) {
+  server_->SendRaw(connection_id, data, kDevtoolsHttpHandlerTrafficAnnotation);
+}
+
+void ServerWrapper::ForgetMcpStream(int connection_id) {
+  mcp_streams_.erase(connection_id);
 }
 
 // Thread and ServerWrapper lifetime management ------------------------------
@@ -612,6 +643,11 @@ static std::string_view GetMimeType(std::string_view filename) {
 
 void ServerWrapper::OnHttpRequest(int connection_id,
                                   const net::HttpServerRequestInfo& request) {
+  if (mcp_streams_.contains(connection_id)) {
+    // An answer would end up inside the event stream.
+    Close(connection_id);
+    return;
+  }
   net::HttpServerRequestInfo info = request;
   if (!CheckAccess(connection_id, info)) {
     return;
@@ -949,31 +985,69 @@ void DevToolsHttpHandler::OnMcpRequest(
             "Rejected an MCP request from the " + origin->second + " origin.");
     return;
   }
-  if (info.method != "POST") {
-    SendMcpResponse(connection_id, net::HTTP_METHOD_NOT_ALLOWED, "text/plain",
-                    "The MCP endpoint accepts POST only.");
-    return;
-  }
-  auto host = info.headers.find("host");
+  DevToolsManagerDelegate::McpRequest request;
+  request.method = info.method;
+  request.host = info.GetHeaderValue("host");
+  request.session_id = info.GetHeaderValue("mcp-session-id");
+  request.accept = info.GetHeaderValue("accept");
+  request.body = info.data;
+  request.connection_id = connection_id;
+  request.write_stream =
+      base::BindRepeating(&DevToolsHttpHandler::WriteMcpStream,
+                          weak_factory_.GetWeakPtr(), connection_id);
+  request.close_stream =
+      base::BindRepeating(&DevToolsHttpHandler::CloseMcpStream,
+                          weak_factory_.GetWeakPtr(), connection_id);
   delegate_->HandleMcpRequest(
-      host != info.headers.end() ? host->second : std::string(), info.data,
+      std::move(request),
       base::BindOnce(&DevToolsHttpHandler::SendMcpResponse,
                      weak_factory_.GetWeakPtr(), connection_id));
 }
 
-void DevToolsHttpHandler::SendMcpResponse(int connection_id,
-                                          int status,
-                                          std::string content_type,
-                                          std::string body) {
+void DevToolsHttpHandler::WriteMcpStream(int connection_id, std::string data) {
+  if (!thread_ || !mcp_streams_.contains(connection_id)) {
+    return;
+  }
+  thread_->task_runner()->PostTask(
+      FROM_HERE, base::BindOnce(&ServerWrapper::WriteMcpStream,
+                                base::Unretained(server_wrapper_.get()),
+                                connection_id, std::move(data)));
+}
+
+void DevToolsHttpHandler::CloseMcpStream(int connection_id) {
+  if (!thread_ || !mcp_streams_.contains(connection_id)) {
+    return;
+  }
+  thread_->task_runner()->PostTask(
+      FROM_HERE,
+      base::BindOnce(&ServerWrapper::Close,
+                     base::Unretained(server_wrapper_.get()), connection_id));
+}
+
+void DevToolsHttpHandler::SendMcpResponse(
+    int connection_id,
+    DevToolsManagerDelegate::McpResponse mcp_response) {
   if (!thread_) {
     return;
   }
-  net::HttpServerResponseInfo response(
-      static_cast<net::HttpStatusCode>(status));
-  if (status == net::HTTP_METHOD_NOT_ALLOWED) {
-    response.AddHeader("Allow", "POST");
+  if (mcp_response.stream) {
+    // Answered while its request is handled, so OnClose() comes later.
+    mcp_streams_[connection_id] = std::move(mcp_response.stream_closed);
+    thread_->task_runner()->PostTask(
+        FROM_HERE,
+        base::BindOnce(&ServerWrapper::StartMcpStream,
+                       base::Unretained(server_wrapper_.get()), connection_id));
+    return;
   }
-  response.SetBody(body, content_type);
+  net::HttpServerResponseInfo response(
+      static_cast<net::HttpStatusCode>(mcp_response.status));
+  if (!mcp_response.allow.empty()) {
+    response.AddHeader("Allow", mcp_response.allow);
+  }
+  if (!mcp_response.session_id.empty()) {
+    response.AddHeader("Mcp-Session-Id", mcp_response.session_id);
+  }
+  response.SetBody(mcp_response.body, mcp_response.content_type);
   thread_->task_runner()->PostTask(
       FROM_HERE, base::BindOnce(&ServerWrapper::SendResponse,
                                 base::Unretained(server_wrapper_.get()),
@@ -1154,6 +1228,20 @@ void DevToolsHttpHandler::OnWebSocketMessage(int connection_id,
 }
 
 void DevToolsHttpHandler::OnClose(int connection_id) {
+  if (auto stream = mcp_streams_.find(connection_id);
+      stream != mcp_streams_.end()) {
+    base::OnceClosure closed = std::move(stream->second);
+    mcp_streams_.erase(stream);
+    if (thread_) {
+      thread_->task_runner()->PostTask(
+          FROM_HERE, base::BindOnce(&ServerWrapper::ForgetMcpStream,
+                                    base::Unretained(server_wrapper_.get()),
+                                    connection_id));
+    }
+    if (closed) {
+      std::move(closed).Run();
+    }
+  }
   auto removed_count = connection_to_client_.erase(connection_id);
   if (delegate_ && removed_count > 0 &&
       mode_ ==

@@ -1,7 +1,7 @@
 # Plan: page tools (WebMCP) as native MCP tools
 
 Status: design agreed with Toby (2026-12-22): enabling is per MCP client connection and tab. Branch `sh/webmcp`: forks 89
-and 90 are written and syntax-checked, **not built, smoke not run**. The rest of this plan is not started.
+and 90 are written and syntax-checked, **not built, smoke not run**. Step 0 is done (go); steps 1-3 are in progress.
 
 ## Goal
 
@@ -48,7 +48,19 @@ A mock MCP server (Node, `/tmp`): session id, GET event stream, a tool `enable` 
 3. Does it also react to a notification sent on the POST response as an event stream?
 4. After the server forgets the session (404, i.e. a browser restart): does it initialize again?
 
-**Stop and ask Toby if 2 is no.** Codex: same test if it is quick, otherwise note it as unknown.
+**Result (2026-12-22): go.** Claude Code 2.1.354, Sonnet 5.6, 16 runs:
+
+| Question | Answer |
+| --- | --- |
+| 1. GET stream, re-fetch | Yes: opens it right after `initialize`; `tools/list` 2-16 ms after a notification |
+| 2. New tool in the same turn | Yes, with and without tool search, but it is a race: if the `enable` reply arrives before the new list, the model doesn't see the tool |
+| 3. Notification on the POST reply | Yes, with the same race |
+| 4. 404 for a forgotten session | Initializes again and repeats the call by itself |
+
+Without tool search, the notification alone failed in 3 of 8 runs (GET stream 1 of 4, POST reply 2 of 4). **Holding the
+`enable` reply until the client has fetched `tools/list` again (at most 1 s, then 50 ms) worked in 4 of 4.** Without any
+notification the tool never appears. Codex 0.179.0 (one run) opens the stream but didn't fetch the list again: it needs
+`webmcp-call`. Both clients first send `server/discover` without a session id and fall back to `initialize`.
 
 ### 1. Transport: sessions and an event stream
 
@@ -60,7 +72,8 @@ A mock MCP server (Node, `/tmp`): session id, GET event stream, a tool `enable` 
   comment line every 25 s. One stream per client (a new one replaces the old). GET without an id: still 405.
 - DELETE ends the client. Otherwise its state goes 30 min after the last request with no stream open. At most 256 clients.
 - The Origin check and the network-mode token apply to GET and DELETE as they do to POST.
-- `listChanged: true` only in the `initialize` reply that carries a session id.
+- `listChanged: true` only in the `initialize` reply that carries a session id. With 256 clients the one idle longest
+  without a stream goes; if all have streams, `initialize` answers without an id (stateless).
 
 ### 2. Enable, list, call
 
@@ -78,6 +91,40 @@ A mock MCP server (Node, `/tmp`): session id, GET event stream, a tool `enable` 
 - `tools/call` looks the name up in the client's list and runs that `toolId` through `CallWebMcpTool` (same envelope and
   stale-id protection). A name that is gone: "the page's tools changed, list again".
 - `kInstructions` describes enable first, then the direct call.
+
+### Interface (fixed before the code, tests are written against it)
+
+HTTP, all on `/mcp`; the Origin check (403) and the network token (401) come first for every method:
+
+| Request | Answer |
+| --- | --- |
+| POST `initialize` | 200, header `Mcp-Session-Id`, `capabilities.tools.listChanged: true` |
+| POST without an id | As before: stateless, `listChanged` not offered |
+| POST, GET, DELETE with an unknown id | 404 |
+| GET with a known id, `Accept: text/event-stream` | 200 `text/event-stream`, stays open; a second GET closes the first |
+| GET with a known id, other `Accept` | 406 |
+| GET or DELETE without an id; any other method | 405 |
+| DELETE with a known id | 200, stream closed, id unknown from then on |
+
+- `webmcp-enable {targetId}` returns `{targetId, origin, url, untrusted, notice, tools, native}` plus `truncated` and
+  `loading` when true. `tools[]`: `toolId`, `name` (the page's), `description`, `inputSchema`, `outputSchema`,
+  `annotations`, and for a client with a session `mcpName` (the name in its `tools/list`). `native` is false for a
+  stateless client. With an open stream the reply waits for the client's next `tools/list`, at most 1 s.
+- `webmcp-disable {targetId}` returns `{targetId, disabled}`; `disabled` is false if it wasn't enabled.
+- `webmcp-tools` is gone. `webmcp-call` is unchanged; its messages name `webmcp-enable`.
+- An `mcpName` stands for one definition (page name, description, schemas, annotations): the same after a reload or a new
+  registration, a new name when the definition changes. A name per registration would rename a page's tools whenever it
+  re-registers them.
+- Document guard: when the page was replaced since the client last saw the tab, the first call by `mcpName` isn't run and
+  names the new URL; further calls stay refused for 500 ms. Seen counts from a `webmcp-enable` reply, a navigating tool,
+  or another Shuttle call on the tab that started after the navigation.
+- Listed schemas are reduced to a subset; what can't be kept becomes `{"type":"object"}` plus a note. No `outputSchema`
+  or annotations in the list.
+- Limits: 8 tabs per client, 64 tools and 128 KB per tab in the list, URLs cut at 2 KB. At 256 clients, those that never
+  did anything after `initialize` go first (they also expire after 5 min).
+- A page tool called by `mcpName` returns the envelope of `webmcp-call` (30 s timeout). A name that was listed and is
+  gone: a tool result with `isError` and "list again"; a name never seen: JSON-RPC error -32602 as before.
+- A tab keeps its `t<N>` while it is enabled for the client; enabling it again after it lapsed takes a new `N`.
 
 ### 3. Tests
 
