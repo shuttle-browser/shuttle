@@ -257,7 +257,7 @@ void McpClients::EnabledTab::Rebuild() {
 }
 
 McpClients::McpClients(SessionManager* sessions)
-    : sessions_(sessions), next_number_(base::RandInt(1, 999999)) {}
+    : sessions_(sessions), next_number_(base::RandIntInclusive(1, 999999)) {}
 
 McpClients::~McpClients() {
   Shutdown();
@@ -538,16 +538,33 @@ void McpClients::Enable(const std::string& client_id,
     client->tabs.push_back(std::move(added));
     tab->watcher->Refresh();
   }
-  tab->watcher->WhenReady(base::BindOnce(
-      &McpClients::OnRead, weak_factory_.GetWeakPtr(), client_id, target_id,
-      tab->id, base::TimeTicks::Now() + kEnableTimeout, std::move(callback)));
+  const int64_t call = next_id_++;
+  enable_calls_.emplace(call, std::move(callback));
+  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE,
+      base::BindOnce(&McpClients::Answer, weak_factory_.GetWeakPtr(), call,
+                     ToolResult::Error("The page is busy or keeps navigating: "
+                                       "call webmcp-enable again later")),
+      kEnableTimeout);
+  tab->watcher->WhenReady(base::BindOnce(&McpClients::OnRead,
+                                         weak_factory_.GetWeakPtr(), client_id,
+                                         target_id, tab->id, call));
+}
+
+void McpClients::Answer(int64_t call, ToolResult result) {
+  auto it = enable_calls_.find(call);
+  if (it == enable_calls_.end()) {
+    return;
+  }
+  ToolCallback callback = std::move(it->second);
+  enable_calls_.erase(it);
+  std::move(callback).Run(std::move(result));
 }
 
 void McpClients::OnRead(const std::string& client_id,
                         const std::string& target_id,
                         int64_t enabled_id,
-                        base::TimeTicks deadline,
-                        ToolCallback callback,
+                        int64_t call,
                         std::string error) {
   EnabledTab* tab = FindTab(client_id, target_id, enabled_id);
   Client* client = Find(client_id);
@@ -555,15 +572,14 @@ void McpClients::OnRead(const std::string& client_id,
   // read again (`error` is of a read that may be over).
   if (!tab || !tab->watcher->ready() || !tab->watcher->error().empty() ||
       !client->stream || client->Fingerprint() == client->fetched) {
-    ReplyEnabled(client_id, target_id, enabled_id, deadline,
-                 std::move(callback));
+    ReplyEnabled(client_id, target_id, enabled_id, call);
     return;
   }
   const int hold = client->next_hold++;
   client->holds.emplace(
-      hold, base::BindOnce(&McpClients::ReplyEnabled,
-                           weak_factory_.GetWeakPtr(), client_id, target_id,
-                           enabled_id, deadline, std::move(callback)));
+      hold,
+      base::BindOnce(&McpClients::ReplyEnabled, weak_factory_.GetWeakPtr(),
+                     client_id, target_id, enabled_id, call));
   // Also if it was told of this list already: it hasn't fetched it.
   client->notified = client->fetched;
   Notify(*client);
@@ -577,31 +593,29 @@ void McpClients::OnRead(const std::string& client_id,
 void McpClients::ReplyEnabled(const std::string& client_id,
                               const std::string& target_id,
                               int64_t enabled_id,
-                              base::TimeTicks deadline,
-                              ToolCallback callback) {
+                              int64_t call) {
   EnabledTab* tab = FindTab(client_id, target_id, enabled_id);
   if (!tab) {
-    std::move(callback).Run(ToolResult::Error(
-        "Not enabled: meanwhile the tab was closed, left the site or was "
-        "disabled, or the MCP session ended"));
+    Answer(
+        call,
+        ToolResult::Error(
+            "Not enabled: meanwhile the tab was closed, left the site or was "
+            "disabled, or the MCP session ended"));
     return;
   }
   if (!tab->watcher->ready()) {
     // The page navigated, or another call reads it again.
-    if (base::TimeTicks::Now() >= deadline) {
-      std::move(callback).Run(ToolResult::Error(
-          "The page keeps navigating: call webmcp-enable again when it has "
-          "settled"));
+    if (!enable_calls_.contains(call)) {
       return;
     }
-    tab->watcher->WhenReady(base::BindOnce(
-        &McpClients::OnRead, weak_factory_.GetWeakPtr(), client_id, target_id,
-        enabled_id, deadline, std::move(callback)));
+    tab->watcher->WhenReady(
+        base::BindOnce(&McpClients::OnRead, weak_factory_.GetWeakPtr(),
+                       client_id, target_id, enabled_id, call));
     return;
   }
   if (std::string error = tab->watcher->error(); !error.empty()) {
     DropTab(client_id, target_id);
-    std::move(callback).Run(ToolResult::Error(std::move(error)));
+    Answer(call, ToolResult::Error(std::move(error)));
     return;
   }
   // As it is now, not as it was read: the page may have changed since.
@@ -625,8 +639,8 @@ void McpClients::ReplyEnabled(const std::string& client_id,
   if (tab->watcher->IsLoading()) {
     envelope.Set("loading", true);
   }
-  std::move(callback).Run(
-      WebMcpListResult(std::move(envelope), std::move(tools), tab->truncated));
+  Answer(call, WebMcpListResult(std::move(envelope), std::move(tools),
+                                tab->truncated));
 }
 
 bool McpClients::Disable(const std::string& client_id,

@@ -95,14 +95,14 @@ class McpClients {
   void OnRead(const std::string& client_id,
               const std::string& target_id,
               int64_t enabled_id,
-              base::TimeTicks deadline,
-              ToolCallback callback,
+              int64_t call,
               std::string error);
   void ReplyEnabled(const std::string& client_id,
                     const std::string& target_id,
                     int64_t enabled_id,
-                    base::TimeTicks deadline,
-                    ToolCallback callback);
+                    int64_t call);
+  // Answers the webmcp-enable `call`, unless it was answered already.
+  void Answer(int64_t call, ToolResult result);
   void ScheduleNotification(Client& client);
   void NotifyWhenSettled(const std::string& client_id);
   void Notify(Client& client);
@@ -116,7 +116,9 @@ class McpClients {
 
   const raw_ptr<SessionManager> sessions_;
   std::map<std::string, std::unique_ptr<Client>> clients_;
-  // For streams and enabled tabs.
+  // webmcp-enable calls not answered yet.
+  std::map<int64_t, ToolCallback> enable_calls_;
+  // For streams, enabled tabs and webmcp-enable calls.
   int64_t next_id_ = 1;
   // For the documents' tool names. Shared by all clients and random at start:
   // a client that initialized again (also after a browser restart) may still
