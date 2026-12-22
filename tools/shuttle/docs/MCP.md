@@ -161,7 +161,7 @@ connection filtered to the session (content hook `DevToolsManagerDelegate::Creat
 [agent-browser](https://github.com/vercel-labs/agent-browser) (Rust, Apache-2.0, bundled unmodified with LICENSE +
 NOTICE) supplies the page tools, proxied through `/mcp`.
 
-- `tools/list` = the 14 agent/session/tab tools (`kTools` in `mcp_tools.cc`) + 25 curated page tools (`snapshot click
+- `tools/list` = the 14 agent/session/tab tools and 3 `webmcp-*` tools (`kTools` in `mcp_tools.cc`) + 25 curated page tools (`snapshot click
   fill type press select check uncheck scroll wait-for eval get-text save-text screenshot back forward reload console
   errors state-save state-load hover dblclick find open`; `config/agent-browser-tools.json`), ~7.6 KB of schema instead of agent-browser's 63 KB `core` set. Kebab-case names; every page
   tool takes a required `targetId` (the session is derived from the tab). `wait-for` merges the five `wait_*` tools.
