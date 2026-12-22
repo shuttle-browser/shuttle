@@ -40,7 +40,7 @@ const cases = [
   ['open --headless', open([], ['--headless']), []],
   ['started by a program', direct(), []],
   ['restart after open', open([]), [AGENTS, HELP, link], link, 2],
-  ['restart after a start by a program', direct(link), [AGENTS, HELP, link], link, 2],
+  ['restart after a start by a program', direct(), [AGENTS, HELP, link], link, 2, 'windowless'],
 ];
 
 const pids = (prof) => spawnSync('ps', ['-axo', 'pid=,args=']).stdout.toString().split('\n')
@@ -88,6 +88,8 @@ async function restart(prof, port) {
   await sleep(1500);
   await fetch(`${base}/json/activate/${work.id}`);
   await sleep(1500); // The session file is written with a delay.
+  const selected = (await pages(port)).find((t) => t.url === link);
+  if (!selected || await evaluate(selected, 'document.visibilityState') !== 'visible') throw Error('the work tab is not selected before the restart');
   const old = pids(prof);
   fs.rmSync(path.join(prof, 'DevToolsActivePort'), { force: true });
   evaluate(help, "chrome.send('restart')");
@@ -95,7 +97,7 @@ async function restart(prof, port) {
   return portOf(prof);
 }
 
-async function run([name, launch, want, visible, restarts = 0]) {
+async function run([name, launch, want, visible, restarts = 0, windowless]) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-window-'));
   let result;
   try {
@@ -104,6 +106,7 @@ async function run([name, launch, want, visible, restarts = 0]) {
       // Else a page counts as hidden while a window of the person at this Mac covers it.
       '--disable-backgrounding-occluded-windows']);
     let port = await portOf(prof);
+    if (windowless && !(await settle(port, [])).ok) throw Error('a window opened before the restart');
     for (let i = 0; i < restarts; i++) {
       port = await restart(prof, port);
       result = await settle(port, want, visible);
@@ -124,6 +127,7 @@ async function run([name, launch, want, visible, restarts = 0]) {
 
 const only = process.argv[3]; // Optional: only the cases whose name contains this.
 if (only) cases.splice(0, cases.length, ...cases.filter(([name]) => name.includes(only)));
+if (!cases.length) { console.error(`no case matches "${only}"`); process.exit(2); }
 const results = [];
 for (let i = 0; i < cases.length; i += 4) results.push(...await Promise.all(cases.slice(i, i + 4).map(run)));
 site.closeAllConnections();

@@ -1775,6 +1775,10 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Unchanged: `--headless`, `--remote-debugging-pipe`, `--no-startup-window`, `--restore-last-session`, hidden login items.
 - **Restart** (settings page, `--restart`): 160.0.0 came back without a window and the open tabs were gone, with or without
   agents, because the new process counted as a start by a program. A restart now restores the session, without the agents
-  page taking the focus.
+  page taking the focus. `--restart` (added by the browser itself) turns off the automatic windowless start, so with
+  `--headless` or a pipe too; a background restart stays silent through its explicit `--no-startup-window`. Nothing to
+  restore = a New Tab window.
 - Side effect: with "Continue where you left off" an app launch now restores the session. With an agent tab in it 160.0.0
   crashes there (PR #71, #72), so this must not ship before those.
+- **State:** macOS dev build (cross-built on MAGWIN) of 92 + fix 1 merged with PR #71 and #72: `test-launch-window.mjs` 9/9, restore
+  with an agent tab without a crash on every start route. Not built for Linux yet, and not without #71 / #72.
