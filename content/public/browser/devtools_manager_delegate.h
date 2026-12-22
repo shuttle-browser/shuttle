@@ -253,8 +253,6 @@ class CONTENT_EXPORT DevToolsManagerDelegate {
     std::string accept;
     // The POSTed JSON-RPC message.
     std::string body;
-    // Identifies the socket; never reused.
-    int connection_id = 0;
     // Write to and close the socket once it was answered with
     // McpResponse::stream. No-ops after the connection is gone.
     base::RepeatingCallback<void(std::string)> write_stream;

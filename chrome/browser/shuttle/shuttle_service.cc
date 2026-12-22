@@ -97,12 +97,6 @@ std::string ErrorMessage(const base::Value& id,
                base::DictValue().Set("code", code).Set("message", message)));
 }
 
-// Tools that leave the client knowing which page the tab ended up on.
-bool IsNavigationTool(std::string_view name) {
-  return name == "navigate-tab" || name == "open" || name == "back" ||
-         name == "forward" || name == "reload";
-}
-
 // `list_changed`: the client can be told about changes (it has a session).
 base::DictValue InitializeResult(const base::DictValue* params,
                                  bool list_changed) {
@@ -262,8 +256,8 @@ void ShuttleService::HandleMcpRequest(McpRequest request,
   McpResponse response;
   response.stream = true;
   response.stream_closed = mcp_clients_->OpenStream(
-      request.session_id, request.connection_id,
-      std::move(request.write_stream), std::move(request.close_stream));
+      request.session_id, std::move(request.write_stream),
+      std::move(request.close_stream));
   std::move(callback).Run(std::move(response));
 }
 
@@ -298,6 +292,7 @@ void ShuttleService::HandleMcpPost(McpRequest request,
     std::move(callback).Run(McpResponse(kHttpAccepted, kJson, std::string()));
     return;
   }
+  mcp_clients_->MarkUsed(request.session_id);
   const base::DictValue* params = message.FindDict("params");
 
   auto reply = [&callback](std::string body) {
@@ -380,24 +375,6 @@ void ShuttleService::HandleMcpPost(McpRequest request,
         base::ScopedClosureRunner(base::BindOnce(
             &SessionManager::EndWork, sessions_->GetWeakPtr(), working)),
         std::move(done));
-  }
-  const std::string* target_id =
-      arguments ? arguments->FindString("targetId") : nullptr;
-  if (const int64_t document =
-          target_id ? mcp_clients_->DocumentOf(request.session_id, *target_id)
-                    : 0) {
-    done = base::BindOnce(
-        [](base::WeakPtr<ShuttleService> service, std::string client_id,
-           std::string target_id, int64_t document, bool navigates,
-           ToolCallback done, ToolResult result) {
-          if (service && !result.is_error) {
-            service->mcp_clients_->OnTabToolDone(client_id, target_id, document,
-                                                 navigates);
-          }
-          std::move(done).Run(std::move(result));
-        },
-        weak_factory_.GetWeakPtr(), request.session_id, *target_id, document,
-        IsNavigationTool(*name), std::move(done));
   }
   if (sidecar_tool) {
     // Page tools answer asynchronously (the sidecar round trip).

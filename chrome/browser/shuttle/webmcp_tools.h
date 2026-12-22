@@ -35,8 +35,17 @@ namespace shuttle {
 // Longest page URL handed to an agent.
 inline constexpr size_t kMaxEnvelopeUrlBytes = 2048;
 
+// Largest JSON of a tool list or result handed to an agent. (An MCP result
+// carries it twice: as text and as structured content.)
+inline constexpr size_t kMaxWebMcpJsonBytes = 1024 * 1024;
+
 // {origin, url, untrusted, notice}.
 base::DictValue WebMcpEnvelope(const url::Origin& origin, const GURL& url);
+
+// Puts `tools` into `envelope`, and `truncated` if some don't fit.
+ToolResult WebMcpListResult(base::DictValue envelope,
+                            base::ListValue tools,
+                            bool truncated);
 
 // Follows the tools of a tab's page: a DevTools session per document. Stays
 // with the origin it started on.
@@ -90,6 +99,7 @@ class WebMcpWatcher : public content::WebContentsObserver {
   void OnToolsAdded(base::ListValue& tools);
   void OnToolsRemoved(const base::ListValue& tools);
   void OnTooLarge();
+  void OnDetached();
   void OnReady(std::string error);
   void Gone();
 

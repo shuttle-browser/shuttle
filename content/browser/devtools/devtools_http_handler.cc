@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -221,11 +222,11 @@ class ServerWrapper : net::HttpServer::Delegate {
   void Send404(int connection_id);
   void Send500(int connection_id, const std::string& message);
   void Close(int connection_id);
-  // Shuttle: turns the connection into an MCP event stream, which takes no
-  // further requests. `Forget` runs once its owner knows it closed.
+  // Shuttle: answers a request to /mcp; a stream request (GET) either with
+  // this or with StartMcpStream().
+  void SendMcpResponse(int connection_id, net::HttpServerResponseInfo response);
   void StartMcpStream(int connection_id);
   void WriteMcpStream(int connection_id, std::string data);
-  void ForgetMcpStream(int connection_id);
 
   ~ServerWrapper() override {}
 
@@ -251,8 +252,11 @@ class ServerWrapper : net::HttpServer::Delegate {
   bool bundles_resources_;
   // Shuttle: network-mode token ("" = localhost only, no token).
   const std::string access_token_;
-  // Shuttle: connections that are MCP event streams.
+  // Shuttle: connections that are, or asked to become, MCP event streams: they
+  // take no further requests.
   std::set<int> mcp_streams_;
+  // Unanswered other requests to /mcp per connection.
+  std::map<int, int> mcp_pending_;
 };
 
 ServerWrapper::ServerWrapper(base::WeakPtr<DevToolsHttpHandler> handler,
@@ -347,8 +351,21 @@ void ServerWrapper::Close(int connection_id) {
   server_->Close(connection_id);
 }
 
+void ServerWrapper::SendMcpResponse(int connection_id,
+                                    net::HttpServerResponseInfo response) {
+  if (!mcp_streams_.erase(connection_id)) {
+    if (auto pending = mcp_pending_.find(connection_id);
+        pending != mcp_pending_.end() && --pending->second == 0) {
+      mcp_pending_.erase(pending);
+    }
+  }
+  SendResponse(connection_id, std::move(response));
+}
+
 void ServerWrapper::StartMcpStream(int connection_id) {
-  mcp_streams_.insert(connection_id);
+  if (!mcp_streams_.contains(connection_id)) {
+    return;  // Closed meanwhile.
+  }
   // A client that stops reading must not pile up events.
   server_->SetSendBufferSize(connection_id, kSendBufferSizeForMcpStream);
   net::HttpServerResponseInfo headers(net::HTTP_OK);
@@ -362,10 +379,6 @@ void ServerWrapper::StartMcpStream(int connection_id) {
 
 void ServerWrapper::WriteMcpStream(int connection_id, std::string data) {
   server_->SendRaw(connection_id, data, kDevtoolsHttpHandlerTrafficAnnotation);
-}
-
-void ServerWrapper::ForgetMcpStream(int connection_id) {
-  mcp_streams_.erase(connection_id);
 }
 
 // Thread and ServerWrapper lifetime management ------------------------------
@@ -595,6 +608,14 @@ DevToolsHttpHandler::~DevToolsHttpHandler() {
   // by the targets. It is essential that this happens before we issue delete
   // soon for the server wrapper.
   connection_to_client_.clear();
+  // Shuttle: the server closes its sockets without telling.
+  std::map<int, base::OnceClosure> mcp_streams = std::move(mcp_streams_);
+  mcp_streams_.clear();
+  for (auto& [id, closed] : mcp_streams) {
+    if (closed) {
+      std::move(closed).Run();
+    }
+  }
   TerminateOnUI(std::move(thread_), std::move(server_wrapper_),
                 std::move(socket_factory_));
   delegate_ = nullptr;
@@ -657,6 +678,16 @@ void ServerWrapper::OnHttpRequest(int connection_id,
 
   // Shuttle: the in-browser MCP server.
   if (PathWithoutParams(info.path) == "/mcp") {
+    if (info.method == "GET") {
+      // Reserved here, before another request on this connection is read.
+      if (mcp_pending_.contains(connection_id)) {
+        Close(connection_id);
+        return;
+      }
+      mcp_streams_.insert(connection_id);
+    } else {
+      ++mcp_pending_[connection_id];
+    }
     GetUIThreadTaskRunner({})->PostTask(
         FROM_HERE, base::BindOnce(&DevToolsHttpHandler::OnMcpRequest, handler_,
                                   connection_id, info));
@@ -709,6 +740,10 @@ void ServerWrapper::OnHttpRequest(int connection_id,
 void ServerWrapper::OnWebSocketRequest(
     int connection_id,
     const net::HttpServerRequestInfo& original_request) {
+  if (mcp_streams_.contains(connection_id)) {
+    Close(connection_id);
+    return;
+  }
   net::HttpServerRequestInfo request = original_request;
   if (!CheckAccess(connection_id, request)) {
     return;
@@ -726,6 +761,8 @@ void ServerWrapper::OnWebSocketMessage(int connection_id, std::string data) {
 }
 
 void ServerWrapper::OnClose(int connection_id) {
+  mcp_streams_.erase(connection_id);
+  mcp_pending_.erase(connection_id);
   GetUIThreadTaskRunner({})->PostTask(
       FROM_HERE,
       base::BindOnce(&DevToolsHttpHandler::OnClose, handler_, connection_id));
@@ -981,8 +1018,11 @@ void DevToolsHttpHandler::OnMcpRequest(
   if (origin != info.headers.end() &&
       !remote_allow_origins_.count(origin->second) &&
       !remote_allow_origins_.count("*")) {
-    Send403(connection_id,
-            "Rejected an MCP request from the " + origin->second + " origin.");
+    SendMcpResponse(connection_id,
+                    DevToolsManagerDelegate::McpResponse(
+                        net::HTTP_FORBIDDEN, "text/plain",
+                        base::StrCat({"Rejected an MCP request from the ",
+                                      origin->second, " origin."})));
     return;
   }
   DevToolsManagerDelegate::McpRequest request;
@@ -991,7 +1031,6 @@ void DevToolsHttpHandler::OnMcpRequest(
   request.session_id = info.GetHeaderValue("mcp-session-id");
   request.accept = info.GetHeaderValue("accept");
   request.body = info.data;
-  request.connection_id = connection_id;
   request.write_stream =
       base::BindRepeating(&DevToolsHttpHandler::WriteMcpStream,
                           weak_factory_.GetWeakPtr(), connection_id);
@@ -1049,7 +1088,7 @@ void DevToolsHttpHandler::SendMcpResponse(
   }
   response.SetBody(mcp_response.body, mcp_response.content_type);
   thread_->task_runner()->PostTask(
-      FROM_HERE, base::BindOnce(&ServerWrapper::SendResponse,
+      FROM_HERE, base::BindOnce(&ServerWrapper::SendMcpResponse,
                                 base::Unretained(server_wrapper_.get()),
                                 connection_id, response));
 }
@@ -1232,12 +1271,6 @@ void DevToolsHttpHandler::OnClose(int connection_id) {
       stream != mcp_streams_.end()) {
     base::OnceClosure closed = std::move(stream->second);
     mcp_streams_.erase(stream);
-    if (thread_) {
-      thread_->task_runner()->PostTask(
-          FROM_HERE, base::BindOnce(&ServerWrapper::ForgetMcpStream,
-                                    base::Unretained(server_wrapper_.get()),
-                                    connection_id));
-    }
     if (closed) {
       std::move(closed).Run();
     }

@@ -112,19 +112,19 @@ HTTP, all on `/mcp`; the Origin check (403) and the network token (401) come fir
   stateless client. With an open stream the reply waits for the client's next `tools/list`, at most 1 s.
 - `webmcp-disable {targetId}` returns `{targetId, disabled}`; `disabled` is false if it wasn't enabled.
 - `webmcp-tools` is gone. `webmcp-call` is unchanged; its messages name `webmcp-enable`.
-- An `mcpName` stands for one definition (page name, description, schemas, annotations): the same after a reload or a new
-  registration, a new name when the definition changes. A name per registration would rename a page's tools whenever it
-  re-registers them.
-- Document guard: when the page was replaced since the client last saw the tab, the first call by `mcpName` isn't run and
-  names the new URL; further calls stay refused for 500 ms. Seen counts from a `webmcp-enable` reply, a navigating tool,
-  or another Shuttle call on the tab that started after the navigation.
+- `N` belongs to the document: a reload or same-origin navigation gives the tab's tools a new one. So a cached name can't
+  act on a page the client hasn't seen the tools of (a refusal with a time limit was reviewed and dropped: it can't tell
+  what the client has read). The error names the current URL and the tool's current name.
+- Within a document an `mcpName` stands for one definition (page name, description, schemas, annotations): the same after
+  the page registers it again, a new name when the definition changes. A name per registration would rename a page's tools
+  whenever it re-registers them.
 - Listed schemas are reduced to a subset; what can't be kept becomes `{"type":"object"}` plus a note. No `outputSchema`
   or annotations in the list.
 - Limits: 8 tabs per client, 64 tools and 128 KB per tab in the list, URLs cut at 2 KB. At 256 clients, those that never
   did anything after `initialize` go first (they also expire after 5 min).
 - A page tool called by `mcpName` returns the envelope of `webmcp-call` (30 s timeout). A name that was listed and is
   gone: a tool result with `isError` and "list again"; a name never seen: JSON-RPC error -32602 as before.
-- A tab keeps its `t<N>` while it is enabled for the client; enabling it again after it lapsed takes a new `N`.
+- A held or late `webmcp-enable` reply describes the tab as it is then; an error if it was disabled or closed.
 
 ### 3. Tests
 

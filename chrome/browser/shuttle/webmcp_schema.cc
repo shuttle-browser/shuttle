@@ -29,6 +29,14 @@ constexpr auto kCounts = base::MakeFixedFlatSet<std::string_view>(
     {"maxItems", "maxLength", "maxProperties", "minItems", "minLength",
      "minProperties"});
 
+constexpr auto kFormats = base::MakeFixedFlatSet<std::string_view>(
+    {"date", "date-time", "duration", "email", "hostname", "ipv4", "ipv6",
+     "time", "uri", "uuid"});
+
+bool IsScalar(const base::Value& value) {
+  return !value.is_dict() && !value.is_list() && !value.is_blob();
+}
+
 bool IsPropertyName(std::string_view name) {
   return !name.empty() && name.size() <= kMaxPropertyName &&
          std::ranges::all_of(name, [](char c) {
@@ -63,12 +71,16 @@ std::optional<base::DictValue> Reduce(const base::DictValue& schema,
         return std::nullopt;
       }
       out.Set(key, value.Clone());
-    } else if (key == "title" || key == "description" || key == "format") {
+    } else if (key == "title" || key == "description") {
       if (!value.is_string()) {
         return std::nullopt;
       }
       out.Set(key,
               base::TruncateUTF8ToByteSize(value.GetString(), kMaxTextBytes));
+    } else if (key == "format") {
+      if (value.is_string() && kFormats.contains(value.GetString())) {
+        out.Set(key, value.Clone());
+      }
     } else if (key == "properties") {
       if (!value.is_dict()) {
         return std::nullopt;
@@ -122,12 +134,21 @@ std::optional<base::DictValue> Reduce(const base::DictValue& schema,
       }
       out.Set(key, std::move(options));
     } else if (key == "enum") {
-      if (!value.is_list() || value.GetList().empty()) {
+      if (!value.is_list() || value.GetList().empty() ||
+          !std::ranges::all_of(value.GetList(), IsScalar)) {
         return std::nullopt;
       }
-      out.Set(key, value.Clone());
+      base::ListValue unique;
+      for (const base::Value& option : value.GetList()) {
+        if (!std::ranges::contains(unique, option)) {
+          unique.Append(option.Clone());
+        }
+      }
+      out.Set(key, std::move(unique));
     } else if (key == "const" || key == "default") {
-      out.Set(key, value.Clone());
+      if (IsScalar(value)) {
+        out.Set(key, value.Clone());
+      }
     } else if (key == "uniqueItems") {
       if (!value.is_bool()) {
         return std::nullopt;
@@ -147,6 +168,20 @@ std::optional<base::DictValue> Reduce(const base::DictValue& schema,
       return std::nullopt;
     }
     // Anything else (pattern, $schema, vendor keywords) is dropped.
+  }
+  if (base::ListValue* required = out.FindList("required")) {
+    const base::DictValue* properties = out.FindDict("properties");
+    required->EraseIf([&](const base::Value& name) {
+      return !properties || !properties->contains(name.GetString());
+    });
+    if (required->empty()) {
+      out.Remove("required");
+    }
+  }
+  if (const std::string* type = out.FindString("type");
+      type && *type == "array" && !out.contains("items")) {
+    // Some model APIs insist on it.
+    out.Set("items", base::DictValue());
   }
   return out;
 }

@@ -43,12 +43,13 @@ class McpClients {
   std::string Create();
   // Whether `client_id` exists; counts as its activity.
   bool Touch(const std::string& client_id);
+  // The client sent a request after initialize.
+  void MarkUsed(const std::string& client_id);
   void Remove(const std::string& client_id);
 
-  // Makes the socket `connection_id` the client's event stream; an earlier
-  // stream is closed. Returns what to run when the socket closes.
+  // Makes a socket the client's event stream; an earlier stream is closed.
+  // Returns what to run when the socket closes.
   base::OnceClosure OpenStream(const std::string& client_id,
-                               int connection_id,
                                base::RepeatingCallback<void(std::string)> write,
                                base::RepeatingClosure close);
 
@@ -69,16 +70,6 @@ class McpClients {
                     const base::Value* arguments,
                     ToolCallback& callback);
 
-  // For the check that the client knows which document a page tool acts on:
-  // the tab's current document (0 if the client didn't enable it), taken when
-  // a Shuttle tool call on the tab starts and passed back when it ends.
-  int64_t DocumentOf(const std::string& client_id,
-                     const std::string& target_id) const;
-  void OnTabToolDone(const std::string& client_id,
-                     const std::string& target_id,
-                     int64_t document_at_start,
-                     bool navigates);
-
   // The agent session ended: its tabs lapse.
   void OnSessionClosed(const std::string& session_id);
 
@@ -96,23 +87,35 @@ class McpClients {
   void DropTab(const std::string& client_id, const std::string& target_id);
   void OnToolsChanged(const std::string& client_id,
                       const std::string& target_id);
-  void OnEnabled(const std::string& client_id,
-                 const std::string& target_id,
-                 ToolCallback callback,
-                 std::string error);
+  // The tab as it was enabled by one webmcp-enable call; null if it was
+  // disabled since, even if it is enabled again.
+  EnabledTab* FindTab(const std::string& client_id,
+                      const std::string& target_id,
+                      int64_t enabled_id) const;
+  void OnRead(const std::string& client_id,
+              const std::string& target_id,
+              int64_t enabled_id,
+              ToolCallback callback,
+              std::string error);
+  void ReplyEnabled(const std::string& client_id,
+                    const std::string& target_id,
+                    int64_t enabled_id,
+                    ToolCallback callback);
   void ScheduleNotification(Client& client);
   void NotifyWhenSettled(const std::string& client_id);
   void Notify(Client& client);
   // Answers webmcp-enable calls up to `last`, which wait for the client to
   // fetch its new list.
   void ReleaseHolds(const std::string& client_id, int last);
-  void OnStreamClosed(const std::string& client_id, int connection_id);
+  void OnStreamClosed(const std::string& client_id, int64_t stream);
   // Keep-alive comments and expiry.
   void OnTimer();
   bool MakeRoom();
 
   const raw_ptr<SessionManager> sessions_;
   std::map<std::string, std::unique_ptr<Client>> clients_;
+  // For streams and enabled tabs.
+  int64_t next_id_ = 1;
   base::RepeatingTimer timer_;
   base::WeakPtrFactory<McpClients> weak_factory_{this};
 };

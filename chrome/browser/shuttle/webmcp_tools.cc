@@ -50,7 +50,7 @@ constexpr size_t kMaxListMessageBytes = 4 * kMaxPageBytes;
 constexpr size_t kMaxTools = 64;
 // List and call requests running at once, in all tabs.
 constexpr int kMaxRequests = 64;
-constexpr size_t kMaxEarlyResults = 4;
+constexpr size_t kMaxEarlyBytes = 8 * kMaxPageBytes;
 
 int g_requests = 0;
 
@@ -65,24 +65,23 @@ constexpr char kNotice[] =
 constexpr std::string_view kToolFields[] = {
     "name", "description", "inputSchema", "outputSchema", "annotations"};
 
-// The value of the message's first "invocationId", without parsing it: page
-// text only comes after it.
+// DevTools events start with their method, results with their invocation: both
+// are read off the start, so page text further on can't pass for them.
+bool IsEvent(std::string_view message, std::string_view method) {
+  return message.starts_with(base::StrCat({"{\"method\":\"", method, "\""}));
+}
+
+// The invocation of a WebMCP.toolResponded event, without parsing it.
 std::string PeekInvocationId(std::string_view message) {
-  constexpr std::string_view kKey = "\"invocationId\":\"";
-  message = message.substr(0, 1024);
-  const size_t start = message.find(kKey);
-  if (start == std::string_view::npos) {
+  constexpr std::string_view kStart =
+      "{\"method\":\"WebMCP.toolResponded\",\"params\":{\"invocationId\":\"";
+  if (!message.starts_with(kStart)) {
     return std::string();
   }
-  message.remove_prefix(start + kKey.size());
+  message = message.substr(kStart.size(), 128);
   const size_t end = message.find('"');
   return end == std::string_view::npos ? std::string()
                                        : std::string(message.substr(0, end));
-}
-
-bool IsEvent(std::string_view message, std::string_view method) {
-  return message.substr(0, 256).find(base::StrCat({"\"", method, "\""})) !=
-         std::string_view::npos;
 }
 
 std::string MainFrameIdOf(content::WebContents* contents) {
@@ -174,7 +173,7 @@ class WebMcpRequest : public content::DevToolsAgentHostClient,
     if (*method == "WebMCP.toolsAdded") {
       OnToolsAdded(*params);
     } else if (*method == "WebMCP.toolResponded") {
-      OnToolResponded(std::move(*params));
+      OnToolResponded(std::move(*params), text.size());
     }
   }
   void AgentHostClosed(content::DevToolsAgentHost* host) override {
@@ -222,7 +221,8 @@ class WebMcpRequest : public content::DevToolsAgentHostClient,
               .Set("status", "Error")
               .Set("errorText",
                    "The tool ran, but its result is larger than 1 MB "
-                   "(dropped)"));
+                   "(dropped)"),
+          /*bytes=*/1024);
     }
   }
 
@@ -244,15 +244,12 @@ class WebMcpRequest : public content::DevToolsAgentHostClient,
       if (error) {
         Finish(ToolResult::Error("WebMCP isn't available in this tab"));
       } else if (!call_) {
-        base::DictValue result = Envelope();
-        result.Set("tools", std::move(tools_));
-        if (truncated_) {
-          result.Set("truncated", true);
-        }
+        base::DictValue envelope = Envelope();
         if (web_contents() && web_contents()->IsLoading()) {
-          result.Set("loading", true);
+          envelope.Set("loading", true);
         }
-        Finish(ToolResult::Json(base::Value(std::move(result))));
+        Finish(WebMcpListResult(std::move(envelope), std::move(tools_),
+                                truncated_));
       } else {
         // Not from inside the agent host's dispatch.
         base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
@@ -329,14 +326,18 @@ class WebMcpRequest : public content::DevToolsAgentHostClient,
   }
 
   // Other DevTools clients' calls on this tab are reported here too.
-  void OnToolResponded(base::DictValue params) {
+  void OnToolResponded(base::DictValue params, size_t bytes) {
     const std::string* invocation = params.FindString("invocationId");
     if (!call_ || !invocation) {
       return;
     }
     const std::string id = *invocation;
     if (invocation_id_.empty()) {
-      if (early_results_.size() < kMaxEarlyResults) {
+      // The reply with our id comes before our result; this is for the case
+      // that it doesn't. Beyond the budget the call ends by its timeout, which
+      // says that the tool may have finished.
+      early_bytes_ += bytes;
+      if (early_bytes_ <= kMaxEarlyBytes) {
         early_results_.insert_or_assign(id, std::move(params));
       }
     } else if (id == invocation_id_) {
@@ -346,7 +347,7 @@ class WebMcpRequest : public content::DevToolsAgentHostClient,
 
   void FinishCall(base::DictValue params) {
     const std::string* status = params.FindString("status");
-    const bool completed = status && *status == "Completed";
+    bool completed = status && *status == "Completed";
     base::DictValue envelope = Envelope();
     envelope.Set("status", completed                         ? "completed"
                            : status && *status == "Canceled" ? "canceled"
@@ -361,6 +362,14 @@ class WebMcpRequest : public content::DevToolsAgentHostClient,
         text = params.FindStringByDottedPath("exception.description");
       }
       envelope.Set("error", text ? *text : std::string());
+    }
+    if (base::WriteJson(envelope).value_or("").size() > kMaxWebMcpJsonBytes) {
+      envelope = Envelope();
+      envelope.Set("status", "error");
+      envelope.Set(
+          "error",
+          "The tool ran, but its result is larger than 1 MB (dropped)");
+      completed = false;
     }
     ToolResult result = ToolResult::Json(base::Value(std::move(envelope)));
     result.is_error = !completed;
@@ -426,6 +435,7 @@ class WebMcpRequest : public content::DevToolsAgentHostClient,
   bool truncated_ = false;
   std::string invocation_id_;
   std::map<std::string, base::DictValue> early_results_;
+  size_t early_bytes_ = 0;
   bool finished_ = false;
   base::OneShotTimer timer_;
   base::OneShotTimer navigation_timer_;
@@ -446,6 +456,29 @@ base::DictValue WebMcpEnvelope(const url::Origin& origin, const GURL& url) {
            base::TruncateUTF8ToByteSize(url.spec(), kMaxEnvelopeUrlBytes))
       .Set("untrusted", true)
       .Set("notice", kNotice);
+}
+
+ToolResult WebMcpListResult(base::DictValue envelope,
+                            base::ListValue tools,
+                            bool truncated) {
+  size_t bytes = base::WriteJson(envelope).value_or("").size() + 64;
+  size_t fitting = 0;
+  for (const base::Value& tool : tools) {
+    bytes += base::WriteJson(tool).value_or("").size() + 1;
+    if (bytes > kMaxWebMcpJsonBytes) {
+      break;
+    }
+    ++fitting;
+  }
+  if (fitting < tools.size()) {
+    truncated = true;
+    tools.erase(tools.begin() + fitting, tools.end());
+  }
+  envelope.Set("tools", std::move(tools));
+  if (truncated) {
+    envelope.Set("truncated", true);
+  }
+  return ToolResult::Json(base::Value(std::move(envelope)));
 }
 
 // The DevTools session on one document.
@@ -513,6 +546,9 @@ class WebMcpWatcher::Connection : public content::DevToolsAgentHostClient {
   }
   void AgentHostClosed(content::DevToolsAgentHost* host) override {
     host_ = nullptr;
+    if (owner_) {
+      owner_->OnDetached();
+    }
   }
   std::string GetTypeForMetrics() override { return "Other"; }
 
@@ -673,6 +709,14 @@ void WebMcpWatcher::OnToolsRemoved(const base::ListValue& tools) {
   if (removed) {
     changed_.Run();
   }
+}
+
+void WebMcpWatcher::OnDetached() {
+  // No more events: rather no tools than outdated ones, until the next
+  // document or webmcp-enable.
+  Disconnect();
+  Clear();
+  OnReady("The tab was detached: call webmcp-enable again");
 }
 
 void WebMcpWatcher::OnTooLarge() {

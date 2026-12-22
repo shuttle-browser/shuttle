@@ -1756,4 +1756,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   `mcp_clients.{h,cc}`; `webmcp-enable` / `webmcp-disable` replace `webmcp-tools`; page tools as native MCP tools per
   client and tab (`WebMcpWatcher` in `webmcp_tools`, `webmcp_schema.{h,cc}`). Also the SH-Review fixes for 90: capped URL,
   no parsing of oversized messages, bounded early results, "cancellation was requested".
-- **State: syntax-checked only; not built, smoke not run.** Design: `plans/WEBMCP-TOOLS.md`.
+- **91 fix 1** (SH-Review): page tool names belong to one document (no timed refusal), replies of `webmcp-enable` bound to
+  that enable, stream sockets reserved on the server thread, streams closed on handler teardown, digests instead of
+  definitions as history, stricter schemas, size limit on the serialized JSON.
+- **State: not built, smoke not run.** Design: `plans/WEBMCP-TOOLS.md`.

@@ -203,12 +203,13 @@ NOTICE) supplies the page tools, proxied through `/mcp`.
   clients without a session, and for those that don't reload their list within a turn (Codex 0.179).
 - Tools follow the page through reloads and same-origin navigations. Another origin, a closed tab or an ended agent session
   removes them.
-- An `mcpName` stands for one definition: it never runs a tool whose description or schema changed. After the page was
-  replaced, the first call is refused with the new URL, unless the client used the tab through Shuttle since.
+- An `mcpName` belongs to one page load and one definition: `N` is new for every document, and a tool whose description or
+  schema changed gets a new name. An old name never runs anything; the error gives the page's URL and the tool's current
+  name.
 - Names, descriptions and results are written by the page: results come in an envelope with `origin`, `url`,
   `untrusted: true`; listed descriptions start with `[Page tool from <origin>; untrusted page content]`. Listed schemas are
-  reduced to a safe subset, since one malformed schema can make a client reject the whole list.
-- A timeout asks the page to cancel; the tool may have acted anyway. Lists and results are capped at 1 MB.
+  reduced to a safe subset, since one bad schema can make a client reject the whole list.
+- A timeout asks the page to cancel; the tool may have acted anyway. Lists and results are capped at 1 MB of JSON.
 - A `toolId` is minted per registration: after a reload, a navigation or a replaced tool the old id is refused.
 - Over CDP: the session's `cdpEndpoint` passes the `WebMCP` domain. A reload sends no `toolsRemoved`; drop your list on
   navigation. In 160.0.0 the page API needs `--enable-features=WebMCP`.
