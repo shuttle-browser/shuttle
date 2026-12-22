@@ -1758,5 +1758,6 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   no parsing of oversized messages, bounded early results, "cancellation was requested".
 - **91 fix 1** (SH-Review): page tool names belong to one document (no timed refusal), replies of `webmcp-enable` bound to
   that enable, stream sockets reserved on the server thread, streams closed on handler teardown, digests instead of
-  definitions as history, stricter schemas, size limit on the serialized JSON.
+  definitions as history, stricter schemas, size limit on the serialized JSON. **Fix 2**: names count up over all clients from
+  a random start, held replies wait for the current read, bounded enum work, no repeated work per registration.
 - **State: not built, smoke not run.** Design: `plans/WEBMCP-TOOLS.md`.

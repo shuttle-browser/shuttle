@@ -95,11 +95,13 @@ class McpClients {
   void OnRead(const std::string& client_id,
               const std::string& target_id,
               int64_t enabled_id,
+              base::TimeTicks deadline,
               ToolCallback callback,
               std::string error);
   void ReplyEnabled(const std::string& client_id,
                     const std::string& target_id,
                     int64_t enabled_id,
+                    base::TimeTicks deadline,
                     ToolCallback callback);
   void ScheduleNotification(Client& client);
   void NotifyWhenSettled(const std::string& client_id);
@@ -116,6 +118,10 @@ class McpClients {
   std::map<std::string, std::unique_ptr<Client>> clients_;
   // For streams and enabled tabs.
   int64_t next_id_ = 1;
+  // For the documents' tool names. Shared by all clients and random at start:
+  // a client that initialized again (also after a browser restart) may still
+  // hold old names.
+  int next_number_;
   base::RepeatingTimer timer_;
   base::WeakPtrFactory<McpClients> weak_factory_{this};
 };

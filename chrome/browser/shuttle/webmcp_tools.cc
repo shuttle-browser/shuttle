@@ -461,7 +461,8 @@ base::DictValue WebMcpEnvelope(const url::Origin& origin, const GURL& url) {
 ToolResult WebMcpListResult(base::DictValue envelope,
                             base::ListValue tools,
                             bool truncated) {
-  size_t bytes = base::WriteJson(envelope).value_or("").size() + 64;
+  // Room for what callers and MCP add (targetId, native, truncated).
+  size_t bytes = base::WriteJson(envelope).value_or("").size() + 512;
   size_t fitting = 0;
   for (const base::Value& tool : tools) {
     bytes += base::WriteJson(tool).value_or("").size() + 1;
@@ -582,6 +583,7 @@ void WebMcpWatcher::Refresh() {
   Disconnect();
   Clear();
   ready_ = false;
+  error_.clear();
   timeout_.Start(FROM_HERE, kListTimeout,
                  base::BindOnce(&WebMcpWatcher::OnReady, base::Unretained(this),
                                 "The page did not answer (busy or blocked)"));
@@ -717,6 +719,7 @@ void WebMcpWatcher::OnDetached() {
   Disconnect();
   Clear();
   OnReady("The tab was detached: call webmcp-enable again");
+  error_ = "The tab was detached: call webmcp-enable again";
 }
 
 void WebMcpWatcher::OnTooLarge() {
@@ -745,6 +748,7 @@ void WebMcpWatcher::PrimaryMainFrameRenderProcessGone(
   Disconnect();
   Clear();
   OnReady("The page crashed");
+  error_ = "The page crashed";
 }
 
 void WebMcpWatcher::WebContentsDestroyed() {

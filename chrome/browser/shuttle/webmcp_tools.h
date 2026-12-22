@@ -76,6 +76,8 @@ class WebMcpWatcher : public content::WebContentsObserver {
   const std::vector<Tool>& tools() const { return tools_; }
   bool truncated() const { return truncated_; }
   bool ready() const { return ready_; }
+  // Why the last read failed, or "".
+  const std::string& error() const { return error_; }
   bool IsLoading() const;
   const url::Origin& origin() const { return origin_; }
   GURL url() const;

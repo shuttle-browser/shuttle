@@ -16,6 +16,7 @@
 #include "base/hash/hash.h"
 #include "base/json/json_writer.h"
 #include "base/location.h"
+#include "base/rand_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -56,6 +57,9 @@ constexpr base::TimeDelta kMaxCollect = base::Seconds(2);
 // doesn't see the new tools.
 constexpr base::TimeDelta kMaxHold = base::Seconds(1);
 constexpr base::TimeDelta kAfterFetch = base::Milliseconds(50);
+// For webmcp-enable on a page that keeps navigating.
+constexpr base::TimeDelta kEnableTimeout = base::Seconds(15);
+
 constexpr base::TimeDelta kCallTimeout = base::Seconds(30);
 
 constexpr char kListChanged[] =
@@ -67,8 +71,9 @@ struct ListedTool {
   std::string mcp_name;
   std::string tool_id;
   std::string page_name;
-  // Its entry in tools/list.
+  // Its entry in tools/list, and its size.
   base::DictValue entry;
+  size_t bytes = 0;
 };
 
 std::string Short(std::string_view text, size_t max_bytes) {
@@ -119,7 +124,6 @@ struct McpClients::Client {
   base::RepeatingCallback<void(std::string)> write;
   base::RepeatingClosure close;
 
-  int next_number = 1;
   std::vector<std::unique_ptr<EnabledTab>> tabs;
   // Names it was told -> the target and page name they stood for.
   std::map<std::string, std::pair<std::string, std::string>> given_names;
@@ -193,6 +197,13 @@ std::string McpClients::EnabledTab::NameFor(const WebMcpWatcher::Tool& tool) {
 }
 
 void McpClients::EnabledTab::Rebuild() {
+  // A registration never changes, so what was made of it is kept: pages may
+  // register tools one by one, or over and over.
+  std::map<std::string, ListedTool> known;
+  for (ListedTool& tool : listed) {
+    std::string tool_id = tool.tool_id;
+    known.emplace(std::move(tool_id), std::move(tool));
+  }
   listed.clear();
   truncated = watcher->truncated();
   const std::string prefix = base::StrCat(
@@ -200,6 +211,15 @@ void McpClients::EnabledTab::Rebuild() {
        "; untrusted page content] "});
   size_t bytes = 0;
   for (const WebMcpWatcher::Tool& tool : watcher->tools()) {
+    if (auto it = known.find(tool.tool_id); it != known.end()) {
+      bytes += it->second.bytes;
+      if (bytes > kMaxListBytesPerTab) {
+        truncated = true;
+        break;
+      }
+      listed.push_back(std::move(it->second));
+      continue;
+    }
     std::string description =
         base::StrCat({prefix, Short(StringOf(tool.definition, "description"),
                                     kMaxDescriptionBytes)});
@@ -219,7 +239,10 @@ void McpClients::EnabledTab::Rebuild() {
     base::DictValue entry = base::DictValue()
                                 .Set("description", std::move(description))
                                 .Set("inputSchema", std::move(*safe));
-    bytes += base::WriteJson(entry).value_or("").size();
+    // The name and its key come on top.
+    const size_t size =
+        base::WriteJson(entry).value_or("").size() + kMaxNameLength + 16;
+    bytes += size;
     std::string name =
         bytes <= kMaxListBytesPerTab ? NameFor(tool) : std::string();
     if (name.empty()) {
@@ -228,11 +251,13 @@ void McpClients::EnabledTab::Rebuild() {
     }
     entry.Set("name", name);
     listed.push_back({std::move(name), tool.tool_id,
-                      StringOf(tool.definition, "name"), std::move(entry)});
+                      StringOf(tool.definition, "name"), std::move(entry),
+                      size});
   }
 }
 
-McpClients::McpClients(SessionManager* sessions) : sessions_(sessions) {}
+McpClients::McpClients(SessionManager* sessions)
+    : sessions_(sessions), next_number_(base::RandInt(1, 999999)) {}
 
 McpClients::~McpClients() {
   Shutdown();
@@ -513,43 +538,32 @@ void McpClients::Enable(const std::string& client_id,
     client->tabs.push_back(std::move(added));
     tab->watcher->Refresh();
   }
-  tab->watcher->WhenReady(
-      base::BindOnce(&McpClients::OnRead, weak_factory_.GetWeakPtr(), client_id,
-                     target_id, tab->id, std::move(callback)));
+  tab->watcher->WhenReady(base::BindOnce(
+      &McpClients::OnRead, weak_factory_.GetWeakPtr(), client_id, target_id,
+      tab->id, base::TimeTicks::Now() + kEnableTimeout, std::move(callback)));
 }
 
 void McpClients::OnRead(const std::string& client_id,
                         const std::string& target_id,
                         int64_t enabled_id,
+                        base::TimeTicks deadline,
                         ToolCallback callback,
                         std::string error) {
   EnabledTab* tab = FindTab(client_id, target_id, enabled_id);
-  if (!tab) {
-    ReplyEnabled(client_id, target_id, enabled_id, std::move(callback));
-    return;
-  }
-  if (!tab->watcher->ready()) {
-    // The page navigated, or another call reads it again.
-    tab->watcher->WhenReady(
-        base::BindOnce(&McpClients::OnRead, weak_factory_.GetWeakPtr(),
-                       client_id, target_id, enabled_id, std::move(callback)));
-    return;
-  }
-  if (!error.empty()) {
-    DropTab(client_id, target_id);
-    std::move(callback).Run(ToolResult::Error(std::move(error)));
-    return;
-  }
   Client* client = Find(client_id);
-  if (!client->stream || client->Fingerprint() == client->fetched) {
-    ReplyEnabled(client_id, target_id, enabled_id, std::move(callback));
+  // ReplyEnabled() also deals with a tab that is gone, failed, or is being
+  // read again (`error` is of a read that may be over).
+  if (!tab || !tab->watcher->ready() || !tab->watcher->error().empty() ||
+      !client->stream || client->Fingerprint() == client->fetched) {
+    ReplyEnabled(client_id, target_id, enabled_id, deadline,
+                 std::move(callback));
     return;
   }
   const int hold = client->next_hold++;
   client->holds.emplace(
-      hold,
-      base::BindOnce(&McpClients::ReplyEnabled, weak_factory_.GetWeakPtr(),
-                     client_id, target_id, enabled_id, std::move(callback)));
+      hold, base::BindOnce(&McpClients::ReplyEnabled,
+                           weak_factory_.GetWeakPtr(), client_id, target_id,
+                           enabled_id, deadline, std::move(callback)));
   // Also if it was told of this list already: it hasn't fetched it.
   client->notified = client->fetched;
   Notify(*client);
@@ -563,12 +577,31 @@ void McpClients::OnRead(const std::string& client_id,
 void McpClients::ReplyEnabled(const std::string& client_id,
                               const std::string& target_id,
                               int64_t enabled_id,
+                              base::TimeTicks deadline,
                               ToolCallback callback) {
   EnabledTab* tab = FindTab(client_id, target_id, enabled_id);
   if (!tab) {
     std::move(callback).Run(ToolResult::Error(
         "Not enabled: meanwhile the tab was closed, left the site or was "
         "disabled, or the MCP session ended"));
+    return;
+  }
+  if (!tab->watcher->ready()) {
+    // The page navigated, or another call reads it again.
+    if (base::TimeTicks::Now() >= deadline) {
+      std::move(callback).Run(ToolResult::Error(
+          "The page keeps navigating: call webmcp-enable again when it has "
+          "settled"));
+      return;
+    }
+    tab->watcher->WhenReady(base::BindOnce(
+        &McpClients::OnRead, weak_factory_.GetWeakPtr(), client_id, target_id,
+        enabled_id, deadline, std::move(callback)));
+    return;
+  }
+  if (std::string error = tab->watcher->error(); !error.empty()) {
+    DropTab(client_id, target_id);
+    std::move(callback).Run(ToolResult::Error(std::move(error)));
     return;
   }
   // As it is now, not as it was read: the page may have changed since.
@@ -589,7 +622,7 @@ void McpClients::ReplyEnabled(const std::string& client_id,
       WebMcpEnvelope(tab->watcher->origin(), tab->watcher->url());
   envelope.Set("targetId", target_id);
   envelope.Set("native", true);
-  if (tab->watcher->IsLoading() || !tab->watcher->ready()) {
+  if (tab->watcher->IsLoading()) {
     envelope.Set("loading", true);
   }
   std::move(callback).Run(
@@ -611,7 +644,7 @@ void McpClients::OnToolsChanged(const std::string& client_id,
     Client* client = Find(client_id);
     if (tab->document != tab->watcher->document()) {
       tab->document = tab->watcher->document();
-      tab->number = client->next_number++;
+      tab->number = next_number_++;
       tab->names.clear();
       tab->used_names.clear();
     }
@@ -705,7 +738,8 @@ bool McpClients::CallPageTool(const std::string& client_id,
   if (const EnabledTab* tab = FindTab(client_id, target_id)) {
     base::StrAppend(&message,
                     {". The tab is now at ",
-                     Short(tab->watcher->url().spec(), kMaxEnvelopeUrlBytes)});
+                     Short(tab->watcher->url().spec(), kMaxEnvelopeUrlBytes),
+                     " (untrusted page content)"});
     auto now =
         std::ranges::find(tab->listed, page_name, &ListedTool::page_name);
     if (now != tab->listed.end()) {

@@ -112,6 +112,7 @@ HTTP, all on `/mcp`; the Origin check (403) and the network token (401) come fir
   stateless client. With an open stream the reply waits for the client's next `tools/list`, at most 1 s.
 - `webmcp-disable {targetId}` returns `{targetId, disabled}`; `disabled` is false if it wasn't enabled.
 - `webmcp-tools` is gone. `webmcp-call` is unchanged; its messages name `webmcp-enable`.
+- `N` counts up over all clients from a random start, so names from before a reconnect or browser restart don't come back.
 - `N` belongs to the document: a reload or same-origin navigation gives the tab's tools a new one. So a cached name can't
   act on a page the client hasn't seen the tools of (a refusal with a time limit was reviewed and dropped: it can't tell
   what the client has read). The error names the current URL and the tool's current name.

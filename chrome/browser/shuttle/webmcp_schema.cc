@@ -20,6 +20,7 @@ namespace {
 constexpr int kMaxDepth = 8;
 constexpr size_t kMaxTextBytes = 512;
 constexpr size_t kMaxPropertyName = 64;
+constexpr size_t kMaxEnumValues = 256;
 
 constexpr auto kTypes = base::MakeFixedFlatSet<std::string_view>(
     {"array", "boolean", "integer", "null", "number", "object", "string"});
@@ -135,6 +136,7 @@ std::optional<base::DictValue> Reduce(const base::DictValue& schema,
       out.Set(key, std::move(options));
     } else if (key == "enum") {
       if (!value.is_list() || value.GetList().empty() ||
+          value.GetList().size() > kMaxEnumValues ||
           !std::ranges::all_of(value.GetList(), IsScalar)) {
         return std::nullopt;
       }
@@ -178,8 +180,11 @@ std::optional<base::DictValue> Reduce(const base::DictValue& schema,
       out.Remove("required");
     }
   }
-  if (const std::string* type = out.FindString("type");
-      type && *type == "array" && !out.contains("items")) {
+  const base::Value* type = out.Find("type");
+  if (type && !out.contains("items") &&
+      (type->is_string()
+           ? type->GetString() == "array"
+           : std::ranges::contains(type->GetList(), base::Value("array")))) {
     // Some model APIs insist on it.
     out.Set("items", base::DictValue());
   }

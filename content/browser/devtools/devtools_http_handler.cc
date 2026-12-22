@@ -366,18 +366,20 @@ void ServerWrapper::StartMcpStream(int connection_id) {
   if (!mcp_streams_.contains(connection_id)) {
     return;  // Closed meanwhile.
   }
-  // A client that stops reading must not pile up events.
-  server_->SetSendBufferSize(connection_id, kSendBufferSizeForMcpStream);
   net::HttpServerResponseInfo headers(net::HTTP_OK);
   headers.AddHeader("Content-Type", "text/event-stream");
   headers.AddHeader("Cache-Control", "no-cache");
   PopulateDefaultResponseHeaders(headers);
   // The comment makes clients see the open stream at once.
-  WriteMcpStream(connection_id,
-                 base::StrCat({headers.Serialize(), ": open\n\n"}));
+  server_->SendRaw(connection_id,
+                   base::StrCat({headers.Serialize(), ": open\n\n"}),
+                   kDevtoolsHttpHandlerTrafficAnnotation);
 }
 
 void ServerWrapper::WriteMcpStream(int connection_id, std::string data) {
+  // A client that stops reading must not pile up events. (Not set with the
+  // headers: a large earlier response may still be queued then.)
+  server_->SetSendBufferSize(connection_id, kSendBufferSizeForMcpStream);
   server_->SendRaw(connection_id, data, kDevtoolsHttpHandlerTrafficAnnotation);
 }
 
