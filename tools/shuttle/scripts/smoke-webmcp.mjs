@@ -17,8 +17,9 @@ const started = Date.now();
 // Tool kinds: echo returns {tag, input}; boom throws; hang waits for the abort signal; leave navigates away; huge
 // returns 2 MB. sessionStorage.extra adds a tool of that name on load (a reload with different tools).
 const obj = (properties, more = {}) => ({ type: 'object', properties, ...more });
-const bigProps = (n, kb) => Object.fromEntries(Array.from({ length: n }, (_, i) =>
-  [`p${i}`, { type: 'string', description: 'd'.repeat(Math.floor(kb * 1024 / n)) }]));
+// About `kb` KB that stay that size: the listed schema cuts single descriptions at 512 bytes.
+const bigProps = (kb) => Object.fromEntries(Array.from({ length: Math.ceil(kb * 1024 / 400) }, (_, i) =>
+  [`p${i}`, { type: 'string', description: 'd'.repeat(400) }]));
 const SPECS = {
   main: [
     { name: 'echo', description: 'echo tool', inputSchema: obj({ text: { type: 'string' } }, { required: ['text'] }),
@@ -34,7 +35,7 @@ const SPECS = {
     { name: 'L'.repeat(128), description: 'long name' },
     { name: 'navigate-tab', description: 'page tool named like a Shuttle tool' },
     { name: 'longdesc', description: 'D'.repeat(3000) },
-    { name: 'bigschema', description: 'big schema', inputSchema: obj(bigProps(20, 20)) },
+    { name: 'bigschema', description: 'big schema', inputSchema: obj(bigProps(20)) },
     { name: 'badschema', description: 'properties is not an object', inputSchema: { type: 'object', properties: 'x' } },
     { name: 'badprop', description: 'property name with a space', inputSchema: obj({ 'a b': { type: 'string' } }) },
     { name: 'refschema', description: 'top-level $ref', inputSchema: { $ref: '#/defs/x' } },
@@ -44,8 +45,8 @@ const SPECS = {
       d: { type: 'string', format: 'date-time' }, e: { enum: [1, 1, 2] } }, { required: ['a', 'zz'] }) },
   ],
   many: Array.from({ length: 70 }, (_, i) => ({ name: `m${i}`, description: `many ${i}` })),
-  mega: Array.from({ length: 40 }, (_, i) => ({ name: `g${i}`, description: `mega ${i}`, inputSchema: obj(bigProps(10, 30)) })),
-  heavy: Array.from({ length: 12 }, (_, i) => ({ name: `h${i}`, description: `heavy ${i}`, inputSchema: obj(bigProps(10, 12)) })),
+  mega: Array.from({ length: 40 }, (_, i) => ({ name: `g${i}`, description: `mega ${i}`, inputSchema: obj(bigProps(30)) })),
+  heavy: Array.from({ length: 12 }, (_, i) => ({ name: `h${i}`, description: `heavy ${i}`, inputSchema: obj(bigProps(12)) })),
   none: [],
 };
 const PAGE = (spec, frame) => `<!doctype html><title>webmcp</title>${frame ? `<iframe src="${frame}"></iframe>` : ''}
@@ -543,7 +544,8 @@ check('a client that never enabled got no notification', !evB.events.some(LIST_C
 
 {
   const { r, ms } = await reloading;
-  check('enable on a page that keeps reloading: isError within 15 s', r.isError && ms <= 15_500, `${ms} ms: ${short(r)}`);
+  // Either caught between two reloads (then it is a normal reply), or an error.
+  check('enable on a page that keeps reloading: answers within 15 s', (r.isError || Array.isArray(r.data?.tools)) && ms <= 15_500, `${ms} ms: ${short(r)}`);
   await mcp('release-tab', { targetId: tabs.r.targetId });
   evR.close(); await R.del();
 }
