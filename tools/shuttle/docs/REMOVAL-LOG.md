@@ -1765,3 +1765,13 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - **State:** Mac (cross-built on MAGWIN) and Linux dev builds of 37dc708c12 green, incremental (at most 185 steps, about
   3 min). smoke-all with network: Mac 22/22; Linux 23/23 headless and 21/21 x11 before fix 4, `smoke-webmcp` 117/117 with
   it. Claude Code 2.1.354 calls page tools by their native names, with and without tool search. Design: `plans/WEBMCP-TOOLS.md`.
+
+## Fork commit 92 (2026-12-22, branch `sh/launch-window`): window at launch on macOS
+
+- Toby: Shuttle should open a window with `chrome://agents` when it is launched. Linux already did (38-39); macOS stayed
+  windowless until a second Dock click. `ChromeBrowserMainParts::PreEarlyInitialization` now adds `--shuttle-open-agents`
+  on macOS for a terminal on stdin or an app launch: parent is launchd **and** `XPC_SERVICE_NAME` starts with
+  `application.`. Probed: `open`, `open -g` match; a spawned binary, an orphan, a child of an app and a launchd job don't.
+- Unchanged: `--headless`, `--remote-debugging-pipe`, `--no-startup-window`, `--restore-last-session`, hidden login items.
+- Side effect: with "Continue where you left off" an app launch now restores the session. With an agent tab in it 160.0.0
+  crashes there (PR #71, #72), so this must not ship before those.

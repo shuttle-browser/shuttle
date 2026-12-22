@@ -8,8 +8,9 @@
 namespace shuttle {
 
 // With no URL arguments, open a window with chrome://agents (the user's home,
-// like a Dock click on macOS). Used by the Linux desktop entry, so a menu
-// launch shows a window while terminal and agent launches stay windowless.
+// like a Dock click on macOS). Used by the Linux desktop entry, and added at
+// startup when a person starts Shuttle (macOS app launch, terminal); launches
+// by programs stay windowless.
 // Also applies to a launch forwarded to a running browser.
 inline constexpr char kOpenAgentsSwitch[] = "shuttle-open-agents";
 
