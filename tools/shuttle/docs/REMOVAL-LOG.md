@@ -1771,7 +1771,10 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Toby: Shuttle should open a window with `chrome://agents` when it is launched. Linux already did (38-39); macOS stayed
   windowless until a second Dock click. `ChromeBrowserMainParts::PreEarlyInitialization` now adds `--shuttle-open-agents`
   on macOS for a terminal on stdin or an app launch: parent is launchd **and** `XPC_SERVICE_NAME` starts with
-  `application.`. Probed: `open`, `open -g` match; a spawned binary, an orphan, a child of an app and a launchd job don't.
+  `application.<our bundle id>.`. Probed: `open`, `open -g` match; a spawned binary, an orphan, a child of an app and a launchd job don't.
 - Unchanged: `--headless`, `--remote-debugging-pipe`, `--no-startup-window`, `--restore-last-session`, hidden login items.
+- **Restart** (settings page, `--restart`): 160.0.0 came back without a window and the open tabs were gone, with or without
+  agents, because the new process counted as a start by a program. A restart now restores the session, without the agents
+  page taking the focus.
 - Side effect: with "Continue where you left off" an app launch now restores the session. With an agent tab in it 160.0.0
   crashes there (PR #71, #72), so this must not ship before those.

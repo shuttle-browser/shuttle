@@ -23,9 +23,11 @@ Many agents share one Shuttle instance. Smoke tests: `scripts/smoke-mcp.mjs`, `s
 - Tab menu "Hand tab to agent ▸" / dragging a tab into an agent's group = adopt (reopened in the agent's storage,
   leased to its latest session); "Take back from agent" reopens it in the user's storage. Dragging out leaves it
   leased but ungrouped (known gap).
-- Startup window: a person starting Shuttle (macOS app launch incl. `open -a`, Linux app menu, a terminal) gets
-  `chrome://agents`. Started by a program without URLs it is windowless until the first agent tab or the user creates a
-  window; `--no-startup-window` forces that, also with `open -a`.
+- Startup window: decided by how Shuttle is started, not by who does it. An app launch (macOS Dock, Finder, `open -a`,
+  also `open -g`; Linux app menu) and a start with a terminal on stdin (also from a script run there) open
+  `chrome://agents`, in place of any startup pages from the settings. Every other start without URLs is windowless until
+  the first agent tab or the user creates a window. Automation should pass `--no-startup-window`
+  (`open -na Shuttle --args --no-startup-window`) or redirect stdin.
 - "+" (clicked or activated from the keyboard; Linux middle-click still pastes a URL) while an agent's tab is shown
   opens a blank tab for that agent (its storage, its latest session or a new one, in its group), on both tab strips;
   Cmd/Ctrl+T, File > New Tab and the menus' "New tab" stay a plain user tab (a personal search shouldn't land in the

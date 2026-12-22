@@ -105,7 +105,8 @@ WSL distribution. Shuttle then shows up in the Start menu, draws its own window 
 ## Quick start
 
 1. Start Shuttle. It serves CDP and MCP on port **9222** (or the next free port, written to `DevToolsActivePort`).
-   It opens `chrome://agents`. When a program starts it, no window opens until an agent opens a tab.
+   It opens `chrome://agents`. When a program runs the binary without a terminal, no window opens until an agent opens a
+   tab; `--no-startup-window` makes sure of that, also from a terminal script or with `open -a Shuttle --args`.
 2. Connect your agent:
 
    ```bash
