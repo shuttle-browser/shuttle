@@ -974,6 +974,13 @@ void WebMcpEnable(const ToolContext& context,
     std::move(callback).Run(ToolResult::Error(error));
     return;
   }
+  if (contents->GetLastCommittedURL().is_empty()) {
+    // Enabling now would end with the first page: that is another origin.
+    std::move(callback).Run(ToolResult::Error(
+        "The tab hasn't loaded its first page yet: wait for it (wait-for with "
+        "load), then call webmcp-enable again"));
+    return;
+  }
   if (!context.client_id.empty()) {
     context.service->mcp_clients().Enable(context.client_id, contents,
                                           std::move(callback));

@@ -81,9 +81,11 @@ window.webmcpFixture = {
   push: (path) => { history.pushState({}, '', path); return location.href; },
 };
 </script>`;
+let slowPage;
 const site = http.createServer((q, res) => {
   const u = new URL(q.url, 'http://x');
   res.setHeader('Content-Type', 'text/html');
+  if (u.pathname === '/slow') { slowPage = () => res.end(PAGE(SPECS.main)); return; }  // answers when told to
   if (u.pathname === '/frame') return res.end(PAGE([], '/t?spec=main&tag=frame'));
   if (u.pathname === '/t') return res.end(PAGE(SPECS[u.searchParams.get('spec')] ?? []));
   res.end('<!doctype html><title>plain</title>');
@@ -548,6 +550,18 @@ check('a client that never enabled got no notification', !evB.events.some(LIST_C
   check('enable on a page that keeps reloading: answers within 15 s', (r.isError || Array.isArray(r.data?.tools)) && ms <= 15_500, `${ms} ms: ${short(r)}`);
   await mcp('release-tab', { targetId: tabs.r.targetId });
   evR.close(); await R.del();
+}
+
+// ---- a tab whose first page is still loading ---------------------------------------------------------------------
+{
+  const C = await mcpClient(), t = await open('/slow');
+  const early = await C.call('webmcp-enable', { targetId: t.targetId });
+  check('enable before the first page loaded: isError, says to wait', early.isError && /first page/.test(early.text), short(early));
+  await waitFor(() => slowPage, 5000);
+  slowPage?.();
+  const en = await waitFor(async () => { const r = await C.call('webmcp-enable', { targetId: t.targetId }); return !r.isError && r.data.tools.length > 0 && r; }, 10_000);
+  check('enable after it loaded works', !!en && en.data.origin === origin);
+  await mcp('release-tab', { targetId: t.targetId }); await C.del();
 }
 
 // ---- capacity: 300 initializes ------------------------------------------------------------------------------------

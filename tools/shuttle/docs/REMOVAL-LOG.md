@@ -1760,4 +1760,6 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   that enable, stream sockets reserved on the server thread, streams closed on handler teardown, digests instead of
   definitions as history, stricter schemas, size limit on the serialized JSON. **Fix 2**: names count up over all clients from
   a random start, held replies wait for the current read, bounded enum work, no repeated work per registration.
-- **State: not built, smoke not run.** Design: `plans/WEBMCP-TOOLS.md`.
+- **91 fix 4**: `webmcp-enable` before the tab's first page loaded is an error (it used to succeed with no tools and lapse).
+- **State:** Mac dev build (cross-built on MAGWIN, 22ec896c9c) green, smoke-all headless with network 22/22; Claude Code
+  2.1.354 calls page tools by their native names, with and without tool search (own page and Tilecraft). Design: `plans/WEBMCP-TOOLS.md`.
