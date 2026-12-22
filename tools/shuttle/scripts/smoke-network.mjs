@@ -62,6 +62,8 @@ check('LAN /mcp initialize with token', init.status === 200 && init.body.include
   check('LAN GET /mcp with token and session id opens the event stream', !!sid && s.status === 200 && /^text\/event-stream/.test(s.contentType) && !s.ended, `${s.status} ${s.contentType}`)
   s.close()
   check('LAN GET /mcp with session id but without token → 401', (await raw('GET', { accept: 'text/event-stream', 'mcp-session-id': sid ?? '' })) === 401)
+  check('LAN DELETE /mcp with a valid session id but without token → 401, session kept', (await raw('DELETE', { 'mcp-session-id': sid ?? '' })) === 401
+    && (await mcp(remote, 'tools/list', {}, { ...auth, 'mcp-session-id': sid ?? '' })).status === 200)
 }
 const call = async (name, args) => {
   const r = await mcp(remote, 'tools/call', { name, arguments: args }, auth)

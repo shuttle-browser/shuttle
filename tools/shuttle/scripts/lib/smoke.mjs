@@ -118,29 +118,31 @@ export async function http(method, { path = '/mcp', headers = {}, body, url = ba
     return { status: r.status, headers: r.headers, text: await r.text() };
   } catch (e) { return { status: 0, headers: new Headers(), text: String(e) }; }
 }
-// Event stream (SSE) text of complete events → {events: data payloads, comments: count of comment lines}.
+// Event stream (SSE) text of complete events → {events: data payloads, comments: count of comment lines, commentTexts}.
 export function parseSse(text) {
-  const out = { events: [], comments: 0 };
+  const out = { events: [], comments: 0, commentTexts: [] };
   for (const b of text.replace(/\r\n/g, '\n').split(/\n\n+/)) {
     const data = [];
     for (const line of b.split('\n')) {
-      if (line.startsWith(':')) out.comments++;
+      if (line.startsWith(':')) { out.comments++; out.commentTexts.push(line.slice(1).trim()); }
       else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
     }
     if (data.length) out.events.push(data.join('\n'));
   }
   return out;
 }
-// Opens a GET event stream. Returns {status, contentType, events (parsed JSON messages), comments, ended, closed
-// (promise), waitFor(pred, ms) → the first event since `from` matching pred (or undefined), close()}.
+// Opens a GET event stream. Returns {status, contentType, events (parsed JSON messages), comments, commentLog
+// ([{text, at}]), openedAt (response headers received), ended, closed (promise), waitFor(pred, ms, from) → the first
+// event since index `from` matching pred (or undefined), close()}.
 export async function sse(headers = {}, { url = base, path = '/mcp', ms = CALL_MS } = {}) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   let r;
   try { r = await fetch(url + path, { method: 'GET', headers: { Accept: 'text/event-stream', ...headers }, signal: ctl.signal }); }
-  catch (e) { clearTimeout(t); return { status: 0, error: String(e), events: [], comments: 0, ended: true, closed: Promise.resolve(), close() {}, waitFor: async () => undefined }; }
+  catch (e) { clearTimeout(t); return { status: 0, error: String(e), events: [], comments: 0, commentLog: [], openedAt: 0, ended: true, closed: Promise.resolve(), close() {}, waitFor: async () => undefined }; }
   clearTimeout(t);
-  const s = { status: r.status, contentType: r.headers.get('content-type') ?? '', headers: r.headers, events: [], comments: 0, ended: false,
+  const s = { status: r.status, contentType: r.headers.get('content-type') ?? '', headers: r.headers, events: [], comments: 0,
+    commentLog: [], openedAt: Date.now(), ended: false,
     close: () => { ctl.abort(); streams.delete(s); } };
   streams.add(s);
   if (!r.ok || !/^text\/event-stream/.test(s.contentType)) {
@@ -157,6 +159,7 @@ export async function sse(headers = {}, { url = base, path = '/mcp', ms = CALL_M
         const p = parseSse(buf.slice(0, i + 2));
         buf = buf.slice(i + 2);
         s.comments += p.comments;
+        for (const text of p.commentTexts) s.commentLog.push({ text, at: Date.now() });
         for (const e of p.events) { try { s.events.push(JSON.parse(e)); } catch { s.events.push({ unparsed: e }); } }
       }
     } catch {}

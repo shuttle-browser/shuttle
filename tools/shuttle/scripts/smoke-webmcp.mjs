@@ -55,7 +55,11 @@ const tag = new URL(location).searchParams.get('tag');
 const kinds = {
   echo: async (input) => ({ tag, input }),
   boom: async () => { throw new Error('boom message'); },
-  hang: (input, { signal }) => new Promise(() => signal.addEventListener('abort', () => { window.aborted = true; })),
+  hang: (input, { signal }) => new Promise(() => {  // records start and abort per input tag
+    const k = input?.tag ?? '?';
+    (window.hanging ??= {})[k] = true;
+    signal.addEventListener('abort', () => { (window.aborts ??= {})[k] = true; });
+  }),
   leave: () => new Promise(() => { location.href = '/t?spec=none'; }),
   huge: async () => 'x'.repeat(2 * 1024 * 1024),
   lt: async () => '<'.repeat(300_000),
@@ -74,7 +78,7 @@ Promise.all(spec.map(add)).then(() => { window.ready = true; });
 if (new URL(location).searchParams.get('reload')) setTimeout(() => location.reload(), 150);  // a page that keeps reloading
 window.webmcpFixture = {
   state: () => ({ doc: performance.timeOrigin, url: location.href, ready: !!window.ready, registered, errors,
-    aborted: !!window.aborted, frame: document.querySelector('iframe')?.contentWindow?.webmcpFixture?.state() ?? null }),
+    aborts: window.aborts ?? {}, hanging: window.hanging ?? {}, frame: document.querySelector('iframe')?.contentWindow?.webmcpFixture?.state() ?? null }),
   add: (name, description = name + ' tool') => add({ name, description }).then(() => true),
   remove: (name) => { ctl[name].abort(); registered--; return true; },
   redefine: async (name, description) => { ctl[name].abort(); registered--; await add({ ...defs[name], description }); return true; },
@@ -197,18 +201,20 @@ check('foreign Origin comes before the session check (unknown id → 403)', (awa
   check('DELETE: 200, stream closed, id unknown afterwards', d.status === 200 && s2.ended && (await C.rpc('tools/list', {})).status === 404, `${d.status} ended=${s2.ended}`);
   check('DELETE again → 404', (await C.del()).status === 404);
 }
-// Raw socket: writes `first`, waits until `ready(got)`, writes `second`; true if the server then closes the socket.
+// Raw socket: writes `first`, waits until `ready(got)`, writes `second` (if any); reports whether the socket was still
+// open before the second write (`openBefore`) and whether the server closed it afterwards (`closed`).
 async function socketCloses(first, readyFn, second) {
   const sock = net.connect(Number(port), '127.0.0.1');
   let got = '', closedSock = false;
   sock.on('data', (d) => { got += d; }).on('close', () => { closedSock = true; }).on('error', () => {});
   await new Promise((r) => sock.once('connect', r));
   sock.write(first);
-  await waitFor(() => readyFn(got), 3000, 25);
-  sock.write(second);
+  const isReady = !!(await waitFor(() => readyFn(got), 3000, 25));
+  const openBefore = !closedSock;
+  if (second) sock.write(second);
   await waitFor(() => closedSock, 3000, 25);
   sock.destroy();
-  return { closed: closedSock, got };
+  return { closed: closedSock, openBefore, isReady, got };
 }
 const rawGet = (id) => `GET /mcp HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nAccept: text/event-stream\r\nMcp-Session-Id: ${id}\r\n\r\n`;
 const rawPost = (msg, id) => { const b = JSON.stringify({ jsonrpc: '2.0', id: 1, ...msg });
@@ -217,28 +223,39 @@ const rawPost = (msg, id) => { const b = JSON.stringify({ jsonrpc: '2.0', id: 1,
   const D = await mcpClient();
   const headers = (g) => /\r\n\r\n/.test(g);
   const x = await socketCloses(rawGet(D.id), headers, rawPost({ method: 'tools/list' }));
-  check('a request after GET on the same socket closes it', /^HTTP\/1\.1 200/.test(x.got) && x.closed && !/"tools":/.test(x.got), x.got.slice(0, 80).replace(/\r\n/g, ' | '));
-  const y = await socketCloses(rawGet(D.id), headers, rawGet(D.id));
-  check('two GETs on one socket: the server closes it', y.closed);
-  await D.del();
+  check('a request after GET on the same socket closes it', x.isReady && x.openBefore && /^HTTP\/1\.1 200/.test(x.got) && x.closed
+    && !/"tools":/.test(x.got), x.got.slice(0, 80).replace(/\r\n/g, ' | '));
+  // Two sessions' GETs in a single write: the socket is closed, and both sessions keep working on their own.
+  const E = await mcpClient();
+  const y = await socketCloses(rawGet(D.id) + rawGet(E.id), () => true);
+  const sD = await D.stream(), sE = await E.stream();
+  check('two GETs (two sessions) in one write: the server closes the socket', y.closed, y.got.slice(0, 80).replace(/\r\n/g, ' | '));
+  check('both sessions still work afterwards (POST and their own stream)', (await D.rpc('tools/list', {})).status === 200
+    && (await E.rpc('tools/list', {})).status === 200 && sD.status === 200 && sE.status === 200 && !sD.ended && !sE.ended);
+  sD.close(); sE.close();
+  await D.del(); await E.del();
 }
 
 // ---- enable: hold, lists, notifications ---------------------------------------------------------------------------
 check('document.modelContext on by default', await evaluate(pages.a, undefined, 'typeof document.modelContext') === 'object');
 check('before enable: no page tools in A\'s list', !(await A.list()).some(isPage));
-let enA;
+let enA, fetchRelease, fetchSinceEvent;  // compared with the never-fetching control below
 {
   const from = evA.events.length;
   let doneAt = 0;
   const p = A.call('webmcp-enable', { targetId: tabs.a.targetId }).then((r) => { doneAt = Date.now(); return r; });
   const ev = await evA.waitFor(LIST_CHANGED, 2000, from);
+  const evAt = Date.now();
   await sleep(300);
   const heldAt = Date.now(), held = !doneAt;
   const listA = await A.list();
+  const listedAt = Date.now();
   enA = await p;
+  fetchRelease = doneAt - listedAt; fetchSinceEvent = doneAt - evAt;
   check('enable sends list_changed', !!ev);
   check('enable reply carries every tool', enA.data?.tools?.length === SPECS.main.length, short(enA));
-  check('enable reply waits for the client\'s tools/list', held && doneAt >= heldAt, `held=${held} reply ${doneAt - heldAt} ms after list`);
+  check('enable reply waits for the client\'s tools/list, then comes at once', held && doneAt >= heldAt && fetchRelease < 300,
+    `held=${held}, reply ${fetchRelease} ms after the list reply`);
   check('enable reply: tools with mcpName, native true, envelope', !enA.isError && enA.data?.native === true && enA.data.tools?.length === SPECS.main.length
     && enA.data.tools.every((t) => isPage({ name: t.mcpName ?? '' }) && t.toolId && t.name) && enA.data.origin === origin
     && enA.data.url === `${origin}/t?spec=main&tag=a` && enA.data.untrusted === true && !!enA.data.notice
@@ -384,16 +401,19 @@ const currentEcho = async () => (await A.list()).find((t) => isPage(t) && t.name
   { // A GET while a POST on the same socket is unanswered: the server closes the socket.
     const D = await mcpClient();
     const t = Date.now();
+    let hangingSeen = false;
     const z = await socketCloses(rawPost({ method: 'tools/call', params: { name: 'webmcp-call', arguments: { targetId: tabs.a.targetId,
-      toolId: id(la, 'hang'), timeoutSeconds: 3 } } }, D.id), () => Date.now() - t > 300, rawGet(D.id));
-    check('a GET while a POST on the socket is unanswered: the server closes it', z.closed && Date.now() - t < 3000, `${Date.now() - t} ms`);
+      toolId: id(la, 'hang'), arguments: { tag: 'sock' }, timeoutSeconds: 3 } } }, D.id),
+    () => hangingSeen || (fx(pages.a, 'state()').then((st) => { hangingSeen = !!st?.hanging?.sock; }), false), rawGet(D.id));
+    check('a GET while a POST on the socket is unanswered: the server closes it', z.isReady && z.openBefore && !/^HTTP/.test(z.got)
+      && z.closed && Date.now() - t < 6000, `${Date.now() - t} ms, page in the tool: ${z.isReady}`);
     await D.del();
   }
   const t0 = Date.now();
-  const hang = await SL.call('webmcp-call', { targetId: tabs.a.targetId, toolId: id(la, 'hang'), timeoutSeconds: 1 });
+  const hang = await SL.call('webmcp-call', { targetId: tabs.a.targetId, toolId: id(la, 'hang'), arguments: { tag: 't1' }, timeoutSeconds: 1 });
   check('timeout answers without claiming success', hang.isError && /cancellation was requested/.test(hang.text) && Date.now() - t0 < 5000, `${Date.now() - t0} ms: ${hang.text}`);
-  await sleep(300);
-  check('timeout cancels the tool in the page', (await fx(pages.a, 'state()')).aborted === true);
+  const aborted = await waitFor(async () => (await fx(pages.a, 'state()'))?.aborts?.t1, 3000);
+  check('timeout cancels that call in the page', aborted === true);
   for (const [label, a, want] of [
     ['missing toolId', { targetId: tabs.a.targetId }, /toolId/],
     ['malformed toolId', { targetId: tabs.a.targetId, toolId: 'nope' }, /outdated toolId/],
@@ -430,15 +450,26 @@ const currentEcho = async () => (await A.list()).find((t) => isPage(t) && t.name
 {
   echoName = await currentEcho();  // the toolId checks above reloaded tab a
   const before = (await A.list()).filter((t) => isPage(t) && prefixOf(t.name) === prefixOf(echoName));
-  const r = await notified(evA, async () => { await pages.a.send('Page.navigate', { url: `${origin2}/t?spec=main&tag=a` }); });
-  await ready(pages.a, 'a on the other origin');
-  const after = (await A.list()).filter((t) => prefixOf(t.name) === prefixOf(echoName));
+  await sleep(500);  // let earlier notifications go out first
+  const r = await notified(evA, async () => {
+    const doc = (await fx(pages.a, 'state()')).doc;
+    await pages.a.send('Page.navigate', { url: `${origin2}/t?spec=main&tag=a` });
+    const st = await ready(pages.a, 'a on the other origin', doc);
+    return st?.url?.startsWith(origin2);
+  }, 3000);
+  await sleep(2500);  // longer than the server's collection ceiling: an automatic re-enable would show up by now
+  const after = (await A.list()).filter(isPage);
   const old = await calls(echoName);
-  check('navigation to another origin: notification, tools dropped', !!r.event && before.length > 0 && after.length === 0, `${before.length} → ${after.length}`);
+  check('navigation to another origin: notification, no page tool left in tools/list', r.out && !!r.event && before.length > 0
+    && after.length === 0, `${before.length} → ${after.map((t) => t.name).join(' ')}`);
   check('a dropped tool answers "list again"', old.isError && /list again/.test(old.text), short(old));
+  const from = evA.events.length;
   const again = await enable(A, evA, tabs.a.targetId);
   const n2 = nameOf(again, 'echo');
-  check('enabled again after it lapsed: new N', !!n2 && prefixOf(n2) !== prefixOf(echoName) && again.data.origin === origin2, `${echoName} → ${n2}`);
+  const listed2 = (await A.list()).filter(isPage);
+  check('only an explicit webmcp-enable lists the new origin\'s tools (new N)', !!n2 && prefixOf(n2) !== prefixOf(echoName)
+    && again.data.origin === origin2 && !!evA.events.slice(from).find(LIST_CHANGED) && listed2.some((t) => t.name === n2)
+    && listed2.every((t) => t.description.includes(`[Page tool from ${origin2};`)), `${echoName} → ${n2}`);
   echoName = n2;
 }
 {
@@ -459,13 +490,20 @@ const currentEcho = async () => (await A.list()).find((t) => isPage(t) && t.name
   const C = await mcpClient();
   const s = await C.stream();
   const t0 = Date.now();
-  const r = await C.call('webmcp-enable', { targetId: tabs.b.targetId });
-  const ms = Date.now() - t0;
-  check('client that never lists: enable reply still arrives (≤ 1 s hold)', !r.isError && ms >= 800 && ms < 2500 && !!s.events.find(LIST_CHANGED), `${ms} ms`);
+  let doneAt = 0;
+  const p = C.call('webmcp-enable', { targetId: tabs.b.targetId }).then((x) => { doneAt = Date.now(); return x; });
+  const ev = await s.waitFor(LIST_CHANGED, 2000);
+  const evAt = Date.now();
+  const r = await p;
+  const ms = doneAt - t0, sinceEvent = doneAt - evAt;
+  check('client that never lists: enable reply still arrives, about 1 s after the notification', !r.isError && !!ev
+    && sinceEvent >= 600 && sinceEvent < 2000, `${sinceEvent} ms after the notification`);
+  check('a client that lists at once gets its reply clearly earlier than one that never lists', fetchSinceEvent < sinceEvent - 250,
+    `lists: ${fetchSinceEvent} ms after the notification (incl. a 300 ms pause), never lists: ${sinceEvent} ms`);
   const D = await mcpClient();
   const t1 = Date.now();
   const r2 = await D.call('webmcp-enable', { targetId: tabs.b.targetId });
-  check('client without a stream: enable reply not held', !r2.isError && Date.now() - t1 < 800, `${Date.now() - t1} ms`);
+  check('client without a stream: enable reply not held', !r2.isError && Date.now() - t1 < ms - 400, `${Date.now() - t1} ms vs ${ms} ms held`);
   await C.del(); await D.del();
 }
 
@@ -481,7 +519,8 @@ const currentEcho = async () => (await A.list()).find((t) => isPage(t) && t.name
   check('names: [A-Za-z0-9_-], at most 50, unique', names.every((n) => /^[A-Za-z0-9_-]{1,50}$/.test(n)) && new Set(names).size === names.length, names.join(' '));
   const col = ['x.y', 'x_y', 'xy'].map((n) => nameOf(en, n));
   check('names: x.y / x_y / xy stay distinct', col.every(Boolean) && new Set(col).size === 3, col.join(' '));
-  check('names: a 128-char name is shortened', (nameOf(en, 'L'.repeat(128)) ?? '').length <= 50, nameOf(en, 'L'.repeat(128)));
+  const longName = nameOf(en, 'L'.repeat(128));
+  check('names: a 128-char name is listed, shortened', !!longName && longName.length <= 50 && names.includes(longName), longName);
   const nav = l.filter((t) => t.name === 'navigate-tab');
   check('a page tool named navigate-tab doesn\'t shadow the Shuttle tool', nav.length === 1 && !nav[0].description.startsWith('[Page tool')
     && nameOf(en, 'navigate-tab') !== 'navigate-tab', nameOf(en, 'navigate-tab'));
@@ -537,12 +576,13 @@ const currentEcho = async () => (await A.list()).find((t) => isPage(t) && t.name
   const rs = [];
   for (const k of eight) rs.push(await E.call('webmcp-enable', { targetId: tabs[k].targetId }));
   const ninth = await E.call('webmcp-enable', { targetId: tabs.p2.targetId });
-  check('8 enabled tabs per client, the 9th is refused', rs.every((r) => !r.isError) && ninth.isError, `${rs.filter((r) => r.isError).map(short).join(' | ')} | 9th: ${short(ninth)}`);
+  check('8 enabled tabs per client, the 9th is refused', rs.every((r) => !r.isError) && ninth.isError && /\b8\b/.test(ninth.text), `${rs.filter((r) => r.isError).map(short).join(' | ')} | 9th: ${short(ninth)}`);
   const again = await E.call('webmcp-enable', { targetId: tabs.a.targetId });
   check('refreshing an enabled tab at the limit still works', !again.isError, short(again));
   await E.del();
 }
-check('a client that never enabled got no notification', !evB.events.some(LIST_CHANGED) && !(await B.list()).some(isPage));
+check('a client that never enabled got no notification (its stream is live)', !evB.ended && evB.comments > 0
+  && !evB.events.some(LIST_CHANGED) && !(await B.list()).some(isPage));
 
 {
   const { r, ms } = await reloading;
@@ -566,7 +606,13 @@ check('a client that never enabled got no notification', !evB.events.some(LIST_C
 
 // ---- capacity: 300 initializes ------------------------------------------------------------------------------------
 {
-  for (let i = 0; i < 300; i += 30) await Promise.all(Array.from({ length: 30 }, () => rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'churn', version: '1' } })));
+  const ids = [];
+  for (let i = 0; i < 300; i += 30) {
+    const rs = await Promise.all(Array.from({ length: 30 }, () => rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'churn', version: '1' } })));
+    for (const x of rs) ids.push(x.status === 200 ? x.headers.get('mcp-session-id') : null);
+  }
+  check('300 initializes: all answered with distinct session ids', ids.every(Boolean) && new Set(ids).size === 300, `${ids.filter(Boolean).length} ids, ${new Set(ids).size} distinct`);
+  check('the oldest unused id was evicted (404)', (await rpc('tools/list', {}, { 'Mcp-Session-Id': ids[0] ?? 'none' })).status === 404);
   const sl = await rpc('tools/list');
   check('after 300 initializes: a stateless call works', sl.status === 200 && Array.isArray(sl.body?.result?.tools));
   const F = await mcpClient();
@@ -576,8 +622,10 @@ check('a client that never enabled got no notification', !evB.events.some(LIST_C
 }
 
 // ---- keep-alive comments, Browser.close with a stream open --------------------------------------------------------
-await waitFor(() => evK.comments > 0, Math.max(0, started + 27_000 - Date.now()), 250);
-check('event stream: comment line within 25 s', evK.comments > 0 && !evK.ended, `${Math.round((Date.now() - started) / 1000)} s`);
+// The stream opens with ": open"; the periodic ": keep-alive" must follow within 25 s of opening.
+const keep = await waitFor(() => evK.commentLog.find((c) => /keep-alive/.test(c.text)), Math.max(0, evK.openedAt + 28_000 - Date.now()), 250);
+check('event stream: ": open" at once, ": keep-alive" within 25 s of opening', !!keep && !evK.ended && keep.at - evK.openedAt <= 27_500
+  && /open/.test(evK.commentLog[0]?.text ?? ''), keep ? `${keep.at - evK.openedAt} ms` : `comments: ${evK.commentLog.map((c) => c.text).join(' | ')}`);
 for (const p of Object.values(pages)) p.close();
 if (closeAtEnd) {
   await mcp('delete-agent', { id: agent }).catch(gone);
