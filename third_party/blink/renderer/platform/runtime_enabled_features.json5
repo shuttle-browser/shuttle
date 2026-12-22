@@ -8229,7 +8229,9 @@
         "WebMCPDeclarativeFileInput",
         "WebMCPFormAssociatedCustomElements"
       ],
-      status: "experimental",
+      // Shuttle: on by default (agents call page tools: webmcp-tools /
+      // webmcp-call). DeclarativeWebMCP (<form> tools) stays off.
+      status: "stable",
     },
     {
       name: "WebMCPContinuations",
