@@ -88,6 +88,7 @@ if launch "$tmp/profile" --remote-debugging-port=0 ${extra[@]+"${extra[@]}"}; th
   probe session-cdp 120 smoke-session-cdp.mjs
   probe agents-page 120 smoke-agents-page.mjs
   probe isolation 60 smoke-isolation.mjs
+  probe webmcp 60 smoke-webmcp.mjs
   probe focus 60 smoke-focus.mjs ${focus[@]+"${focus[@]}"}
   [[ $(uname) == Linux ]] && probe sandbox 60 smoke-sandbox.mjs
   [[ $with == *,push,* ]] && probe push 150 smoke-push.mjs

@@ -87,6 +87,8 @@ source_set("impl") {
     "shuttle_service.cc",
     "shuttle_service_factory.cc",
     "update_checker.cc",
+    "webmcp_tools.cc",
+    "webmcp_tools.h",
   ]
 
   deps = [

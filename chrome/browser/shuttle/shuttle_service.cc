@@ -50,7 +50,8 @@ constexpr char kInstructions[] =
     "persist). Flow: create-agent (once) -> open-session (agent id) -> "
     "allocate-tab -> snapshot / click / fill ... (page tools, take the "
     "targetId from allocate-tab; refs are @eN from snapshot) -> release-tab / "
-    "close-session when done. Or drive the tab yourself through the session's "
+    "close-session when done. A page may offer its own tools (WebMCP): "
+    "webmcp-tools lists them, webmcp-call runs one. Or drive the tab yourself through the session's "
     "cdpEndpoint (Playwright connectOverCDP(cdpEndpoint), agent-browser --cdp "
     "<cdpEndpoint>): it only sees the session's tabs and the agent's storage. "
     "Don't use the browser-wide endpoint (/json/version) for agent work.";
