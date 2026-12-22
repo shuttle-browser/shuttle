@@ -1744,3 +1744,13 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   shared cache roots, shutdown backlog, unrelated trash, fail-open inspection, FIFO marker, unmarked fresh trees),
   then pass. MacDev (cross-built on MAGWIN) green, smoke-all 23/23; a scripted check of 23 cases on a profile under
   `Application Support` (TOOLING "Agent cache purge check").
+
+## Fork commits 89-90 (2026-12-22, branch `sh/webmcp`): WebMCP on, page tools over MCP
+
+- **89** `runtime_enabled_features.json5`: `WebMCP` `experimental` -> `stable`: pages can register tools through
+  `document.modelContext` without a flag. In 160.0.0 the API is off although the base feature is enabled
+  (`copied_from_base_feature_if: "overridden"`). `DeclarativeWebMCP` stays off. Only `runtime_enabled_features.cc` changes.
+- **90** `webmcp_tools.{h,cc}`: MCP tools `webmcp-tools` and `webmcp-call` over an internal DevTools session (domain
+  `WebMCP`); MCP.md "Page-provided tools". Probe `smoke-webmcp.mjs`, in `smoke-all.sh`.
+- **State: syntax-checked only; not built, smoke not run, no SH-Review yet.** Next: `plans/WEBMCP-TOOLS.md`
+  (`webmcp-enable`, native tools per MCP client).

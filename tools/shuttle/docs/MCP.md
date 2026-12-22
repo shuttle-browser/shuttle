@@ -186,6 +186,18 @@ NOTICE) supplies the page tools, proxied through `/mcp`.
 - Later, data-driven: port the hot-path tools (snapshot, click, fill, press, wait-for, eval) to in-browser C++ with the
   same names, refs and output; the sidecar keeps the long tail.
 
+## Page-provided tools (WebMCP, forks 89-90, not released yet)
+
+- Pages register tools through `document.modelContext` (on by default since fork 89; imperative API only, not `<form>`
+  tools). `webmcp-tools { targetId }` lists them, `webmcp-call { targetId, toolId, arguments?, timeoutSeconds? }` runs one
+  (default 30 s, at most 120; a timeout cancels the tool in the page). Main frame only.
+- Names, descriptions and results are written by the page: they come back in an envelope with `origin`, `url`,
+  `untrusted: true`. Annotations such as `readOnly` are the page's own claims. Lists and results are capped at 1 MB.
+- A `toolId` is minted per registration: after a reload, a navigation or a replaced tool the old id is refused.
+- Over CDP: the session's `cdpEndpoint` passes the `WebMCP` domain. A reload sends no `toolsRemoved`; drop your list on
+  navigation. In 160.0.0 the page API needs `--enable-features=WebMCP`.
+- Planned: enable a tab and get its tools as native MCP tools (`plans/WEBMCP-TOOLS.md`).
+
 ## `chrome://agents`
 
 Lit WebUI (`chrome/browser/resources/agents`, `chrome/browser/ui/webui/agents`) from cr elements and cr vars only
