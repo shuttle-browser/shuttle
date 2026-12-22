@@ -1762,5 +1762,6 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   a random start, held replies wait for the current read, bounded enum work, no repeated work per registration.
 - **91 fix 4**: `webmcp-enable` before the tab committed its first page is an error (it used to succeed with no tools and
   lapse).
-- **State:** Mac dev build (cross-built on MAGWIN, 22ec896c9c) green, smoke-all headless with network 22/22; Claude Code
-  2.1.354 calls page tools by their native names, with and without tool search (own page and Tilecraft). Design: `plans/WEBMCP-TOOLS.md`.
+- **State:** Mac (cross-built on MAGWIN) and Linux dev builds of 37dc708c12 green, incremental (at most 185 steps, about
+  3 min). smoke-all with network: Mac 22/22; Linux 23/23 headless and 21/21 x11 before fix 4, `smoke-webmcp` 117/117 with
+  it. Claude Code 2.1.354 calls page tools by their native names, with and without tool search. Design: `plans/WEBMCP-TOOLS.md`.

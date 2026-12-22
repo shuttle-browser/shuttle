@@ -1,7 +1,7 @@
 # Plan: page tools (WebMCP) as native MCP tools
 
-Status: design agreed with Toby (2026-12-22): enabling is per MCP client connection and tab. Branch `sh/webmcp`: forks 89
-and 90 are written and syntax-checked, **not built, smoke not run**. Step 0 is done (go); steps 1-3 are in progress.
+Status: done (2026-12-22), forks 89-91, PR #74. Design agreed with Toby: enabling is per MCP client connection and tab.
+"What exists" and "Steps" below describe the state before fork 91; "Interface" is what was built.
 
 ## Goal
 
