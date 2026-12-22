@@ -202,7 +202,8 @@ NOTICE) supplies the page tools, proxied through `/mcp`.
 - `webmcp-call { targetId, toolId, arguments?, timeoutSeconds? }` runs a tool by id (default 30 s, at most 120): for
   clients without a session, and for those that don't reload their list within a turn (Codex 0.179).
 - Tools follow the page through reloads and same-origin navigations. Another origin, a closed tab or an ended agent session
-  removes them.
+  removes them. `webmcp-enable` applies to the page the tab shows at that moment: check `url` and `origin` in the reply when
+  the tab is still loading (`loading: true`).
 - An `mcpName` belongs to one page load and one definition: `N` is new for every document, and a tool whose description or
   schema changed gets a new name. An old name never runs anything; the error gives the page's URL and the tool's current
   name.
