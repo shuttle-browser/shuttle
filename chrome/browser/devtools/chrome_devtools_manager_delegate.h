@@ -74,9 +74,8 @@ class ChromeDevToolsManagerDelegate : public content::DevToolsManagerDelegate {
   void HandleCommand(content::DevToolsAgentHostClientChannel* channel,
                      base::span<const uint8_t> message,
                      NotHandledCallback callback) override;
-  void HandleMcpRequest(const std::string& host,
-                        const std::string& body,
-                        HttpResponseCallback callback) override;
+  void HandleMcpRequest(McpRequest request,
+                        McpResponseCallback callback) override;
   std::unique_ptr<ConnectionFilter> CreateConnectionFilter(
       const std::string& session_id,
       const std::string& target_id) override;

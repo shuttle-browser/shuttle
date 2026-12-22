@@ -73,6 +73,8 @@ source_set("impl") {
     "home_tab.cc",
     "home_tab_manager.cc",
     "home_tab_manager.h",
+    "mcp_clients.cc",
+    "mcp_clients.h",
     "mcp_tools.cc",
     "mcp_tools.h",
     "page_tools.cc",
@@ -87,6 +89,10 @@ source_set("impl") {
     "shuttle_service.cc",
     "shuttle_service_factory.cc",
     "update_checker.cc",
+    "webmcp_schema.cc",
+    "webmcp_schema.h",
+    "webmcp_tools.cc",
+    "webmcp_tools.h",
   ]
 
   deps = [

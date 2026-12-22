@@ -3,12 +3,13 @@
 // Usage: node scripts/smoke-network.mjs <port> <userDataDir> [lanIp]
 // Checks: loopback works without a token; the LAN address needs the token (header or ?token=), relaxes the Host
 // check for token holders, keeps the Origin check; MCP endpoints carry the token and work over the LAN; the token
-// file is 0600. Fails when no LAN address can be determined.
+// file is 0600; GET/DELETE on /mcp need the token too and a token holder's session opens its event stream. Fails when
+// no LAN address can be determined.
 import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-import { args, check, cleanup, fail, finish, port, sleep } from './lib/smoke.mjs'
+import { args, check, cleanup, fail, finish, port, sleep, sse } from './lib/smoke.mjs'
 
 const [udd, lanArg] = args
 if (!udd) { console.error('usage: smoke-network.mjs <port> <userDataDir> [lanIp]'); process.exit(2) }
@@ -21,7 +22,7 @@ const token = fs.readFileSync(tokenFile, 'utf8').trim()
 const get = async (url, headers = {}) => { try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(15000) }); return { status: r.status, text: await r.text() } } catch (e) { return { status: 0, text: String(e) } } }
 const mcp = async (base, method, params, headers = {}) => {
   const r = await fetch(`${base}/mcp`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
-  return { status: r.status, body: await r.text() }
+  return { status: r.status, headers: r.headers, body: await r.text() }
 }
 const wsOpen = (url, headers) => new Promise((res) => {
   const ws = new WebSocket(url, headers ? { headers } : undefined)
@@ -49,9 +50,21 @@ check('LAN token holder with a host name (Host check relaxed)', (await rawGet(`s
 check('LAN host name without token → 401', (await rawGet(`shuttle-box:${port}`, {})) === 401)
 check('LAN token holder from a web Origin → 403', (await mcp(remote, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'smoke', version: '1' } }, { ...auth, origin: 'https://evil.example' })).status === 403)
 check('LAN /mcp without token → 401', (await mcp(remote, 'tools/list', {})).status === 401)
+const raw = async (method, headers = {}) => { try { const r = await fetch(`${remote}/mcp`, { method, headers, signal: AbortSignal.timeout(5000) }); r.body?.cancel().catch(() => {}); return r.status } catch { return 0 } }
+check('LAN GET /mcp without token → 401', (await raw('GET', { accept: 'text/event-stream', 'mcp-session-id': 'x' })) === 401)
+check('LAN DELETE /mcp without token → 401', (await raw('DELETE', { 'mcp-session-id': 'x' })) === 401)
 
 const init = await mcp(remote, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'smoke', version: '1' } }, auth)
 check('LAN /mcp initialize with token', init.status === 200 && init.body.includes('shuttle'), String(init.status))
+{
+  const sid = init.headers.get('mcp-session-id')
+  const s = await sse({ ...auth, 'mcp-session-id': sid ?? '' }, { url: remote, ms: 5000 })
+  check('LAN GET /mcp with token and session id opens the event stream', !!sid && s.status === 200 && /^text\/event-stream/.test(s.contentType) && !s.ended, `${s.status} ${s.contentType}`)
+  s.close()
+  check('LAN GET /mcp with session id but without token → 401', (await raw('GET', { accept: 'text/event-stream', 'mcp-session-id': sid ?? '' })) === 401)
+  check('LAN DELETE /mcp with a valid session id but without token → 401, session kept', (await raw('DELETE', { 'mcp-session-id': sid ?? '' })) === 401
+    && (await mcp(remote, 'tools/list', {}, { ...auth, 'mcp-session-id': sid ?? '' })).status === 200)
+}
 const call = async (name, args) => {
   const r = await mcp(remote, 'tools/call', { name, arguments: args }, auth)
   const m = JSON.parse(r.body.replace(/^data: /m, '').trim().split('\n').pop())

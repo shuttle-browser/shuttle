@@ -236,16 +236,51 @@ class CONTENT_EXPORT DevToolsManagerDelegate {
   // The embedder can use this information to update the UI.
   virtual void SetActiveWebSocketConnections(size_t count);
 
-  // Shuttle: handles an HTTP request to /mcp on the remote debugging
-  // server (the in-browser MCP server). `host` is the request's Host header
-  // (for building CDP URLs), `body` the POSTed JSON-RPC message. `callback`
-  // receives the HTTP status, the content type and the body; it may run
-  // asynchronously. The default implementation answers 404.
-  using HttpResponseCallback = base::OnceCallback<
-      void(int status, std::string content_type, std::string body)>;
-  virtual void HandleMcpRequest(const std::string& host,
-                                const std::string& body,
-                                HttpResponseCallback callback);
+  // Shuttle: an HTTP request to /mcp on the remote debugging server (the
+  // in-browser MCP server). Its Origin and access token are already checked.
+  struct CONTENT_EXPORT McpRequest {
+    McpRequest();
+    McpRequest(McpRequest&&);
+    McpRequest& operator=(McpRequest&&);
+    ~McpRequest();
+
+    // "GET", "POST", ...
+    std::string method;
+    // The Host header, for building CDP URLs.
+    std::string host;
+    // The Mcp-Session-Id and Accept headers, or "".
+    std::string session_id;
+    std::string accept;
+    // The POSTed JSON-RPC message.
+    std::string body;
+    // Write to and close the socket once it was answered with
+    // McpResponse::stream. No-ops after the connection is gone.
+    base::RepeatingCallback<void(std::string)> write_stream;
+    base::RepeatingClosure close_stream;
+  };
+  struct CONTENT_EXPORT McpResponse {
+    McpResponse();
+    McpResponse(int status, std::string content_type, std::string body);
+    McpResponse(McpResponse&&);
+    McpResponse& operator=(McpResponse&&);
+    ~McpResponse();
+
+    int status = 200;
+    std::string content_type;
+    std::string body;
+    // Sent as Mcp-Session-Id / Allow unless empty.
+    std::string session_id;
+    std::string allow;
+    // Answers with the headers of an event stream and keeps the socket open
+    // (`body` is ignored). `stream_closed` runs when the socket closes.
+    bool stream = false;
+    base::OnceClosure stream_closed;
+  };
+  using McpResponseCallback = base::OnceCallback<void(McpResponse)>;
+  // `callback` may run asynchronously, except for a stream. The default
+  // implementation answers 404.
+  virtual void HandleMcpRequest(McpRequest request,
+                                McpResponseCallback callback);
 
   // Shuttle: filters the protocol messages of one remote debugging
   // WebSocket connection in both directions (scoped per-session CDP).
