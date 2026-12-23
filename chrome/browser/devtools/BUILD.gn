@@ -139,6 +139,7 @@ static_library("devtools") {
     "//chrome/browser/shuttle",
     "//chrome/browser/infobars",
     "//chrome/browser/lifetime",
+    "//chrome/browser/lifetime:termination_notification",
     "//chrome/browser/net",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
