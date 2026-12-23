@@ -403,9 +403,10 @@ TEST_F(WebFrameWidgetSimTest,
   EXPECT_EQ(nullptr, Fullscreen::FullscreenElementFrom(document));
 }
 
-// Tests for requesting fullscreen on a new element while the exit from a
-// previous fullscreen element is still in flight to the browser. See
-// crbug.com/556640930.
+// Tests that control when, and whether, the browser replies to
+// EnterFullscreen(). Originally added for requesting fullscreen on a new
+// element while the exit from a previous fullscreen element is still in flight
+// to the browser. See crbug.com/556640930.
 class WebFrameWidgetFullscreenReenterTest : public WebFrameWidgetSimTest {
  protected:
   void SetUp() override {
@@ -605,6 +606,22 @@ TEST_F(WebFrameWidgetFullscreenReenterTest,
   EXPECT_TRUE(IsFullscreenGranted());
   EXPECT_EQ(3, fullscreen_change_listener_->count());
   EXPECT_EQ(1, fullscreen_error_listener_->count());
+}
+
+// The browser can reply to EnterFullscreen() after the WebView, and its
+// FullscreenController, are gone. The reply must be ignored.
+// See crbug.com/590054354.
+TEST_F(WebFrameWidgetFullscreenReenterTest, ReplyAfterWebViewClosed) {
+  // Keep the frame, which owns the remote that receives the reply, alive.
+  Persistent<LocalFrame> frame = GetDocument().GetFrame();
+  RequestFullscreen(*first_);
+
+  WebViewHelper().Reset();
+
+  // Deny: only the denial path touches FullscreenController. Use `frame_host_`
+  // directly, since ResolveEnterFullscreen() uses the closed WebView.
+  frame_host_.ResolveEnterFullscreen(/*granted=*/false);
+  test::RunPendingTasks();
 }
 
 TEST_F(WebFrameWidgetSimTest, FrameSinkIdHitTestAPI) {
@@ -3804,17 +3821,50 @@ TEST_F(WebFrameWidgetUnboundedSimTest,
   EXPECT_FALSE(menu->IsUnboundedElementActive());
   EXPECT_EQ(menu->implicitAnchor(), nullptr);
 
-  // Non-anchored `position: fixed` unbounded elements also use the monitor
-  // work area (`(-550, -680, 1000, 800)` in widget DIPs) as their containing
-  // block rect.
+  // Non-anchored `position: fixed` unbounded elements resolve viewport-relative
+  // insets against the local viewport (`(0, 0, 400, 300)`), including with
+  // `position-try-fallbacks`, `align-self/justify-self: anchor-center` alone,
+  // `source` with default `position-anchor: normal`, or `anchor(..., fallback)`
+  // when no default anchor resolves.
   menu->setAttribute(
       html_names::kStyleAttr,
       AtomicString("position: fixed; left: 0px; top: 0px; width: 200px; "
                    "height: 100px; position-anchor: none; "
+                   "position-try-fallbacks: flip-block;"));
+  menu->showUnboundedElement(script_state,
+                             ShowUnboundedElementOptions::Create());
+  EXPECT_EQ(menu->LastSentUnboundedBounds(), gfx::Rect(0, 0, 200, 100));
+  menu->hideUnboundedElement(script_state);
+
+  menu->setAttribute(
+      html_names::kStyleAttr,
+      AtomicString(
+          "position: fixed; inset: 0px; width: 200px; height: 100px; "
+          "position-anchor: normal; align-self: anchor-center; "
+          "justify-self: anchor-center; position-try-fallbacks: none;"));
+  menu->showUnboundedElement(script_state,
+                             ShowUnboundedElementOptions::Create());
+  EXPECT_EQ(menu->LastSentUnboundedBounds(), gfx::Rect(100, 100, 200, 100));
+  menu->hideUnboundedElement(script_state);
+
+  menu->setAttribute(
+      html_names::kStyleAttr,
+      AtomicString("position: fixed; left: 10px; top: 20px; width: 200px; "
+                   "height: 100px; position-anchor: normal; "
+                   "position-try-fallbacks: none;"));
+  menu->showUnboundedElement(script_state, options);
+  EXPECT_EQ(menu->LastSentUnboundedBounds(), gfx::Rect(10, 20, 200, 100));
+  menu->hideUnboundedElement(script_state);
+
+  menu->setAttribute(
+      html_names::kStyleAttr,
+      AtomicString("position: fixed; position-anchor: auto; "
+                   "left: anchor(left, 15px); top: anchor(bottom, 25px); "
+                   "width: 200px; height: 100px; "
                    "position-try-fallbacks: none;"));
   menu->showUnboundedElement(script_state,
                              ShowUnboundedElementOptions::Create());
-  EXPECT_EQ(menu->LastSentUnboundedBounds(), gfx::Rect(-550, -680, 200, 100));
+  EXPECT_EQ(menu->LastSentUnboundedBounds(), gfx::Rect(15, 25, 200, 100));
   menu->hideUnboundedElement(script_state);
 }
 

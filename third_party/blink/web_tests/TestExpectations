@@ -1473,6 +1473,7 @@ crbug.com/503879106 external/wpt/xml/xslt/xslt-type-confusion-crash.html [ Pass 
 crbug.com/566820671 external/wpt/xml/xslt/import-include-no-href-crash.html [ Pass ]
 crbug.com/582442907 external/wpt/xml/xslt/xslt-number-pattern-cache-reentrancy-crash.html [ Pass ]
 crbug.com/576097083 external/wpt/xml/xslt/xslt-embedded-entity-crash.html [ Pass ]
+crbug.com/573566109 external/wpt/xml/xslt/xslt-repeated-include-crash.html [ Pass ]
 crbug.com/440374744 external/wpt/content-security-policy/xslt/document-function-blocked.html [ Timeout ]
 crbug.com/421650040 external/wpt/content-security-policy/xslt/xsltprocessor-include-blocked.html [ Timeout ]
 crbug.com/421650040 external/wpt/content-security-policy/xslt/xslt-strict-dynamic-blocked.html [ Timeout ]
@@ -2890,6 +2891,7 @@ crbug.com/582904063 external/wpt/webdriver/tests/classic/get_computed_label/ifra
 crbug.com/582904063 external/wpt/webdriver/tests/classic/get_computed_role/iframe.py [ Failure ]
 crbug.com/582898056 [ Mac ] external/wpt/webrtc/protocol/h264-fmtp-modifies-level.https.html [ Skip Timeout ]
 crbug.com/583907074 [ Linux ] external/wpt/webrtc/protocol/h264-fmtp-modifies-level.https.html [ Failure Pass ]
+crbug.com/583089101 [ Win ] external/wpt/webrtc/protocol/h264-fmtp-modifies-level.https.html [ Failure Pass ]
 crbug.com/582900645 external/wpt/webvtt/rendering/cues-with-video/processing-model/snap-to-line-wrap.html [ Failure ]
 crbug.com/582906427 external/wpt/webxr/layers/xrCompositionLayer_destroy.https.html [ Timeout ]
 crbug.com/582906427 external/wpt/webxr/layers/xrSession_updateRenderState_preservesLayers.https.html [ Timeout ]
@@ -3213,7 +3215,7 @@ crbug.com/489883800 external/wpt/webrtc-encoded-transform/RTCEncodedFrame-copy-c
 crbug.com/488651384 [ Win ] external/wpt/css/css-viewport/zoom/svg-computed-style.html [ Pass Timeout ]
 crbug.com/488130147 [ Win ] external/wpt/WebCryptoAPI/encrypt_decrypt/aes_cbc.https.any.html [ Pass Timeout ]
 crbug.com/488130147 [ Win ] external/wpt/WebCryptoAPI/sign_verify/ecdsa.https.any.html [ Pass Timeout ]
-crbug.com/485394851 external/wpt/navigation-api/navigate-event/traverseTo-detach.html [ Crash ]
+crbug.com/485394851 external/wpt/navigation-api/navigate-event/traverseTo-detach.html [ Failure ]
 crbug.com/484398834 [ Win ] external/wpt/css/css-typed-om/the-stylepropertymap/properties/gap.html [ Pass Timeout ]
 crbug.com/484258336 external/wpt/mediacapture-fromelement/capture-audio-unaffected-volume.html [ Timeout ]
 crbug.com/483107905 external/wpt/css/css-inline/baseline-shift/baseline-shift-bottom-svg.html [ Failure ]
@@ -8855,3 +8857,9 @@ crbug.com/594431295 [ Mac ] virtual/gpu-rasterization/images/yuv-decode-eligible
 # Gardener 2026-12-10
 crbug.com/592334484 [ Linux ] virtual/threaded/external/wpt/css/css-navigation/tentative/navigation-source-nested-navigation.html [ Crash Failure Pass Timeout ]
 crbug.com/592334484 [ Mac ] virtual/threaded/external/wpt/css/css-navigation/tentative/navigation-source-nested-navigation.html [ Crash Failure Pass Timeout ]
+
+# Gardener 2026-12-09
+crbug.com/595204218 [ Debug Linux ] external/wpt/webdriver/tests/classic/fullscreen_window/stress.py [ Failure Pass ]
+
+# Gardener 2026-12-11
+crbug.com/590031659 [ Linux ] external/wpt/webrtc/protocol/handover-torture.html [ Crash Failure Pass Timeout ]

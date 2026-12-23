@@ -465,6 +465,14 @@ BASE_FEATURE(kWebViewRestrictClipboardPaste, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kWebViewRestrictContentUrlSubresources,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
+// When site shards are configured, marks a new WebView or prerender frame's
+// unused renderer as used in the default shard if another used renderer already
+// exists, so kEmbedderSites navigations reuse the existing kEmbedderSites
+// renderer, and releases that host if it never started a process.
+// TODO(b/597054870): Remove once the //content fix lands.
+BASE_FEATURE(kWebViewReuseIsolatedSiteRenderer,
+             base::FEATURE_ENABLED_BY_DEFAULT);
+
 // Enables using a single shared gpu::SharedContextState across all
 // OutputSurfaceProviderWebView instances.
 BASE_FEATURE(kWebViewSingleSharedContextState,
@@ -476,6 +484,12 @@ BASE_FEATURE(kWebViewSaveStateIncludeHeaders, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Kill switch for WebSettings setShouldDownloadFavicons method.
 BASE_FEATURE(kWebViewSetDownloadFaviconsEnabled,
+             base::FEATURE_ENABLED_BY_DEFAULT);
+
+// Kill switch for not logging WebViewCachedFlags reads to
+// Variations.FeatureAccessEarly. This is itself a cached flag, so disabling it
+// takes effect on the next WebView launch.
+BASE_FEATURE(kWebViewSkipCachedFlagsEarlyAccessLogging,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Whether to skip shouldInterceptRequest and other checks for prefetch

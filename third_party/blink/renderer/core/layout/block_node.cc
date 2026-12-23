@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "base/check_deref.h"
+#include "base/not_fatal_until.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/dom/column_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/scroll_button_pseudo_element.h"
@@ -39,6 +40,7 @@
 #include "third_party/blink/renderer/core/layout/grid_lanes/grid_lanes_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_cursor.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_node.h"
+#include "third_party/blink/renderer/core/layout/inline/inline_node_data.h"
 #include "third_party/blink/renderer/core/layout/layout_block_flow.h"
 #include "third_party/blink/renderer/core/layout/layout_box_utils.h"
 #include "third_party/blink/renderer/core/layout/layout_inline.h"
@@ -83,6 +85,7 @@
 #include "third_party/blink/renderer/core/mathml/mathml_under_over_element.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
+#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/writing_mode.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
@@ -96,6 +99,43 @@ namespace {
 
 inline bool HasInlineChildren(const LayoutBlockFlow* block_flow) {
   return block_flow->FirstChild() && block_flow->ChildrenInline();
+}
+
+NOINLINE void ClearNeedsLayoutForCollapsedText(LayoutBlockFlow* block_flow) {
+  if (!RuntimeEnabledFeatures::
+          LayoutClearCollapsedTextInFinishLayoutEnabled()) {
+    return;
+  }
+  for (LayoutObject* child = block_flow->FirstChild(); child;
+       child = child->NextSibling()) {
+    if (child->IsInline()) {
+      CHECK(child->IsText(), base::NotFatalUntil::M165);
+      if (child->NeedsLayout()) {
+        child->ClearNeedsLayout();
+      }
+    }
+  }
+}
+
+// We may have some collapsed LayoutText nodes still within the tree (due to
+// treating inline-level floats and/or OOF-positioned nodes as block-level).
+// Skip them here; their NeedsLayout flag is cleared in FinishLayout() once
+// layout commits the final fragment.
+inline LayoutObject* SkipCollapsedInlineChildren(LayoutObject* child) {
+  while (child && child->IsInline()) {
+#if DCHECK_IS_ON()
+    if (!child->IsText()) {
+      child->ShowLayoutTreeForThis();
+    }
+    DCHECK(child->IsText());
+#endif
+    if (!RuntimeEnabledFeatures::
+            LayoutClearCollapsedTextInFinishLayoutEnabled()) {
+      child->ClearNeedsLayout();
+    }
+    child = child->NextSibling();
+  }
+  return child;
 }
 
 // The entire purpose of this function is to avoid allocating space on the stack
@@ -443,7 +483,8 @@ const LayoutResult* BlockNode::Layout(
        cache_status == LayoutCacheStatus::kNeedsSimplifiedLayout) &&
       needed_layout &&
       constraint_space.CacheSlot() == LayoutResultCacheSlot::kLayout &&
-      box_->HasBrokenSpine() && !ChildLayoutBlockedByDisplayLock()) {
+      box_->HasBrokenSpine() && !ChildLayoutBlockedByDisplayLock() &&
+      !DisableLayoutSideEffectsScope::IsDisabled()) {
     // If we're not guaranteed to discard the old fragment (which we're only
     // guaranteed to do if we have decided to perform full layout), we need to
     // clone the result to pick the most recent fragments from the LayoutBox
@@ -810,6 +851,7 @@ void BlockNode::FinishRepeatableRoot() const {
 
 void BlockNode::SealScrollMarkerGroupForLayout() const {
   DCHECK(box_->IsScrollMarkerGroup());
+  DCHECK(!DisableLayoutSideEffectsScope::IsDisabled());
 
   // A scroll-marker-group is usually a box sibling of its originating scroller
   // element (except if this is the root node, in which case it's a child of its
@@ -826,6 +868,16 @@ void BlockNode::SealScrollMarkerGroupForLayout() const {
 }
 
 void BlockNode::PrepareForLayout() const {
+  // TODO(layout-dev) Can UpdateMarkerTextIfNeeded call be moved
+  // somewhere else? List items need up-to-date markers before layout.
+  if (IsListItem()) {
+    To<LayoutListItem>(box_.Get())->UpdateMarkerTextIfNeeded();
+  }
+
+  if (DisableLayoutSideEffectsScope::IsDisabled()) {
+    return;
+  }
+
   auto* block = DynamicTo<LayoutBlock>(box_.Get());
   if (block && block->IsScrollContainer()) {
     DCHECK(block->GetScrollableArea());
@@ -857,11 +909,6 @@ void BlockNode::PrepareForLayout() const {
       PopulateScrollMarkerGroup(BlockNode(scroller_box));
     }
   }
-
-  // TODO(layoutng) Can UpdateMarkerTextIfNeeded call be moved
-  // somewhere else? List items need up-to-date markers before layout.
-  if (IsListItem())
-    To<LayoutListItem>(box_.Get())->UpdateMarkerTextIfNeeded();
 }
 
 void BlockNode::FinishLayout(
@@ -937,6 +984,21 @@ void BlockNode::FinishLayout(
       // We still need to clear |InlineNodeData| in case it had inline
       // children.
       block_flow->ClearInlineNodeData();
+    } else if (!items &&
+               (block_flow->SelfNeedsFullLayout() ||
+                block_flow->ChildNeedsFullLayout()) &&
+               !block_flow->NeedsCollectInlines() &&
+               !physical_fragment.GetBreakToken() &&
+               !physical_fragment.IsInlineFormattingContext()) {
+      // When all inline children are collapsed text (plus optional floats or
+      // out-of-flow boxes), BlockLayoutAlgorithm runs instead of
+      // InlineLayoutAlgorithm and FirstChild()/NextBlockSibling() skip those
+      // LayoutText children. Clear their NeedsLayout flag once the final
+      // fragment is stored.
+      if (const auto* data = block_flow->GetInlineNodeData();
+          data && data->HasBlockLevelText()) {
+        ClearNeedsLayoutForCollapsedText(block_flow);
+      }
     }
   } else {
     DCHECK(!physical_fragment.HasItems());
@@ -1190,25 +1252,7 @@ MinMaxSizesResult BlockNode::ComputeMinMaxSizes(
 }
 
 BlockNode BlockNode::NextBlockSibling() const {
-  LayoutObject* next_sibling = box_->NextSibling();
-
-  // We may have some LayoutInline(s) still within the tree (due to treating
-  // inline-level floats and/or OOF-positioned nodes as block-level), we need
-  // to skip them and clear layout.
-  while (next_sibling && next_sibling->IsInline()) {
-#if DCHECK_IS_ON()
-    if (!next_sibling->IsText()) {
-      next_sibling->ShowLayoutTreeForThis();
-    }
-    DCHECK(next_sibling->IsText());
-#endif
-    // TODO(layout-dev): Clearing needs-layout within this accessor is an
-    // unexpected side-effect. There may be additional invalidations that need
-    // to be performed.
-    next_sibling->ClearNeedsLayout();
-    next_sibling = next_sibling->NextSibling();
-  }
-
+  LayoutObject* next_sibling = SkipCollapsedInlineChildren(box_->NextSibling());
   if (!next_sibling)
     return nullptr;
 
@@ -1239,19 +1283,7 @@ LayoutInputNode BlockNode::FirstChild() const {
   // At this point we have a node which is empty or only has floats and
   // OOF-positioned nodes. We treat all children as block-level, even though
   // they are within a inline-level LayoutBlockFlow.
-
-  // We may have some LayoutInline(s) still within the tree (due to treating
-  // inline-level floats and/or OOF-positioned nodes as block-level), we need
-  // to skip them and clear layout.
-  while (child && child->IsInline()) {
-    // TODO(layout-dev): Clearing needs-layout within this accessor is an
-    // unexpected side-effect. There may be additional invalidations that need
-    // to be performed.
-    DCHECK(child->IsText());
-    child->ClearNeedsLayout();
-    child = child->NextSibling();
-  }
-
+  child = SkipCollapsedInlineChildren(child);
   if (!child)
     return nullptr;
 
@@ -1444,6 +1476,7 @@ bool BlockNode::IsCustomLayoutLoaded() const {
 
 void BlockNode::PopulateScrollMarkerGroup(const BlockNode& scroller) const {
   DCHECK(box_->IsScrollMarkerGroup());
+  DCHECK(!DisableLayoutSideEffectsScope::IsDisabled());
   LayoutBox* scroller_box = scroller.GetLayoutBox();
 
   StyleEngine::AttachScrollMarkersScope scope(GetDocument().GetStyleEngine());
@@ -1479,6 +1512,7 @@ void BlockNode::PopulateScrollMarkerGroup(const BlockNode& scroller) const {
 }
 
 void BlockNode::HandleScrollMarkerGroup() const {
+  DCHECK(!DisableLayoutSideEffectsScope::IsDisabled());
   BlockNode group_node = GetScrollMarkerGroup();
   if (!group_node) {
     return;

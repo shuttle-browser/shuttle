@@ -1163,6 +1163,7 @@ should be able to be added at any place in this file.
 <variants name="UserEducation_WhatsNew_Module_Type">
   <variant name="" summary="aggregated"/>
   <variant name=".archive" summary="What's New archive"/>
+  <variant name=".ChroMenuSearch" summary="Chrome menu search"/>
   <variant name=".ContextualTasks" summary="Contextual Tasks"/>
   <variant name=".FamilyLink" summary="Family Link"/>
   <variant name=".GANslate" summary="GANslate"/>
@@ -1196,6 +1197,7 @@ should be able to be added at any place in this file.
   <variant name=".SidePanelPinning" summary="Side Panel Pinning"/>
   <variant name=".SyncAccountSettings"
       summary="Wallet integration in Autofill (obsolete)"/>
+  <variant name=".TabGroupsFocusing" summary="Focus Mode"/>
   <variant name=".TabGroupsSync" summary="Tab Groups Sync (obsolete)"/>
   <variant name=".TabOrganizer" summary="Tab Organizer (obsolete)"/>
   <variant name=".TestDefaultModule" summary="Test default module"/>

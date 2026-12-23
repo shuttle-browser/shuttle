@@ -10,7 +10,9 @@
 #include "base/check.h"
 #include "base/command_line.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
+#include "base/functional/function_ref.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/run_loop.h"
@@ -40,6 +42,7 @@
 #include "content/common/content_navigation_policy.h"
 #include "content/common/features.h"
 #include "content/common/frame.mojom.h"
+#include "content/public/browser/browser_plugin_guest_manager.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/context_menu_params.h"
@@ -56,7 +59,6 @@
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_ui_controller.h"
 #include "content/public/browser/webui_config.h"
-#include "content/public/browser/webui_config_map.h"
 #include "content/public/common/bindings_policy.h"
 #include "content/public/common/content_constants.h"
 #include "content/public/common/content_features.h"
@@ -2422,62 +2424,114 @@ void HideOrOccludeWithCapturerTest(WebContentsImpl* contents,
   EXPECT_FALSE(view->is_occluded());
 }
 
-}  // namespace
-
-// Tests that when
-// WebUIConfig::ShouldKeepVisibleUntilFirstVisuallyNonEmptyPaint() is true, the
-// WebContents's visibility will not be OCCLUDED until the first visually
-// non-empty paint.
-class KeepVisibleWebUIConfig : public WebUIConfig {
+class VisibilityRecordingObserver : public WebContentsObserver {
  public:
-  KeepVisibleWebUIConfig() : WebUIConfig("chrome", "keep-visible") {}
-  bool ShouldKeepVisibleUntilFirstVisuallyNonEmptyPaint() override {
-    return true;
+  explicit VisibilityRecordingObserver(WebContents* web_contents)
+      : WebContentsObserver(web_contents) {}
+
+  void OnVisibilityWillChange(Visibility new_visibility) override {
+    ++will_change_count_;
   }
-  std::unique_ptr<WebUIController> CreateWebUIController(
-      WebUI* web_ui,
-      const GURL& url) override {
-    return std::make_unique<WebUIController>(web_ui);
+  void OnVisibilityChanged(Visibility visibility) override {
+    changed_visibilities_.push_back(visibility);
   }
+
+  int will_change_count() const { return will_change_count_; }
+  const std::vector<Visibility>& changed_visibilities() const {
+    return changed_visibilities_;
+  }
+
+ private:
+  int will_change_count_ = 0;
+  std::vector<Visibility> changed_visibilities_;
 };
 
-TEST_F(WebContentsImplTest, KeepVisibleUntilFirstVisuallyNonEmptyPaint) {
+}  // namespace
+
+TEST_F(WebContentsImplTest, KeepPageVisible) {
   TestRenderWidgetHostView* view = static_cast<TestRenderWidgetHostView*>(
       contents()->GetRenderWidgetHostView());
+  VisibilityRecordingObserver observer(contents());
 
-  // Test WebContents always start visible.
-  EXPECT_TRUE(view->is_showing());
+  // Before first show (`did_first_set_visible_ == false`, default
+  // `initially_hidden == false`), acquiring and releasing the handle does not
+  // emit visibility notifications.
+  {
+    auto pre_show_handle = contents()->KeepPageVisible();
+    EXPECT_EQ(0, observer.will_change_count());
+    EXPECT_TRUE(observer.changed_visibilities().empty());
+  }
+  EXPECT_EQ(0, observer.will_change_count());
+  EXPECT_TRUE(observer.changed_visibilities().empty());
 
-  WebUIConfigMap::GetInstance().AddWebUIConfig(
-      std::make_unique<KeepVisibleWebUIConfig>());
-
-  const GURL kGURL("chrome://keep-visible/");
-  NavigationSimulator::NavigateAndCommitFromBrowser(contents(), kGURL);
-
-  // WebContents must be made visible once before its visibility can be changed.
+  // First show establishes `did_first_set_visible_`.
   contents()->UpdateWebContentsVisibility(Visibility::VISIBLE);
-  EXPECT_TRUE(view->is_showing());
+  EXPECT_TRUE(view->IsShowing());
   EXPECT_FALSE(view->is_occluded());
 
-  contents()->UpdateWebContentsVisibility(Visibility::OCCLUDED);
-  // Still showing and NOT occluded, because it hasn't painted yet.
-  EXPECT_TRUE(view->is_showing());
-  EXPECT_FALSE(view->is_occluded());
-  // The visibility of WebContents is OCCLUDED, but the actual one passed
-  // down and returned by GetVisibility is VISIBLE because of our check.
-  EXPECT_EQ(Visibility::VISIBLE, contents()->GetVisibility());
+  // Reset the last active time to a known value because the test clock is
+  // frozen.
+  contents()->last_active_time_ticks_ = base::TimeTicks();
 
-  // Simulate first non-empty paint.
-  main_test_rfh()->GetPage().OnFirstVisuallyNonEmptyPaint();
+  // While held across OCCLUDED, real visibility is preserved and delivered to
+  // observers, capture state stays false, last active time is unchanged, and
+  // the page and view stay visible.
+  auto handle1 = contents()->KeepPageVisible();
+  EXPECT_FALSE(contents()->IsBeingCaptured());
+  EXPECT_FALSE(contents()->IsBeingVisiblyCaptured());
 
-  // Now an occlusion update should actually occlude.
   contents()->UpdateWebContentsVisibility(Visibility::OCCLUDED);
-  EXPECT_TRUE(view->is_showing());
-  EXPECT_TRUE(view->is_occluded());
   EXPECT_EQ(Visibility::OCCLUDED, contents()->GetVisibility());
+  EXPECT_THAT(observer.changed_visibilities(),
+              testing::ElementsAre(Visibility::VISIBLE, Visibility::OCCLUDED));
+  EXPECT_EQ(PageVisibilityState::kVisible,
+            contents()->GetPageVisibilityState());
+  EXPECT_FALSE(contents()->IsHidden());
+  EXPECT_TRUE(view->IsShowing());
+  EXPECT_FALSE(view->is_occluded());
+  EXPECT_TRUE(contents()->GetLastActiveTimeTicks().is_null());
 
-  // Cleanup WebUIConfigMap.
-  WebUIConfigMap::GetInstance().RemoveConfig(kGURL);
+  // Nested handles are ref-counted; releasing the last one reapplies OCCLUDED.
+  auto handle2 = contents()->KeepPageVisible();
+  handle1.RunAndReset();
+  EXPECT_EQ(PageVisibilityState::kVisible,
+            contents()->GetPageVisibilityState());
+  EXPECT_TRUE(view->IsShowing());
+
+  handle2.RunAndReset();
+  EXPECT_EQ(Visibility::OCCLUDED, contents()->GetVisibility());
+  EXPECT_EQ(PageVisibilityState::kHidden, contents()->GetPageVisibilityState());
+  EXPECT_TRUE(contents()->IsHidden());
+  EXPECT_TRUE(view->is_occluded());
+  EXPECT_TRUE(view->host()->IsHidden());
+
+  // Acquiring while already HIDDEN immediately reveals the page and view
+  // without changing GetVisibility(); releasing after returning to VISIBLE
+  // keeps the view showing.
+  contents()->UpdateWebContentsVisibility(Visibility::HIDDEN);
+  EXPECT_FALSE(view->IsShowing());
+
+  auto handle3 = contents()->KeepPageVisible();
+  EXPECT_EQ(Visibility::HIDDEN, contents()->GetVisibility());
+  EXPECT_EQ(PageVisibilityState::kVisible,
+            contents()->GetPageVisibilityState());
+  EXPECT_FALSE(contents()->IsHidden());
+  EXPECT_TRUE(view->IsShowing());
+
+  contents()->UpdateWebContentsVisibility(Visibility::VISIBLE);
+  handle3.RunAndReset();
+  EXPECT_EQ(Visibility::VISIBLE, contents()->GetVisibility());
+  EXPECT_EQ(PageVisibilityState::kVisible,
+            contents()->GetPageVisibilityState());
+  EXPECT_TRUE(view->IsShowing());
+}
+
+TEST_F(WebContentsImplTest, KeepPageVisibleOutlivesWebContents) {
+  std::unique_ptr<TestWebContents> web_contents(
+      TestWebContents::Create(browser_context(), nullptr));
+  auto handle = web_contents->KeepPageVisible();
+  web_contents.reset();
+  handle.RunAndReset();
 }
 
 TEST_F(WebContentsImplTest, HideWithCapturer) {
@@ -3274,6 +3328,10 @@ class TestJavaScriptDialogManager : public JavaScriptDialogManager,
 
   size_t reset_count() { return reset_count_; }
 
+  void set_on_cancel_dialogs(base::RepeatingClosure callback) {
+    on_cancel_dialogs_ = std::move(callback);
+  }
+
   // WebContentsDelegate
 
   JavaScriptDialogManager* GetJavaScriptDialogManager(
@@ -3308,10 +3366,41 @@ class TestJavaScriptDialogManager : public JavaScriptDialogManager,
     if (reset_state) {
       ++reset_count_;
     }
+    if (on_cancel_dialogs_) {
+      on_cancel_dialogs_.Run();
+    }
   }
 
  private:
   size_t reset_count_ = 0;
+  base::RepeatingClosure on_cancel_dialogs_;
+};
+
+class StubBrowserPluginGuestManager : public BrowserPluginGuestManager {
+ public:
+  explicit StubBrowserPluginGuestManager(WebContents* guest) : guest_(guest) {}
+
+  bool ForEachGuest(WebContents* owner_web_contents,
+                    base::FunctionRef<bool(WebContents*)> fn) override {
+    return fn(guest_);
+  }
+
+ private:
+  raw_ptr<WebContents> guest_;
+};
+
+class GuestManagerTestBrowserContext : public TestBrowserContext {
+ public:
+  void set_guest_manager(BrowserPluginGuestManager* guest_manager) {
+    guest_manager_ = guest_manager;
+  }
+
+  BrowserPluginGuestManager* GetGuestManager() override {
+    return guest_manager_;
+  }
+
+ private:
+  raw_ptr<BrowserPluginGuestManager> guest_manager_ = nullptr;
 };
 
 }  // namespace
@@ -3341,6 +3430,70 @@ TEST_F(WebContentsImplTest, ResetJavaScriptDialogOnUserNavigate) {
   } else {
     EXPECT_EQ(1u, dialog_manager.reset_count());
   }
+
+  contents()->SetDelegate(nullptr);
+}
+
+TEST_F(WebContentsImplTest,
+       CancelActiveAndPendingDialogsPreventsWebContentsDestruction) {
+  TestJavaScriptDialogManager dialog_manager;
+  dialog_manager.set_on_cancel_dialogs(
+      base::BindLambdaForTesting([this] { DeleteContents(); }));
+  contents()->SetDelegate(&dialog_manager);
+  contents()->RunJavaScriptDialog(
+      main_test_rfh(), u"msg", u"", JAVASCRIPT_DIALOG_TYPE_ALERT,
+      /*disable_third_party_subframe_suppresion=*/false, base::DoNothing());
+
+  EXPECT_CHECK_DEATH_WITH(contents()->CancelActiveAndPendingDialogs(),
+                          "prevent_destruction_");
+
+  contents()->SetDelegate(nullptr);
+}
+
+TEST_F(WebContentsImplTest,
+       CancelGuestDialogsPreventsEmbedderWebContentsDestruction) {
+  GuestManagerTestBrowserContext guest_browser_context;
+  std::unique_ptr<TestWebContents> embedder =
+      TestWebContents::Create(&guest_browser_context, nullptr);
+  std::unique_ptr<TestWebContents> guest =
+      TestWebContents::Create(&guest_browser_context, nullptr);
+  StubBrowserPluginGuestManager guest_manager(guest.get());
+  guest_browser_context.set_guest_manager(&guest_manager);
+  embedder->CreateBrowserPluginEmbedderIfNecessary();
+
+  // Only the guest has a dialog so `embedder->CancelDialogManagerDialogs()`
+  // returns early and `CancelActiveAndPendingDialogs()`'s own guard is tested.
+  TestJavaScriptDialogManager guest_dialog_manager;
+  guest_dialog_manager.set_on_cancel_dialogs(
+      base::BindLambdaForTesting([&] { embedder.reset(); }));
+  guest->SetDelegate(&guest_dialog_manager);
+  guest->RunJavaScriptDialog(
+      guest->GetPrimaryMainFrame(), u"msg", u"", JAVASCRIPT_DIALOG_TYPE_ALERT,
+      /*disable_third_party_subframe_suppresion=*/false, base::DoNothing());
+
+  EXPECT_CHECK_DEATH_WITH(embedder->CancelActiveAndPendingDialogs(),
+                          "prevent_destruction_");
+
+  guest->SetDelegate(nullptr);
+  guest_browser_context.set_guest_manager(nullptr);
+}
+
+TEST_F(WebContentsImplTest,
+       CommitPendingCancelModalDialogsPreventsWebContentsDestruction) {
+  NavigationSimulator::NavigateAndCommitFromBrowser(contents(),
+                                                    GURL("http://a.test/"));
+
+  TestJavaScriptDialogManager dialog_manager;
+  dialog_manager.set_on_cancel_dialogs(
+      base::BindLambdaForTesting([this] { DeleteContents(); }));
+  contents()->SetDelegate(&dialog_manager);
+  contents()->RunJavaScriptDialog(
+      main_test_rfh(), u"msg", u"", JAVASCRIPT_DIALOG_TYPE_ALERT,
+      /*disable_third_party_subframe_suppresion=*/false, base::DoNothing());
+
+  EXPECT_CHECK_DEATH_WITH(NavigationSimulator::NavigateAndCommitFromBrowser(
+                              contents(), GURL("http://b.test/")),
+                          "prevent_destruction_");
 
   contents()->SetDelegate(nullptr);
 }

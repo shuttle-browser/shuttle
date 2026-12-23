@@ -262,6 +262,7 @@ class ContextualTasksWebContentsUserData
   void RenderFrameHostChanged(content::RenderFrameHost* old_host,
                               content::RenderFrameHost* new_host) override;
   void RenderFrameDeleted(content::RenderFrameHost* render_frame_host) override;
+  void WebContentsDestroyed() override;
 
   void HandleOnSubmitQueryRequest(std::string_view query_text = {});
   void HandleOpenLinkInSidePanelMode(std::string_view url);
@@ -353,6 +354,12 @@ class ContextualTasksWebContentsUserData
   // Unblocks `url` and clears `implicit_tab_` when manually attaching a tab.
   void OnManualTabContextAdded(const GURL& url, SessionID tab_session_id);
   std::optional<tabs::TabHandle> GetAutoSuggestedTabHandle() const;
+  void SetAutoSuggestedTabForTesting(tabs::TabHandle handle) {
+    implicit_tab_ = ImplicitTab{
+        .token = base::UnguessableToken::Create(),
+        .handle = handle,
+    };
+  }
   void RemoveImplicitTabContext();
   // Clears any pending microphone grant or audio capture submit authorization.
   void ResetAudioCapture();
@@ -401,9 +408,10 @@ class ContextualTasksWebContentsUserData
   std::optional<int32_t> GetTabHandleForSessionTabId(
       int32_t session_tab_id) const;
   // Resolves `session_tab_id` to its `TabHandle` ID by checking existing tab ID
-  // mappings and scanning open tabs in the browser window (recording the
-  // mapping if a matching open tab is found). Returns `std::nullopt` if no
-  // matching tab handle exists.
+  // mappings, scanning open tabs in the browser window, and falling back to
+  // `SessionMappedTabHandleFactory` for live tabs in the same `Profile`
+  // (recording the mapping when found). Returns `std::nullopt` if no matching
+  // tab handle exists.
   std::optional<int32_t> ResolveAndRecordTabHandleForSessionTabId(
       int32_t session_tab_id);
   const base::flat_map<int32_t, int32_t>& tab_handle_to_session_id() const {
@@ -455,6 +463,10 @@ class ContextualTasksWebContentsUserData
   // Returns the delayed tabs in `session_handle` to upload on submit.
   std::vector<int32_t> GetPendingDelayedTabs(
       contextual_search::ContextualSearchSessionHandle& session_handle);
+  // Returns true once the `WebContents` begins teardown (`IsBeingDestroyed()`)
+  // or after `WebContentsObserver::ResetWebContents()` clears `web_contents()`
+  // ahead of `SupportsUserData::~SupportsUserData()`.
+  bool IsWebContentsBeingDestroyed() const;
   // Marks `pending_submit_` as contextualized once `query_contextualizer_`
   // finishes and attempts to complete the submission.
   void OnSubmitQueryContextualized();

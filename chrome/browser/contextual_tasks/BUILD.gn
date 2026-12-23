@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/config/ui.gni")
 import("//components/guest_view/buildflags/buildflags.gni")
 import("//components/signin/features.gni")
 import("//extensions/buildflags/buildflags.gni")
@@ -757,6 +758,8 @@ if (!is_android) {
       "//chrome/browser/page_content_annotations",
       "//chrome/browser/page_content_annotations:extraction_service",
       "//chrome/browser/profiles:profile",
+      "//chrome/browser/profiles:profile_manager",
+      "//chrome/browser/profiles:profile_test_util",
       "//chrome/browser/search_engines",
       "//chrome/browser/signin",
       "//chrome/browser/tab_list",
@@ -788,6 +791,7 @@ if (!is_android) {
       "//chrome/test/base:browser_test_waiters",
       "//chrome/test/permissions",
       "//components/content_settings/browser",
+      "//components/contextual_search:prefs",
       "//components/contextual_search:test_support",
       "//components/contextual_tasks/public:feature_list",
       "//components/contextual_tasks/public:test_support",
@@ -952,6 +956,7 @@ source_set("unit_tests") {
     "//components/permissions",
     "//components/permissions:test_support",
     "//components/search_engines:test_support",
+    "//components/tabs:public",
     "//components/tabs:test_support",
     "//components/variations:test_support",
     "//components/vector_icons",
@@ -1001,6 +1006,18 @@ source_set("unit_tests") {
       "//ui/views",
       "//ui/views:test_support",
     ]
+
+    if (use_aura) {
+      deps += [
+        "//ui/aura",
+        "//ui/aura:test_support",
+        "//ui/compositor",
+        "//ui/compositor:test_support",
+        "//ui/gfx",
+        "//ui/gfx:test_support",
+        "//ui/wm",
+      ]
+    }
   }
 
   if (enable_extensions_core) {

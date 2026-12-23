@@ -5,6 +5,7 @@
 #ifndef CHROME_BROWSER_CONTEXTUAL_TASKS_CONTEXTUAL_TASKS_UTILS_H_
 #define CHROME_BROWSER_CONTEXTUAL_TASKS_CONTEXTUAL_TASKS_UTILS_H_
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -125,6 +126,22 @@ bool ShouldUseContextualTasksContextMenuSubmenu(Profile* profile);
 // the given profile.
 bool CanShareTabContext(Profile* profile);
 
+// Resolves `tab_id` via `tabs::TabHandle` and returns the tab only if
+// `expected_profile` is non-null and matches `tab->GetProfile()` exactly (so
+// regular and OTR profiles never match each other). `tabs::TabHandle` values
+// are process-global; use this instead of `Get()` for renderer-supplied IDs.
+tabs::TabInterface* GetTabForProfile(int32_t tab_id,
+                                     const Profile* expected_profile);
+
+// Resolves a persisted `SessionID` value to a `TabHandle` ID for a restored
+// tab in `expected_profile`. If `SessionMappedTabHandleFactory` maps
+// `session_id` to a live handle, returns that handle only when it belongs to
+// `expected_profile` (otherwise `tabs::TabHandle::NullValue`). If unmapped,
+// preserves a valid `session_id` only when it does not collide with any live
+// `tabs::TabHandle`.
+int32_t ResolveRestoredTabIdForProfile(int32_t session_id,
+                                       const Profile* expected_profile);
+
 // Creates the image encoding options used for uploading images and tab
 // viewports.
 lens::ImageEncodingOptions CreateImageEncodingOptions();
@@ -138,10 +155,12 @@ void RecordTabAddedMetric(
 
 #if !BUILDFLAG(IS_ANDROID)
 // Captures page context for the given `tab_id` and uploads it to
-// `session_handle`. Creates a context token on `session_handle`, initiates
-// async page context extraction via TabContextualizationController, underlines
-// the tab strip if enabled, and on completion checks that the token is still an
-// uploaded context token before starting the upload.
+// `session_handle` if the tab matches `expected_profile` (exact pointer
+// identity; fails closed if `expected_profile` is null). Creates a context
+// token on `session_handle`, initiates async page context extraction via
+// TabContextualizationController, underlines the tab strip if enabled, and on
+// completion checks that the token is still an uploaded context token before
+// starting the upload.
 // If `user_data` is provided, marks the created token's upload as started
 // before invoking `GetPageContext()` and notifies `user_data` with a terminal
 // validation failure if `GetPageContext()` completes without page content.
@@ -154,16 +173,21 @@ base::expected<base::UnguessableToken,
                contextual_search::ContextUploadErrorType>
 CaptureAndUploadTabContext(
     int32_t tab_id,
+    const Profile* expected_profile,
     contextual_search::ContextualSearchSessionHandle* session_handle,
     base::RepeatingClosure on_context_uploaded = base::DoNothing(),
     BrowserWindowInterface* browser_window_interface = nullptr,
     ContextualTasksWebContentsUserData* user_data = nullptr);
 
 // Removes the local tab underline for `tab_id` if context management is
-// enabled. When `source_web_contents` belongs to the Contextual Tasks side
-// panel, only that panel's local underline for `tab_id` is removed.
+// enabled, `expected_profile` is non-null, and any resolved live tab matches
+// `expected_profile` (closed tab handles still clear stale underlines on
+// `browser_window_interface`). When `source_web_contents` belongs to the
+// Contextual Tasks side panel, only that panel's local underline for `tab_id`
+// is removed.
 void RemoveTabUnderline(
     int32_t tab_id,
+    const Profile* expected_profile,
     BrowserWindowInterface* browser_window_interface = nullptr,
     content::WebContents* source_web_contents = nullptr);
 #endif
@@ -228,6 +252,10 @@ void UpdateAiModeThreadForTask(
     const std::string& thread_id,
     const GURL& url,
     std::optional<std::string> synced_title = std::nullopt);
+
+// Returns true if `url` is an internal page (chrome://, chrome-untrusted:// or
+// chrome-extension://) whose contents must not be shared as tab context.
+bool IsInternalPageUrl(const GURL& url);
 
 // Returns true if the given URL is valid for sharing as tab context with AI
 // Mode (matches the composebox '+' menu tab picker eligibility).

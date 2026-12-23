@@ -87,8 +87,8 @@ void WorkspaceLayoutManager::FloatingWindowObserver::OnWindowVisibilityChanged(
 
 void WorkspaceLayoutManager::FloatingWindowObserver::OnWindowDestroying(
     aura::Window* window) {
-  workspace_layout_manager_->MaybeUpdateA11yFloatingPanelOrPipBounds();
   window_observations_.RemoveObservation(window);
+  workspace_layout_manager_->MaybeUpdateA11yFloatingPanelOrPipBounds();
 }
 
 void WorkspaceLayoutManager::FloatingWindowObserver::OnWindowBoundsChanged(
@@ -524,11 +524,19 @@ void WorkspaceLayoutManager::AdjustAllWindowsBoundsForWorkAreaChange(
   // We also need to do this when the work area insets changes.
   // Update the windows from top-most to bottom-most so when windows get bigger
   // they occlude windows below them first.
+  // Track windows with `aura::WindowTracker` because handling `event` on an
+  // upper window can synchronously destroy a lower sibling window (for example
+  // its backdrop).
   auto ordered_windows = window_util::SortWindowsBottomToTop(windows_);
+  aura::WindowTracker window_tracker;
   for (aura::Window* window : std::views::reverse(ordered_windows)) {
     if (!window->is_destroying()) {
-      WindowState::Get(window)->OnWMEvent(event);
+      window_tracker.Add(window);
     }
+  }
+  while (!window_tracker.windows().empty()) {
+    aura::Window* window = window_tracker.Pop();
+    WindowState::Get(window)->OnWMEvent(event);
   }
 }
 
@@ -577,19 +585,24 @@ void WorkspaceLayoutManager::UpdateAlwaysOnTop(
 }
 
 void WorkspaceLayoutManager::MaybeUpdateA11yFloatingPanelOrPipBounds() const {
+  if (is_shell_destroying_) {
+    return;
+  }
+
   // The PIP avoids the accessibility bubble, so here we update the
   // accessibility bubble position first, so that if the PIP is also being shown
   // the PIPs calculation does not need to take place twice.
-  if (!is_shell_destroying_) {
-    Shell::Get()
-        ->accessibility_controller()
-        ->UpdateFloatingPanelBoundsIfNeeded();
+  Shell::Get()->accessibility_controller()->UpdateFloatingPanelBoundsIfNeeded();
+
+  // `UpdatePipBounds()` only moves `PipController::pip_window()` and can
+  // synchronously reparent or destroy windows, so check that window directly.
+  PipController* pip_controller = Shell::Get()->pip_controller();
+  if (!pip_controller) {
+    return;
   }
-  for (aura::Window* window : windows_) {
-    WindowState* window_state = WindowState::Get(window);
-    if (window_state->IsPip()) {
-      Shell::Get()->pip_controller()->UpdatePipBounds();
-    }
+  aura::Window* pip_window = pip_controller->pip_window();
+  if (pip_window && windows_.contains(pip_window)) {
+    pip_controller->UpdatePipBounds();
   }
 }
 

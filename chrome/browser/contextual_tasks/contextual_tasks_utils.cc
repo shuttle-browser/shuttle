@@ -43,6 +43,8 @@
 #include "components/optimization_guide/content/browser/page_context_eligibility_observer.h"
 #include "components/search_engines/util.h"  // For IsAimURL(), IsAimZeroStateURL().
 #include "components/sessions/content/session_tab_helper.h"
+#include "components/sessions/core/session_id.h"
+#include "components/tabs/public/tab_handle_factory.h"
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_handle.h"
@@ -66,7 +68,6 @@
 #include "components/lens/lens_overlay_mime_type.h"
 #include "components/omnibox/common/composebox_features.h"
 #include "components/omnibox/common/omnibox_features.h"
-#include "components/sessions/core/session_id.h"
 #include "components/strings/grit/components_strings.h"
 #include "ui/actions/actions.h"
 #include "ui/base/models/image_model.h"
@@ -463,22 +464,58 @@ void RecordTabAddedMetric(
   }
 }
 
+tabs::TabInterface* GetTabForProfile(int32_t tab_id,
+                                     const Profile* expected_profile) {
+  if (!expected_profile) {
+    return nullptr;
+  }
+  tabs::TabInterface* const tab = tabs::TabHandle(tab_id).Get();
+  return (tab && tab->GetProfile() == expected_profile) ? tab : nullptr;
+}
+
+int32_t ResolveRestoredTabIdForProfile(int32_t session_id,
+                                       const Profile* expected_profile) {
+  const int32_t mapped_handle =
+      tabs::SessionMappedTabHandleFactory::GetInstance().GetHandleForSessionId(
+          session_id);
+  if (mapped_handle != tabs::TabHandle::NullValue) {
+    // Keep `NullValue` when `session_id` maps to a live tab in another profile
+    // rather than falling back to `session_id`.
+    return GetTabForProfile(mapped_handle, expected_profile)
+               ? mapped_handle
+               : tabs::TabHandle::NullValue;
+  }
+  if (SessionID::IsValidValue(session_id) &&
+      !tabs::TabHandle(session_id).Get()) {
+    // Only fall back to the persisted `SessionID` when unmapped and not
+    // colliding with any live `tabs::TabHandle`.
+    return session_id;
+  }
+  return tabs::TabHandle::NullValue;
+}
+
 #if !BUILDFLAG(IS_ANDROID)
 void RemoveTabUnderline(int32_t tab_id,
+                        const Profile* expected_profile,
                         BrowserWindowInterface* browser_window_interface,
                         content::WebContents* source_web_contents) {
-  if (base::FeatureList::IsEnabled(omnibox::kContextManagementInComposebox) ||
-      IsContextualTasksSidePanelRearchitectureEnabled()) {
-    const tabs::TabHandle handle = tabs::TabHandle(tab_id);
-    tabs::TabInterface* const tab = handle.Get();
-    auto* browser_window =
-        browser_window_interface
-            ? browser_window_interface
-            : (tab ? tab->GetBrowserWindowInterface() : nullptr);
-    if (browser_window) {
-      if (auto* provider = ActiveTaskContextProvider::From(browser_window)) {
-        provider->RemoveLocalTabUnderline(handle, source_web_contents);
-      }
+  if (!expected_profile ||
+      (!base::FeatureList::IsEnabled(omnibox::kContextManagementInComposebox) &&
+       !IsContextualTasksSidePanelRearchitectureEnabled())) {
+    return;
+  }
+  const tabs::TabHandle handle = tabs::TabHandle(tab_id);
+  tabs::TabInterface* const tab = handle.Get();
+  if (tab && tab->GetProfile() != expected_profile) {
+    return;
+  }
+  auto* browser_window =
+      browser_window_interface
+          ? browser_window_interface
+          : (tab ? tab->GetBrowserWindowInterface() : nullptr);
+  if (browser_window && browser_window->GetProfile() == expected_profile) {
+    if (auto* provider = ActiveTaskContextProvider::From(browser_window)) {
+      provider->RemoveLocalTabUnderline(handle, source_web_contents);
     }
   }
 }
@@ -487,6 +524,7 @@ base::expected<base::UnguessableToken,
                contextual_search::ContextUploadErrorType>
 CaptureAndUploadTabContext(
     int32_t tab_id,
+    const Profile* expected_profile,
     contextual_search::ContextualSearchSessionHandle* session_handle,
     base::RepeatingClosure on_context_uploaded,
     BrowserWindowInterface* browser_window_interface,
@@ -496,8 +534,7 @@ CaptureAndUploadTabContext(
         contextual_search::ContextUploadErrorType::kBrowserProcessingError);
   }
 
-  const tabs::TabHandle handle = tabs::TabHandle(tab_id);
-  tabs::TabInterface* const tab = handle.Get();
+  tabs::TabInterface* const tab = GetTabForProfile(tab_id, expected_profile);
   if (!tab) {
     return base::unexpected(
         contextual_search::ContextUploadErrorType::kBrowserProcessingError);
@@ -532,7 +569,8 @@ CaptureAndUploadTabContext(
                                    : tab->GetBrowserWindowInterface()) {
       if (auto* provider = ActiveTaskContextProvider::From(browser_window)) {
         provider->AddLocalTabUnderline(
-            handle, user_data ? &user_data->GetWebContents() : nullptr);
+            tab->GetHandle(),
+            user_data ? &user_data->GetWebContents() : nullptr);
       }
     }
   }
@@ -559,8 +597,12 @@ CaptureAndUploadTabContext(
              base::WeakPtr<ContextualTasksWebContentsUserData> user_data,
              base::UnguessableToken context_token) {
             if (user_data) {
-              RemoveTabUnderline(tab_id, user_data->GetBrowserWindowInterface(),
-                                 &user_data->GetWebContents());
+              RemoveTabUnderline(
+                  tab_id,
+                  Profile::FromBrowserContext(
+                      user_data->GetWebContents().GetBrowserContext()),
+                  user_data->GetBrowserWindowInterface(),
+                  &user_data->GetWebContents());
               user_data->DeleteContext(context_token);
               user_data->NotifyExtensionFramesTabContextUpdated();
             }
@@ -770,13 +812,14 @@ bool IsAndroidDesktopFormFactor() {
 #endif
 }
 
+bool IsInternalPageUrl(const GURL& url) {
+  return url.SchemeIs(content::kChromeUIScheme) ||
+         url.SchemeIs(content::kChromeUIUntrustedScheme) ||
+         url.SchemeIs("chrome-extension");
+}
+
 bool IsUrlValidForContextSharing(const GURL& url) {
-  if (!url.is_valid() || url.IsAboutBlank()) {
-    return false;
-  }
-  return !url.SchemeIs(content::kChromeUIScheme) &&
-         !url.SchemeIs(content::kChromeUIUntrustedScheme) &&
-         !url.SchemeIs("chrome-extension");
+  return url.is_valid() && !url.IsAboutBlank() && !IsInternalPageUrl(url);
 }
 
 bool IsRecentTabSelectable(

@@ -34,7 +34,6 @@
 
 #include "base/auto_reset.h"
 #include "base/functional/function_ref.h"
-#include "base/hash/hash.h"
 #include "base/rand_util.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-blink.h"
 #include "third_party/blink/renderer/core/css/cascade_layer_map.h"
@@ -130,6 +129,7 @@
 #include "third_party/blink/renderer/core/view_transition/view_transition_supplement.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_utils.h"
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
+#include "third_party/blink/renderer/platform/crypto.h"
 #include "third_party/blink/renderer/platform/fonts/font_selector.h"
 #include "third_party/blink/renderer/platform/geometry/physical_size.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
@@ -143,6 +143,28 @@
 namespace blink {
 
 namespace {
+
+constexpr wtf_size_t kSheetCacheHashThreshold = 1024;
+
+AtomicString KeyForStyleSheetContents(const String& text) {
+  // The style sheet text can be long; hundreds of kilobytes. In order not to
+  // insert such a huge string into the AtomicString table, we take its
+  // cryptographic hash instead and use that.
+  // Note that in many cases, we won't actually be able to free the
+  // memory used by the string, since it may e.g. be already stuck in
+  // the DOM (as text contents of the <style> tag), but it may eventually
+  // be parked (compressed, or stored to disk) if there's memory pressure,
+  // or otherwise dropped, so this keeps us from being the only thing
+  // that keeps it alive.
+  if (text.length() >= kSheetCacheHashThreshold) {
+    DigestValue digest;
+    if (!ComputeDigest(HashAlgorithm::kSha256, text.RawByteSpan(), digest)) {
+      return g_null_atom;
+    }
+    return AtomicString(digest);
+  }
+  return AtomicString(text);
+}
 
 CSSFontSelector* CreateCSSFontSelectorFor(Document& document) {
   DCHECK(document.GetFrame());
@@ -281,6 +303,7 @@ StyleEngine::~StyleEngine() = default;
 
 StyleSheetCollection& StyleEngine::EnsureStyleSheetCollectionFor(
     TreeScope& tree_scope) {
+  CHECK_EQ(tree_scope.GetDocument(), GetDocument());
   if (tree_scope == document_) {
     return GetDocumentStyleSheetCollection();
   }
@@ -430,7 +453,8 @@ void StyleEngine::RemovePendingBlockingSheet(Node& style_sheet_candidate_node,
 }
 
 void StyleEngine::SetNeedsActiveStyleUpdate(TreeScope& tree_scope) {
-  DCHECK(tree_scope.RootNode().isConnected());
+  CHECK(tree_scope.RootNode().isConnected());
+  CHECK_EQ(tree_scope.GetDocument(), GetDocument());
   if (GetDocument().IsActive()) {
     MarkTreeScopeDirty(tree_scope);
   }
@@ -501,10 +525,10 @@ void StyleEngine::AdoptedStyleSheetAdded(TreeScope& tree_scope,
 
 void StyleEngine::AdoptedStyleSheetRemoved(TreeScope& tree_scope,
                                            CSSStyleSheet* sheet) {
+  sheet->RemovedReferenceFromTreeScope(tree_scope);
   if (GetDocument().IsDetached()) {
     return;
   }
-  sheet->RemovedReferenceFromTreeScope(tree_scope);
   if (!tree_scope.RootNode().isConnected()) {
     return;
   }
@@ -1125,6 +1149,7 @@ void StyleEngine::DidDetach() {
   }
   environment_variables_ = nullptr;
   style_containment_scope_tree_ = nullptr;
+  scroll_target_group_scope_tree_ = nullptr;
   inspector_style_sheet_list_.clear();
 }
 
@@ -1305,22 +1330,22 @@ StyleSheetContents* StyleEngine::FindStyleSheetContents(
   if (!parser_context) {
     return nullptr;
   }
-  AtomicString key;
-  if (text.length() >= 1024) {
-    size_t digest = FastHash(text.RawByteSpan());
-    key = AtomicString(base::byte_span_from_ref(digest));
-  } else {
-    key = AtomicString(text);
+  AtomicString key = KeyForStyleSheetContents(text);
+  if (key.IsNull()) {
+    return nullptr;
   }
 
-  auto it = text_to_sheet_cache_.find(key);
-  if (it == text_to_sheet_cache_.end()) {
+  auto& cache = text.length() >= kSheetCacheHashThreshold
+                    ? hashed_text_to_sheet_cache_
+                    : text_to_sheet_cache_;
+  auto it = cache.find(key);
+  if (it == cache.end()) {
     return nullptr;
   }
   StyleSheetContents* contents = it->value;
   if (!contents || !contents->IsCacheableForStyleElement() ||
       !contents->ParserContext()) {
-    text_to_sheet_cache_.erase(it);
+    cache.erase(it);
     return nullptr;
   }
   if (*contents->ParserContext() != *parser_context) {
@@ -1337,24 +1362,14 @@ void StyleEngine::AddStyleSheetContents(const String& text,
       !contents->ParserContext()) {
     return;
   }
-  // The style sheet text can be long; hundreds of kilobytes. In order not to
-  // insert such a huge string into the AtomicString table, we take its hash
-  // instead and use that. (This is not a cryptographic hash, so a page could
-  // cause collisions if it wanted to, but only within its own renderer.)
-  // Note that in many cases, we won't actually be able to free the
-  // memory used by the string, since it may e.g. be already stuck in
-  // the DOM (as text contents of the <style> tag), but it may eventually
-  // be parked (compressed, or stored to disk) if there's memory pressure,
-  // or otherwise dropped, so this keeps us from being the only thing
-  // that keeps it alive.
-  AtomicString key;
-  if (text.length() >= 1024) {
-    size_t digest = FastHash(text.RawByteSpan());
-    key = AtomicString(base::byte_span_from_ref(digest));
-  } else {
-    key = AtomicString(text);
+  AtomicString key = KeyForStyleSheetContents(text);
+  if (key.IsNull()) {
+    return;
   }
-  text_to_sheet_cache_.Set(key, contents);
+  auto& cache = text.length() >= kSheetCacheHashThreshold
+                    ? hashed_text_to_sheet_cache_
+                    : text_to_sheet_cache_;
+  cache.Set(key, contents);
 }
 
 void StyleEngine::CollectUserStyleFeaturesTo(RuleFeatureSet& features) const {
@@ -4239,7 +4254,8 @@ void StyleEngine::RecalcStyle(StyleRecalcChange change,
     ancestor->ClearChildNeedsStyleRecalc();
   }
   style_recalc_root_.Clear();
-  if (!parent || IsA<HTMLBodyElement>(root_element)) {
+  if (!parent || (IsA<HTMLBodyElement>(root_element) &&
+                  root_element == GetDocument().FirstBodyElement())) {
     PropagateWritingModeAndDirectionToHTMLRoot();
   }
 }
@@ -4313,7 +4329,8 @@ void StyleEngine::RebuildLayoutTree(Element* size_container) {
                                                container_parent);
     layout_tree_rebuild_root_.Clear();
     propagate_to_root = IsA<HTMLHtmlElement>(root_element) ||
-                        IsA<HTMLBodyElement>(root_element);
+                        (IsA<HTMLBodyElement>(root_element) &&
+                         root_element == GetDocument().FirstBodyElement());
   }
   if (propagate_to_root) {
     PropagateWritingModeAndDirectionToHTMLRoot();
@@ -4384,6 +4401,12 @@ void StyleEngine::UpdateStyleAndLayoutTree() {
     UpdateCounters();
   } else {
     style_recalc_root_.Clear();
+    if (StyleContainmentScopeTree* tree = GetStyleContainmentScopeTree()) {
+      tree->ClearDirtyScope();
+    }
+    if (ScrollTargetGroupScopeTree* tree = GetScrollTargetGroupScopeTree()) {
+      tree->ClearDirtyScope();
+    }
   }
   UpdateColorSchemeBackground();
   GetStyleResolver().PropagateStyleToViewport();
@@ -4391,10 +4414,11 @@ void StyleEngine::UpdateStyleAndLayoutTree() {
 
 void StyleEngine::ViewportDefiningElementDidChange() {
   // Guarded by if-test in UpdateStyleAndLayoutTree().
-  DCHECK(GetDocument().documentElement());
+  Element* document_element = GetDocument().documentElement();
+  DCHECK(document_element);
 
   // No need to update a layout object which will be destroyed.
-  if (GetDocument().documentElement()->NeedsReattachLayoutTree()) {
+  if (document_element->NeedsReattachLayoutTree()) {
     return;
   }
   HTMLBodyElement* body = GetDocument().FirstBodyElement();
@@ -4410,7 +4434,15 @@ void StyleEngine::ViewportDefiningElementDidChange() {
       // When that changes, the ::scroll-marker pseudo-elements inside it move
       // between its ::scroll-marker-group and the root's. The body style did
       // not change, so reattach it to detach the markers from their old group.
-      body->SetNeedsReattachLayoutTree();
+      if (document_element->SkippedContainerStyleRecalc()) {
+        document_element->GetContainerQueryData()
+            ->NotifyReattachLayoutTreeWasBlocked();
+      } else if (document_element->ChildStyleRecalcBlockedByDisplayLock()) {
+        body->DetachLayoutTree();
+        body->SetStyleChangeOnInsertion();
+      } else {
+        body->SetNeedsReattachLayoutTree();
+      }
       return;
     }
     // When the overflow style for documentElement changes to or from visible,
@@ -4453,18 +4485,12 @@ void StyleEngine::FirstBodyElementChanged(HTMLBodyElement* body) {
   // directly because SetStyle() relies on style information to be up-to-date,
   // otherwise scrollbar style update might crash.
   //
-  // If the body parameter is null, it means the last body is removed. Removing
-  // an element does not cause a style recalc on its own, which means we need
-  // to force an update of the documentElement to remove used writing-mode and
-  // direction which was previously propagated from the removed body element.
-  Element* dirty_element = body ? body : GetDocument().documentElement();
+  // If the body parameter is null or has no layout object, mark
+  // documentElement for recalc to update used writing-mode and direction
+  // propagated from the removed body element.
+  Element* dirty_element =
+      body && body->GetLayoutObject() ? body : GetDocument().documentElement();
   DCHECK(dirty_element);
-  if (body) {
-    LayoutObject* layout_object = body->GetLayoutObject();
-    if (!layout_object || !layout_object->IsLayoutBlock()) {
-      return;
-    }
-  }
   dirty_element->SetNeedsStyleRecalc(
       kLocalStyleChange, StyleChangeReasonForTracing::Create(
                              style_change_reason::kViewportDefiningElement));
@@ -4926,7 +4952,11 @@ void StyleEngine::UpdateViewportStyle() {
 
 bool StyleEngine::NeedsFullStyleUpdate() const {
   return NeedsActiveStyleUpdate() || IsViewportStyleDirty() ||
-         viewport_unit_dirty_flags_ || is_env_dirty_;
+         viewport_unit_dirty_flags_ || is_env_dirty_ ||
+         (style_containment_scope_tree_ &&
+          style_containment_scope_tree_->NeedsUpdate()) ||
+         (scroll_target_group_scope_tree_ &&
+          scroll_target_group_scope_tree_->NeedsUpdate());
 }
 
 void StyleEngine::PropagateWritingModeAndDirectionToHTMLRoot() {
@@ -5015,6 +5045,7 @@ void StyleEngine::Trace(Visitor* visitor) const {
   visitor->Trace(layout_tree_rebuild_root_);
   visitor->Trace(font_selector_);
   visitor->Trace(text_to_sheet_cache_);
+  visitor->Trace(hashed_text_to_sheet_cache_);
   visitor->Trace(tracker_);
   visitor->Trace(text_tracks_);
   visitor->Trace(vtt_originating_element_);
@@ -5150,6 +5181,14 @@ void StyleEngine::InvalidateSVGResourcesAfterDetach() {
 bool StyleEngine::AllowSkipStyleRecalcForScope() const {
   if (InContainerQueryStyleRecalc()) {
     return true;
+  }
+  if (InPositionTryStyleRecalc()) {
+    // Speculative @position-try fallback can't skip style, because a fallback
+    // that overflows and reverts before laying out descendants can leave a
+    // skipped size container inside a subtree that will no longer be laid out
+    // (for example, a content-visibility: auto lock temporarily allowed by an
+    // anchored() scroll-marker-group rule), so its recalc would never resume.
+    return false;
   }
   if (LocalFrameView* view = GetDocument().View()) {
     // Existing layout roots before starting style recalc may end up being

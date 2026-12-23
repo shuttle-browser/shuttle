@@ -11,9 +11,11 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/test/bind.h"
 #include "base/test/metrics/histogram_tester.h"
 #include "base/test/test_mock_time_task_runner.h"
 #include "base/test/test_simple_task_runner.h"
@@ -36,10 +38,12 @@
 #include "components/download/public/background_service/test/empty_client.h"
 #include "components/download/public/background_service/test/empty_logger.h"
 #include "components/download/public/background_service/test/mock_client.h"
+#include "net/http/http_response_headers.h"
 #include "net/traffic_annotation/network_traffic_annotation_test_helper.h"
 #include "services/network/public/cpp/resource_request_body.h"
 #include "testing/gmock/include/gmock/gmock.h"
 #include "testing/gtest/include/gtest/gtest.h"
+#include "url/gurl.h"
 
 using testing::_;
 using testing::NiceMock;
@@ -84,13 +88,23 @@ class UploadClient : public test::MockClient {
                      GetUploadDataCallback callback) override;
   void SetUploadResponseDelayForGuid(const std::string& guid,
                                      unsigned int delay);
+  // Runs synchronously at the start of GetUploadData(), before the response
+  // is posted.
+  void set_on_get_upload_data(
+      base::RepeatingCallback<void(const std::string&)> callback) {
+    on_get_upload_data_ = std::move(callback);
+  }
 
  private:
+  base::RepeatingCallback<void(const std::string&)> on_get_upload_data_;
   std::map<std::string, unsigned int> upload_response_delay_;
 };
 
 void UploadClient::GetUploadData(const std::string& guid,
                                  GetUploadDataCallback callback) {
+  if (on_get_upload_data_) {
+    on_get_upload_data_.Run(guid);
+  }
   DownloadRequestParameters params;
   params.post_body = base::MakeRefCounted<network::ResourceRequestBody>();
   unsigned int delay = upload_response_delay_[guid];
@@ -220,6 +234,7 @@ class DownloadServiceControllerImplTest : public testing::Test {
     DownloadParams params;
     params.client = DownloadClient::TEST;
     params.guid = base::Uuid::GenerateRandomV4().AsLowercaseString();
+    params.request_params.url = GURL("https://example.com/download");
     params.callback = start_callback_;
     return params;
   }
@@ -429,6 +444,67 @@ TEST_F(DownloadServiceControllerImplTest, SuccessfulInitWithExistingDownload) {
 
   task_runner_->RunUntilIdle();
   EXPECT_TRUE(init_callback_called_);
+}
+
+TEST_F(DownloadServiceControllerImplTest,
+       PersistedEntriesWithUnsupportedUrlAreRemoved) {
+  Entry valid_entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  valid_entry.target_file_path =
+      base::FilePath(kDownloadDirPath).AppendASCII(valid_entry.guid);
+
+  Entry file_url_entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  file_url_entry.request_params.url = GURL("file:///etc/passwd");
+  file_url_entry.target_file_path =
+      base::FilePath(kDownloadDirPath).AppendASCII(file_url_entry.guid);
+
+  Entry chrome_url_entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  chrome_url_entry.request_params.url = GURL("chrome://settings");
+  chrome_url_entry.target_file_path =
+      base::FilePath(kDownloadDirPath).AppendASCII(chrome_url_entry.guid);
+
+  std::vector<Entry> entries = {valid_entry, file_url_entry, chrome_url_entry};
+  std::vector<DownloadMetaData> expected_downloads = {
+      util::BuildDownloadMetaData(&valid_entry, driver_)};
+
+  EXPECT_CALL(*client_,
+              OnServiceInitialized(false, testing::UnorderedElementsAreArray(
+                                              expected_downloads)));
+
+  InitializeController();
+  driver_->MakeReady();
+  store_->TriggerInit(true, std::make_unique<std::vector<Entry>>(entries));
+  file_monitor_->TriggerInit(true);
+  task_runner_->RunUntilIdle();
+
+  EXPECT_TRUE(init_callback_called_);
+  EXPECT_FALSE(driver_->Find(file_url_entry.guid).has_value());
+  EXPECT_FALSE(driver_->Find(chrome_url_entry.guid).has_value());
+}
+
+TEST_F(DownloadServiceControllerImplTest,
+       StartDownloadFailsWithUnsupportedUrl) {
+  EXPECT_CALL(*client_, OnServiceInitialized(false, _)).Times(1);
+
+  InitializeController();
+  store_->TriggerInit(true, std::make_unique<std::vector<Entry>>());
+  file_monitor_->TriggerInit(true);
+  driver_->MakeReady();
+  task_runner_->RunUntilIdle();
+
+  for (const char* url : {"file:///etc/passwd", "chrome://settings",
+                          "data:text/plain,hello", "not a url"}) {
+    SCOPED_TRACE(url);
+    DownloadParams params = MakeDownloadParams();
+    params.request_params.url = GURL(url);
+    EXPECT_CALL(
+        *this,
+        StartCallback(params.guid, DownloadParams::StartResult::INTERNAL_ERROR))
+        .Times(1);
+    controller_->StartDownload(std::move(params));
+    task_runner_->RunUntilIdle();
+  }
+
+  EXPECT_TRUE(store_->updated_entries().empty());
 }
 
 TEST_F(DownloadServiceControllerImplTest, UnknownFileDeletion) {
@@ -2113,6 +2189,244 @@ TEST_F(DownloadServiceControllerImplTest, CleanupTaskQueuesAfterFinish) {
               ScheduleTask(DownloadTaskType::CLEANUP_TASK, _, _, _, _, _))
       .Times(1);
   controller_->OnStopScheduledTask(DownloadTaskType::CLEANUP_TASK);
+}
+
+// A client can cancel downloads synchronously from GetUploadData(), e.g.
+// Background Fetch aborting a job whose service worker is gone. The cancelled
+// entries are freed, and the controller must not touch them afterwards.
+TEST_F(DownloadServiceControllerImplTest,
+       ClientCancelsDownloadsFromGetUploadData) {
+  Entry entry1 = test::BuildBasicEntry(Entry::State::ACTIVE);
+  entry1.client = DownloadClient::TEST_3;
+  Entry entry2 = test::BuildBasicEntry(Entry::State::ACTIVE);
+  entry2.client = DownloadClient::TEST_3;
+  std::vector<Entry> entries = {entry1, entry2};
+  config_->max_concurrent_downloads = 8u;
+  config_->max_running_downloads = 8u;
+
+  // Like aborting a Background Fetch job, cancel every download of the client
+  // the first time it is asked for upload data.
+  bool cancelled = false;
+  client3_->set_on_get_upload_data(
+      base::BindLambdaForTesting([&](const std::string& guid) {
+        if (cancelled) {
+          return;
+        }
+        cancelled = true;
+        controller_->CancelDownload(entry1.guid);
+        controller_->CancelDownload(entry2.guid);
+      }));
+
+  EXPECT_CALL(*client3_, OnDownloadFailed(entry1.guid, _,
+                                          Client::FailureReason::CANCELLED))
+      .Times(1);
+  EXPECT_CALL(*client3_, OnDownloadFailed(entry2.guid, _,
+                                          Client::FailureReason::CANCELLED))
+      .Times(1);
+
+  // No driver entries: on start-up both ACTIVE entries go through
+  // PrepareToStartDownload(), which asks the client for upload data.
+  device_status_listener_->SetDeviceStatus(
+      DeviceStatus(BatteryStatus::CHARGING, NetworkStatus::UNMETERED));
+  InitializeController();
+  store_->TriggerInit(true, std::make_unique<std::vector<Entry>>(entries));
+  file_monitor_->TriggerInit(true);
+  store_->AutomaticallyTriggerAllFutureCallbacks(true);
+  driver_->MakeReady();
+  task_runner_->FastForwardBy(base::Seconds(10));
+
+  EXPECT_TRUE(cancelled);
+  EXPECT_EQ(nullptr, model_->Get(entry1.guid));
+  EXPECT_EQ(nullptr, model_->Get(entry2.guid));
+  EXPECT_FALSE(driver_->Find(entry1.guid).has_value());
+  EXPECT_FALSE(driver_->Find(entry2.guid).has_value());
+}
+
+TEST_F(DownloadServiceControllerImplTest,
+       BodylessPostFailsImmediatelyWithoutRetry) {
+  Entry entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  entry.request_params.method = "POST";
+  entry.has_upload_data = false;
+
+  device_status_listener_->SetDeviceStatus(
+      DeviceStatus(BatteryStatus::CHARGING, NetworkStatus::UNMETERED));
+
+  EXPECT_CALL(*client_, OnServiceInitialized(false, _)).Times(1);
+  InitializeController();
+  store_->TriggerInit(
+      true, std::make_unique<std::vector<Entry>>(std::vector<Entry>{entry}));
+  file_monitor_->TriggerInit(true);
+  store_->AutomaticallyTriggerAllFutureCallbacks(true);
+  driver_->MakeReady();
+  task_runner_->RunUntilIdle();
+
+  std::optional<DriverEntry> dentry = driver_->Find(entry.guid);
+  ASSERT_TRUE(dentry.has_value());
+  EXPECT_EQ(DriverEntry::State::IN_PROGRESS, dentry->state);
+  dentry->done = false;
+
+  // Recoverable failures on non-GET requests without upload bodies must fail
+  // immediately rather than retrying as GET via DownloadItemImpl::Resume().
+  EXPECT_CALL(*client_,
+              OnDownloadFailed(entry.guid, _, Client::FailureReason::NETWORK))
+      .Times(1);
+  driver_->NotifyDownloadFailed(*dentry, FailureType::RECOVERABLE);
+  task_runner_->RunUntilIdle();
+  EXPECT_EQ(nullptr, model_->Get(entry.guid));
+}
+
+TEST_F(DownloadServiceControllerImplTest,
+       CompletionRefreshesUrlChainAndResponseHeadersFromDriver) {
+  Entry entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  entry.url_chain = {GURL("https://example.com/initial")};
+  auto initial_headers = base::MakeRefCounted<net::HttpResponseHeaders>(
+      "HTTP/1.1 405 Method Not Allowed");
+  initial_headers->SetHeader("Access-Control-Allow-Origin", "*");
+  entry.response_headers = initial_headers;
+
+  DriverEntry dentry = BuildDriverEntry(entry, DriverEntry::State::IN_PROGRESS);
+  EXPECT_CALL(*client_, OnServiceInitialized(false, _)).Times(1);
+  InitializeController();
+  driver_->AddTestData({dentry});
+  store_->TriggerInit(
+      true, std::make_unique<std::vector<Entry>>(std::vector<Entry>{entry}));
+  file_monitor_->TriggerInit(true);
+  store_->AutomaticallyTriggerAllFutureCallbacks(true);
+  driver_->MakeReady();
+  task_runner_->RunUntilIdle();
+
+  auto final_headers =
+      base::MakeRefCounted<net::HttpResponseHeaders>("HTTP/1.1 200 OK");
+  dentry.state = DriverEntry::State::COMPLETE;
+  dentry.done = true;
+  dentry.url_chain = {GURL("https://example.com/final")};
+  dentry.response_headers = final_headers;
+
+  CompletionInfo captured_info;
+  EXPECT_CALL(*client_, OnDownloadSucceeded(entry.guid, _))
+      .WillOnce(SaveArg<1>(&captured_info));
+  driver_->NotifyDownloadSucceeded(dentry);
+  task_runner_->RunUntilIdle();
+
+  ASSERT_EQ(1u, captured_info.url_chain.size());
+  EXPECT_EQ(GURL("https://example.com/final"), captured_info.url_chain[0]);
+  ASSERT_NE(nullptr, captured_info.response_headers);
+  EXPECT_EQ(200, captured_info.response_headers->response_code());
+  EXPECT_FALSE(
+      captured_info.response_headers->HasHeader("Access-Control-Allow-Origin"));
+}
+
+TEST_F(DownloadServiceControllerImplTest,
+       ActiveBodylessPostIsNotCancelledOrReplayedOnUpdateDriverStates) {
+  base::HistogramTester histogram_tester;
+  Entry entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  entry.request_params.method = "POST";
+  entry.has_upload_data = false;
+
+  device_status_listener_->SetDeviceStatus(
+      DeviceStatus(BatteryStatus::CHARGING, NetworkStatus::UNMETERED));
+
+  EXPECT_CALL(*client_, OnServiceInitialized(false, _)).Times(1);
+  EXPECT_CALL(*client_, OnDownloadFailed(_, _, _)).Times(0);
+  InitializeController();
+  store_->TriggerInit(
+      true, std::make_unique<std::vector<Entry>>(std::vector<Entry>{entry}));
+  file_monitor_->TriggerInit(true);
+  store_->AutomaticallyTriggerAllFutureCallbacks(true);
+  driver_->MakeReady();
+  task_runner_->RunUntilIdle();
+
+  std::optional<DriverEntry> dentry = driver_->Find(entry.guid);
+  ASSERT_TRUE(dentry.has_value());
+  EXPECT_EQ(DriverEntry::State::IN_PROGRESS, dentry->state);
+  EXPECT_FALSE(dentry->paused);
+  histogram_tester.ExpectBucketCount("Download.Service.Entry.Event",
+                                     stats::DownloadEvent::START, 1);
+
+  // Trigger UpdateDriverStates() while the bodyless POST is actively running.
+  // It must not be cancelled or restarted.
+  device_status_listener_->NotifyObserver(
+      DeviceStatus(BatteryStatus::CHARGING, NetworkStatus::UNMETERED));
+  task_runner_->RunUntilIdle();
+
+  dentry = driver_->Find(entry.guid);
+  ASSERT_TRUE(dentry.has_value());
+  EXPECT_EQ(DriverEntry::State::IN_PROGRESS, dentry->state);
+  EXPECT_FALSE(dentry->paused);
+  histogram_tester.ExpectBucketCount("Download.Service.Entry.Event",
+                                     stats::DownloadEvent::START, 1);
+}
+
+TEST_F(DownloadServiceControllerImplTest,
+       ResolveInitialRequestStatesRemovesInProgressBodylessPostDriverEntry) {
+  Entry entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  entry.request_params.method = "POST";
+  entry.has_upload_data = false;
+
+  DriverEntry dentry = BuildDriverEntry(entry, DriverEntry::State::IN_PROGRESS);
+  EXPECT_CALL(*client_, OnServiceInitialized(false, _)).Times(1);
+  EXPECT_CALL(*client_, OnDownloadSucceeded(_, _)).Times(0);
+
+  device_status_listener_->SetDeviceStatus(
+      DeviceStatus(BatteryStatus::CHARGING, NetworkStatus::UNMETERED));
+  InitializeController();
+  driver_->AddTestData({dentry});
+  driver_->MakeReady();
+  store_->AutomaticallyTriggerAllFutureCallbacks(true);
+  store_->TriggerInit(
+      true, std::make_unique<std::vector<Entry>>(std::vector<Entry>{entry}));
+  file_monitor_->TriggerInit(true);
+  task_runner_->RunUntilIdle();
+
+  // Like upload entries in StartupRecoveryForUploadEntries, an in-progress
+  // bodyless POST transitions to COMPLETE and removes its driver entry so
+  // startup never resumes it as GET.
+  ASSERT_NE(nullptr, model_->Get(entry.guid));
+  EXPECT_EQ(Entry::State::COMPLETE, model_->Get(entry.guid)->state);
+  EXPECT_FALSE(driver_->Find(entry.guid).has_value());
+}
+
+TEST_F(DownloadServiceControllerImplTest,
+       FailureRefreshesUrlChainAndResponseHeadersFromDriver) {
+  Entry entry = test::BuildBasicEntry(Entry::State::ACTIVE);
+  entry.url_chain = {GURL("https://example.com/initial")};
+  auto initial_headers = base::MakeRefCounted<net::HttpResponseHeaders>(
+      "HTTP/1.1 405 Method Not Allowed");
+  initial_headers->SetHeader("Access-Control-Allow-Origin", "*");
+  entry.response_headers = initial_headers;
+
+  DriverEntry dentry = BuildDriverEntry(entry, DriverEntry::State::IN_PROGRESS);
+  EXPECT_CALL(*client_, OnServiceInitialized(false, _)).Times(1);
+  InitializeController();
+  driver_->AddTestData({dentry});
+  store_->TriggerInit(
+      true, std::make_unique<std::vector<Entry>>(std::vector<Entry>{entry}));
+  file_monitor_->TriggerInit(true);
+  store_->AutomaticallyTriggerAllFutureCallbacks(true);
+  driver_->MakeReady();
+  task_runner_->RunUntilIdle();
+
+  auto final_headers =
+      base::MakeRefCounted<net::HttpResponseHeaders>("HTTP/1.1 500 Error");
+  dentry.state = DriverEntry::State::INTERRUPTED;
+  dentry.done = true;
+  dentry.url_chain = {GURL("https://example.com/final_error")};
+  dentry.response_headers = final_headers;
+
+  CompletionInfo captured_info;
+  EXPECT_CALL(*client_,
+              OnDownloadFailed(entry.guid, _, Client::FailureReason::NETWORK))
+      .WillOnce(SaveArg<1>(&captured_info));
+  driver_->NotifyDownloadFailed(dentry, FailureType::NOT_RECOVERABLE);
+  task_runner_->RunUntilIdle();
+
+  ASSERT_EQ(1u, captured_info.url_chain.size());
+  EXPECT_EQ(GURL("https://example.com/final_error"),
+            captured_info.url_chain[0]);
+  ASSERT_NE(nullptr, captured_info.response_headers);
+  EXPECT_EQ(500, captured_info.response_headers->response_code());
+  EXPECT_FALSE(
+      captured_info.response_headers->HasHeader("Access-Control-Allow-Origin"));
 }
 
 }  // namespace download

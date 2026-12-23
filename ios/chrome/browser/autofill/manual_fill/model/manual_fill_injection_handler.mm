@@ -7,6 +7,7 @@
 #import <memory>
 #import <optional>
 #import <string>
+#import <utility>
 #import <vector>
 
 #import "base/apple/foundation_util.h"
@@ -59,14 +60,6 @@ namespace {
 // announcements have already started and thus won't be interrupted.
 constexpr base::TimeDelta kA11yAnnouncementQueueDelay = base::Seconds(1);
 
-// Autofill context object used to track the targeted field for asynchronous
-// actions.
-struct AutofillTargetContext {
-  std::string frame_id;
-  autofill::FieldRendererId field_id;
-  autofill::FormRendererId form_id;
-};
-
 // Returns true if the `suggestion` is supported by the injection handler.
 bool IsSupportedSuggestion(FormSuggestion* suggestion) {
   autofill::SuggestionType type = suggestion.type;
@@ -91,6 +84,13 @@ void RecordPasswordAutofilledStat(web::WebState* webState) {
 }
 
 }  // namespace
+
+bool IsWebStateAndOriginSecure(web::WebState* web_state,
+                               const url::Origin& origin) {
+  return web_state && !web_state->IsBeingDestroyed() &&
+         autofill::IsContextSecureForWebState(web_state) && !origin.opaque() &&
+         GURL::SchemeIsCryptographic(origin.scheme());
+}
 
 @interface ManualFillInjectionHandler () <FormActivityObserver>
 
@@ -134,6 +134,9 @@ void RecordPasswordAutofilledStat(web::WebState* webState) {
 
   // The WebStateList with the relevant active web state for the injection.
   base::WeakPtr<WebStateList> _webStateList;
+
+  // The frame that was focused when the user opened manual fill.
+  std::string _recordedFrameID;
 }
 
 - (instancetype)
@@ -154,6 +157,28 @@ void RecordPasswordAutofilledStat(web::WebState* webState) {
     _autofillProviderGetter = autofillProviderGetter;
   }
   return self;
+}
+
+- (void)recordFocusedFrame {
+  _recordedFrameID = self.lastFocusedElementFrameIdentifier;
+}
+
+- (BOOL)isFocusInRecordedFrame {
+  return !_recordedFrameID.empty() &&
+         _recordedFrameID == self.lastFocusedElementFrameIdentifier;
+}
+
+#pragma mark - Properties
+
+- (std::optional<AutofillTargetContext>)currentTargetContext {
+  std::string frameID = self.lastFocusedElementFrameIdentifier;
+  if (!_lastFocusedElementParams.has_value() || frameID.empty()) {
+    return std::nullopt;
+  }
+  return AutofillTargetContext{
+      .frame_id = std::move(frameID),
+      .field_id = _lastFocusedElementParams->field_renderer_id,
+      .form_id = _lastFocusedElementParams->form_renderer_id};
 }
 
 #pragma mark - ManualFillContentInjector
@@ -179,7 +204,11 @@ void RecordPasswordAutofilledStat(web::WebState* webState) {
              passwordField:(BOOL)passwordField
              requiresHTTPS:(BOOL)requiresHTTPS
            jumpToNextField:(BOOL)jumpToNextField
-                actionType:(autofill::mojom::FieldActionType)actionType {
+                actionType:(autofill::mojom::FieldActionType)actionType
+         requiresSameFrame:(BOOL)requiresSameFrame {
+  if (requiresSameFrame && ![self isFocusInRecordedFrame]) {
+    return;
+  }
   if (passwordField) {
     UmaHistogramEnumeration("IOS.Reauth.Password.ManualFallback",
                             ReauthenticationEvent::kAttempt);
@@ -235,7 +264,8 @@ void RecordPasswordAutofilledStat(web::WebState* webState) {
 
 - (void)autofillFormWithCredential:(ManualFillCredential*)credential
                       shouldReauth:(BOOL)shouldReauth {
-  if (![self canUserInjectInPasswordField:NO requiresHTTPS:YES]) {
+  if (![self isFocusInRecordedFrame] ||
+      ![self canUserInjectInPasswordField:NO requiresHTTPS:YES]) {
     return;
   }
 
@@ -279,6 +309,9 @@ void RecordPasswordAutofilledStat(web::WebState* webState) {
   // It is really odd to not have params here as getting a suggestion for the
   // manual fallback should correlate with a form activity.
   CHECK(_lastFocusedElementParams);
+  if (![self isFocusInRecordedFrame]) {
+    return;
+  }
 
   // Do not pass the params yet as the client will wrap its own params around
   // the suggestion. This is to keep the status quo of how params are handled

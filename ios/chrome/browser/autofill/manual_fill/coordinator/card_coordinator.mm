@@ -37,6 +37,7 @@
 #import "ios/web/public/js_messaging/web_frame.h"
 #import "ui/base/device_form_factor.h"
 #import "ui/base/l10n/l10n_util_mac.h"
+#import "url/origin.h"
 
 @interface CardCoordinator () <CardListDelegate> {
   // Opening links on the enrollment bottom sheet is delegated to this
@@ -69,11 +70,11 @@
 // FallbackCoordinatorDelegate)
 @dynamic delegate;
 
-- (instancetype)
-    initWithBaseViewController:(UIViewController*)viewController
-                       browser:(Browser*)browser
-              injectionHandler:(ManualFillInjectionHandler*)injectionHandler
-        showAutofillFormButton:(BOOL)showAutofillFormButton {
+- (instancetype)initWithBaseViewController:(UIViewController*)viewController
+                                   browser:(Browser*)browser
+                          injectionHandler:
+                              (ManualFillInjectionHandler*)injectionHandler
+                    showAutofillFormButton:(BOOL)showAutofillFormButton {
   self = [super initWithBaseViewController:viewController
                                    browser:browser
                           injectionHandler:injectionHandler];
@@ -98,9 +99,9 @@
     _cardMediator.consumer = _cardViewController;
 
     _cardRequester = [[ManualFillFullCardRequester alloc]
-        initWithProfile:profile->GetOriginalProfile()
-           webStateList:super.browser->GetWebStateList()
-         resultDelegate:_cardMediator];
+        initWithWebStateList:browser->GetWebStateList()
+            injectionHandler:injectionHandler
+              resultDelegate:_cardMediator];
     _dispatcher =
         HandlerForProtocol(self.browser->GetCommandDispatcher(), SceneCommands);
   }
@@ -111,6 +112,8 @@
   [_cardMediator disconnect];
   _cardMediator = nil;
 
+  [_cardRequester disconnect];
+  _cardRequester = nil;
   _cardViewController = nil;
 }
 
@@ -186,6 +189,11 @@
 
 - (void)onDismissCompleted:(ManualFillCreditCard*)card
                  fieldType:(manual_fill::PaymentFieldType)fieldType {
+  // Don't unmask or cache the card for a frame other than the recorded one.
+  if (![self.injectionHandler isFocusInRecordedFrame]) {
+    return;
+  }
+
   std::optional<const autofill::CreditCard> autofillCreditCard =
       [self.cardMediator findCreditCardfromGUID:card.GUID];
   if (!autofillCreditCard) {
@@ -193,16 +201,17 @@
   }
 
   // Check if the card is already unmasked in the tab's virtual card cache.
-  web::WebState* activeWebState =
-      self.browser->GetWebStateList()->GetActiveWebState();
-
-  if (activeWebState) {
+  if (card.recordType == autofill::CreditCard::RecordType::kVirtualCard) {
+    web::WebState* activeWebState =
+        self.browser->GetWebStateList()->GetActiveWebState();
+    url::Origin origin = [self.injectionHandler activeWebFrameOrigin];
     ManualFillVirtualCardCache* cache =
-        ManualFillVirtualCardCache::FromWebState(activeWebState);
+        IsWebStateAndOriginSecure(activeWebState, origin)
+            ? ManualFillVirtualCardCache::FromWebState(activeWebState)
+            : nullptr;
     if (cache) {
       const autofill::CreditCard* cachedCard =
-          cache->GetUnmaskedCard(autofillCreditCard->guid(),
-                                 [self.injectionHandler activeWebFrameOrigin]);
+          cache->GetUnmaskedCard(autofillCreditCard->server_id(), origin);
 
       if (cachedCard) {
         // Cache Hit: Skip network request and fill directly.
@@ -214,12 +223,10 @@
     }
   }
 
-  [self.cardRequester
-       requestFullCreditCard:*autofillCreditCard
-      withBaseViewController:self.baseViewController
-                  recordType:card.recordType
-                   fieldType:fieldType
-                      origin:[self.injectionHandler activeWebFrameOrigin]];
+  [self.cardRequester requestFullCreditCard:*autofillCreditCard
+                     withBaseViewController:self.baseViewController
+                                 recordType:card.recordType
+                                  fieldType:fieldType];
 }
 
 - (void)didTriggerOpenCardDetails:(autofill::CreditCard)card

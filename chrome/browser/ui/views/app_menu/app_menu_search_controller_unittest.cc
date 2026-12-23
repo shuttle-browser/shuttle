@@ -297,6 +297,45 @@ TEST_F(AppMenuSearchControllerTest,
   histogram_tester.ExpectTotalCount("WrenchMenu.Search.QueryLatency", 0);
 }
 
+TEST_F(AppMenuSearchControllerTest, SearchTruncatesQueryAtMaxLength) {
+  constexpr size_t kMax = AppMenuSearchBarView::kMaxQueryLength;
+  const std::u16string title(kMax, u'a');
+  menu_root_->AddChild(actions::ActionItem::Builder()
+                           .SetActionId(kActionNewTab)
+                           .SetText(title)
+                           .Build());
+  controller_->InitializeSearchIndex();
+
+  // A query longer than kMaxQueryLength is truncated to kMaxQueryLength before
+  // matching and passing to the settings search fallback.
+  const std::unique_ptr<actions::ActionItem> results =
+      controller_->Search(title + u"extra");
+  ASSERT_NE(results, nullptr);
+  const auto& children = results->GetChildren().children();
+  ASSERT_EQ(children.size(), 1u + kSettingsSearchRowCount);
+  EXPECT_EQ(children[0]->GetActionItem()->GetText(), title);
+
+  EXPECT_CALL(delegate_, OpenSettingsSearch(std::u16string_view(title)));
+  children.back()->GetActionItem()->InvokeAction();
+
+  // Truncation does not split a UTF-16 surrogate pair at the boundary.
+  const std::u16string prefix(kMax - 1, u'b');
+  const std::unique_ptr<actions::ActionItem> emoji_results =
+      controller_->Search(prefix + u"\U0001F600");
+  ASSERT_NE(emoji_results, nullptr);
+  EXPECT_CALL(delegate_, OpenSettingsSearch(std::u16string_view(prefix)));
+  emoji_results->GetChildren()
+      .children()
+      .back()
+      ->GetActionItem()
+      ->InvokeAction();
+
+  // Trailing whitespace exposed by truncation is trimmed before checking the
+  // minimum query length.
+  EXPECT_EQ(controller_->Search(u"a" + std::u16string(kMax, u' ') + u"z"),
+            nullptr);
+}
+
 TEST_F(AppMenuSearchControllerTest,
        SettledQueryMetricsEmittedOnceOnSelectionWithoutPrefixSpam) {
   AddAction(kActionNewTab, u"New Tab");
@@ -1168,6 +1207,48 @@ TEST_F(AppMenuSearchControllerTest,
 }
 
 TEST_F(AppMenuSearchControllerTest,
+       BuildSearchResultsTreeAttachesMatchSourceMetadata) {
+  auto privacy_submenu =
+      actions::ActionItem::Builder().SetText(u"Privacy and security").Build();
+  privacy_submenu->AddChild(actions::ActionItem::Builder()
+                                .SetActionId(kActionClearBrowsingData)
+                                .SetText(u"Clear browsing data")
+                                .AddSynonyms({u"incognito"})
+                                .Build());
+  menu_root_->AddChild(std::move(privacy_submenu));
+
+  controller_->InitializeSearchIndex();
+
+  const struct {
+    const char* label;
+    std::u16string_view query;
+    WrenchMenuSearchResultMatchSource expected_source;
+  } kCases[] = {
+      {"ExactTitle", u"browsing",
+       WrenchMenuSearchResultMatchSource::kExactTitle},
+      {"FuzzyTitle", u"brwsng", WrenchMenuSearchResultMatchSource::kFuzzyTitle},
+      {"SecondaryText", u"Privacy",
+       WrenchMenuSearchResultMatchSource::kSecondaryText},
+      {"Synonym", u"incognito", WrenchMenuSearchResultMatchSource::kSynonym},
+      {"MultiToken", u"data clear",
+       WrenchMenuSearchResultMatchSource::kMultiToken},
+  };
+
+  for (const auto& test_case : kCases) {
+    SCOPED_TRACE(test_case.label);
+    const std::unique_ptr<actions::ActionItem> results_root =
+        controller_->Search(test_case.query);
+    ASSERT_NE(results_root, nullptr);
+    const auto& rows = results_root->GetChildren().children();
+    ASSERT_EQ(rows.size(), 1u + kSettingsSearchRowCount);
+    const AppMenuSearchController::SearchResultMetadata* metadata =
+        rows[0]->GetProperty(AppMenuSearchController::kSearchResultMetadataKey);
+    ASSERT_NE(metadata, nullptr);
+    EXPECT_EQ(metadata->match_source, test_case.expected_source);
+  }
+}
+
+TEST_F(AppMenuSearchControllerTest,
        BuildSearchResultsTreeAttachesSecondaryText) {
   auto bookmarks_menu = actions::ActionItem::Builder()
                             .SetActionId(kActionBookmarksSubmenu)
@@ -1261,6 +1342,38 @@ TEST_F(AppMenuSearchControllerTest, BuildSearchResultsTreePreservesCheckable) {
     EXPECT_EQ(row->GetProperty(AppMenuActionItem::kIsCheckableKey),
               is_checkable_row);
     EXPECT_EQ(row->GetActionItem()->GetChecked(), is_checkable_row);
+  }
+}
+
+TEST_F(AppMenuSearchControllerTest,
+       BuildSearchResultsTreePreservesSupportsMiddleClick) {
+  menu_root_->AddChild(
+      actions::ActionItem::Builder()
+          .SetText(u"Middle Clickable Item")
+          .SetProperty(AppMenuActionItem::kSupportsMiddleClickKey, true)
+          .Build());
+  menu_root_->AddChild(actions::ActionItem::Builder()
+                           .SetText(u"Standard Clickable Item")
+                           .Build());
+
+  controller_->InitializeSearchIndex();
+  const auto& items = controller_->search_items_for_testing();
+  ASSERT_EQ(items.size(), 2u);
+  EXPECT_TRUE(items[0]->SupportsMiddleClick());
+  EXPECT_FALSE(items[1]->SupportsMiddleClick());
+
+  const std::unique_ptr<actions::ActionItem> results_root =
+      controller_->Search(u"Clickable Item");
+  ASSERT_NE(results_root, nullptr);
+  const auto& rows = results_root->GetChildren().children();
+  ASSERT_EQ(rows.size(), 2u + kSettingsSearchRowCount);
+
+  for (size_t i = 0; i < 2u; ++i) {
+    const std::u16string* title =
+        rows[i]->GetProperty(AppMenuActionItem::kTextOverrideKey);
+    ASSERT_NE(title, nullptr);
+    EXPECT_EQ(rows[i]->GetProperty(AppMenuActionItem::kSupportsMiddleClickKey),
+              *title == u"Middle Clickable Item");
   }
 }
 

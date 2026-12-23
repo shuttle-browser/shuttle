@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 import("//build/config/ui.gni")
 import("//chrome/common/features.gni")
+import("//components/enterprise/buildflags/buildflags.gni")
 
 if (is_android) {
   import("//build/config/android/rules.gni")
@@ -267,6 +268,8 @@ source_set("impl") {
     "tools/scroll_to_tool_request.cc",
     "tools/scroll_tool_request.cc",
     "tools/select_tool_request.cc",
+    "tools/sensitive_data_taint.cc",
+    "tools/sensitive_data_taint.h",
     "tools/site_based_search_tool_request.cc",
     "tools/switch_tab_tool.cc",
     "tools/switch_tab_tool.h",
@@ -415,6 +418,15 @@ source_set("impl") {
     deps += [
       "//ui/views",
       "//ui/views/controls/webview",
+    ]
+  }
+  if (enterprise_cloud_content_analysis || is_android) {
+    deps += [
+      "//chrome/browser/enterprise",
+      "//components/enterprise/common/proto:connectors_proto",
+      "//components/enterprise/connectors/core",
+      "//components/enterprise/obfuscation/core:enterprise_obfuscation",
+      "//crypto",
     ]
   }
 }
@@ -728,6 +740,7 @@ source_set("browser_tests") {
     "//components/autofill/core/common:test_support",
     "//components/bookmarks/browser",
     "//components/bookmarks/test",
+    "//components/enterprise/buildflags",
     "//components/favicon/core/test:test_support",
     "//components/history/core/browser",
     "//components/history/core/test",
@@ -760,6 +773,16 @@ source_set("browser_tests") {
 
   if (is_linux) {
     deps += [ "//ui/ozone" ]
+  }
+
+  if (enterprise_cloud_content_analysis && !is_chromeos) {
+    deps += [
+      "//chrome/browser/enterprise",
+      "//chrome/browser/enterprise/connectors/test:test_support",
+      "//components/enterprise/connectors/core",
+      "//components/enterprise/obfuscation/core:enterprise_obfuscation",
+      "//crypto",
+    ]
   }
 
   # TODO(crbug.com/482145079): Migrate over history_tool, media_control_tool,
@@ -810,14 +833,17 @@ source_set("browser_tests") {
       "//chrome/browser/page_content_annotations:extraction_service",
       "//chrome/browser/password_manager",
       "//chrome/browser/password_manager:test_support",
+      "//chrome/browser/password_manager/factories",
       "//chrome/browser/translate:test_support",
       "//chrome/browser/ui/views:file_system_access_test_support",
       "//components/autofill/core/browser:test_support",
       "//components/autofill/core/browser/actor:test_support",
       "//components/keyed_service/core",
       "//components/page_content_annotations/content",
+      "//components/password_manager/content/browser",
       "//components/password_manager/core/browser",
       "//components/password_manager/core/browser:password_switches",
+      "//components/password_manager/core/browser:test_support",
       "//components/translate/core/browser",
       "//components/translate/core/common",
     ]

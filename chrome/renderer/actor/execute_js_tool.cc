@@ -491,6 +491,10 @@ void MaybeSetUpActorIsolatedWorld() {
   info.security_origin = blink::WebSecurityOrigin(url::Origin());
   info.content_security_policy =
       blink::WebString::FromUtf8(kActorIsolatedWorldCsp);
+  // The world runs agent-generated script, so it's restricted: the script also
+  // can't add inline event handlers (which would run in the main world) or
+  // access cookies with document.cookie or the Cookie Store API.
+  info.is_restricted = true;
   info.human_readable_name =
       blink::WebString::FromUtf8(kActorIsolatedWorldName);
   blink::SetIsolatedWorldInfo(ISOLATED_WORLD_ID_ACTOR, info);

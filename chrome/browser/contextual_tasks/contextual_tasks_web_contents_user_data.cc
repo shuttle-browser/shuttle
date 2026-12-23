@@ -75,6 +75,7 @@
 #include "components/sessions/content/session_tab_helper.h"
 #include "components/sessions/core/session_id.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
+#include "components/tabs/public/tab_handle_factory.h"
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/page.h"
 #include "content/public/browser/page_user_data.h"
@@ -243,17 +244,19 @@ void RemoveAttachedTabUnderline(
     return;
   }
   content::WebContents* source_web_contents = &user_data.GetWebContents();
+  const Profile* const profile = browser_window_interface->GetProfile();
   if (std::optional<int32_t> open_tab_handle_id =
           FindOpenTabHandleForSessionTabId(*session_tab_id,
                                            browser_window_interface)) {
-    contextual_tasks::RemoveTabUnderline(
-        *open_tab_handle_id, browser_window_interface, source_web_contents);
+    contextual_tasks::RemoveTabUnderline(*open_tab_handle_id, profile,
+                                         browser_window_interface,
+                                         source_web_contents);
     return;
   }
   if (std::optional<int32_t> tab_handle_id =
           user_data.GetTabHandleForSessionTabId(*session_tab_id)) {
     contextual_tasks::RemoveTabUnderline(
-        *tab_handle_id, browser_window_interface, source_web_contents);
+        *tab_handle_id, profile, browser_window_interface, source_web_contents);
   }
 }
 #endif
@@ -1171,6 +1174,9 @@ void ContextualTasksWebContentsUserData::OnContextUploadStatusChanged(
     contextual_search::ContextUploadStatus context_upload_status,
     const std::optional<contextual_search::ContextUploadErrorType>&
         error_type) {
+  if (IsWebContentsBeingDestroyed()) {
+    return;
+  }
   if (contextual_search::IsTerminalContextStatus(context_upload_status)) {
     pending_context_uploads_.erase(context_token);
     if (context_upload_status ==
@@ -1204,6 +1210,9 @@ void ContextualTasksWebContentsUserData::OnContextUploadStatusChanged(
 void ContextualTasksWebContentsUserData::OnTaskUpdated(
     const ContextualTask& task,
     ContextualTasksService::TriggerSource source) {
+  if (IsWebContentsBeingDestroyed()) {
+    return;
+  }
   auto* page_state =
       PageSearchState::GetForPage(GetWebContents().GetPrimaryPage());
   if (!page_state || !page_state->synced_thread_title.has_value()) {
@@ -1246,6 +1255,9 @@ void ContextualTasksWebContentsUserData::OnTaskUpdated(
 void ContextualTasksWebContentsUserData::OnTaskDisassociatedFromTab(
     const base::Uuid& task_id,
     SessionID tab_id) {
+  if (IsWebContentsBeingDestroyed()) {
+    return;
+  }
   if (GetEffectiveTaskId() != task_id) {
     return;
   }
@@ -1297,8 +1309,30 @@ void ContextualTasksWebContentsUserData::RenderFrameDeleted(
   }
 }
 
+void ContextualTasksWebContentsUserData::WebContentsDestroyed() {
+  // Invalidate WeakPtrs and abandon any pending submit before
+  // `SupportsUserData::~SupportsUserData()` destroys sibling user data in
+  // arbitrary order.
+  weak_ptr_factory_.InvalidateWeakPtrs();
+  pending_submit_.reset();
+  query_contextualizer_.reset();
+  if (auto* session_handle = GetExistingContextualSessionHandle()) {
+    session_handle->CancelAllPendingTabContextCaptures();
+  }
+  ObserveContextController(nullptr);
+  contextual_tasks_service_observation_.Reset();
+  session_changed_subscription_ = {};
+  tab_context_subscription_ = {};
+  subscribed_session_handle_ = nullptr;
+  input_state_subscription_ = {};
+  subscribed_model_ = nullptr;
+}
+
 void ContextualTasksWebContentsUserData::HandleOnSubmitQueryRequest(
     std::string_view query_text) {
+  if (IsWebContentsBeingDestroyed()) {
+    return;
+  }
   auto& page_state = GetPrimaryPageSearchState();
   page_state.is_zero_state = false;
   page_state.has_known_page_state = true;
@@ -1447,6 +1481,10 @@ std::vector<int32_t> ContextualTasksWebContentsUserData::GetPendingDelayedTabs(
   return tabs;
 }
 
+bool ContextualTasksWebContentsUserData::IsWebContentsBeingDestroyed() const {
+  return !web_contents() || web_contents()->IsBeingDestroyed();
+}
+
 void ContextualTasksWebContentsUserData::OnSubmitQueryContextualized() {
   if (!pending_submit_.has_value()) {
     return;
@@ -1456,6 +1494,10 @@ void ContextualTasksWebContentsUserData::OnSubmitQueryContextualized() {
 }
 
 void ContextualTasksWebContentsUserData::MaybeFinishPendingSubmit() {
+  if (IsWebContentsBeingDestroyed()) {
+    pending_submit_.reset();
+    return;
+  }
   if (!pending_submit_.has_value() || !pending_submit_->contextualized) {
     return;
   }
@@ -1521,7 +1563,8 @@ void ContextualTasksWebContentsUserData::MaybeFinishPendingSubmit() {
 }
 
 void ContextualTasksWebContentsUserData::OnPageContextIneligible() {
-  if (!pending_submit_.has_value() || !GetIsProtectedPageErrorEnabled()) {
+  if (IsWebContentsBeingDestroyed() || !pending_submit_.has_value() ||
+      !GetIsProtectedPageErrorEnabled()) {
     return;
   }
   auto* browser = GetBrowserWindowInterface();
@@ -2013,7 +2056,7 @@ void ContextualTasksWebContentsUserData::RemoveLensCrop() {
 
 void ContextualTasksWebContentsUserData::OnInputStateChanged(
     const omnibox::InputState& state) {
-  if (!subscribed_model_) {
+  if (!subscribed_model_ || IsWebContentsBeingDestroyed()) {
     return;
   }
 
@@ -2059,6 +2102,10 @@ void ContextualTasksWebContentsUserData::OnInputStateChanged(
 
 void ContextualTasksWebContentsUserData::OnSessionChanged(
     contextual_search::ContextualSearchSessionHandle* session_handle) {
+  if (IsWebContentsBeingDestroyed()) {
+    MaybeRefreshTabContextSubscription(nullptr);
+    return;
+  }
   if (MaybeRefreshTabContextSubscription(session_handle)) {
     UpdateContextLibraryInputState();
   }
@@ -2092,7 +2139,7 @@ void ContextualTasksWebContentsUserData::OnTabContextUpdated(
   // Defer intermediate updates while adding an implicit tab (before
   // `implicit_tab_` records its token) or performing multi-step session clears
   // ahead of `ClearFiles()`.
-  if (defer_tab_context_updates_) {
+  if (defer_tab_context_updates_ || IsWebContentsBeingDestroyed()) {
     return;
   }
   UpdateContextLibraryInputState();
@@ -2277,6 +2324,9 @@ ContextualTasksWebContentsUserData::GetExistingContextualSessionHandle() {
 
 contextual_search::ContextualSearchSessionHandle*
 ContextualTasksWebContentsUserData::GetOrCreateContextualSessionHandle() {
+  if (IsWebContentsBeingDestroyed()) {
+    return nullptr;
+  }
   content::WebContents* web_contents = &GetWebContents();
   auto* helper = ContextualSearchWebContentsHelper::GetOrCreateForWebContents(
       web_contents);
@@ -2540,7 +2590,9 @@ void ContextualTasksWebContentsUserData::DeleteContext(
 
 void ContextualTasksWebContentsUserData::DeleteTabContext(int32_t tab_id) {
   std::optional<int32_t> session_tab_id;
-  tabs::TabInterface* const tab = tabs::TabHandle(tab_id).Get();
+  Profile* const profile =
+      Profile::FromBrowserContext(GetWebContents().GetBrowserContext());
+  tabs::TabInterface* const tab = GetTabForProfile(tab_id, profile);
   if (tab && tab->GetContents()) {
     SessionID session_id =
         sessions::SessionTabHelper::IdForTab(tab->GetContents());
@@ -2584,10 +2636,10 @@ void ContextualTasksWebContentsUserData::DeleteTabContext(int32_t tab_id) {
     return;
   }
 #if !BUILDFLAG(IS_ANDROID)
-  contextual_tasks::RemoveTabUnderline(tab_id, GetBrowserWindowInterface(),
-                                       &GetWebContents());
-  RemoveAttachedTabUnderline(*session_tab_id, *this,
-                             GetBrowserWindowInterface());
+  auto* const browser_window_interface = GetBrowserWindowInterface();
+  contextual_tasks::RemoveTabUnderline(
+      tab_id, profile, browser_window_interface, &GetWebContents());
+  RemoveAttachedTabUnderline(*session_tab_id, *this, browser_window_interface);
 #endif
   if (is_attached && attached_tab->url.is_valid()) {
     dismissed_implicit_urls_.insert(attached_tab->url);
@@ -2985,7 +3037,10 @@ void ContextualTasksWebContentsUserData::OnManualTabContextAdded(
 
 std::optional<tabs::TabHandle>
 ContextualTasksWebContentsUserData::GetAutoSuggestedTabHandle() const {
-  return (implicit_tab_ && implicit_tab_->handle.Get())
+  const Profile* const profile = Profile::FromBrowserContext(
+      const_cast<content::WebContents&>(GetWebContents()).GetBrowserContext());
+  return (implicit_tab_ &&
+          GetTabForProfile(implicit_tab_->handle.raw_value(), profile))
              ? std::make_optional(implicit_tab_->handle)
              : std::nullopt;
 }
@@ -3172,6 +3227,16 @@ ContextualTasksWebContentsUserData::ResolveAndRecordTabHandleForSessionTabId(
                                            GetBrowserWindowInterface())) {
     RecordTabIdMapping(*open_tab_handle_id, session_tab_id);
     return open_tab_handle_id;
+  }
+  const int32_t mapped_handle =
+      tabs::SessionMappedTabHandleFactory::GetInstance().GetHandleForSessionId(
+          session_tab_id);
+  const Profile* const profile =
+      Profile::FromBrowserContext(GetWebContents().GetBrowserContext());
+  if (mapped_handle != tabs::TabHandle::NullValue &&
+      GetTabForProfile(mapped_handle, profile)) {
+    RecordTabIdMapping(mapped_handle, session_tab_id);
+    return mapped_handle;
   }
   return std::nullopt;
 }

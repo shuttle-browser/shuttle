@@ -53,6 +53,7 @@ class AppMenuActionItem {
     kCompact,
     kMedium,
     kLarge,
+    kExtraLarge,
     kExpanded,
   };
 
@@ -89,6 +90,7 @@ class AppMenuActionItem {
   static const ui::ClassProperty<std::u16string*>* const kChipTextKey;
   static const ui::ClassProperty<bool>* const kIsCheckableKey;
   static const ui::ClassProperty<bool>* const kIsSubmenuKey;
+  static const ui::ClassProperty<bool>* const kSupportsMiddleClickKey;
   static const ui::ClassProperty<ItemHeight>* const kItemHeightKey;
   static const ui::ClassProperty<const base::Feature*>* const
       kNewBadgeFeatureKey;

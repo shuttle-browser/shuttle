@@ -258,6 +258,16 @@
     "expires": "never"
   },
   {
+    "prefix": "canvas-draw-element-no-read-back-mitigation",
+    "owners": ["paint-dev@chromium.org"],
+    "platforms": ["Linux"],
+    "bases": [
+      "external/wpt/html/canvas/element/manual/draw-element-image/privacy"
+    ],
+    "args": ["--disable-blink-features=ReadBackDisallowedMitigation"],
+    "expires": "never"
+  },
+  {
     "prefix": "capability-element-usermedia-legacy",
     "platforms": [
       "Linux",
@@ -3886,6 +3896,7 @@
       "inspector-protocol/css/css-get-styles-for-view-transition.js",
       "inspector-protocol/css/css-view-transition-set-style-text.js",
       "inspector-protocol/dom/dom-breakpoint-skip-view-transition-during-recalc.js",
+      "inspector-protocol/dom/dom-breakpoint-view-transition-unbind.js",
       "inspector-protocol/dom/dom-get-dom-for-view-transition.js",
       "inspector-protocol/log/console-node-ids.js",
       "printing",
@@ -3934,6 +3945,7 @@
       "inspector-protocol/css/css-view-transition-set-style-text.js",
       "inspector-protocol/css/css-get-keyframes-for-view-transitions.js",
       "inspector-protocol/dom/dom-breakpoint-skip-view-transition-during-recalc.js",
+      "inspector-protocol/dom/dom-breakpoint-view-transition-unbind.js",
       "inspector-protocol/dom/dom-get-dom-for-view-transition.js",
       "inspector-protocol/log/console-node-ids.js",
       "external/wpt/soft-navigation-heuristics/navigation-api-view-transition.tentative.html",

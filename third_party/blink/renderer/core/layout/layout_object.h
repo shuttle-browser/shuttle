@@ -2791,11 +2791,11 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
                                   MapCoordinatesFlags) const;
 
   bool ShouldUseTransformFromContainer(const LayoutObject* container) const;
-  // If this object is a non-SVG box model object, returns the
-  // `LayoutHTMLCanvas` for its element's `CanvasForDrawing()`.
-  // Warning: This delegates to `Element::CanvasForDrawing()` and can be
-  // non-null for elements that escape their canvas into the top layer. See
-  // also `EffectPaintPropertyNode::HasCanvasDrawableState()` and
+
+  // If this object is a non-SVG box model object that does not escape its
+  // canvas into the top layer, returns the `LayoutHTMLCanvas` for its
+  // element's `CanvasForDrawing()`. See also
+  // `EffectPaintPropertyNode::HasCanvasDrawableState()` and
   // `EffectPaintPropertyNode::IsInDrawableCanvasSubtree()`.
   LayoutHTMLCanvas* CanvasForDrawingLayoutObject() const;
 
@@ -3207,9 +3207,15 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
       layout_object_.needs_paint_property_update_ = true;
     }
 
+    // Same as LayoutObject::AddSubtreePaintPropertyUpdateReason(), but does not
+    // mark self or ancestors as needing a paint property update.
     void AddSubtreePaintPropertyUpdateReason(
         SubtreePaintPropertyUpdateReason reason) {
-      layout_object_.AddSubtreePaintPropertyUpdateReason(reason);
+      DCHECK(!layout_object_.GetDocument().InvalidationDisallowed());
+      DCHECK_LE(static_cast<unsigned>(reason),
+                1u << (kSubtreePaintPropertyUpdateReasonsBitfieldWidth - 1));
+      layout_object_.subtree_paint_property_update_reasons_ |=
+          static_cast<unsigned>(reason);
     }
 
     void UpdateInsideBlockingTouchEventHandler(bool inside) {
@@ -4202,11 +4208,12 @@ inline void LayoutObject::ClearNeedsLayoutWithoutPaintInvalidation() {
   if (!ChildLayoutBlockedByDisplayLock()) {
     SetChildNeedsFullLayout(false);
     SetNeedsSimplifiedLayout(false);
-  } else if (!ChildNeedsFullLayout() && !NeedsSimplifiedLayout()) {
+  } else if (!ChildNeedsFullLayout()) {
     // We aren't clearing the child dirty bits because the node is locked and
-    // layout for children is not done. If the children aren't dirty,  we need
-    // to notify the display lock that child traversal was blocked so that when
-    // the subtree gets updated/unlocked we will traverse the children.
+    // layout for children was skipped. If ChildNeedsFullLayout() is already
+    // set, the next unlocked layout is already guaranteed to perform full
+    // child layout. Otherwise, notify the display lock so it marks full child
+    // layout when the subtree is updated or unlocked.
     auto* context = GetDisplayLockContext();
     DCHECK(context);
     context->NotifyChildLayoutWasBlocked();

@@ -314,6 +314,7 @@ class CONTENT_EXPORT RenderWidgetHostViewAndroid
   // ui::ViewAndroidObserver implementation:
   void OnAttachedToWindow() override;
   void OnDetachedFromWindow() override;
+  void OnContentOffsetXChanged() override;
 
   // ui::GestureProviderClient implementation.
   void OnGestureEvent(const ui::GestureEventData& gesture) override;
@@ -462,6 +463,7 @@ class CONTENT_EXPORT RenderWidgetHostViewAndroid
   void SendStateOnTouchTransfer(const ui::MotionEvent& event,
                                 bool browser_would_have_handled) override;
   bool IsMojoRIRDelegateConnectionSetup() override;
+  bool HasActiveUnboundedSurface() const override;
 
   // Methods called from Java
   bool IsReady(JNIEnv* env);
@@ -493,7 +495,10 @@ class CONTENT_EXPORT RenderWidgetHostViewAndroid
     return delegated_frame_host_.get();
   }
 
-  void SetNeedsBeginFrameForFlingProgress();
+  // Requests a synchronous-compositor BeginFrame to progress a touch fling for
+  // `fling_host` (either this root view's host or a descendant OOPIF host).
+  void SetNeedsBeginFrameForFlingProgress(
+      base::WeakPtr<RenderWidgetHostImpl> fling_host);
 
   const cc::slim::SurfaceLayer* GetSurfaceLayer() const;
 

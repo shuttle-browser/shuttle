@@ -26,6 +26,7 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/ref_counted.h"
+#include "base/memory/weak_ptr.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/rand_util.h"
@@ -1004,10 +1005,15 @@ void RenderWidgetHostViewAndroid::OnRenderFrameMetadataChangedBeforeActivation(
   }
 
   // ViewAndroid::content_offset() must be in dip.
+  float previous_content_offset_dip = view_.content_offset();
   float top_content_offset_dip = top_content_offset / dip_scale;
   view_.UpdateFrameInfo({scrollable_viewport_size_dip, top_content_offset_dip});
   bool controls_changed =
       UpdateControls(metadata.browser_controls_metadata, controls);
+  if (unbounded_surface_window_ &&
+      previous_content_offset_dip != top_content_offset_dip) {
+    unbounded_surface_window_->UpdateContentOffsets();
+  }
 
   // TODO(crbug.com/40219248): Remove toSkColor and make all SkColor4f.
   SetContentBackgroundColor(is_transparent
@@ -1517,6 +1523,10 @@ void RenderWidgetHostViewAndroid::SendStateOnTouchTransfer(
 
 bool RenderWidgetHostViewAndroid::IsMojoRIRDelegateConnectionSetup() {
   return (host()->mojo_rir_delegate() != nullptr);
+}
+
+bool RenderWidgetHostViewAndroid::HasActiveUnboundedSurface() const {
+  return RenderWidgetHostViewBase::HasActiveUnboundedSurface();
 }
 
 viz::FrameSinkId RenderWidgetHostViewAndroid::GetRootFrameSinkId() {
@@ -3417,6 +3427,12 @@ void RenderWidgetHostViewAndroid::OnDetachedFromWindow() {
   }
 }
 
+void RenderWidgetHostViewAndroid::OnContentOffsetXChanged() {
+  if (unbounded_surface_window_) {
+    unbounded_surface_window_->UpdateContentOffsets();
+  }
+}
+
 void RenderWidgetHostViewAndroid::OnAttachCompositor() {
   CHECK(view_.parent(), base::NotFatalUntil::M152);
   CreateOverscrollControllerIfPossible();
@@ -3973,9 +3989,11 @@ void RenderWidgetHostViewAndroid::SetWebContentsAccessibility(
   UpdateRootScrollOffsetUpdateFrequency();
 }
 
-void RenderWidgetHostViewAndroid::SetNeedsBeginFrameForFlingProgress() {
-  if (sync_compositor_)
-    sync_compositor_->RequestOneBeginFrame();
+void RenderWidgetHostViewAndroid::SetNeedsBeginFrameForFlingProgress(
+    base::WeakPtr<RenderWidgetHostImpl> fling_host) {
+  if (sync_compositor_) {
+    sync_compositor_->RequestBeginFrameForFlingProgress(std::move(fling_host));
+  }
 }
 
 const cc::slim::SurfaceLayer* RenderWidgetHostViewAndroid::GetSurfaceLayer()

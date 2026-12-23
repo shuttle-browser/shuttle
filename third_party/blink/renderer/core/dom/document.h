@@ -1377,8 +1377,8 @@ class CORE_EXPORT Document : public ContainerNode,
   const AtomicString& dir();
   void setDir(const AtomicString&);
 
-  String cookie(ExceptionState&) const;
-  void setCookie(const String&, ExceptionState&);
+  String cookie(ScriptState*, ExceptionState&) const;
+  void setCookie(ScriptState*, const String&, ExceptionState&);
   bool CookiesEnabled() const;
 
   void SetCookieManager(
@@ -1558,6 +1558,8 @@ class CORE_EXPORT Document : public ContainerNode,
     dom_tree_version_ = ++global_tree_version_;
   }
   uint64_t DomTreeVersion() const { return dom_tree_version_; }
+  // Monotonically increasing counter across all Documents on the main thread.
+  static uint64_t GlobalTreeVersion() { return global_tree_version_; }
 
   uint64_t StyleVersion() const { return style_version_; }
 
@@ -2463,6 +2465,7 @@ class CORE_EXPORT Document : public ContainerNode,
   friend class OffscreenCanvasRenderingAPIUkmMetricsTest;
   friend class TapFriendlinessCheckerTest;
   friend class DocumentStorageAccess;
+  friend class HTMLFrameOwnerElement;
   friend class InvalidateNodeListCachesScope;
   FRIEND_TEST_ALL_PREFIXES(LazyLoadAutomaticImagesTest,
                            LoadAllImagesIfPrinting);
@@ -3284,6 +3287,7 @@ class CORE_EXPORT Document : public ContainerNode,
   bool in_forced_colors_mode_;
 
   bool applying_scroll_restoration_logic_ = false;
+  bool should_allow_frame_owner_in_ua_shadow_tree_ = false;
 
   // Records find-in-page metrics, which are sent to UKM on shutdown.
   bool had_find_in_page_request_ = false;
