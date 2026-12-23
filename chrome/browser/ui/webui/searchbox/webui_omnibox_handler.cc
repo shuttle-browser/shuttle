@@ -222,14 +222,15 @@ void WebuiOmniboxHandler::QueryAutocomplete(
     // IPC was in flight). Update that tab's saved draft text without querying
     // autocomplete.
     tabs::TabInterface* const target_tab =
-        tab_id.has_value() ? GetTabForProfile(tab_id.value()) : nullptr;
+        tab_id.has_value() ? tabs::TabHandle(tab_id.value()).Get() : nullptr;
     auto* const current_window =
         webui::GetBrowserWindowInterface(web_contents_.get());
     // Fail closed when `current_window` is null (e.g. while a pooled popup
     // WebContents is detached between windows) so an unattached popup cannot
     // bypass window scoping or match a detached tab via `nullptr == nullptr`.
     const bool belongs_to_same_window =
-        target_tab && current_window &&
+        target_tab && profile_ && target_tab->GetProfile() == profile_ &&
+        current_window &&
         target_tab->GetBrowserWindowInterface() == current_window;
     if (belongs_to_same_window && target_tab->GetContents()) {
       OmniboxViewViews::SetUserTextForTab(target_tab->GetContents(), input,
