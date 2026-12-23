@@ -155,6 +155,28 @@ class CORE_EXPORT HTMLFrameOwnerElement : public HTMLElement,
   // a load was initiated.
   bool LoadImmediatelyIfLazy();
 
+  // By default, inserting an HTMLFrameOwnerElement (such as <iframe>) into a
+  // user-agent shadow tree triggers a CHECK failure. Bugs that expose a
+  // user-agent ShadowRoot to JavaScript can otherwise be escalated into
+  // security vulnerabilities by inserting frame owners into the shadow tree.
+  // Internal code paths that legitimately need to insert a frame owner into a
+  // user-agent shadow tree must instantiate this scope around the insertion.
+  class CORE_EXPORT [[nodiscard]] AllowInUserAgentShadowTreeScope {
+    STACK_ALLOCATED();
+
+   public:
+    explicit AllowInUserAgentShadowTreeScope(Document& document);
+    ~AllowInUserAgentShadowTreeScope();
+    AllowInUserAgentShadowTreeScope(const AllowInUserAgentShadowTreeScope&) =
+        delete;
+    AllowInUserAgentShadowTreeScope& operator=(
+        const AllowInUserAgentShadowTreeScope&) = delete;
+
+   private:
+    Document* document_;
+    bool previous_value_;
+  };
+
   bool IsSwappingFrames() const { return is_swapping_frames_; }
 
   void Trace(Visitor*) const override;
@@ -275,25 +297,25 @@ class [[nodiscard]] SubframeLoadingDisabler {
       DisabledSubtreeRoots().erase(root_);
   }
 
+  // Returns true if `root` or any of its shadow-including ancestors is disabled
+  // for subframe loading.
+  CORE_EXPORT static bool IsSubtreeDisabled(const Node& root);
+
   static bool CanLoadFrame(HTMLFrameOwnerElement& owner) {
-    for (Node* node = &owner; node; node = node->ParentOrShadowHostNode()) {
-      if (DisabledSubtreeRoots().Contains(node))
-        return false;
-    }
-    return true;
+    return !IsSubtreeDisabled(owner);
   }
 
  private:
-  // The use of UntracedMember<Node>  is safe as all SubtreeRootSet
+  // The use of UntracedMember<const Node> is safe as all SubtreeRootSet
   // references are on the stack and reachable in case a conservative
   // GC hits.
   // TODO(sof): go back to HeapHashSet<> once crbug.com/684551 has been
   // resolved.
-  using SubtreeRootSet = HashCountedSet<UntracedMember<Node>>;
+  using SubtreeRootSet = HashCountedSet<UntracedMember<const Node>>;
 
   CORE_EXPORT static SubtreeRootSet& DisabledSubtreeRoots();
 
-  Node* root_;
+  const Node* root_;
 };
 
 template <>

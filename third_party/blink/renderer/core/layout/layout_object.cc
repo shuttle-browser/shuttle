@@ -57,6 +57,7 @@
 #include "third_party/blink/renderer/core/dom/column_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/element_traversal.h"
 #include "third_party/blink/renderer/core/dom/first_letter_pseudo_element.h"
+#include "third_party/blink/renderer/core/dom/flat_tree_traversal.h"
 #include "third_party/blink/renderer/core/dom/pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/scroll_marker_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/shadow_root.h"
@@ -1714,7 +1715,10 @@ void LayoutObject::MarkContainerChainForLayout(bool schedule_relayout) {
     }
 
     if (simplified_normal_flow_layout) {
-      if (object->NeedsSimplifiedLayout()) {
+      // Full child layout subsumes simplified layout; stopping here also avoids
+      // walking past subtree layout roots already marked with
+      // ChildNeedsFullLayout() during PerformLayout().
+      if (object->NeedsSimplifiedLayout() || object->ChildNeedsFullLayout()) {
         return;
       }
       object->SetNeedsSimplifiedLayout(true);
@@ -4053,12 +4057,39 @@ LayoutHTMLCanvas* LayoutObject::CanvasForDrawingLayoutObject() const {
   if (!IsBoxModelObject() || IsSVGChild()) {
     return nullptr;
   }
-  if (const auto* element = DynamicTo<Element>(GetNode())) {
-    if (HTMLCanvasElement* canvas = element->CanvasForDrawing()) {
-      return DynamicTo<LayoutHTMLCanvas>(canvas->GetLayoutObject());
+  const auto* element = DynamicTo<Element>(GetNode());
+  if (!element) {
+    return nullptr;
+  }
+  HTMLCanvasElement* canvas = element->CanvasForDrawing();
+  if (!canvas) {
+    return nullptr;
+  }
+  auto* canvas_layout = DynamicTo<LayoutHTMLCanvas>(canvas->GetLayoutObject());
+  if (!canvas_layout) {
+    return nullptr;
+  }
+  // `CanvasForDrawing()` only matches a <canvas> in the same document, so if
+  // this document has no active top-layer elements, this object cannot have
+  // escaped its canvas into the top layer.
+  if (GetDocument().TopLayerElements().empty()) {
+    return canvas_layout;
+  }
+  // Check whether this element or any flat-tree ancestor up to `canvas` is
+  // rendered in the top layer. Checking `ComputedStyle` rather than layout
+  // ancestry works before `AddChild()` during `SetStyle()`.
+  if (Style().IsRenderedInTopLayer(*element)) {
+    return nullptr;
+  }
+  for (const Element* ancestor = FlatTreeTraversal::ParentElement(*element);
+       ancestor && ancestor != canvas;
+       ancestor = FlatTreeTraversal::ParentElement(*ancestor)) {
+    if (const ComputedStyle* ancestor_style = ancestor->GetComputedStyle();
+        ancestor_style && ancestor_style->IsRenderedInTopLayer(*ancestor)) {
+      return nullptr;
     }
   }
-  return nullptr;
+  return canvas_layout;
 }
 
 void LayoutObject::MapLocalToAncestor(const LayoutBoxModelObject* ancestor,
@@ -5217,7 +5248,10 @@ void LayoutObject::ImageNotifyFinished(ImageResourceContent* image) {
                  (frame && frame->IsAdFrame());
 
     if (is_ad) {
-      if (Image* img = image->GetImage()) {
+      // Only bitmap images can have HDR headroom; calling
+      // PaintImageForCurrentFrame() on an SVGImage synchronously updates its
+      // lifecycle and can re-enter layout.
+      if (Image* img = image->GetImage(); img && img->IsBitmapImage()) {
         // Headroom is on a log2 scale. 0.5f corresponds to 2^0.5 ~= 1.41x SDR
         // white.
         if (img->PaintImageForCurrentFrame().GetMaximumRenderedHdrHeadroom() >=
@@ -5677,7 +5711,9 @@ void LayoutObject::ClearPaintInvalidationFlags() {
   subtree_should_do_full_paint_invalidation_ = false;
   may_need_paint_invalidation_animated_background_image_ = false;
   should_check_layout_for_paint_invalidation_ = false;
-  descendant_should_check_layout_for_paint_invalidation_ = false;
+  if (!ChildPrePaintBlockedByDisplayLock()) {
+    descendant_should_check_layout_for_paint_invalidation_ = false;
+  }
   should_invalidate_selection_ = false;
 }
 

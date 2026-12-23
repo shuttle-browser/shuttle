@@ -82,6 +82,7 @@ class CORE_EXPORT IntersectionObserverController
 
   bool HasActiveObservations() const { return has_active_observations_; }
   bool NeedsOcclusionTracking() const { return needs_occlusion_tracking_; }
+  bool IsComputingIntersections() const { return computing_intersections_; }
 
   void Trace(Visitor*) const override;
   const char* GetHumanReadableName() const override {
@@ -112,6 +113,8 @@ class CORE_EXPORT IntersectionObserverController
   // This is 'true' if any tracked node is the target of an observer for
   // which observer->trackVisibility() is true.
   bool needs_occlusion_tracking_ = false;
+  // True while we are processing intersection updates; used to detect reentry.
+  bool computing_intersections_ = false;
 };
 
 }  // namespace blink

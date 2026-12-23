@@ -1562,12 +1562,13 @@ WGPUFuture WebGPUDecoderImpl::RequestDeviceImpl(
   // fallback (Swiftshader) instead of OpenGLES Adapter can still be
   // selected.
   // Make sure the adapter backend type is OpenGLES.
-  // Then if on Desktop GL via ANGLE, require GL texture sharing.
+  // Then request ANGLETextureSharing regardless of the ANGLE implementation,
+  // to keep texture names consistent between Dawn's context and the shared GL
+  // context.
   wgpu::AdapterInfo adapter_info = {};
   adapter_obj.GetInfo(&adapter_info);
   if (adapter_info.backendType == wgpu::BackendType::OpenGLES &&
-      gl::GetANGLEImplementation() == gl::ANGLEImplementation::kOpenGL) {
-    DCHECK(adapter_obj.HasFeature(wgpu::FeatureName::ANGLETextureSharing));
+      adapter_obj.HasFeature(wgpu::FeatureName::ANGLETextureSharing)) {
     required_features.push_back(wgpu::FeatureName::ANGLETextureSharing);
   }
 #endif
@@ -1584,6 +1585,11 @@ WGPUFuture WebGPUDecoderImpl::RequestDeviceImpl(
   // Disallows usage of SPIR-V by default for security (we only ensure that WGSL
   // is secure).
   require_device_enabled_toggles.push_back("disallow_spirv");
+
+  // Keep Dawn's OpenGL/OpenGLES context current only during Dawn calls and
+  // restore the previous EGL context afterwards so Chrome's thread-local
+  // GLContext state stays in sync with the driver.
+  require_device_enabled_toggles.push_back("gl_make_current_during_use_only");
 
   // Enable timestamp quantization by default for privacy, unless
   // --enable-webgpu-developer-features is used.
@@ -2018,6 +2024,11 @@ error::Error WebGPUDecoderImpl::HandleDawnCommands(
   TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("gpu.dawn"),
                "WebGPUDecoderImpl::HandleDawnCommands", "bytes", size);
 
+  // TODO(crbug.com/592820844): Consider batching GL context switches across
+  // multiple Dawn commands using dawn::native::opengl::MakeGLCurrent() to
+  // reduce overhead from `gl_make_current_during_use_only`. Currently this is
+  // complicated because HandleDawnCommands() can run commands targeting
+  // multiple devices (including creating new devices or adapters).
   {
     const auto resetter = ScopedParentDecoder(this);
     if (!wire_server_->HandleCommands(*shm_commands)) {

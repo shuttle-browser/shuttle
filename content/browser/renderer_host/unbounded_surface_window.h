@@ -81,6 +81,10 @@ class CONTENT_EXPORT UnboundedSurfaceWindow {
   void NotifyTargetViewMoved();
 
   virtual void SetBounds(const gfx::Rect& bounds_in_screen) = 0;
+  // Re-applies parent view content offsets (e.g. browser controls offsets on
+  // Android) to the platform window's position without resizing the surface or
+  // allocating a new LocalSurfaceId.
+  virtual void UpdateContentOffsets() {}
   virtual viz::FrameSinkId GetFrameSinkId() const = 0;
   virtual viz::LocalSurfaceId GetLocalSurfaceId() const = 0;
 
@@ -102,6 +106,15 @@ class CONTENT_EXPORT UnboundedSurfaceWindow {
   // platforms where the surface window pushes cursor updates directly.
   virtual void DisplayCursor(const ui::Cursor& cursor) {}
   virtual gfx::Rect GetBounds() const = 0;
+
+  // Returns true if this window currently has an active touch point.
+  virtual bool HasActiveTouch() const;
+
+  // Returns true if this window is valid and its bounds (optionally outset by
+  // `tolerance` DIPs to absorb float round-trip error) contain `root_point`
+  // (given in the root view's DIP coordinate space).
+  bool ContainsRootPoint(const gfx::PointF& root_point,
+                         float tolerance = 0.0f) const;
   virtual void CopyFromSurface(
       const gfx::Rect& src_subrect,
       const gfx::Size& dst_size,

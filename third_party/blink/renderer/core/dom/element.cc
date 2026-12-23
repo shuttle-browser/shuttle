@@ -189,6 +189,7 @@
 #include "third_party/blink/renderer/core/events/interest_event.h"
 #include "third_party/blink/renderer/core/events/keyboard_event.h"
 #include "third_party/blink/renderer/core/execution_context/agent.h"
+#include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/execution_context/security_context.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
@@ -337,6 +338,7 @@
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/blink/renderer/platform/wtf/text/text_position.h"
+#include "third_party/blink/renderer/platform/wtf/vector.h"
 #include "third_party/blink/renderer/platform/wtf/wtf_size_t.h"
 #include "ui/accessibility/ax_mode.h"
 #include "ui/gfx/geometry/rect_conversions.h"
@@ -702,6 +704,31 @@ inline bool ShouldBlockInlineScriptAttributeSet(
     Element* target,
     const EventListener* listener,
     Element::AttributeModificationReason reason) {
+  // |listener| is null if the attribute was removed, or if script can't run in
+  // the element's ExecutionContext, e.g. because it has none. No handler is
+  // added then, so there's nothing to block.
+  if (!listener) {
+    return false;
+  }
+
+  // Script in a restricted isolated world can't add inline event handlers,
+  // which would run in the main world. Unlike the CSP check below, this applies
+  // whatever the reason for the modification and whether or not the document
+  // has a window, so that the script can't add one by cloning an element or by
+  // parsing markup into a document without a window and adopting or importing
+  // the result either. See WebIsolatedWorldInfo::is_restricted.
+  ExecutionContext* context = target->GetExecutionContext();
+  if (DOMWrapperWorld::IsInRestrictedIsolatedWorld(context->GetIsolate())) {
+    context->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
+        mojom::blink::ConsoleMessageSource::kSecurity,
+        mojom::blink::ConsoleMessageLevel::kError,
+        StrCat({"Blocked adding an inline event handler to a <",
+                target->TagQName().ToString(),
+                "> element from a restricted isolated world. Use "
+                "addEventListener() instead."})));
+    return true;
+  }
+
   if (!RuntimeEnabledFeatures::CheckCSPOnInlineScriptAttributeSetEnabled()) {
     return false;
   }
@@ -721,7 +748,7 @@ inline bool ShouldBlockInlineScriptAttributeSet(
   // Check the CSP list of the element's node document, which is held by the
   // document's window.
   ContentSecurityPolicy* csp = window->GetContentSecurityPolicy();
-  return listener && modified_by_author && csp &&
+  return modified_by_author && csp &&
          !csp->AllowInline(ContentSecurityPolicy::InlineType::kScriptAttribute,
                            target, listener->ScriptBody(), String(),
                            window->Url().GetString(),
@@ -4420,7 +4447,8 @@ Node::InsertionNotificationRequest Element::InsertedInto(
         }
       }
 
-      if (auto* context = rare_data->GetDisplayLockContext()) {
+      if (auto* context = rare_data->GetDisplayLockContext();
+          context && !GetDocument().StatePreservingAtomicMoveInProgress()) {
         context->ElementConnected();
       }
 
@@ -4724,7 +4752,14 @@ const gfx::Transform* Element::GetCanvasTransform() const {
 }
 
 const gfx::Transform* Element::GetUsedCanvasTransform() const {
-  return CanvasForDrawing() ? GetCanvasTransform() : nullptr;
+  const gfx::Transform* transform = GetCanvasTransform();
+  if (!transform) {
+    return nullptr;
+  }
+  const LayoutObject* layout_object = GetLayoutObject();
+  return layout_object && layout_object->CanvasForDrawingLayoutObject()
+             ? transform
+             : nullptr;
 }
 
 void Element::SetCanvasTransform(const gfx::Transform& transform) {
@@ -4754,7 +4789,16 @@ FloatClipRect Element::GetCanvasClip() const {
 }
 
 FloatClipRect Element::GetUsedCanvasClip() const {
-  return CanvasForDrawing() ? GetCanvasClip() : FloatClipRect();
+  // Fast-path when no clip is set to avoid walking ancestors in
+  // `CanvasForDrawingLayoutObject()`.
+  FloatClipRect clip = GetCanvasClip();
+  if (clip.IsInfinite()) {
+    return clip;
+  }
+  const LayoutObject* layout_object = GetLayoutObject();
+  return layout_object && layout_object->CanvasForDrawingLayoutObject()
+             ? clip
+             : FloatClipRect();
 }
 
 void Element::SetCanvasClip(const FloatClipRect& clip) {
@@ -4879,10 +4923,10 @@ void Element::RemovedFrom(ContainerNode& insertion_point) {
         element_animations->CssAnimations().Cancel(document);
         element_animations->CssImageAnimations().Clear();
       }
-    }
 
-    if (auto* context = data->GetDisplayLockContext()) {
-      context->ElementDisconnected();
+      if (auto* context = data->GetDisplayLockContext()) {
+        context->ElementDisconnected();
+      }
     }
 
     DCHECK(!data->HasPseudoElements() ||
@@ -5237,6 +5281,8 @@ void Element::DetachLayoutTree(bool performing_reattach) {
     if (!performing_reattach) {
       DetachOverscroll();
       data->ClearPseudoElements();
+      // Re-fetch RareData() in case ClearPseudoElements() reallocated it.
+      data = RareData();
       data->ClearContainerQueryData();
       data->ClearOutOfFlowData();
       data->RemoveScrollMarkerGroupData();
@@ -5448,9 +5494,15 @@ const ComputedStyle* Element::StyleForLayoutObject(
       context = &EnsureDisplayLockContext();
     }
     context->SetRequestedState(style->ContentVisibility());
-    context->SetHasScrollerWithScrollMarkerGroup(
-        style_recalc_context
-            .has_scroller_ancestor_with_scroll_marker_group_property);
+    // Do not toggle scroll-marker-group lock state on the out-of-flow root
+    // itself during interleaved OOF fallback evaluation (consistent with
+    // skipping TakeBlockedStyleRecalcChange() in RecalcOwnStyle()). Descendants
+    // still update so winning fallbacks apply.
+    if (!style_recalc_context.anchor_evaluator) {
+      context->SetHasScrollerWithScrollMarkerGroup(
+          style_recalc_context
+              .has_scroller_ancestor_with_scroll_marker_group_property);
+    }
     style = context->AdjustElementStyle(style);
   }
 
@@ -5552,6 +5604,7 @@ bool Element::SkipStyleRecalcForContainer(
       .SkipStyleRecalc(child_change.ForceMarkReattachLayoutTree());
 
   GetDocument().GetStyleEngine().IncrementSkippedContainerRecalc();
+  DisplayLockUtilities::NotifyStyleWasSkippedForContainer(*this);
 
   if (HasCustomStyleCallbacks()) {
     DidRecalcStyle(child_change);
@@ -11388,14 +11441,19 @@ void Element::UpdateColumnPseudoElements(const StyleRecalcChange change,
     return;
   }
   const ColumnPseudoElementsVector* columns = data->GetColumnPseudoElements();
-  if (!columns) {
+  if (!columns || columns->empty()) {
     return;
   }
   if (!CanGeneratePseudoElement(kPseudoIdColumn)) {
     return ClearColumnPseudoElements();
   }
-  for (ColumnPseudoElement* column : *columns) {
-    if (change.ShouldUpdatePseudoElement(*column)) {
+  // Iterate over a snapshot as defense-in-depth in case unexpected DOM
+  // modifications or DetachLayoutTree() calls happen during iteration (which
+  // are not supposed to happen) and clear column_pseudo_elements_.
+  HeapVector<Member<ColumnPseudoElement>> columns_snapshot(*columns);
+  for (ColumnPseudoElement* column : columns_snapshot) {
+    if (column->parentNode() == this &&
+        change.ShouldUpdatePseudoElement(*column)) {
       column->RecalcStyle(change, context);
     }
   }
@@ -13891,10 +13949,25 @@ void Element::UpdateTransitionPseudoElements(
     return;
   }
 
+  // Intervening UpdatePseudoElement() / UpdateTransitionPseudoElements() calls
+  // can trigger re-entrant work that ends the transition, so re-validate before
+  // continuing to sibling or child pseudo-elements.
+  auto ShouldStopUpdatingPseudos = [&]() {
+    return ViewTransitionUtils::GetTransition(*this) != transition ||
+           !transition->IsGeneratingPseudo(*transition_pseudo);
+  };
+
   switch (GetPseudoId()) {
     case kPseudoIdViewTransition: {
-      for (const AtomicString& name :
-           transition_pseudo->GetViewTransitionNames()) {
+      // Snapshot the names before iterating in case re-entrant work during
+      // UpdatePseudoElement() ends the transition and frees
+      // `view_transition_names_`.
+      const Vector<AtomicString> names(
+          transition_pseudo->GetViewTransitionNames());
+      for (const AtomicString& name : names) {
+        if (ShouldStopUpdatingPseudos()) {
+          break;
+        }
         bool had_group = !!GetPseudoElement(kPseudoIdViewTransitionGroup, name);
         const AtomicString& containing_group_name =
             transition_pseudo->GetContainingGroupName(name);
@@ -13917,8 +13990,12 @@ void Element::UpdateTransitionPseudoElements(
     }
 
     case kPseudoIdViewTransitionGroupChildren: {
-      for (const AtomicString& name :
-           transition_pseudo->GetViewTransitionNames()) {
+      const Vector<AtomicString> names(
+          transition_pseudo->GetViewTransitionNames());
+      for (const AtomicString& name : names) {
+        if (ShouldStopUpdatingPseudos()) {
+          break;
+        }
         if (transition_pseudo->GetContainingGroupName(name) ==
             transition_pseudo->view_transition_name()) {
           bool had_group =
@@ -13946,6 +14023,9 @@ void Element::UpdateTransitionPseudoElements(
       if (image_pair && !had_image_pair) {
         image_pair->UpdateTransitionPseudoElements(style_recalc_change,
                                                    style_recalc_context);
+      }
+      if (ShouldStopUpdatingPseudos()) {
+        break;
       }
       bool has_nested_groups = false;
       for (const AtomicString& name :
@@ -13977,6 +14057,9 @@ void Element::UpdateTransitionPseudoElements(
           transition_pseudo->view_transition_name();
       UpdatePseudoElement(kPseudoIdViewTransitionOld, style_recalc_change,
                           style_recalc_context, group_name);
+      if (ShouldStopUpdatingPseudos()) {
+        break;
+      }
       UpdatePseudoElement(kPseudoIdViewTransitionNew, style_recalc_change,
                           style_recalc_context, group_name);
       break;

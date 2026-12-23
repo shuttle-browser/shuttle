@@ -604,6 +604,7 @@ component("base") {
       "AudioUnit.framework",
       "AVFAudio.framework",
       "Carbon.framework",
+      "CoreGraphics.framework",
       "CoreVideo.framework",
       "Foundation.framework",
       "IOKit.framework",

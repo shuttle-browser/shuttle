@@ -605,6 +605,13 @@ scoped_refptr<EntryImpl> BackendImpl::CreateEntryImpl(const std::string& key) {
     }
   }
 
+  // Trying to check for existing entry or collisions may have detected a
+  // fatal error.
+  if (disabled_) {
+    stats_.OnEvent(Stats::CREATE_ERROR);
+    return nullptr;
+  }
+
   // The general flow is to allocate disk space and initialize the entry data,
   // followed by saving that to disk, then linking the entry though the index
   // and finally through the lists. If there is a crash in this process, we may
@@ -678,14 +685,14 @@ scoped_refptr<EntryImpl> BackendImpl::OpenNextEntryImpl(
 
   const int kListsToSearch = 3;
   std::array<scoped_refptr<EntryImpl>, kListsToSearch> entries;
-  if (!iterator->my_rankings) {
-    iterator->my_rankings = &rankings_;
+  if (!iterator->initialized) {
+    iterator->initialized = true;
     bool ret = false;
 
     // Get an entry from each list.
     for (int i = 0; i < kListsToSearch; i++) {
       ret |= OpenFollowingEntryFromList(static_cast<Rankings::List>(i),
-                                        &iterator->nodes[i], &entries[i]);
+                                        iterator->nodes[i], &entries[i]);
     }
     if (!ret) {
       iterator->Reset();
@@ -696,10 +703,10 @@ scoped_refptr<EntryImpl> BackendImpl::OpenNextEntryImpl(
     // elements on the other lists.
     for (int i = 0; i < kListsToSearch; i++) {
       if (iterator->list == i) {
-        OpenFollowingEntryFromList(iterator->list, &iterator->nodes[i],
+        OpenFollowingEntryFromList(iterator->list, iterator->nodes[i],
                                    &entries[i]);
       } else {
-        entries[i] = GetEnumeratedEntry(iterator->nodes[i],
+        entries[i] = GetEnumeratedEntry(iterator->nodes[i].get(),
                                         static_cast<Rankings::List>(i));
       }
     }
@@ -1347,8 +1354,9 @@ class BackendImpl::IteratorImpl : public Backend::Iterator {
         iterator_(std::make_unique<Rankings::Iterator>()) {}
 
   ~IteratorImpl() override {
-    if (background_queue_)
+    if (background_queue_) {
       background_queue_->EndEnumeration(std::move(iterator_));
+    }
   }
 
   EntryResult OpenNextEntry(EntryResultCallback callback) override {
@@ -1829,7 +1837,7 @@ scoped_refptr<EntryImpl> BackendImpl::MatchEntry(const std::string& key,
 
 bool BackendImpl::OpenFollowingEntryFromList(
     Rankings::List list,
-    CacheRankingsBlock** from_entry,
+    RankingsBlockHandle& from_entry,
     scoped_refptr<EntryImpl>* next_entry) {
   if (disabled_)
     return false;
@@ -1837,16 +1845,14 @@ bool BackendImpl::OpenFollowingEntryFromList(
   if (!new_eviction_ && Rankings::NO_USE != list)
     return false;
 
-  Rankings::ScopedRankingsBlock rankings(&rankings_, *from_entry);
-  CacheRankingsBlock* next_block = rankings_.GetNext(rankings.get(), list);
-  Rankings::ScopedRankingsBlock next(&rankings_, next_block);
-  *from_entry = nullptr;
+  RankingsBlockHandle next = rankings_.GetNext(from_entry, list);
+  from_entry = RankingsBlockHandle::PastLast();
 
   *next_entry = GetEnumeratedEntry(next.get(), list);
   if (!*next_entry)
     return false;
 
-  *from_entry = next.release();
+  from_entry = std::move(next);
   return true;
 }
 
@@ -1935,6 +1941,9 @@ void BackendImpl::SubstractStorageSize(int32_t bytes) {
 }
 
 void BackendImpl::IncreaseNumRefs() {
+  // We shouldn't be increasing `num_refs_` from 0 if we triggered
+  // `disabled_` since it means a restart after a fatal error is pending.
+  DCHECK(!disabled_ || num_refs_ > 0);
   num_refs_++;
   if (max_refs_ < num_refs_)
     max_refs_ = num_refs_;
@@ -1944,10 +1953,11 @@ void BackendImpl::DecreaseNumRefs() {
   DCHECK(num_refs_);
   num_refs_--;
 
-  if (!num_refs_ && disabled_)
+  if (!num_refs_ && disabled_) {
     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
         FROM_HERE,
         base::BindOnce(&BackendImpl::RestartCache, GetWeakPtr(), true));
+  }
 }
 
 void BackendImpl::IncreaseNumEntries() {

@@ -35,6 +35,7 @@
 #include "chrome/browser/ui/views/app_menu/app_menu_search_controller.h"
 #include "chrome/browser/ui/views/app_menu/app_menu_zoom_view.h"
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
+#include "chrome/browser/ui/views/event_utils.h"
 #include "ui/actions/action_id.h"
 #include "ui/actions/actions.h"
 #include "ui/base/class_property.h"
@@ -43,12 +44,16 @@
 #include "ui/base/models/image_model.h"
 #include "ui/base/models/menu_separator_types.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
+#include "ui/base/mojom/window_open_disposition.mojom-shared.h"
 #include "ui/base/window_open_disposition_utils.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
 #include "ui/compositor/layer_tree_owner.h"
 #include "ui/display/display.h"
 #include "ui/display/screen.h"
+#include "ui/events/event.h"
+#include "ui/events/event_constants.h"
+#include "ui/events/types/event_type.h"
 #include "ui/strings/grit/ax_strings.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/border.h"
@@ -477,6 +482,9 @@ void ActionAppMenu::ExecuteCommand(int id, int mouse_event_flags) {
       base::UmaHistogramExactLinear("WrenchMenu.Search.SelectedResultPosition",
                                     metadata->position,
                                     kMaxSelectedResultPositionExclusive);
+      base::UmaHistogramEnumeration(
+          "WrenchMenu.Search.SelectedResultMatchSource",
+          metadata->match_source);
       if (search_controller_) {
         search_controller_->OnSearchResultSelected(metadata->category);
       }
@@ -497,14 +505,50 @@ void ActionAppMenu::ExecuteCommand(int id, int mouse_event_flags) {
 
 bool ActionAppMenu::ShouldExecuteCommandWithoutClosingMenu(int id,
                                                            const ui::Event& e) {
-  // Zoom in/out are repeatable; keep the menu open so search result rows
-  // behave like the inline AppMenuZoomView buttons.
   auto action_iterator = command_to_action_map_.find(id);
   if (action_iterator == command_to_action_map_.end()) {
     return false;
   }
-  return IsRepeatableAction(
-      action_iterator->second->GetActionItem()->GetActionId());
+  actions::BaseAction* action = action_iterator->second;
+  if (action->GetProperty(AppMenuActionItem::kSupportsMiddleClickKey)) {
+    if (!e.IsMouseEvent()) {
+      return false;
+    }
+    if (ui::DispositionFromEventFlags(e.flags()) ==
+        ui::mojom::WindowOpenDisposition::kNewBackgroundTab) {
+      // Close the menu before executing a submenu action, as it may open
+      // multiple items or display a dialog over the menu.
+      return !action->GetProperty(AppMenuActionItem::kIsSubmenuKey);
+    }
+    return false;
+  }
+  // Zoom in/out are repeatable; keep the menu open so search result rows
+  // behave like the inline AppMenuZoomView buttons.
+  return IsRepeatableAction(action->GetActionItem()->GetActionId());
+}
+
+bool ActionAppMenu::IsTriggerableEvent(views::MenuItemView* menu,
+                                       const ui::Event& e) {
+  actions::BaseAction* action = GetActionForMenuItem(menu);
+  if (!action ||
+      !action->GetProperty(AppMenuActionItem::kSupportsMiddleClickKey)) {
+    return MenuDelegate::IsTriggerableEvent(menu, e);
+  }
+
+  const bool is_click = e.type() == ui::EventType::kGestureTap ||
+                        e.type() == ui::EventType::kGestureTapDown ||
+                        event_utils::IsPossibleDispositionEvent(e);
+
+  // Submenu rows open their submenu on normal click, so only trigger their
+  // action directly on middle-click or Cmd/Win+click.
+  if (menu->GetType() == views::MenuItemView::Type::kSubMenu) {
+    const bool is_command_click = is_click && (e.flags() & ui::EF_COMMAND_DOWN);
+    const bool is_middle_mouse =
+        e.IsMouseEvent() && (e.flags() & ui::EF_MIDDLE_MOUSE_BUTTON);
+    return is_command_click || is_middle_mouse;
+  }
+
+  return is_click;
 }
 
 void ActionAppMenu::OnMenuClosed(views::MenuItemView* menu) {
@@ -529,7 +573,10 @@ void ActionAppMenu::OnMenuClosed(views::MenuItemView* menu) {
     search_controller_->OnMenuClosed(search_focused_on_close_);
   }
   search_focused_on_close_ = false;
-  search_bar_ = nullptr;
+  if (search_bar_) {
+    search_bar_->RecordSessionMetrics();
+    search_bar_ = nullptr;
+  }
   owner_widget_.reset();
   menu_width_lock_.RunAndReset();
   has_notification_header_ = false;
@@ -611,7 +658,7 @@ const gfx::FontList* ActionAppMenu::GetLabelFontList(int id) const {
   if (base_action->GetProperty(AppMenuActionItem::kDisplayTypeKey) ==
       AppMenuActionItem::DisplayType::kHeader) {
     return &views::TypographyProvider::Get().GetFont(
-        views::style::CONTEXT_LABEL, views::style::STYLE_HEADLINE_5);
+        views::style::CONTEXT_LABEL, views::style::STYLE_BODY_4_MEDIUM);
   } else if (base_action->GetActionItem()->GetActionId() ==
              kActionProfileSubmenu) {
     return &views::TypographyProvider::Get().GetFont(
@@ -1148,6 +1195,10 @@ void ActionAppMenu::ConfigureMenuItem(views::MenuItemView* menu_item,
       target_item_height = provider->GetDistanceMetric(
           DISTANCE_ACTION_APP_MENU_LARGE_ITEM_HEIGHT);
       break;
+    case AppMenuActionItem::ItemHeight::kExtraLarge:
+      target_item_height = provider->GetDistanceMetric(
+          DISTANCE_ACTION_APP_MENU_EXTRA_LARGE_ITEM_HEIGHT);
+      break;
     case AppMenuActionItem::ItemHeight::kExpanded:
       target_item_height = provider->GetDistanceMetric(
           DISTANCE_ACTION_APP_MENU_EXPANDED_ITEM_HEIGHT);
@@ -1284,13 +1335,17 @@ void ActionAppMenu::PopulateHeader(views::MenuItemView* view_parent,
       l10n_util::GetStringUTF16(IDS_AX_ROLE_HEADING));
   header_menu_item->GetViewAccessibility().SetIsEnabled(true);
   if (header_menu_item->GetParentMenuItem() == root_) {
-    header_menu_item->SetBorder(
-        views::CreateEmptyBorder(ChromeLayoutProvider::Get()->GetInsetsMetric(
-            INSETS_ACTION_APP_MENU_HEADER)));
-    // Card headers after the first get extra space above them to separate
-    // the card groups; search result headers keep the default margin.
-    if (!showing_search_results_ && section_header_count_++ > 0) {
-      header_menu_item->set_top_margin(default_margin * 2);
+    const auto* provider = ChromeLayoutProvider::Get();
+    header_menu_item->SetBorder(views::CreateEmptyBorder(
+        provider->GetInsetsMetric(INSETS_ACTION_APP_MENU_HEADER)));
+    if (!showing_search_results_) {
+      header_menu_item->set_bottom_margin(provider->GetDistanceMetric(
+          DISTANCE_ACTION_APP_MENU_HEADER_BOTTOM_MARGIN));
+      // Card headers after the first get extra space above them to separate
+      // the card groups; search result headers keep the default margin.
+      if (section_header_count_++ > 0) {
+        header_menu_item->set_top_margin(default_margin * 2);
+      }
     }
   }
 }

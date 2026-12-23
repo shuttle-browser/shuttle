@@ -171,8 +171,6 @@ class PLATFORM_EXPORT EffectPaintPropertyNode final
 
     bool needs_effect_for_2d_scale_transform = false;
 
-    bool is_in_tainted_subtree = false;
-
     bool is_in_drawable_canvas_subtree = false;
 
     PaintPropertyChangeType ComputeChange(
@@ -309,12 +307,15 @@ class PLATFORM_EXPORT EffectPaintPropertyNode final
         CompositingReason::kCanvasDrawableElement);
   }
 
-  bool IsInTaintedSubtree() const { return state_.is_in_tainted_subtree; }
-
   // True if this effect belongs to a `[drawable]` element or its subtree
   // within a `<canvas content=drawable>`. This is false for canvas
   // descendants outside of a `[drawable]` subtree (including after a nested
-  // `<canvas>` resets the state) and for elements rendered in the top layer.
+  // `<canvas>` resets the state), for descendants of SVG hidden containers
+  // (e.g., `<mask>`, `<pattern>`, `<clipPath>`), and for elements (and their
+  // subtrees) that escape their canvas into the top layer (unless under a
+  // nested `<canvas content=drawable>`). Note that a top-layer element inside
+  // an iframe under an outer `[drawable]` canvas is still in that outer
+  // drawable subtree.
   bool IsInDrawableCanvasSubtree() const {
     return state_.is_in_drawable_canvas_subtree;
   }

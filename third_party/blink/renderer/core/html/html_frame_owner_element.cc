@@ -20,6 +20,8 @@
 
 #include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
 
+#include <utility>
+
 #include "base/check.h"
 #include "base/feature_list.h"
 #include "base/metrics/field_trial_params.h"
@@ -165,6 +167,20 @@ SubframeLoadingDisabler::DisabledSubtreeRoots() {
   return *nodes;
 }
 
+// static
+bool SubframeLoadingDisabler::IsSubtreeDisabled(const Node& root) {
+  const SubtreeRootSet& disabled_roots = DisabledSubtreeRoots();
+  if (disabled_roots.empty()) {
+    return false;
+  }
+  for (const Node* node = &root; node; node = node->ParentOrShadowHostNode()) {
+    if (disabled_roots.Contains(node)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 HTMLFrameOwnerElement::HTMLFrameOwnerElement(const QualifiedName& tag_name,
                                              Document& document)
     : HTMLElement(tag_name, document),
@@ -188,12 +204,39 @@ LayoutEmbeddedContent* HTMLFrameOwnerElement::GetLayoutEmbeddedContent() const {
   return DynamicTo<LayoutEmbeddedContent>(GetLayoutObject());
 }
 
+HTMLFrameOwnerElement::AllowInUserAgentShadowTreeScope::
+    AllowInUserAgentShadowTreeScope(Document& document)
+    : document_(&document),
+      previous_value_(
+          std::exchange(document.should_allow_frame_owner_in_ua_shadow_tree_,
+                        true)) {}
+
+HTMLFrameOwnerElement::AllowInUserAgentShadowTreeScope::
+    ~AllowInUserAgentShadowTreeScope() {
+  document_->should_allow_frame_owner_in_ua_shadow_tree_ = previous_value_;
+}
+
 Node::InsertionNotificationRequest HTMLFrameOwnerElement::InsertedInto(
     ContainerNode& insertion_point) {
   // Except for when state-preserving atomic moves are enabled, we should never
   // have a content frame at the point where we got inserted into a tree.
   SECURITY_CHECK(!ContentFrame() ||
                  GetDocument().StatePreservingAtomicMoveInProgress());
+
+  // Prevent frame owners from being inserted into user-agent shadow trees
+  // (including through nested author shadow trees), which can otherwise turn
+  // UA shadow root exposure into UAF or UXSS via subframe detachment.
+  if (RuntimeEnabledFeatures::ForbidFrameOwnerInUserAgentShadowTreeEnabled() &&
+      insertion_point.IsInShadowTree()) {
+    for (const ShadowRoot* shadow_root = insertion_point.ContainingShadowRoot();
+         shadow_root;
+         shadow_root = shadow_root->host().ContainingShadowRoot()) {
+      if (shadow_root->IsUserAgent()) {
+        CHECK(GetDocument().should_allow_frame_owner_in_ua_shadow_tree_);
+        CHECK_EQ(shadow_root, ContainingShadowRoot());
+      }
+    }
+  }
 
   InsertionNotificationRequest result =
       HTMLElement::InsertedInto(insertion_point);
