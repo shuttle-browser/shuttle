@@ -697,6 +697,14 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
       the tarball only).
     - **Wayland: `outerHeight - innerHeight` includes Chrome's client-side title bar** (+42 px on WSLg, 129 px total);
       the automation smoke's infobar limit is 152 px there, 110 px elsewhere (`--$mode` passed through).
+  - **Respin .39 → .83 (2026-12-23)**: 1,406 upstream files, 536 in kept code; 742 modify/delete, 124 additions in pruned
+    areas dropped, 32 content conflicts, nearly all in fork-removed test targets and glic / actor flags; V8 16.0.141.30,
+    Skia, Dawn, ANGLE, DevTools rolls. Gotchas:
+    - **Which base a security respin needs**: Chrome's posts list the older major's fixes. Match their bug ids with the
+      `Bug:` lines of `+log/<our tag>..<newest tag>` on googlesource: 19 published fixes were missing in .39, five of them
+      also in the early stable .45.
+    - **What a merge dropped**: compare, per kept file, the changed lines of old snapshot → new snapshot with those of
+      main → merge. Everything left over is an upstream change that didn't arrive; read that list instead of whole files.
   - **First Mac build of 160 = a cross build on the Linux host** (2026-12-12; the Mac was busy): the Mac dev
     (component, arm64) config built on MAGWIN like the cloud VM's Mac release builds (private cloud-build
     `docs/MAC-CROSS-GCP.md`: the macOS SDK copied into `build/mac_files/xcode_binaries`, `target_os` mac in
