@@ -31,6 +31,7 @@
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/sessions/session_restore.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/tab_list/tab_list_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
@@ -753,6 +754,28 @@ ExtensionFunction::ResponseAction SessionsRestoreFunction::RestoreLocalSession(
 }
 
 ExtensionFunction::ResponseAction SessionsRestoreFunction::Run() {
+  Profile* profile = Profile::FromBrowserContext(browser_context());
+  auto* agents = shuttle::ShuttleService::Get(profile);
+  if (agents && !agents->profiles().StartupCleanupDone()) {
+    agents->profiles().WhenStartupCleanupDone(
+        base::BindOnce(&SessionsRestoreFunction::OnRegistryReady, this));
+    return RespondLater();
+  }
+  return RestoreWhenReady();
+}
+
+void SessionsRestoreFunction::OnRegistryReady() {
+  if (!browser_context()) {
+    return;
+  }
+  if (Profile::FromBrowserContext(browser_context())->ShutdownStarted()) {
+    Respond(Error(kNoBrowserToRestoreSession));
+    return;
+  }
+  RestoreWhenReady().Execute();
+}
+
+ExtensionFunction::ResponseAction SessionsRestoreFunction::RestoreWhenReady() {
   std::optional<Restore::Params> params = Restore::Params::Create(args());
   EXTENSION_FUNCTION_VALIDATE(params);
 

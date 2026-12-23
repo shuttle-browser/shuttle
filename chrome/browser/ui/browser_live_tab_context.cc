@@ -11,15 +11,18 @@
 
 #include "base/check_deref.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_util.h"
 #include "base/strings/to_string.h"
 #include "base/token.h"
 #include "base/uuid.h"
 #include "base/values.h"
-#include "base/strings/string_util.h"
 #include "chrome/browser/performance_manager/public/background_tab_loading_policy.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_service_utils.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
+#include "chrome/browser/shuttle/agent_restore_data.h"
+#include "chrome/browser/shuttle/session_manager.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_init_state.h"
 #include "chrome/browser/ui/browser_tab_strip_model_delegate.h"
@@ -156,6 +159,10 @@ sessions::LiveTab* BrowserLiveTabContext::GetActiveLiveTab() const {
 
 std::map<std::string, std::string> BrowserLiveTabContext::GetExtraDataForTab(
     int index) const {
+  if (auto* service = shuttle::ShuttleService::Get(&profile_.get())) {
+    return service->sessions().CaptureRestoreData(
+        tab_strip_model_->GetWebContentsAt(index));
+  }
   return {};
 }
 
@@ -231,7 +238,11 @@ void BrowserLiveTabContext::SetVisualDataForGroup(
     const tab_groups::TabGroupVisualData& visual_data) {
   TabGroupModel* group_model = tab_strip_model_->group_model();
   CHECK(group_model);
-  // Shuttle: restored tabs come back ungrouped (browser_tabrestore).
+  // Agent identity owns current group visuals. Old history must not rename it.
+  if (auto* service = shuttle::ShuttleService::Get(&profile_.get());
+      service && !service->AgentOfGroup(group).empty()) {
+    return;
+  }
   if (!group_model->ContainsTabGroup(group)) {
     return;
   }
@@ -278,6 +289,10 @@ sessions::LiveTab* BrowserLiveTabContext::AddRestoredTab(
     bool select,
     bool is_restoring_group_or_window,
     sessions::tab_restore::Type original_session_type) {
+  if (!chrome::CanRestoreTab(&profile_.get(), tab.extra_data,
+                             tab.group.has_value())) {
+    return nullptr;
+  }
   SessionStorageNamespaceHandle* storage_namespace =
       tab.platform_data
           ? static_cast<const sessions::ContentPlatformSpecificTabData*>(
@@ -304,12 +319,15 @@ sessions::LiveTab* BrowserLiveTabContext::AddRestoredTab(
       base::Time(), storage_namespace, tab.user_agent_override, tab.extra_data,
       /*from_session_restore=*/false, /*is_active_browser=*/std::nullopt);
 
-  if (group_id.has_value() && tab.group_visual_data.has_value()) {
+  if (web_contents && !tab.extra_data.contains(shuttle::kRestoreAgent) &&
+      group_id.has_value() && tab.group_visual_data.has_value()) {
     BrowserLiveTabContext::From(browser)->SetVisualDataForGroup(
         group_id.value(), tab.group_visual_data.value());
   }
 
-  CHECK(web_contents);
+  if (!web_contents) {
+    return nullptr;  // Deleted, recreated or unidentifiable agent entry.
+  }
 
   if (performance_manager::policies::CanScheduleLoadForRestoredTabs()) {
     performance_manager::policies::ScheduleLoadForRestoredTabs({web_contents});
@@ -331,11 +349,17 @@ sessions::LiveTab* BrowserLiveTabContext::ReplaceRestoredTab(
                 ->session_storage_namespace()
           : nullptr;
 
+  if (!chrome::CanRestoreTab(&profile_.get(), tab.extra_data,
+                             tab.group.has_value())) {
+    return nullptr;
+  }
   WebContents* web_contents = chrome::ReplaceRestoredTab(
       &*browser_, tab.navigations, tab.normalized_navigation_index(),
       tab.extension_app_id, storage_namespace, tab.user_agent_override,
-      tab.extra_data, false /* from_session_restore */);
-  return sessions::ContentLiveTab::GetOrCreateForWebContents(web_contents);
+      tab.extra_data, false /* from_session_restore */, tab.pinned);
+  return web_contents
+             ? sessions::ContentLiveTab::GetOrCreateForWebContents(web_contents)
+             : nullptr;
 }
 
 void BrowserLiveTabContext::ReconstructSplit(
@@ -347,6 +371,14 @@ void BrowserLiveTabContext::ReconstructSplit(
       static_cast<sessions::ContentLiveTab*>(leading_tab);
   auto* trailing_content_tab =
       static_cast<sessions::ContentLiveTab*>(trailing_tab);
+
+  // Tabs of different owners (agents or the user) stay apart.
+  if (auto* service = shuttle::ShuttleService::Get(&profile_.get());
+      service &&
+      service->AgentOfTab(&leading_content_tab->GetWebContents()) !=
+          service->AgentOfTab(&trailing_content_tab->GetWebContents())) {
+    return;
+  }
 
   const int leading_index = tab_strip_model_->GetIndexOfWebContents(
       &leading_content_tab->GetWebContents());

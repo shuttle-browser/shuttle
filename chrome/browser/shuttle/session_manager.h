@@ -67,6 +67,12 @@ struct Session {
   base::TimeDelta idle_timeout;
   // MCP tool calls in flight (BeginWork/EndWork).
   int pending_calls = 0;
+  // Session-local sound choice. New sessions start quiet; popups inherit it.
+  bool muted = true;
+  // Tabs leased to it, including popups not yet in a tab strip.
+  int leased_tabs = 0;
+  // Opened by a tab restore, so no client closes it: ends with its last tab.
+  bool close_with_last_tab = false;
 };
 
 // Browser-wide default idle timeout of MCP sessions:
@@ -103,6 +109,9 @@ class SessionManager : public TabStripModelObserver {
   void EndWork(const std::string& session_id);
   // Returns false if unknown.
   bool SetIdleTimeout(const std::string& session_id, base::TimeDelta timeout);
+  // Applies to current tabs, including popups, and future leases.
+  // Returns false for an unknown session. Native tab mute remains available.
+  bool SetMuted(const std::string& session_id, bool muted);
   // Latest activity of any of the agent's sessions; null if it has none.
   base::TimeTicks LastActivityOf(const std::string& agent_id) const;
   // One of the agent's sessions runs a tool call, or a person looks at one of
@@ -141,6 +150,15 @@ class SessionManager : public TabStripModelObserver {
       std::optional<gfx::Size> viewport,
       const TabPlacement& placement = TabPlacement());
   void ReleaseTab(content::WebContents* contents);
+  // Session restore must retain identity before creating/loading a page. The
+  // The identity must still exist even when its original group is gone.
+  std::map<std::string, std::string> CaptureRestoreData(
+      content::WebContents* contents) const;
+  bool RestoreTabLease(content::WebContents* contents,
+                       const std::map<std::string, std::string>& data);
+  void FinishRestoredTab(content::WebContents* contents);
+  void RecordRestoreData(content::WebContents* contents,
+                         bool include_navigation = false);
   // Closes without beforeunload/unload handlers (no dialog can keep the tab):
   // for automatic closes, which must not leave a tab behind.
   void DiscardTab(content::WebContents* contents);
@@ -207,6 +225,9 @@ class SessionManager : public TabStripModelObserver {
   void OnTabOpened(const std::string& session_id,
                    content::WebContents* new_contents);
 
+  // Called by a lease when it starts (1) and ends (-1).
+  void CountLease(const std::string& session_id, int change);
+
   // TabStripModelObserver:
   void OnTabGroupChanged(const TabGroupChange& change) override;
   void TabGroupedStateChanged(TabStripModel* tab_strip,
@@ -222,6 +243,7 @@ class SessionManager : public TabStripModelObserver {
 
  private:
   void Lease(content::WebContents* contents, const std::string& session_id);
+  void CloseIfEmpty(const std::string& session_id);
   void AddToSessionGroup(base::WeakPtr<content::WebContents> contents,
                          const std::string& session_id);
 
@@ -251,6 +273,8 @@ class SessionManager : public TabStripModelObserver {
   // Home tabs of the profile's windows; knows which windows agents opened.
   std::unique_ptr<HomeTabManager> home_tabs_;
   std::map<std::string, Session> sessions_;
+  // Includes leased popups before they enter a tab strip.
+  std::vector<base::WeakPtr<content::WebContents>> leased_tabs_;
 
   // Closes sessions idle past their timeout; runs while a session has one.
   void CheckIdle();
