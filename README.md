@@ -53,7 +53,7 @@ Shuttle fixes this in the browser itself:
 | 🪪 **Agents with identities** | Each agent has a name, color and avatar, and its own persistent storage (cookies, logins, local storage), isolated from yours and from other agents. Log in once and the agent stays logged in. |
 | 🗂️ **Sessions as tab groups** | An agent's tabs show up as a named, colored tab group in your normal window. Watch it work, hand it a tab, or take one back. |
 | 🔌 **Per-session CDP** | Every session gets its own CDP endpoint for Playwright or agent-browser. It sees only that session's tabs and that agent's storage. |
-| 🛠️ **Page tools included** | `snapshot`, `click`, `fill`, `type`, `press`, `wait-for`, `screenshot`, `get-text`, … (25 tools through a bundled [agent-browser](https://github.com/vercel-labs/agent-browser) sidecar, next to the 14 agent, session and tab tools). |
+| 🛠️ **Page tools included** | `snapshot`, `click`, `fill`, `type`, `press`, `wait-for`, `screenshot`, `get-text`, … (25 tools through a bundled [agent-browser](https://github.com/vercel-labs/agent-browser) sidecar, next to the 17 agent, session, tab and WebMCP tools). |
 | 🤫 **Zero prompts** | No remote-debugging approval, no "controlled by automated software" infobar, `navigator.webdriver` is `false`, and no window when a program starts it. |
 | 🪶 **Lean Chromium** | Google services, sign-in, sync, telemetry, Google AI features, translate, the password manager and side panel are gone. Extensions, DevTools, PDF, printing and downloads still work. |
 
@@ -174,7 +174,7 @@ claude mcp add --transport http shuttle http://shuttle-box:9222/mcp --header "Au
 
 ## Status and limits
 
-The latest release is Shuttle 160.0.0, on Chromium 160.0.8195.39. The major version is the Chromium major a release is
+The latest release is Shuttle 160.1.0, on Chromium 160.0.8195.83. The major version is the Chromium major a release is
 built on; each release's notes give the full Chromium version.
 
 - No auto-update: once a day Shuttle asks shuttlebrowser.com for the latest version number (nothing else is sent) and
