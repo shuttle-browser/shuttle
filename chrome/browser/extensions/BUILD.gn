@@ -489,6 +489,7 @@ source_set("extensions") {
     "//chrome/browser/safe_browsing:metrics_collector",
     "//chrome/browser/search",
     "//chrome/browser/sessions",
+    "//chrome/browser/shuttle",
     "//chrome/browser/signin",
     "//chrome/browser/ssl",
     "//chrome/browser/subresource_filter",
@@ -634,7 +635,6 @@ source_set("extensions") {
         "extension_menu_model_android.cc",
         "extension_menu_model_android.h",
       ]
-
       # pack_extension_job.cc, developer_private_functions.cc and
       # extension_context_menu_model.cc include headers from android extension
       # bridges under IS_ANDROID.
@@ -761,8 +761,7 @@ source_set("extensions") {
     ]
 
     if (safe_browsing_mode != 0) {
-      sources += [
-      ]
+      sources += []
     }
 
     if (is_linux || is_mac || is_win || is_android) {
@@ -948,8 +947,7 @@ source_set("extensions") {
     ]
 
     if (!is_chromeos) {
-      sources += [
-      ]
+      sources += []
       deps += [
         "//components/enterprise/common/proto:connectors_proto",
         "//components/keep_alive_registry",
@@ -1031,9 +1029,7 @@ source_set("extensions") {
     }
 
     if (enterprise_data_controls) {
-      deps += [
-        "//components/enterprise/buildflags",
-      ]
+      deps += [ "//components/enterprise/buildflags" ]
     }
 
     if (!is_android && !is_chromeos) {
@@ -1328,7 +1324,6 @@ source_set("extensions") {
     deps += [ "//chrome/browser/printing" ]
   }
 
-
   if (enable_devtools_frontend) {
     deps += [ "//chrome/browser/ui/webui/devtools" ]
   }
@@ -1405,9 +1400,7 @@ source_set("chrome_extensions_browser_client") {
   } else {
     sources += [ "chrome_extensions_browser_client_non_android.cc" ]
 
-    deps += [
-      "//chrome/browser/custom_handlers",
-    ]
+    deps += [ "//chrome/browser/custom_handlers" ]
   }
 
   if (is_chromeos) {
@@ -1423,8 +1416,7 @@ source_set("chrome_extensions_browser_client") {
   # TODO(crbug.com/417279245): Add extensions safe browsing to desktop Android,
   # then enable this for safe_browsing_mode == 2 as well.
   if (safe_browsing_mode == 1) {
-    sources += [
-    ]
+    sources += []
 
     deps += [
       "//chrome/browser/safe_browsing",
@@ -1438,4 +1430,3 @@ if (is_android) {
     sources = [ "extension_context_menu_model.h" ]
   }
 }
-

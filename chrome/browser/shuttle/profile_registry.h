@@ -146,6 +146,7 @@ class ProfileRegistry {
   // agents' cache directories moved to the trash) has finished. It must not see a new agent's
   // files, so no agent is created before.
   bool StartupCleanupDone() const { return startup_cleanup_done_; }
+  void WhenStartupCleanupDone(base::OnceClosure done);
   // A live throwaway agent (registry entry), whatever its id looks like.
   bool IsThrowaway(const std::string& id) const;
   std::vector<std::string> ThrowawayIds() const;
@@ -209,6 +210,7 @@ class ProfileRegistry {
   // (the next start finishes it).
   scoped_refptr<base::SequencedTaskRunner> cache_trash_runner_;
   bool startup_cleanup_done_ = false;
+  std::vector<base::OnceClosure> startup_callbacks_;
   // Ids whose partition was loaded at deletion; their directories go at the
   // next launch.
   std::set<std::string> gc_required_;

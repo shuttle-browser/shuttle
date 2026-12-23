@@ -1364,3 +1364,7 @@ so the purge code never runs there. The script uses its own `ShuttleCachePurgeCh
 (removed afterwards) and a local cacheable page: delete after close and while loaded, the restart sweep, owner marker,
 trash, id reservation, and the guards (non-cache content, uppercase names, unrelated `.trash-*`, regular files, links,
 another profile's marker, shared tree, a FIFO marker). 23 checks; on a build without 88 eight of them fail.
+
+## Agent tab restoration
+
+See [Agent tab restoration](AGENT-TAB-RESTORE.md) for ownership and isolated checks.

@@ -41,6 +41,9 @@ class ChromeTabRestoreServiceClient : public sessions::TabRestoreServiceClient {
   sessions::LiveTabContext* FindLiveTabContextWithGroup(
       tab_groups::TabGroupId group) override;
   bool ShouldTrackURLForRestore(const GURL& url) override;
+  bool ShouldRestoreTab(const sessions::tab_restore::Tab& tab,
+                        bool in_popup) override;
+  bool IsReadyToRestore() override;
   std::string GetExtensionAppIDForTab(sessions::LiveTab* tab) override;
   base::FilePath GetPathToSaveTo() override;
   GURL GetNewTabURL() override;

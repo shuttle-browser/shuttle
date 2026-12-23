@@ -525,9 +525,8 @@ void DbusAppmenu::ExecuteCommand(int command_id, int event_flags) {
     sessions::TabRestoreService* service =
         TabRestoreServiceFactory::GetForProfile(profile_);
     if (item->session_id.is_valid() && service) {
-      service->RestoreEntryById(BrowserLiveTabContext::From(browser_),
-                                item->session_id,
-                                ui::mojom::WindowOpenDisposition::kUnknown);
+      chrome::RestoreTabById(browser_, item->session_id,
+                             ui::mojom::WindowOpenDisposition::kUnknown);
     } else {
       CHECK(item->url.is_valid(), base::NotFatalUntil::M162);
       browser_->OpenURL(

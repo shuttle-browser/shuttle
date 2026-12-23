@@ -8,6 +8,7 @@
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_common_utils.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/common/url_constants.h"
 #include "components/sessions/content/content_live_tab.h"
 #include "components/sessions/core/session_id.h"
@@ -23,6 +24,8 @@
 
 #if !BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/ui/browser_live_tab_context.h"
+#include "chrome/browser/ui/browser_tabrestore.h"
+#include "components/sessions/core/tab_restore_types.h"
 #else
 #include "chrome/browser/ui/android/tab_model/android_live_tab_context.h"
 #endif
@@ -82,6 +85,18 @@ ChromeTabRestoreServiceClient::FindLiveTabContextWithGroup(
 #else
   return BrowserLiveTabContext::FindContextWithGroup(group, profile_);
 #endif
+}
+
+bool ChromeTabRestoreServiceClient::IsReadyToRestore() {
+  auto* service = shuttle::ShuttleService::Get(profile_);
+  return !service || service->profiles().StartupCleanupDone();
+}
+
+bool ChromeTabRestoreServiceClient::ShouldRestoreTab(
+    const sessions::tab_restore::Tab& tab,
+    bool in_popup) {
+  return chrome::CanRestoreTab(profile_, tab.extra_data,
+                               in_popup || tab.group.has_value());
 }
 
 bool ChromeTabRestoreServiceClient::ShouldTrackURLForRestore(const GURL& url) {

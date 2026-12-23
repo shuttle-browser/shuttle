@@ -16,6 +16,11 @@ class WebContents;
 
 namespace sessions {
 
+// The namespace of the primary frame's partition. Non-default partitions must
+// never borrow the regular user's session storage during tab restore.
+SESSIONS_EXPORT content::SessionStorageNamespaceHandle*
+SessionStorageNamespaceForTab(content::WebContents* web_contents);
+
 // A //content-specific subclass of PlatformSpecificTabData that is used to
 // associate tab_restore::Tab instances with the
 // content::SessionStorageNamespaceHandle of the WebContents from which they

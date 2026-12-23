@@ -370,6 +370,7 @@ if (!is_android) {
       "//base",
       "//chrome/browser/profiles:profile",
       "//chrome/browser/sessions",
+      "//chrome/browser/shuttle",
       "//chrome/browser/ui/browser_window",
       "//chrome/browser/ui/tabs:tab_enums",
       "//chrome/browser/ui/tabs:tab_group",
@@ -429,6 +430,7 @@ if (!is_android) {
       "//chrome/browser/performance_manager",
       "//chrome/browser/profiles:profile",
       "//chrome/browser/sessions",
+      "//chrome/browser/shuttle",
       "//chrome/browser/ui/browser_window",
       "//chrome/browser/ui/sessions:session_tab_group_utils",
       "//chrome/browser/ui/tabs:tab_group",
@@ -452,6 +454,7 @@ if (!is_android) {
       "//base",
       "//chrome/browser/profiles:profile",
       "//chrome/browser/sessions",
+      "//chrome/browser/shuttle",
       "//chrome/browser/ui/browser_window",
       "//components/sessions",
     ]
@@ -582,9 +585,7 @@ if (!is_android) {
       "//ui/events",
     ]
     if (is_chromeos) {
-      deps += [
-        "//components/session_manager/core",
-      ]
+      deps += [ "//components/session_manager/core" ]
     }
     if (use_ozone) {
       deps += [ "//ui/ozone" ]
@@ -663,6 +664,7 @@ if (!is_android) {
       "//chrome/browser/search",
       "//chrome/browser/search_engines",
       "//chrome/browser/sessions",
+      "//chrome/browser/shuttle",
       "//chrome/browser/signin",
       "//chrome/browser/ssl",
       "//chrome/browser/task_manager",
@@ -900,7 +902,6 @@ if (!is_android) {
     ]
   }
 }
-
 
 source_set("uninstall_browser_prompt") {
   public = [ "uninstall_browser_prompt.h" ]
@@ -1323,7 +1324,6 @@ if (!is_android) {
     }
   }
 
-
   source_set("chrome_pages") {
     public = [ "chrome_pages.h" ]
     public_deps = [
@@ -1416,7 +1416,6 @@ static_library("browser_element_identifiers") {
 }
 
 if (toolkit_views) {
-
   source_set("toolbar_controller_util") {
     sources = [
       "toolbar_controller_util.cc",

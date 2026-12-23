@@ -30,6 +30,9 @@ namespace sessions {
 
 class LiveTab;
 class LiveTabContext;
+namespace tab_restore {
+struct Tab;
+}
 
 // Callback from TabRestoreServiceClient::GetLastSession.
 // The second parameter is the id of the window that was last active.
@@ -71,6 +74,12 @@ class SESSIONS_EXPORT TabRestoreServiceClient {
 
   // Returns whether a given URL should be tracked for restoring.
   virtual bool ShouldTrackURLForRestore(const GURL& url) = 0;
+
+  // The embedder may reject historical tabs whose isolated identity is gone.
+  // Checked before creating windows or selecting a restored tab. `in_popup`:
+  // the tab was in a popup window.
+  virtual bool ShouldRestoreTab(const tab_restore::Tab& tab, bool in_popup);
+  virtual bool IsReadyToRestore();
 
   // Returns the extension app ID for the given LiveTab, or the empty string
   // if there is no such ID (e.g., if extensions are not supported by the
