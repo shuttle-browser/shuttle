@@ -225,6 +225,28 @@ try {
 
   await until(() => metricsFor('/last').length >= 2, 'first restored initial document');
 
+  // A session opened by a restore ends with its last tab, popups included.
+  const hasSession = async id => (await sessions()).some(s => s.sessionId === id);
+  const mcpSession = await mcp('open-session', {agent: 'restore-one', idleTimeoutMinutes: 0});
+  await mcp('allocate-tab', {sessionId: mcpSession.sessionId, url: local + '/ends-with-tab'});
+  await until(async () => (await tabAt('/ends-with-tab'))?.status === 'complete', 'session end setup');
+  await ext(`chrome.tabs.remove(${(await tabAt('/ends-with-tab')).id})`);
+  const endsHistory = await recentlyClosed(['/ends-with-tab']);
+  await restore(endsHistory);
+  const ends = await until(() => agentTab('restore-one', '/ends-with-tab'), 'session end restore');
+  const endsSid = await attach(ends.targetId);
+  await until(() => evaluate(endsSid, "location.pathname === '/ends-with-tab'"), 'session end document');
+  await evaluate(endsSid, "window.open('/ends-popup', '_blank', 'popup'); true");
+  await until(() => agentTab('restore-one', '/ends-popup'), 'popup joins the restored session');
+  await ext(`chrome.tabs.remove(${(await tabAt('/ends-with-tab')).id})`);
+  await sleep(500);
+  check('restored session stays open for its popup', await hasSession(ends.sessionId), true);
+  await ext(`chrome.tabs.remove(${(await tabAt('/ends-popup')).id})`);
+  await until(async () => !(await hasSession(ends.sessionId)), 'restored session ends');
+  check('restored session closes with its last tab', await hasSession(ends.sessionId), false);
+  check('empty MCP session stays open', await hasSession(mcpSession.sessionId), true);
+  await mcp('close-session', {sessionId: mcpSession.sessionId});
+
   // Keep another live tab, change identity visuals, then restore the old tab.
   await mcp('allocate-tab', {sessionId: reopened.sessionId, url: local + '/sibling'});
   const otherController = await mcp('open-session', {agent: 'restore-one', idleTimeoutMinutes: 0});
@@ -259,14 +281,10 @@ try {
   await until(() => evaluate(pinnedSid, "location.pathname === '/pinned-restore'"), 'pinned setup');
   const pinnedTab = await tabAt('/pinned-restore');
   await ext(`chrome.tabs.update(${pinnedTab.id},{pinned:true})`);
-  await sleep(500);
-  check('pinning retains the existing agent target', !!(await agentTab('restore-one', '/pinned-restore')), true);
-  await ext(`chrome.tabs.remove(${pinnedTab.id})`);
-  const pinnedHistory = await recentlyClosed(['/pinned-restore']);
-  await restore(pinnedHistory);
-  const restoredPinned = await until(() => agentTab('restore-one', '/pinned-restore'), 'pinned restore lease');
-  check('same-process restore preserves pinning', (await tabAt('/pinned-restore')).pinned, true);
-  check('pinned restore has a fresh lease', restoredPinned.sessionId === reopened.sessionId, false);
+  await until(async () => !(await agentTab('restore-one', '/pinned-restore')), 'pinning ends the lease');
+  await until(() => requests.filter(r => r.path === '/pinned-restore').length === 2, 'user tab loads');
+  check('pinning hands the tab to the user', requests.filter(r => r.path === '/pinned-restore')[1].cookie, 'identity=user');
+  check('no pinned agent tab remains', (await ext('chrome.tabs.query({pinned:true})')).some(t => t.url.startsWith(local)), false);
 
   async function windowWithAgents(pathOne, pathTwo, agentTwo) {
     const window = await ext('chrome.windows.create({url:"about:blank",focused:true})');
@@ -362,13 +380,6 @@ try {
   await until(() => evaluate(persistentSid, "location.pathname === '/persist'"), 'persistent page');
   await until(() => metricsFor('/persist').length >= 1, 'persistent setup initial document');
   await evaluate(persistentSid, 'document.cookie="identity=persist; Path=/; Max-Age=3600"; sessionStorage.probe="persistent-agent-session"');
-  const pinnedPersistentPage = await mcp('allocate-tab', {sessionId: persistentSession.sessionId, url: local + '/persist-pinned'});
-  const pinnedPersistentSid = await attach(pinnedPersistentPage.targetId);
-  await until(() => evaluate(pinnedPersistentSid, "location.pathname === '/persist-pinned'"), 'pinned restart setup');
-  await evaluate(pinnedPersistentSid, 'sessionStorage.probe="persistent-pinned-session"');
-  const pinnedPersistentTab = await tabAt('/persist-pinned');
-  await ext(`chrome.tabs.update(${pinnedPersistentTab.id},{pinned:true})`);
-  await sleep(500);
   const invalidGenerationCounts = {};
   for (const id of ['restore-null-generation', 'restore-missing-generation']) {
     await mcp('create-agent', {id});
@@ -386,12 +397,15 @@ try {
   const ordinaryStartupSid = await attach(ordinaryStartupTarget.targetId);
   await evaluate(ordinaryStartupSid, 'sessionStorage.probe="ordinary-startup-session"');
   const persistentDocumentsBefore = metricsFor('/persist').length;
-  const stopped = once(browser, 'exit');
-  await send('Browser.close').catch(() => {});
-  await Promise.race([stopped, sleep(10000).then(() => {throw Error('owned browser restart close timed out');})]);
-  assert.equal(browser.exitCode, 0);
-  socket.close();
-  await rm(join(profile, 'DevToolsActivePort'), {force: true});
+  const stop = async () => {
+    const stopped = once(browser, 'exit');
+    await send('Browser.close').catch(() => {});
+    await Promise.race([stopped, sleep(10000).then(() => {throw Error('owned browser restart close timed out');})]);
+    assert.equal(browser.exitCode, 0);
+    socket.close();
+    await rm(join(profile, 'DevToolsActivePort'), {force: true});
+  };
+  await stop();
   const preferencesPath = join(profile, 'Default', 'Preferences');
   const preferences = JSON.parse(await readFile(preferencesPath, 'utf8'));
   preferences.shuttle.profiles['restore-null-generation'].created = null;
@@ -400,28 +414,31 @@ try {
   await mkdir(startupSentinel, {recursive: true});
   await Promise.all(Array.from({length: 2000}, (_, i) => writeFile(join(startupSentinel, String(i)), 'startup cleanup fixture')));
 
-  browser = spawn(binary, [
-    ...display, '--password-store=basic', '--disable-background-networking',
-    '--no-first-run', '--no-default-browser-check', '--enable-automation',
-    '--restore-last-session', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    `--load-extension=${extension}`, `--disable-extensions-except=${extension}`,
-  ], {stdio: ['ignore', log.fd, log.fd]});
-  launchError = undefined;
-  browser.on('error', error => {launchError = error;});
-  const restartPort = await until(async () => {
-    if (launchError) throw launchError;
-    assert.equal(browser.exitCode, null, 'owned restarted browser is alive');
-    assert.equal(browser.signalCode, null, 'owned restarted browser did not crash');
-    try {
-      const value = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0];
-      return /^\d+$/.test(value) ? value : false;
-    } catch {return false;}
-  }, 'owned restart port');
-  base = `http://127.0.0.1:${restartPort}`;
-  const restartInfo = await (await fetch(base + '/json/version')).json();
-  send = await connect(restartInfo.webSocketDebuggerUrl);
-  const restartedCommand = await send('Browser.getBrowserCommandLine');
-  assert.ok(restartedCommand.arguments.includes(`--user-data-dir=${profile}`), 'verify restarted profile before mutations');
+  const relaunch = async (...args) => {
+    browser = spawn(binary, [
+      ...display, '--password-store=basic', '--disable-background-networking',
+      '--no-first-run', '--no-default-browser-check', '--enable-automation',
+      ...args, '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+      `--load-extension=${extension}`, `--disable-extensions-except=${extension}`,
+    ], {stdio: ['ignore', log.fd, log.fd]});
+    launchError = undefined;
+    browser.on('error', error => {launchError = error;});
+    const restartPort = await until(async () => {
+      if (launchError) throw launchError;
+      assert.equal(browser.exitCode, null, 'owned restarted browser is alive');
+      assert.equal(browser.signalCode, null, 'owned restarted browser did not crash');
+      try {
+        const value = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0];
+        return /^\d+$/.test(value) ? value : false;
+      } catch {return false;}
+    }, 'owned restart port');
+    base = `http://127.0.0.1:${restartPort}`;
+    const restartInfo = await (await fetch(base + '/json/version')).json();
+    send = await connect(restartInfo.webSocketDebuggerUrl);
+    const restartedCommand = await send('Browser.getBrowserCommandLine');
+    assert.ok(restartedCommand.arguments.includes(`--user-data-dir=${profile}`), 'verify restarted profile before mutations');
+  };
+  await relaunch('--restore-last-session');
   const controlUrl = `chrome-extension://${extensionId}/control.html`;
   const restartedControl = (await send('Target.getTargets')).targetInfos.find(t => t.url === controlUrl);
   extensionSession = await attach(restartedControl?.targetId ||
@@ -439,17 +456,25 @@ try {
   await until(() => evaluate(ordinaryRestartSid, "location.pathname === '/ordinary-startup-one'"), 'ordinary grouped startup document');
   check('ordinary grouped startup retains ordinary cookies', await evaluate(ordinaryRestartSid, 'document.cookie'), 'identity=user');
   check('ordinary grouped startup retains sessionStorage', await evaluate(ordinaryRestartSid, 'sessionStorage.probe'), 'ordinary-startup-session');
-  const restartedPinned = await until(() => agentTab('restore-persist', '/persist-pinned'), 'pinned restart lease');
-  const restartedPinnedSid = await attach(restartedPinned.targetId);
-  await until(() => evaluate(restartedPinnedSid, "location.pathname === '/persist-pinned'"), 'pinned restart document');
-  check('startup restore preserves pinning', (await tabAt('/persist-pinned')).pinned, true);
-  check('startup pinned tab keeps isolated sessionStorage', await evaluate(restartedPinnedSid, 'sessionStorage.probe'), 'persistent-pinned-session');
-  check('startup pinned tab has a separate fresh lease', restartedPinned.sessionId === persistentTab.sessionId, false);
   check('startup registry cleanup completes before the first restored request', requests.filter(r => r.path === '/persist')[1].startupPending, false);
   for (const id of ['restore-null-generation', 'restore-missing-generation']) {
     check(id + ' has no restored target', (await send('Target.getTargets')).targetInfos.some(t => t.url === local + '/' + id), false);
     check(id + ' sends no restored request', requests.filter(r => r.path === '/' + id).length, invalidGenerationCounts[id]);
   }
+
+  // Chromium saves pinned tabs as plain URLs and opens them without session
+  // restore: an agent's page must not be among them.
+  const pinnedBeforeQuit = await mcp('allocate-tab', {sessionId: persistentTab.sessionId, url: local + '/pinned-quit'});
+  const pinnedQuitSid = await attach(pinnedBeforeQuit.targetId);
+  await until(() => evaluate(pinnedQuitSid, "location.pathname === '/pinned-quit'"), 'pinned quit setup');
+  await ext(`chrome.tabs.update(${(await tabAt('/pinned-quit')).id},{pinned:true})`);
+  const pinnedQuitRequests = () => requests.filter(r => r.path === '/pinned-quit').length;
+  await until(() => pinnedQuitRequests() === 2, 'pinned tab reopens as the user\'s');
+  await stop();
+  await relaunch();
+  await sleep(2000);
+  check('pinned agent page does not reopen without session restore', (await send('Target.getTargets')).targetInfos.some(t => t.url === local + '/pinned-quit'), false);
+  check('pinned agent page sends no request without session restore', pinnedQuitRequests(), 2);
   console.log(`PASS: ${checks} agent restore checks`);
   const exited = once(browser, 'exit');
   await send('Browser.close').catch(() => {});

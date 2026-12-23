@@ -822,10 +822,11 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
           std::clamp(window->selected_tab_index, 0,
                      static_cast<int>(window->tabs.size()) - 1);
       const auto selected_id = window->tabs[selected]->tab_id;
-      std::erase_if(window->tabs, [this](const auto& tab) {
+      const bool is_popup = window->type == sessions::SessionWindow::TYPE_POPUP;
+      std::erase_if(window->tabs, [this, is_popup](const auto& tab) {
         return tab->navigations.empty() ||
                !chrome::CanRestoreTab(profile_, tab->extra_data,
-                                      tab->group.has_value());
+                                      is_popup || tab->group.has_value());
       });
       if (window->tabs.empty()) {
         continue;
@@ -1134,8 +1135,13 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
       }
 
       // The number of supported split tabs is 2. Do not attempt to restore
-      // more than this to future proof it.
-      if (tab_contents_list.size() == 2) {
+      // more than this to future proof it. Tabs of different owners (agents or
+      // the user) stay apart.
+      auto* agents = shuttle::ShuttleService::Get(profile_);
+      if (tab_contents_list.size() == 2 &&
+          (!agents ||
+           agents->AgentOfTab(tab_contents_list[0]->GetContents()) ==
+               agents->AgentOfTab(tab_contents_list[1]->GetContents()))) {
         browser->GetTabStripModel()->RestoreSplit(
             split_id, tab_index_list, split_tabs::SplitTabVisualData());
       }

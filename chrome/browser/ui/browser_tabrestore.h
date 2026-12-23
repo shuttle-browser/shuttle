@@ -29,10 +29,11 @@ struct SerializedUserAgentOverride;
 namespace chrome {
 
 // Validate persisted ownership before creating a browser or choosing a selected
-// tab. Legacy grouped entries without an identity fail closed.
+// tab. `needs_owner`: a legacy entry without an owner record may be an agent's
+// (it was grouped or in a popup window) and is refused.
 bool CanRestoreTab(Profile* profile,
                    const std::map<std::string, std::string>& extra_data,
-                   bool was_grouped);
+                   bool needs_owner);
 
 // Add a tab with its session history restored from the SessionRestore and
 // TabRestoreService systems. If `select` is true, the tab is selected.

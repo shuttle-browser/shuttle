@@ -76,8 +76,9 @@ class SESSIONS_EXPORT TabRestoreServiceClient {
   virtual bool ShouldTrackURLForRestore(const GURL& url) = 0;
 
   // The embedder may reject historical tabs whose isolated identity is gone.
-  // Checked before creating windows or selecting a restored tab.
-  virtual bool ShouldRestoreTab(const tab_restore::Tab& tab);
+  // Checked before creating windows or selecting a restored tab. `in_popup`:
+  // the tab was in a popup window.
+  virtual bool ShouldRestoreTab(const tab_restore::Tab& tab, bool in_popup);
   virtual bool IsReadyToRestore();
 
   // Returns the extension app ID for the given LiveTab, or the empty string

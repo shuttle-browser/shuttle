@@ -372,6 +372,14 @@ void BrowserLiveTabContext::ReconstructSplit(
   auto* trailing_content_tab =
       static_cast<sessions::ContentLiveTab*>(trailing_tab);
 
+  // Tabs of different owners (agents or the user) stay apart.
+  if (auto* service = shuttle::ShuttleService::Get(&profile_.get());
+      service &&
+      service->AgentOfTab(&leading_content_tab->GetWebContents()) !=
+          service->AgentOfTab(&trailing_content_tab->GetWebContents())) {
+    return;
+  }
+
   const int leading_index = tab_strip_model_->GetIndexOfWebContents(
       &leading_content_tab->GetWebContents());
   const int trailing_index = tab_strip_model_->GetIndexOfWebContents(

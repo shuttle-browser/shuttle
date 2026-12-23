@@ -1035,8 +1035,12 @@ std::optional<std::vector<LiveTab*>> TabRestoreServiceHelper::RestoreEntryById(
   // Drop rejected isolated tabs before creating any window or choosing its
   // selected tab. A deleted identity must not leave a blank restored window.
   bool rejected_requested_tab = false;
-  auto reject = [this, id, &rejected_requested_tab](const auto& tab) {
-    if (client_->ShouldRestoreTab(*tab)) {
+  const bool in_popup =
+      (*entry_iterator)->type == tab_restore::Type::WINDOW &&
+      static_cast<const Window&>(**entry_iterator).window_type ==
+          SessionWindow::TYPE_POPUP;
+  auto reject = [this, id, in_popup, &rejected_requested_tab](const auto& tab) {
+    if (client_->ShouldRestoreTab(*tab, in_popup)) {
       return false;
     }
     rejected_requested_tab |= tab->id == id || tab->original_id == id;
@@ -1048,8 +1052,8 @@ std::optional<std::vector<LiveTab*>> TabRestoreServiceHelper::RestoreEntryById(
       (*entry_iterator)->id == id || (*entry_iterator)->original_id == id;
   switch ((*entry_iterator)->type) {
     case tab_restore::Type::TAB:
-      empty =
-          !client_->ShouldRestoreTab(static_cast<const Tab&>(**entry_iterator));
+      empty = !client_->ShouldRestoreTab(
+          static_cast<const Tab&>(**entry_iterator), in_popup);
       break;
     case tab_restore::Type::WINDOW: {
       auto& window = static_cast<Window&>(**entry_iterator);

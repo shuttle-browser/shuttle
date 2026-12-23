@@ -130,7 +130,11 @@ class ViewportEmulator : public content::DevToolsAgentHostClient {
 class AgentTabLease : public content::WebContentsUserData<AgentTabLease>,
                       public content::WebContentsObserver {
  public:
-  ~AgentTabLease() override = default;
+  ~AgentTabLease() override {
+    if (manager_) {
+      manager_->CountLease(session_id_, -1);
+    }
+  }
 
   const std::string& session_id() const { return session_id_; }
   const std::optional<gfx::Size>& viewport() const { return viewport_; }
@@ -190,7 +194,11 @@ class AgentTabLease : public content::WebContentsUserData<AgentTabLease>,
         capture_(contents->IncrementCapturerCount(gfx::Size(),
                                                   /*stay_hidden=*/false,
                                                   /*stay_awake=*/true,
-                                                  /*is_activity=*/false)) {}
+                                                  /*is_activity=*/false)) {
+    if (manager_) {
+      manager_->CountLease(session_id_, 1);
+    }
+  }
 
   std::string session_id_;
   base::WeakPtr<SessionManager> manager_;
@@ -757,6 +765,7 @@ bool SessionManager::RestoreTabLease(
   }
   // A historical tab never joins an existing session or its CDP connections.
   const std::string session_id = Open(agent->id).id;
+  sessions_[session_id].close_with_last_tab = true;
   Lease(contents, session_id);
   return true;
 }
@@ -764,11 +773,7 @@ bool SessionManager::RestoreTabLease(
 void SessionManager::FinishRestoredTab(content::WebContents* contents) {
   const auto session_id = SessionOf(contents);
   if (!session_id.empty()) {
-    const auto location = FindInTabStrips(contents);
-    if (location.tab_strip &&
-        !location.tab_strip->IsTabPinned(location.index)) {
-      AddToSessionGroup(contents->GetWeakPtr(), session_id);
-    }
+    AddToSessionGroup(contents->GetWeakPtr(), session_id);
     RecordRestoreData(contents);
   }
 }
@@ -904,6 +909,28 @@ void SessionManager::Lease(content::WebContents* contents,
   AgentTabLease::CreateForWebContents(contents, session_id,
                                       weak_factory_.GetWeakPtr());
   RecordRestoreData(contents);
+}
+
+void SessionManager::CountLease(const std::string& session_id, int change) {
+  auto it = sessions_.find(session_id);
+  if (it == sessions_.end()) {
+    return;
+  }
+  it->second.leased_tabs += change;
+  if (it->second.leased_tabs == 0 && it->second.close_with_last_tab) {
+    // Not while the tab is being destroyed.
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&SessionManager::CloseIfEmpty,
+                                  weak_factory_.GetWeakPtr(), session_id));
+  }
+}
+
+void SessionManager::CloseIfEmpty(const std::string& session_id) {
+  const Session* session = Get(session_id);
+  if (session && session->leased_tabs == 0 &&
+      !browser_shutdown::IsTryingToQuit()) {
+    Close(session_id);
+  }
 }
 
 void SessionManager::AddToSessionGroup(
@@ -1107,9 +1134,8 @@ void SessionManager::TakeBackIfUngrouped(
     }
     return;
   }
-  if (location.tab_strip->GetTabGroupForTab(location.index) ||
-      location.tab_strip->IsTabPinned(location.index)) {
-    return;  // Grouping and pinning do not transfer storage ownership.
+  if (location.tab_strip->GetTabGroupForTab(location.index)) {
+    return;  // Dropped back into a group (its own or another agent's).
   }
   TakeBackTab(contents.get());
 }

@@ -67,6 +67,10 @@ struct Session {
   base::TimeDelta idle_timeout;
   // MCP tool calls in flight (BeginWork/EndWork).
   int pending_calls = 0;
+  // Tabs leased to it, including popups not yet in a tab strip.
+  int leased_tabs = 0;
+  // Opened by a tab restore, so no client closes it: ends with its last tab.
+  bool close_with_last_tab = false;
 };
 
 // Browser-wide default idle timeout of MCP sessions:
@@ -216,6 +220,9 @@ class SessionManager : public TabStripModelObserver {
   void OnTabOpened(const std::string& session_id,
                    content::WebContents* new_contents);
 
+  // Called by a lease when it starts (1) and ends (-1).
+  void CountLease(const std::string& session_id, int change);
+
   // TabStripModelObserver:
   void OnTabGroupChanged(const TabGroupChange& change) override;
   void TabGroupedStateChanged(TabStripModel* tab_strip,
@@ -231,6 +238,7 @@ class SessionManager : public TabStripModelObserver {
 
  private:
   void Lease(content::WebContents* contents, const std::string& session_id);
+  void CloseIfEmpty(const std::string& session_id);
   void AddToSessionGroup(base::WeakPtr<content::WebContents> contents,
                          const std::string& session_id);
 

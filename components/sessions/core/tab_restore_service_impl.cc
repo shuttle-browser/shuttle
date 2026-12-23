@@ -1085,6 +1085,13 @@ void TabRestoreServiceImpl::PersistenceDelegate::ScheduleCommandsForTab(
                                              tab.id, tab.user_agent_override));
   }
 
+  // Before the navigations: extra data says whose tab this is, and a file cut
+  // short in between must not leave the page without its owner.
+  for (const auto& data : tab.extra_data) {
+    command_storage_manager_->ScheduleCommand(CreateAddExtraDataCommand(
+        kCommandAddTabExtraData, tab.id, data.first, data.second));
+  }
+
   // Then write the navigations.
   for (int i = first_index_to_persist, wrote_count = 0;
        wrote_count < 2 * gMaxPersistNavigationCount && i < max_index; ++i) {
@@ -1093,11 +1100,6 @@ void TabRestoreServiceImpl::PersistenceDelegate::ScheduleCommandsForTab(
           CreateUpdateTabNavigationCommand(kCommandUpdateTabNavigation, tab.id,
                                            navigations[i]));
     }
-  }
-
-  for (const auto& data : tab.extra_data) {
-    command_storage_manager_->ScheduleCommand(CreateAddExtraDataCommand(
-        kCommandAddTabExtraData, tab.id, data.first, data.second));
   }
 }
 

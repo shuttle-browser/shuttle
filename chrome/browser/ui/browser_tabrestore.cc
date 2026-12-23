@@ -55,12 +55,12 @@ namespace chrome {
 
 bool CanRestoreTab(Profile* profile,
                    const std::map<std::string, std::string>& extra_data,
-                   bool was_grouped) {
+                   bool needs_owner) {
   const auto saved = extra_data.find(shuttle::kRestoreAgent);
   if (saved == extra_data.end()) {
     const auto ordinary = extra_data.find(shuttle::kRestoreOrdinary);
     return ordinary != extra_data.end() ? ordinary->second == "true"
-                                        : !was_grouped;
+                                        : !needs_owner;
   }
   auto* service = shuttle::ShuttleService::Get(profile);
   const auto agent =
@@ -331,6 +331,8 @@ WebContents* AddRestoredTab(
   if (!CanRestoreTab(browser->GetProfile(), extra_data, group.has_value())) {
     return nullptr;
   }
+  // Chromium also saves pinned tabs as plain URLs, without their owner.
+  pin = pin && !extra_data.contains(shuttle::kRestoreAgent);
   const bool initially_hidden = !select || browser->GetWindow()->IsMinimized();
   std::unique_ptr<WebContents> web_contents = CreateRestoredTab(
       browser, navigations, selected_navigation, extension_app_id,
@@ -355,6 +357,7 @@ WebContents* ReplaceRestoredTab(
     const std::map<std::string, std::string>& extra_data,
     bool from_session_restore,
     bool pin) {
+  pin = pin && !extra_data.contains(shuttle::kRestoreAgent);
   std::unique_ptr<WebContents> web_contents = CreateRestoredTab(
       browser, navigations, selected_navigation, extension_app_id,
       base::TimeTicks(), base::Time(), session_storage_namespace,

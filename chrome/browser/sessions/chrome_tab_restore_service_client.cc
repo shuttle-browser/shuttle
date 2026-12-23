@@ -93,8 +93,10 @@ bool ChromeTabRestoreServiceClient::IsReadyToRestore() {
 }
 
 bool ChromeTabRestoreServiceClient::ShouldRestoreTab(
-    const sessions::tab_restore::Tab& tab) {
-  return chrome::CanRestoreTab(profile_, tab.extra_data, tab.group.has_value());
+    const sessions::tab_restore::Tab& tab,
+    bool in_popup) {
+  return chrome::CanRestoreTab(profile_, tab.extra_data,
+                               in_popup || tab.group.has_value());
 }
 
 bool ChromeTabRestoreServiceClient::ShouldTrackURLForRestore(const GURL& url) {
