@@ -10,6 +10,7 @@
 #include <set>
 #include <string>
 
+#include "base/callback_list.h"
 #include "base/gtest_prod_util.h"
 #include "chrome/browser/devtools/device/devtools_device_discovery.h"
 #include "chrome/browser/devtools/protocol/protocol.h"
@@ -120,6 +121,7 @@ class ChromeDevToolsManagerDelegate : public content::DevToolsManagerDelegate {
   content::DevToolsAgentHost::List remote_agent_hosts_;
   RemoteLocations remote_locations_;
   std::unique_ptr<ScopedKeepAlive> keep_alive_;
+  base::CallbackListSubscription app_terminating_subscription_;
   std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive_;
 };
 

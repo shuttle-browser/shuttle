@@ -26,6 +26,7 @@
 #include "chrome/browser/infobars/browser_infobar_manager.h"
 #include "chrome/browser/infobars/infobar_features.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
+#include "chrome/browser/lifetime/termination_notification.h"
 // nogncheck is only needed on ChromeOS, where //chrome/browser/media/webrtc
 // depends on //chrome/browser/devtools via camera_app.
 #include "chrome/browser/media/webrtc/capture_policy_utils.h"  // nogncheck
@@ -179,6 +180,11 @@ ChromeDevToolsManagerDelegate::ChromeDevToolsManagerDelegate() {
     if (keep_process_alive) {
       keep_alive_ = std::make_unique<ScopedKeepAlive>(
           KeepAliveOrigin::REMOTE_DEBUGGING, KeepAliveRestartOption::DISABLED);
+      // Shuttle: Exit and restart end the process too, not only Browser.close.
+      // Runs once the last window is gone, so a cancelled exit changes nothing.
+      app_terminating_subscription_ =
+          browser_shutdown::AddAppTerminatingCallback(base::BindOnce(
+              &ChromeDevToolsManagerDelegate::AllowBrowserToClose));
     }
 
     // Also keep the initial profile alive so that TargetHandler::CreateTarget()

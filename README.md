@@ -54,7 +54,7 @@ Shuttle fixes this in the browser itself:
 | 🗂️ **Sessions as tab groups** | An agent's tabs show up as a named, colored tab group in your normal window. Watch it work, hand it a tab, or take one back. |
 | 🔌 **Per-session CDP** | Every session gets its own CDP endpoint for Playwright or agent-browser. It sees only that session's tabs and that agent's storage. |
 | 🛠️ **Page tools included** | `snapshot`, `click`, `fill`, `type`, `press`, `wait-for`, `screenshot`, `get-text`, … (25 tools through a bundled [agent-browser](https://github.com/vercel-labs/agent-browser) sidecar, next to the 14 agent, session and tab tools). |
-| 🤫 **Zero prompts** | No remote-debugging approval, no "controlled by automated software" infobar, `navigator.webdriver` is `false`, and no window at startup. |
+| 🤫 **Zero prompts** | No remote-debugging approval, no "controlled by automated software" infobar, `navigator.webdriver` is `false`, and no window when a program starts it. |
 | 🪶 **Lean Chromium** | Google services, sign-in, sync, telemetry, Google AI features, translate, the password manager and side panel are gone. Extensions, DevTools, PDF, printing and downloads still work. |
 
 ## Install
@@ -105,7 +105,8 @@ WSL distribution. Shuttle then shows up in the Start menu, draws its own window 
 ## Quick start
 
 1. Start Shuttle. It serves CDP and MCP on port **9222** (or the next free port, written to `DevToolsActivePort`).
-   On macOS, and on Linux when a program starts it, no window opens until an agent opens a tab.
+   It opens `chrome://agents`. When a program runs the binary without a terminal, no window opens until an agent opens a
+   tab; `--no-startup-window` makes sure of that, also from a terminal script or with `open -a Shuttle --args`.
 2. Connect your agent:
 
    ```bash

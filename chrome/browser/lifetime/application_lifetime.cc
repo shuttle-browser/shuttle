@@ -57,7 +57,13 @@ void AttemptUserExit() {
   // request.
   PrefService* pref_service = g_browser_process->local_state();
   pref_service->SetBoolean(prefs::kRestartLastSessionOnShutdown, false);
+#if BUILDFLAG(IS_LINUX)
+  // Shuttle: agent sessions and a windowless start keep the process alive
+  // without windows. The menu's Exit has to end it anyway.
+  AttemptExitInternal(true);
+#else
   AttemptExitInternal(false);
+#endif  // BUILDFLAG(IS_LINUX)
 }
 
 void AttemptRelaunch() {

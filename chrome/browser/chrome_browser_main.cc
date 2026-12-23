@@ -190,10 +190,13 @@
 #else
 #endif  // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
 #include <unistd.h>
 
 #include "base/environment.h"
+#endif
+
+#if BUILDFLAG(IS_LINUX)
 #include "chrome/browser/first_run/upgrade_util_linux.h"
 #include "chrome/browser/ui/views/chrome_browser_main_extra_parts_views_linux.h"
 #endif
@@ -216,6 +219,7 @@
 #if BUILDFLAG(IS_MAC)
 #include <Security/Security.h>
 
+#include "base/apple/foundation_util.h"
 #include "chrome/browser/infobars/browser_infobar_manager.h"
 #include "chrome/browser/infobars/infobar_features.h"
 #include "chrome/browser/mac/chrome_browser_main_extra_parts_mac.h"
@@ -1003,32 +1007,55 @@ void ChromeBrowserMainParts::RecordBrowserStartupTime() {
 int ChromeBrowserMainParts::PreEarlyInitialization() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreEarlyInitialization");
 
-  // Shuttle starts without a window: the first tab an agent opens (or
-  // the user, e.g. via the Dock on macOS) creates it. URLs on the command
-  // line still open a window, and so does --shuttle-open-agents (the Linux
-  // desktop entry: chrome://agents). Applies to this process's own startup
-  // only; command lines forwarded by a second launch open a window as usual.
+  // Shuttle: a person starting it gets a window with chrome://agents; started
+  // by a program (agents, scripts, Puppeteer) it has no window until an agent
+  // or the user opens one. URLs on the command line still open a window, and
+  // so does --shuttle-open-agents (the Linux desktop entry). Applies to this
+  // process's own startup only; command lines forwarded by a second launch
+  // open a window as usual.
   {
     base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-#if BUILDFLAG(IS_LINUX)
-    // Linux: a person starting `shuttle` in a terminal on a desktop gets
-    // chrome://agents, like the menu entry. Programs (agents, scripts,
-    // Puppeteer) start it without a terminal on stdin and stay windowless, as
-    // do --headless, --remote-debugging-pipe and an explicit
-    // --no-startup-window.
-    if (command_line->GetArgs().empty() &&
+    // A restart from the browser (settings, an update) brings the session
+    // back: it needs a window, and the agents page would take the focus from
+    // the tab the user was on. A restart in the background has
+    // --no-startup-window already.
+    const bool is_restart = command_line->HasSwitch(switches::kRestart);
+    if (is_restart) {
+      command_line->RemoveSwitch(shuttle::kOpenAgentsSwitch);
+    }
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
+    // A person: a terminal on stdin (Linux: on a desktop) or, on macOS, an app
+    // launch (Dock, Finder, Spotlight, `open`). --headless,
+    // --remote-debugging-pipe and an explicit --no-startup-window (macOS adds
+    // it for a hidden login item) stay windowless.
+    if (command_line->GetArgs().empty() && !is_restart &&
         !command_line->HasSwitch(switches::kNoStartupWindow) &&
         !command_line->HasSwitch(switches::kRestoreLastSession) &&
         !command_line->HasSwitch("headless") &&
-        !command_line->HasSwitch(switches::kRemoteDebuggingPipe) &&
-        isatty(STDIN_FILENO)) {
+        !command_line->HasSwitch(switches::kRemoteDebuggingPipe)) {
       std::unique_ptr<base::Environment> env = base::Environment::Create();
-      if (env->HasVar("DISPLAY") || env->HasVar("WAYLAND_DISPLAY")) {
+#if BUILDFLAG(IS_MAC)
+      // launchd starts apps as "application.<bundle id>.<...>". Its other jobs
+      // (LaunchAgents) have their label there, and a program started by another
+      // app inherits that app's value.
+      const bool by_person =
+          isatty(STDIN_FILENO) ||
+          (getppid() == 1 && env->GetVar("XPC_SERVICE_NAME")
+                                 .value_or(std::string())
+                                 .starts_with(base::StrCat(
+                                     {"application.",
+                                      base::apple::BaseBundleID(), "."})));
+#else
+      const bool by_person =
+          isatty(STDIN_FILENO) &&
+          (env->HasVar("DISPLAY") || env->HasVar("WAYLAND_DISPLAY"));
+#endif
+      if (by_person) {
         command_line->AppendSwitch(shuttle::kOpenAgentsSwitch);
       }
     }
 #endif
-    if (command_line->GetArgs().empty() &&
+    if (command_line->GetArgs().empty() && !is_restart &&
         !command_line->HasSwitch(switches::kRestoreLastSession) &&
         !command_line->HasSwitch(shuttle::kOpenAgentsSwitch)) {
       command_line->AppendSwitch(switches::kNoStartupWindow);
