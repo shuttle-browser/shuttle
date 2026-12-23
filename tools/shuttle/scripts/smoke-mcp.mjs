@@ -7,7 +7,7 @@
 //   --phase2: smoke-persist's cookies (session cookie included) and identity survived the restart, smoke-nopersist
 //             kept its persistent cookie but not its session cookie; then deletes both agents.
 import http from 'node:http';
-import { args, base, cdp, check as chk, cleanup, finish, rpc, sleep } from './lib/smoke.mjs';
+import { args, base, browserWs, cdp, check as chk, cleanup, finish, rpc, sleep } from './lib/smoke.mjs';
 
 const phase = args[0];
 if (!['--phase1', '--phase2'].includes(phase)) { console.error('usage: smoke-mcp.mjs <port> --phase1|--phase2'); process.exit(2); }
@@ -39,6 +39,7 @@ async function tool(name, args = {}) {
 }
 const opened = [], agents = phase === '--phase2' ? ['smoke-persist', 'smoke-nopersist'] : ['smoke-a', 'smoke-b'];  // closed/deleted at exit
 const openSession = async (agent) => { const s = await tool('open-session', { agent }); if (s.sessionId) opened.push(s.sessionId); return s; };
+const until = async (fn) => { for (let i = 0; i < 50 && !(await fn()); i++) await sleep(100); };
 const must = (r) => { if (r?.error && !/^Unknown (agent|session)/.test(r.error)) throw new Error(r.error); };
 cleanup(async () => {
   for (const sessionId of opened) must(await tool('close-session', { sessionId }));
@@ -159,6 +160,104 @@ for (const t of tabsA.filter((t) => t.targetId !== ta.targetId)) {
   const c = await evalIn(t.cdpUrl, 'document.cookie');
   check(c === 'v=a', `opened tab keeps the partition (${t.url})`, c);
 }
+
+// Session sound: strict input, live tabs, popups and separate sessions.
+const sessionNow = async (sessionId) =>
+  (await tool('list-sessions')).sessions.find((s) => s.sessionId === sessionId);
+const allMuted = (session, muted, count) => session?.muted === muted &&
+  session.tabs.length === count && session.tabs.every((t) => t.audioMuted === muted);
+check(sa.muted === true && sb.muted === true && ta.audioMuted === true && tb.audioMuted === true,
+  'new sessions and allocated tabs start muted');
+check(allMuted(await sessionNow(sa.sessionId), true, 3), 'muted popups inherit the session setting');
+// navigate-tab must commit the page; a failed navigation would pass the mute checks.
+const navigate = async (label, targetId, url) => {
+  const r = await tool('navigate-tab', {targetId, url});
+  check(r.committed === true && !r.error && r.url === url, label, JSON.stringify(r));
+};
+await navigate('muted tab navigates', ta.targetId, siteUrl('/show?muted'));
+check(allMuted(await sessionNow(sa.sessionId), true, 3), 'navigation preserves native mute metadata');
+for (const muted of [null, 0, 1, 'false', [], {}]) {
+  const result = await tool('update-session', {sessionId: sa.sessionId, muted, idleTimeoutMinutes: 17});
+  const unchanged = await sessionNow(sa.sessionId);
+  check(!!result.error && allMuted(unchanged, true, 3) && unchanged.idleTimeoutMinutes === sa.idleTimeoutMinutes,
+    `malformed muted rejected without changing timeout: ${JSON.stringify(muted)}`);
+}
+check(!!(await tool('update-session', {sessionId: sa.sessionId, muted: false, idleTimeoutMinutes: -1})).error &&
+  allMuted(await sessionNow(sa.sessionId), true, 3), 'invalid timeout does not partly unmute');
+check(!!(await tool('update-session', {sessionId: 'missing-audio-session', muted: false})).error,
+  'unknown session cannot change sound');
+await tool('update-session', {sessionId: sa.sessionId, muted: false});
+check(allMuted(await sessionNow(sa.sessionId), false, 3), 'unmute applies to existing tabs and popups');
+check(allMuted(await sessionNow(sb.sessionId), true, 1), 'another agent stays muted');
+const sameAgentSession = await openSession('smoke-a');
+const sameAgentTab = await tool('allocate-tab', {sessionId: sameAgentSession.sessionId, url: siteUrl('/show')});
+check(sameAgentSession.muted === true && sameAgentTab.audioMuted === true,
+  'another session of the same agent starts muted');
+await evalIn(ta.cdpUrl, "window.open('/show', '_blank', 'popup'); 1");
+await sleep(2000);
+check(allMuted(await sessionNow(sa.sessionId), false, 4), 'new popup inherits unmuted session');
+const audioTab = await tool('allocate-tab', {sessionId: sa.sessionId, url: siteUrl('/show')});
+check(audioTab.audioMuted === false, 'new allocated tab inherits unmuted session');
+await until(() => evalIn(audioTab.cdpUrl, "location.pathname === '/show' && document.readyState === 'complete'"));
+await navigate('unmuted tab navigates', audioTab.targetId, siteUrl('/show?audio'));
+check(allMuted(await sessionNow(sa.sessionId), false, 5), 'navigation retains the sound setting');
+// This verifies the Web Audio pipeline, not audible output at the system sink.
+const audioRunning = await evalIn(audioTab.cdpUrl, `(async () => {
+  window.audioContext = new AudioContext();
+  window.tone = audioContext.createOscillator();
+  window.gain = audioContext.createGain();
+  gain.gain.value = 0.05;
+  tone.connect(gain).connect(audioContext.destination);
+  tone.start();
+  await audioContext.resume();
+  return audioContext.state === 'running';
+})()`);
+check(audioRunning === true, 'unmuted page can run a Web Audio source');
+await tool('update-session', {sessionId: sa.sessionId, muted: true});
+check(allMuted(await sessionNow(sa.sessionId), true, 5), 'mute applies to playing tabs and existing popups');
+await evalIn(ta.cdpUrl, "window.open('/show', '_blank', 'popup'); 1");
+await sleep(2000);
+check(allMuted(await sessionNow(sa.sessionId), true, 6), 'new popup inherits changed mute setting');
+await tool('update-session', {sessionId: sa.sessionId, muted: false});
+check(allMuted(await sessionNow(sameAgentSession.sessionId), true, 1), 'same-agent sessions have independent sound');
+await evalIn(audioTab.cdpUrl, 'tone.stop(); audioContext.close(); true');
+
+// A site whose sound is blocked stays muted when the session mute goes away, also a block hidden behind the session
+// mute; an allowed site plays. The block is set like chrome://settings/content/sound does; localhost is the other site.
+const allowedUrl = siteUrl('/show?sound'), blockedOrigin = `http://localhost:${sitePort}`, blockedUrl = `${blockedOrigin}/show?sound`;
+const root = await cdp(await browserWs());
+const { targetId: settingsTab } = (await root.send('Target.createTarget', { url: 'chrome://settings/content/sound', background: true })).result;
+const { sessionId: settings } = (await root.send('Target.attachToTarget', { targetId: settingsTab, flatten: true })).result;
+const setSound = async (value) => {
+  const r = await root.send('Runtime.evaluate', { expression:
+    `chrome.send('setCategoryPermissionForPattern', ['${blockedOrigin}', '', 'sound', '${value}', false]); location.href` }, settings);
+  check(r.result?.result?.value === 'chrome://settings/content/sound', `site sound: ${value}`, JSON.stringify(r.result?.result ?? r.error));
+  await sleep(500);
+};
+cleanup(() => root.send('Target.closeTarget', { targetId: settingsTab }));
+await until(async () => (await root.send('Runtime.evaluate', { expression: "document.readyState === 'complete' && !!chrome.send" }, settings)).result?.result?.value);
+const mutedNow = async (targetId) => (await sessionNow(sa.sessionId)).tabs.find((t) => t.targetId === targetId)?.audioMuted;
+const setMuted = (muted) => tool('update-session', { sessionId: sa.sessionId, muted });
+await setSound('block');
+await navigate('blocked site loads', ta.targetId, blockedUrl);
+await navigate('allowed site loads', audioTab.targetId, allowedUrl);
+check(await mutedNow(ta.targetId) === true && await mutedNow(audioTab.targetId) === false, 'unmuted session: only the blocked site is muted');
+await setMuted(false);
+check(await mutedNow(ta.targetId) === true, 'unmuting again keeps the site block');
+await setMuted(true);
+await navigate('blocked site loads in a muted session', audioTab.targetId, blockedUrl);
+await navigate('allowed site loads in a muted session', ta.targetId, allowedUrl);
+check(await mutedNow(ta.targetId) === true && await mutedNow(audioTab.targetId) === true, 'muted session: both sites are muted');
+await setMuted(false);
+check(await mutedNow(audioTab.targetId) === true, 'a block hidden behind the session mute stays');
+check(await mutedNow(ta.targetId) === false, 'the allowed site plays');
+await navigate('blocked tab goes to the allowed site', audioTab.targetId, allowedUrl);
+await navigate('allowed tab goes to the blocked site', ta.targetId, blockedUrl);
+check(await mutedNow(audioTab.targetId) === false && await mutedNow(ta.targetId) === true, 'navigation applies the site setting');
+await setSound('allow');
+check(await mutedNow(ta.targetId) === false, 'lifting the site block unmutes its page');
+await tool('close-session', {sessionId: sameAgentSession.sessionId});
+await tool('update-session', {sessionId: sa.sessionId, muted: true});
 
 // Viewport, capture, navigation.
 const vp = await tool('set-tab-viewport', { targetId: tb.targetId, width: 390, height: 844 });
