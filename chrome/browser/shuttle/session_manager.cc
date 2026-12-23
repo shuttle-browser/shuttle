@@ -22,6 +22,7 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/expected_macros.h"
 #include "base/values.h"
+#include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/headless/headless_mode_util.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
@@ -43,8 +44,12 @@
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
+#include "chrome/browser/ui/tabs/tab_muted_utils.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
+#include "components/content_settings/core/browser/host_content_settings_map.h"
+#include "components/content_settings/core/common/content_settings.h"
+#include "components/content_settings/core/common/content_settings_types.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "components/sessions/content/session_tab_helper.h"
@@ -258,6 +263,24 @@ bool IsInFrontOfUser(content::WebContents* contents) {
     return window && window->IsActive();
   }
   return false;
+}
+
+// Applies a session's sound choice with native tab mute metadata. The audio
+// indicator reason keeps a session mute across navigations. An unmuted session
+// leaves a page muted whose site may not play sound (content setting or
+// policy); SoundContentSettingObserver lifts that mute with the block.
+void ApplySessionSound(content::WebContents* contents, bool session_muted) {
+  const GURL& url = contents->GetLastCommittedURL();
+  const bool site_blocked =
+      !session_muted &&
+      HostContentSettingsMapFactory::GetForProfile(
+          contents->GetBrowserContext())
+              ->GetContentSetting(url, url, ContentSettingsType::SOUND) ==
+          CONTENT_SETTING_BLOCK;
+  SetTabAudioMuted(contents, session_muted || site_blocked,
+                   site_blocked ? TabMutedReason::kContentSetting
+                                : TabMutedReason::kAudioIndicator,
+                   std::string());
 }
 
 std::string NewSessionId() {
@@ -908,7 +931,30 @@ void SessionManager::Lease(content::WebContents* contents,
                            const std::string& session_id) {
   AgentTabLease::CreateForWebContents(contents, session_id,
                                       weak_factory_.GetWeakPtr());
+  std::erase_if(leased_tabs_, [contents](const auto& tab) {
+    return !tab || tab.get() == contents;
+  });
+  leased_tabs_.push_back(contents->GetWeakPtr());
+  if (const Session* session = Get(session_id)) {
+    ApplySessionSound(contents, session->muted);
+  }
   RecordRestoreData(contents);
+}
+
+bool SessionManager::SetMuted(const std::string& session_id, bool muted) {
+  auto it = sessions_.find(session_id);
+  if (it == sessions_.end()) {
+    return false;
+  }
+  it->second.muted = muted;
+  std::erase_if(leased_tabs_, [](const auto& tab) { return !tab; });
+  const auto tabs = leased_tabs_;
+  for (const auto& tab : tabs) {
+    if (tab && SessionOf(tab.get()) == session_id) {
+      ApplySessionSound(tab.get(), muted);
+    }
+  }
+  return true;
 }
 
 void SessionManager::CountLease(const std::string& session_id, int change) {

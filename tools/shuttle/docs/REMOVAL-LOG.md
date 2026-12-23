@@ -1744,3 +1744,24 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   shared cache roots, shutdown backlog, unrelated trash, fail-open inspection, FIFO marker, unmarked fresh trees),
   then pass. MacDev (cross-built on MAGWIN) green, smoke-all 23/23; a scripted check of 23 cases on a profile under
   `Application Support` (TOOLING "Agent cache purge check").
+
+## Fork commits 89-90 (2026-12-22, branch `sh/webmcp`): WebMCP on, page tools over MCP
+
+- **89** `runtime_enabled_features.json5`: `WebMCP` `experimental` -> `stable`: pages can register tools through
+  `document.modelContext` without a flag. In 160.0.0 the API is off although the base feature is enabled
+  (`copied_from_base_feature_if: "overridden"`). `DeclarativeWebMCP` stays off. Only `runtime_enabled_features.cc` changes.
+- **90** `webmcp_tools.{h,cc}`: MCP tools `webmcp-tools` and `webmcp-call` over an internal DevTools session (domain
+  `WebMCP`); MCP.md "Page-provided tools". Probe `smoke-webmcp.mjs`, in `smoke-all.sh`.
+- **91** MCP client sessions (`Mcp-Session-Id`, event stream, DELETE) in `devtools_http_handler` and the new
+  `mcp_clients.{h,cc}`; `webmcp-enable` / `webmcp-disable` replace `webmcp-tools`; page tools as native MCP tools per
+  client and tab (`WebMcpWatcher` in `webmcp_tools`, `webmcp_schema.{h,cc}`). Also the SH-Review fixes for 90: capped URL,
+  no parsing of oversized messages, bounded early results, "cancellation was requested".
+- **91 fix 1** (SH-Review): page tool names belong to one document (no timed refusal), replies of `webmcp-enable` bound to
+  that enable, stream sockets reserved on the server thread, streams closed on handler teardown, digests instead of
+  definitions as history, stricter schemas, size limit on the serialized JSON. **Fix 2**: names count up over all clients from
+  a random start, held replies wait for the current read, bounded enum work, no repeated work per registration.
+- **91 fix 4**: `webmcp-enable` before the tab committed its first page is an error (it used to succeed with no tools and
+  lapse).
+- **State:** Mac (cross-built on MAGWIN) and Linux dev builds of 37dc708c12 green, incremental (at most 185 steps, about
+  3 min). smoke-all with network: Mac 22/22; Linux 23/23 headless and 21/21 x11 before fix 4, `smoke-webmcp` 117/117 with
+  it. Claude Code 2.1.354 calls page tools by their native names, with and without tool search. Design: `plans/WEBMCP-TOOLS.md`.

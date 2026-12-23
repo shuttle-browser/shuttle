@@ -144,6 +144,7 @@ never close the browser, local pages only (anything needing the internet skips u
 | --- | --- |
 | `smoke-cdp.mjs` | WebUI pages load, no JS exceptions/errors outside its `EXPECTED` list, browser context, credentials stub |
 | `smoke-mcp.mjs --phase1\|--phase2` | MCP server: agents/identity, isolation, popups, viewport; phase 2 after a restart: persistence |
+| `smoke-webmcp.mjs` | WebMCP: `document.modelContext` on by default, `webmcp-tools` / `webmcp-call` (results, errors, timeout, outdated ids, navigation, iframes) |
 | `smoke-session-cdp.mjs` | per-session CDP endpoint (optional Playwright / agent-browser via `PLAYWRIGHT_CORE`, `AGENT_BROWSER`) |
 | `smoke-tab-guards.mjs` | session lifetime: createTarget tabs close with their connection, idle timeout, `update-session`, `open-session` warning (own launch in smoke-all, `--shuttle-session-idle-timeout=8s`) |
 | `smoke-throwaway.mjs <udd>` | throwaway agents: generated id, refusals, in-memory storage (GPU caches only on disk), save-text files and partition dir deleted with the agent, expiry, the cap (own launch in smoke-all, `--shuttle-throwaway-idle-timeout=6s --shuttle-max-throwaway-agents=4`) |

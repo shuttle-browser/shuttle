@@ -79,6 +79,8 @@ source_set("impl") {
     "home_tab.cc",
     "home_tab_manager.cc",
     "home_tab_manager.h",
+    "mcp_clients.cc",
+    "mcp_clients.h",
     "mcp_tools.cc",
     "mcp_tools.h",
     "page_tools.cc",
@@ -93,6 +95,10 @@ source_set("impl") {
     "shuttle_service.cc",
     "shuttle_service_factory.cc",
     "update_checker.cc",
+    "webmcp_schema.cc",
+    "webmcp_schema.h",
+    "webmcp_tools.cc",
+    "webmcp_tools.h",
   ]
 
   deps = [
@@ -103,6 +109,7 @@ source_set("impl") {
     "//base:i18n",
     "//chrome/browser:browser_features",
     "//chrome/browser:shell_integration",
+    "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/headless",
     "//chrome/browser/lifetime",
     "//chrome/browser/profiles:profile",
@@ -116,7 +123,10 @@ source_set("impl") {
     "//chrome/browser/ui/tabs:tab_group",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
+    "//chrome/browser/ui/tabs:utils",
     "//chrome/common:constants",
+    "//components/content_settings/core/browser",
+    "//components/content_settings/core/common",
     "//components/keep_alive_registry",
     "//components/keyed_service/content",
     "//components/pref_registry",

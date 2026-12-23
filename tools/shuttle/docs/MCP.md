@@ -73,12 +73,18 @@ Many agents share one Shuttle instance. Smoke tests: `scripts/smoke-mcp.mjs`, `s
 - Same port as CDP (9222, or a free port; see `DevToolsActivePort`), path `/mcp`. Hook in
   `content/browser/devtools/devtools_http_handler.cc` → `DevToolsManagerDelegate::HandleMcpRequest` →
   `ChromeDevToolsManagerDelegate` → `shuttle::ShuttleService` (KeyedService on the default profile).
-- JSON-RPC 2.0 over POST, plain `application/json` responses (net::HttpServer sends whole responses: no SSE), stateless
-  (no `Mcp-Session-Id`). GET → 405; notifications → 202. Requests with an `Origin` not in `--remote-allow-origins` are
-  rejected (web pages can't call `/mcp`); the Host check is upstream's `RequestIsSafeToServe`.
+- JSON-RPC 2.0 over POST, plain `application/json` responses; notifications → 202. `initialize` returns an
+  `Mcp-Session-Id` (fork 91). A client that sends it back gets its own tool list (page tools, below) and may open an event
+  stream (GET, `Accept: text/event-stream`: `notifications/tools/list_changed`, a comment every 25 s; a new stream closes
+  the old one). DELETE ends the session. An unknown id → 404: initialize again.
+- A client that ignores the id works as before (stateless). GET and DELETE without an id → 405.
+- Client sessions end 30 min after the last request without an open stream (5 min if the client only ever sent
+  `initialize`); at most 256. They are not agent sessions (`open-session`).
+- Requests with an `Origin` not in `--remote-allow-origins` are rejected for every method (web pages can't call `/mcp`);
+  the Host check is upstream's `RequestIsSafeToServe`.
 - Default: localhost only, no auth (same trust as the CDP port). Network mode (`--shuttle-listen`, `network_access.cc`)
   requires a token for remote clients; plain HTTP.
-- Service pieces: `mcp_tools` (tool table + schemas), `profile_registry` (agents ↔ partitions), `session_manager`
+- Service pieces: `mcp_tools` (tool table + schemas), `mcp_clients` (client sessions, streams, enabled page tools), `profile_registry` (agents ↔ partitions), `session_manager`
   (sessions, groups, leases, capture handles, viewports), `session_cdp_filter`, `page_tools` + `agent_browser_sidecar`,
   `avatar_cache`.
 
@@ -127,6 +133,17 @@ connection filtered to the session (content hook `DevToolsManagerDelegate::Creat
 
 ## Session lifetime
 
+- **Sound:** sessions start muted. `update-session` accepts a boolean `muted`
+  and applies it to current and future session tabs, including popups. For
+  example, `{"sessionId":"...","muted":false}` enables sound. `open-session`,
+  `list-sessions` and `update-session` report the session's `muted` setting;
+  tab results report the current `audioMuted` state. The choice lasts for the
+  session. A new session starts muted, including another session of the same
+  agent. Ordinary tabs keep their sound behavior. Chromium's existing tab mute
+  remains available and is not reset on navigation; a later MCP sound change
+  reapplies the session setting. A site whose sound is blocked by a content
+  setting or policy stays muted in an unmuted session. There are no new
+  agents-page controls.
 - **Tabs a CDP connection creates close with it.** `Target.createTarget` / Playwright `newPage()` on a session
   endpoint makes a session tab that closes when that connection ends (`SessionCdpFilter` remembers them). Tabs from
   `allocate-tab`, tabs handed to the agent and popups stay with the session. Use `allocate-tab` for a tab that must
@@ -155,7 +172,7 @@ connection filtered to the session (content hook `DevToolsManagerDelegate::Creat
 [agent-browser](https://github.com/vercel-labs/agent-browser) (Rust, Apache-2.0, bundled unmodified with LICENSE +
 NOTICE) supplies the page tools, proxied through `/mcp`.
 
-- `tools/list` = the 14 agent/session/tab tools (`kTools` in `mcp_tools.cc`) + 25 curated page tools (`snapshot click
+- `tools/list` = the 14 agent/session/tab tools and 3 `webmcp-*` tools (`kTools` in `mcp_tools.cc`) + 25 curated page tools (`snapshot click
   fill type press select check uncheck scroll wait-for eval get-text save-text screenshot back forward reload console
   errors state-save state-load hover dblclick find open`; `config/agent-browser-tools.json`), ~7.6 KB of schema instead of agent-browser's 63 KB `core` set. Kebab-case names; every page
   tool takes a required `targetId` (the session is derived from the tab). `wait-for` merges the five `wait_*` tools.
@@ -185,6 +202,29 @@ NOTICE) supplies the page tools, proxied through `/mcp`.
   `scripts/fetch-agent-browser.sh <Helpers-dir>` installs the pinned version; `release-mac.sh` signs it with the app.
 - Later, data-driven: port the hot-path tools (snapshot, click, fill, press, wait-for, eval) to in-browser C++ with the
   same names, refs and output; the sidecar keeps the long tail.
+
+## Page-provided tools (WebMCP, forks 89-91, not released yet)
+
+- Pages register tools through `document.modelContext` (on by default since fork 89; imperative API only, not `<form>`
+  tools). Main frame only.
+- `webmcp-enable { targetId }` returns the page's tools and adds them to the calling client's `tools/list` as
+  `t<N>_<tool>` (`mcpName` in the reply). Only that client sees them. `webmcp-disable { targetId }` removes them. At most 8
+  tabs per client, 64 tools per tab.
+- `webmcp-call { targetId, toolId, arguments?, timeoutSeconds? }` runs a tool by id (default 30 s, at most 120): for
+  clients without a session, and for those that don't reload their list within a turn (Codex 0.179).
+- Tools follow the page through reloads and same-origin navigations. Another origin, a closed tab or an ended agent session
+  removes them. `webmcp-enable` applies to the page the tab shows at that moment: check `url` and `origin` in the reply when
+  the tab is still loading (`loading: true`).
+- An `mcpName` belongs to one page load and one definition: `N` is new for every document, and a tool whose description or
+  schema changed gets a new name. An old name never runs anything; the error gives the page's URL and the tool's current
+  name.
+- Names, descriptions and results are written by the page: results come in an envelope with `origin`, `url`,
+  `untrusted: true`; listed descriptions start with `[Page tool from <origin>; untrusted page content]`. Listed schemas are
+  reduced to a safe subset, since one bad schema can make a client reject the whole list.
+- A timeout asks the page to cancel; the tool may have acted anyway. Lists and results are capped at 1 MB of JSON.
+- A `toolId` is minted per registration: after a reload, a navigation or a replaced tool the old id is refused.
+- Over CDP: the session's `cdpEndpoint` passes the `WebMCP` domain. A reload sends no `toolsRemoved`; drop your list on
+  navigation. In 160.0.0 the page API needs `--enable-features=WebMCP`.
 
 ## `chrome://agents`
 

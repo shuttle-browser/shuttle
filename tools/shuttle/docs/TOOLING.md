@@ -233,7 +233,8 @@ A lintian pass at the end is advisory. Each run takes about 2 min (xz). `dest` d
     unattended `dnf makecache` after installing a package with the repo switch on. The installer pre-imports the key
     (`rpm --import`). The package can't do that itself: a scriptlet can't run `rpm` (the rpm database is locked).
   - Needs `SHUTTLE_CF_ACCOUNT` in `~/.shuttle/env`, wrangler logged in (run from `$SHUTTLE_ROOT/shuttle-website`), and
-    `pinentry-mac` as the gpg-agent pinentry (the passphrase dialog; no tty in agent shells).
+    `pinentry-mac` as the gpg-agent pinentry (no tty in agent shells). pinentry-mac reads the saved passphrase from the
+    macOS Keychain, so signing shows no dialog; without brew `gnupg` + `pinentry-mac` it fails with "No pinentry".
 - **ssh joins arguments:** `ssh host bash -s -- "$a" "$b c"` sends one command line, so `"$b c"` arrives as two words.
   Pass lists as separate words and rebuild them on the remote side (`shift; LIST="$*"`).
 - **Installer** (`curl -fsSL https://get.shuttlebrowser.com | bash`): source `assets/install.sh`, copied to the website's
@@ -708,6 +709,12 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 
 ## Gotchas
 
+- **Mac brew tools** (2026-12-15, after a brew cleanup): the Mac tooling needs brew `sccache` (dev builds), `gnupg` +
+  `pinentry-mac` (package signing), `rpm` (`rpmsign`), `shellcheck` (`check-scripts.sh`), `gh`, `gitleaks`,
+  `coreutils` (`gtimeout`, `gsha256sum`), `xz`, `zstd`, `rsync`, `pkg-config`, `ripgrep`. nfpm, dpkg, lintian,
+  apt-ftparchive and createrepo_c run on the Linux build host; sccache-dist on MAGWIN. A new shellcheck can add
+  checks that fail `check-scripts.sh` on unchanged scripts (0.12.0: SC2337, `cmd | grep -q` under pipefail; use
+  `grep -q … < <(cmd)`).
 - **Session CDP filter vs upstream protocol additions** (160): `chrome/browser/shuttle/session_cdp_filter.cc` checks a
   fixed list of methods; new upstream commands pass unchecked. 160's `Target.loadTarget` (any tab by id, browser-wide)
   slipped through until 87 fix 3. After every merge, diff `third_party/blink/public/devtools_protocol/` between the
@@ -880,6 +887,9 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   sccache server (`sccache --stop-server`), restart the build.
 - **Don't wait on a process with `pgrep -f <pattern>` from a shell whose command line contains the pattern**: it
   matches itself and never ends. Wait on the PID (`while kill -0 <pid>`) or a log line.
+- **What a `runtime_enabled_features.json5` edit rebuilds** (2026-12-22): 24 generator targets read it, but a `status` flip
+  changed only `runtime_enabled_features.cc`. Check without a build: `gn refs` for the targets, `gn desc --format=json` for
+  script and args, run old and new into scratch dirs, compare with the scratch path stripped (outputs embed it).
 - **Estimating a rebuild**: a siso dry run (`siso ninja -C out/<Dir> -n -offline chrome`) undercounts, because
   regenerated headers (mojom, json5, grit) only dirty their includers at build time. `siso query deps -C out/<Dir>`
   dumps the deps log of the last build (~18M lines, 6 s); counting objects that include a changed file or a

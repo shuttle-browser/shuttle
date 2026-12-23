@@ -24,6 +24,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/shuttle/agent_usage.h"
 #include "chrome/browser/shuttle/avatar_cache.h"
+#include "chrome/browser/shuttle/mcp_clients.h"
 #include "chrome/browser/shuttle/mcp_tools.h"
 #include "chrome/browser/shuttle/page_tools.h"
 #include "chrome/browser/shuttle/profile_registry.h"
@@ -50,7 +51,10 @@ constexpr char kInstructions[] =
     "persist). Flow: create-agent (once) -> open-session (agent id) -> "
     "allocate-tab -> snapshot / click / fill ... (page tools, take the "
     "targetId from allocate-tab; refs are @eN from snapshot) -> release-tab / "
-    "close-session when done. Or drive the tab yourself through the session's "
+    "close-session when done. A page may offer its own tools (WebMCP): "
+    "webmcp-enable adds them to your tool list, then call them directly "
+    "(webmcp-call if they don't show up). Or drive the tab yourself through "
+    "the session's "
     "cdpEndpoint (Playwright connectOverCDP(cdpEndpoint), agent-browser --cdp "
     "<cdpEndpoint>): it only sees the session's tabs and the agent's storage. "
     "Don't use the browser-wide endpoint (/json/version) for agent work.";
@@ -60,11 +64,16 @@ constexpr int kParseError = -32700;
 constexpr int kInvalidRequest = -32600;
 constexpr int kMethodNotFound = -32601;
 constexpr int kInvalidParams = -32602;
+constexpr int kSessionNotFound = -32001;
 
 constexpr int kHttpOk = 200;
 constexpr int kHttpAccepted = 202;
 constexpr int kHttpBadRequest = 400;
+constexpr int kHttpNotFound = 404;
+constexpr int kHttpMethodNotAllowed = 405;
+constexpr int kHttpNotAcceptable = 406;
 constexpr char kJson[] = "application/json";
+constexpr char kText[] = "text/plain";
 
 std::string Serialize(const base::DictValue& message) {
   return base::WriteJson(message).value_or("{}");
@@ -88,7 +97,9 @@ std::string ErrorMessage(const base::Value& id,
                base::DictValue().Set("code", code).Set("message", message)));
 }
 
-base::DictValue InitializeResult(const base::DictValue* params) {
+// `list_changed`: the client can be told about changes (it has a session).
+base::DictValue InitializeResult(const base::DictValue* params,
+                                 bool list_changed) {
   std::string_view version = kProtocolVersions[0];
   if (params) {
     if (const std::string* requested = params->FindString("protocolVersion")) {
@@ -103,11 +114,10 @@ base::DictValue InitializeResult(const base::DictValue* params) {
       .Set("protocolVersion", version)
       .Set("capabilities",
            base::DictValue().Set(
-               "tools", base::DictValue().Set("listChanged", false)))
-      .Set("serverInfo",
-           base::DictValue()
-               .Set("name", "shuttle")
-               .Set("version", version_info::GetVersionNumber()))
+               "tools", base::DictValue().Set("listChanged", list_changed)))
+      .Set("serverInfo", base::DictValue()
+                             .Set("name", "shuttle")
+                             .Set("version", version_info::GetVersionNumber()))
       .Set("instructions", kInstructions);
 }
 
@@ -188,10 +198,11 @@ ShuttleService::ShuttleService(Profile* profile)
       page_tools_(std::make_unique<PageToolManager>(sessions_.get(),
                                                     profiles_.get(),
                                                     profile->GetPath())),
+      mcp_clients_(std::make_unique<McpClients>(sessions_.get())),
       usage_(std::make_unique<AgentUsageService>(profile)),
       updates_(std::make_unique<UpdateChecker>(profile)) {
   sessions_->SetSessionClosedCallback(base::BindRepeating(
-      &PageToolManager::OnSessionClosed, base::Unretained(page_tools_.get())));
+      &ShuttleService::OnSessionClosed, weak_factory_.GetWeakPtr()));
 }
 
 ShuttleService::~ShuttleService() = default;
@@ -201,22 +212,71 @@ ShuttleService* ShuttleService::Get(Profile* profile) {
   return ShuttleServiceFactory::GetForProfile(profile);
 }
 
-void ShuttleService::HandleMcpRequest(const std::string& host,
-                                          const std::string& body,
-                                          HttpResponseCallback callback) {
+void ShuttleService::OnSessionClosed(const std::string& session_id) {
+  page_tools_->OnSessionClosed(session_id);
+  mcp_clients_->OnSessionClosed(session_id);
+}
+
+void ShuttleService::HandleMcpRequest(McpRequest request,
+                                      McpResponseCallback callback) {
+  const bool known =
+      !request.session_id.empty() && mcp_clients_->Touch(request.session_id);
+  if (request.method != "POST" &&
+      (request.session_id.empty() ||
+       (request.method != "GET" && request.method != "DELETE"))) {
+    McpResponse response(kHttpMethodNotAllowed, kText,
+                         "The MCP endpoint accepts POST, and GET and DELETE "
+                         "with an Mcp-Session-Id.");
+    response.allow = request.session_id.empty() ? "POST" : "GET, POST, DELETE";
+    std::move(callback).Run(std::move(response));
+    return;
+  }
+  if (!request.session_id.empty() && !known) {
+    // The client is expected to initialize again.
+    std::move(callback).Run(McpResponse(
+        kHttpNotFound, kJson,
+        ErrorMessage(base::Value(), kSessionNotFound, "Session not found")));
+    return;
+  }
+  if (request.method == "POST") {
+    HandleMcpPost(std::move(request), std::move(callback));
+    return;
+  }
+  if (request.method == "DELETE") {
+    mcp_clients_->Remove(request.session_id);
+    std::move(callback).Run(McpResponse(kHttpOk, kText, std::string()));
+    return;
+  }
+  if (base::ToLowerASCII(request.accept).find("text/event-stream") ==
+      std::string::npos) {
+    std::move(callback).Run(McpResponse(kHttpNotAcceptable, kText,
+                                        "GET needs Accept: text/event-stream"));
+    return;
+  }
+  McpResponse response;
+  response.stream = true;
+  response.stream_closed = mcp_clients_->OpenStream(
+      request.session_id, std::move(request.write_stream),
+      std::move(request.close_stream));
+  std::move(callback).Run(std::move(response));
+}
+
+void ShuttleService::HandleMcpPost(McpRequest request,
+                                   McpResponseCallback callback) {
   const base::Value null_id;
   std::optional<base::Value> parsed =
-      base::JSONReader::Read(body, base::JSON_PARSE_RFC);
+      base::JSONReader::Read(request.body, base::JSON_PARSE_RFC);
   if (!parsed) {
-    std::move(callback).Run(kHttpBadRequest, kJson,
-                            ErrorMessage(null_id, kParseError, "Parse error"));
+    std::move(callback).Run(
+        McpResponse(kHttpBadRequest, kJson,
+                    ErrorMessage(null_id, kParseError, "Parse error")));
     return;
   }
   if (!parsed->is_dict()) {
     // JSON-RPC batches were removed from MCP in 2025-06-18.
-    std::move(callback).Run(
+    std::move(callback).Run(McpResponse(
         kHttpBadRequest, kJson,
-        ErrorMessage(null_id, kInvalidRequest, "Expected a JSON-RPC object"));
+        ErrorMessage(null_id, kInvalidRequest, "Expected a JSON-RPC object")));
     return;
   }
   const base::DictValue& message = parsed->GetDict();
@@ -224,60 +284,56 @@ void ShuttleService::HandleMcpRequest(const std::string& host,
   const base::Value* id = message.Find("id");
   if (!method) {
     // A response or malformed message; nothing to answer.
-    std::move(callback).Run(kHttpAccepted, kJson, std::string());
+    std::move(callback).Run(McpResponse(kHttpAccepted, kJson, std::string()));
     return;
   }
   if (!id) {
     // Notifications (notifications/initialized, cancelled, ...).
-    std::move(callback).Run(kHttpAccepted, kJson, std::string());
+    std::move(callback).Run(McpResponse(kHttpAccepted, kJson, std::string()));
     return;
   }
+  mcp_clients_->MarkUsed(request.session_id);
   const base::DictValue* params = message.FindDict("params");
 
+  auto reply = [&callback](std::string body) {
+    std::move(callback).Run(McpResponse(kHttpOk, kJson, std::move(body)));
+  };
+
   if (*method == "initialize") {
-    std::move(callback).Run(kHttpOk, kJson,
-                            ResultMessage(*id, InitializeResult(params)));
+    std::string client_id = mcp_clients_->Create();
+    McpResponse response(
+        kHttpOk, kJson,
+        ResultMessage(*id, InitializeResult(params, !client_id.empty())));
+    response.session_id = std::move(client_id);
+    std::move(callback).Run(std::move(response));
     return;
   }
   if (*method == "ping") {
-    std::move(callback).Run(kHttpOk, kJson,
-                            ResultMessage(*id, base::DictValue()));
+    reply(ResultMessage(*id, base::DictValue()));
     return;
   }
   if (*method == "tools/list") {
-    std::move(callback).Run(kHttpOk, kJson,
-                            ResultMessage(*id, ToolsListResult()));
+    base::DictValue result = ToolsListResult();
+    mcp_clients_->ListPageTools(request.session_id, *result.FindList("tools"));
+    reply(ResultMessage(*id, std::move(result)));
     return;
   }
   if (*method != "tools/call") {
-    std::move(callback).Run(
-        kHttpOk, kJson,
-        ErrorMessage(*id, kMethodNotFound, "Method not found: " + *method));
+    reply(ErrorMessage(*id, kMethodNotFound, "Method not found: " + *method));
     return;
   }
 
   const std::string* name = params ? params->FindString("name") : nullptr;
   const base::DictValue* arguments =
       params ? params->FindDict("arguments") : nullptr;
-  base::DictValue empty_arguments;
-  ToolContext context{this, host};
-  if (const std::string working =
-          arguments ? TouchSessionOf(*arguments) : std::string();
-      !working.empty()) {
-    // The call keeps its session from idling out until it answers (or its
-    // callback is dropped).
-    sessions_->BeginWork(working);
-    callback = base::BindOnce(
-        [](base::ScopedClosureRunner end_work, HttpResponseCallback callback,
-           int status, std::string content_type, std::string body) {
-          end_work.RunAndReset();
-          std::move(callback).Run(status, std::move(content_type),
-                                  std::move(body));
-        },
-        base::ScopedClosureRunner(base::BindOnce(
-            &SessionManager::EndWork, sessions_->GetWeakPtr(), working)),
-        std::move(callback));
-  }
+  auto [on_result, on_unknown] = base::SplitOnceCallback(std::move(callback));
+  ToolCallback done = base::BindOnce(
+      [](base::Value id, McpResponseCallback callback, ToolResult result) {
+        std::move(callback).Run(McpResponse(
+            kHttpOk, kJson, ResultMessage(id, std::move(result).ToValue())));
+      },
+      id->Clone(), std::move(on_result));
+
   const Tool* tool = nullptr;
   if (name) {
     for (const Tool& candidate : GetTools()) {
@@ -286,36 +342,47 @@ void ShuttleService::HandleMcpRequest(const std::string& host,
       }
     }
   }
-  if (!tool && name && PageToolManager::IsPageTool(*name)) {
+  const bool sidecar_tool = !tool && name && PageToolManager::IsPageTool(*name);
+  // Before the arguments are read as Shuttle's: they are the page tool's own.
+  if (!tool && !sidecar_tool && name &&
+      mcp_clients_->CallPageTool(request.session_id, *name,
+                                 params->Find("arguments"), done)) {
+    return;
+  }
+  if (!tool && !sidecar_tool) {
+    std::move(on_unknown)
+        .Run(McpResponse(
+            kHttpOk, kJson,
+            ErrorMessage(*id, kInvalidParams,
+                         base::StrCat({"Unknown tool: ", name ? *name : ""}))));
+    return;
+  }
+
+  base::DictValue empty_arguments;
+  ToolContext context{this, request.host, request.session_id};
+  if (const std::string working =
+          arguments ? TouchSessionOf(*arguments) : std::string();
+      !working.empty()) {
+    // The call keeps its session from idling out until it answers (or its
+    // callback is dropped).
+    sessions_->BeginWork(working);
+    done = base::BindOnce(
+        [](base::ScopedClosureRunner end_work, ToolCallback done,
+           ToolResult result) {
+          end_work.RunAndReset();
+          std::move(done).Run(std::move(result));
+        },
+        base::ScopedClosureRunner(base::BindOnce(
+            &SessionManager::EndWork, sessions_->GetWeakPtr(), working)),
+        std::move(done));
+  }
+  if (sidecar_tool) {
     // Page tools answer asynchronously (the sidecar round trip).
-    page_tools_->Call(
-        *name, context, arguments ? *arguments : empty_arguments,
-        base::BindOnce(
-            [](base::Value id, HttpResponseCallback callback,
-               ToolResult result) {
-              std::move(callback).Run(
-                  kHttpOk, kJson,
-                  ResultMessage(id, std::move(result).ToValue()));
-            },
-            id->Clone(), std::move(callback)));
+    page_tools_->Call(*name, context, arguments ? *arguments : empty_arguments,
+                      std::move(done));
     return;
   }
-  if (!tool) {
-    std::move(callback).Run(
-        kHttpOk, kJson,
-        ErrorMessage(*id, kInvalidParams,
-                     base::StrCat({"Unknown tool: ", name ? *name : ""})));
-    return;
-  }
-  tool->run(context, arguments ? *arguments : empty_arguments,
-            base::BindOnce(
-                [](base::Value id, HttpResponseCallback callback,
-                   ToolResult result) {
-                  std::move(callback).Run(
-                      kHttpOk, kJson,
-                      ResultMessage(id, std::move(result).ToValue()));
-                },
-                id->Clone(), std::move(callback)));
+  tool->run(context, arguments ? *arguments : empty_arguments, std::move(done));
 }
 
 base::expected<std::string, std::string> ShuttleService::CreateThrowawayAgent(
@@ -492,6 +559,7 @@ void ShuttleService::Shutdown() {
   sessions_->RecordAllActivity();
   profiles_->FlushAllCookies();
   page_tools_->Shutdown();
+  mcp_clients_->Shutdown();
 }
 
 std::unique_ptr<content::DevToolsManagerDelegate::ConnectionFilter>
