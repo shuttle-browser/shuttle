@@ -135,7 +135,9 @@ connection filtered to the session (content hook `DevToolsManagerDelegate::Creat
   session. A new session starts muted, including another session of the same
   agent. Ordinary tabs keep their sound behavior. Chromium's existing tab mute
   remains available and is not reset on navigation; a later MCP sound change
-  reapplies the session setting. There are no new agents-page controls.
+  reapplies the session setting. A site whose sound is blocked by a content
+  setting or policy stays muted in an unmuted session. There are no new
+  agents-page controls.
 - **Tabs a CDP connection creates close with it.** `Target.createTarget` / Playwright `newPage()` on a session
   endpoint makes a session tab that closes when that connection ends (`SessionCdpFilter` remembers them). Tabs from
   `allocate-tab`, tabs handed to the agent and popups stay with the session. Use `allocate-tab` for a tab that must
