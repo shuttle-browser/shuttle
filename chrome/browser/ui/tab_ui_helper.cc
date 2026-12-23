@@ -172,7 +172,9 @@ bool TabUIHelper::IsMonochromeFavicon() {
 
 ui::ImageModel TabUIHelper::GetFavicon() {
   if (pending_navigation_state_.has_value()) {
-    return pending_navigation_state_->favicon;
+    return pending_navigation_state_->favicon.IsEmpty()
+               ? GetDefaultFavicon()
+               : pending_navigation_state_->favicon;
   }
 
   // When the page provides no favicon of its own, use the tab-background-aware
@@ -184,16 +186,7 @@ ui::ImageModel TabUIHelper::GetFavicon() {
   const favicon::FaviconDriver* const favicon_driver =
       favicon::ContentFaviconDriver::FromWebContents(web_contents());
   if (!favicon_driver || !favicon_driver->FaviconIsValid()) {
-    // Cache the model so repeated calls return an equal ImageModel; TabData
-    // compares favicons by value, and a fresh BindRepeating each call would
-    // never compare equal. The bound resolver still re-runs at raster time, so
-    // the variant continues to track the tab's and window's active state.
-    if (default_favicon_model_.IsEmpty()) {
-      default_favicon_model_ =
-          favicon::GetDefaultFaviconModel(base::BindRepeating(
-              &GetDefaultFaviconBackgroundColorId, tab().GetWeakPtr()));
-    }
-    return default_favicon_model_;
+    return GetDefaultFavicon();
   }
 
   return ui::ImageModel::FromImage(
@@ -378,6 +371,19 @@ void TabUIHelper::NotifyTabUIChanged(
 
 tabs::TabNetworkState TabUIHelper::GetTabNetworkState() {
   return tabs::TabNetworkStateForWebContents(tab().GetContents());
+}
+
+ui::ImageModel TabUIHelper::GetDefaultFavicon() {
+  // Cache the model so repeated calls return an equal ImageModel; TabData
+  // compares favicons by value, and a fresh BindRepeating each call would
+  // never compare equal. The bound resolver still re-runs at raster time, so
+  // the variant continues to track the tab's and window's active state.
+  if (default_favicon_model_.IsEmpty()) {
+    default_favicon_model_ =
+        favicon::GetDefaultFaviconModel(base::BindRepeating(
+            &GetDefaultFaviconBackgroundColorId, tab().GetWeakPtr()));
+  }
+  return default_favicon_model_;
 }
 
 void TabUIHelper::OnGetPendingNavigationFaviconImageResult(

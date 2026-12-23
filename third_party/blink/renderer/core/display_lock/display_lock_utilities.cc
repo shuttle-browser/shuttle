@@ -7,6 +7,7 @@
 #include "base/feature_list.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
+#include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/display_lock/display_lock_context.h"
 #include "third_party/blink/renderer/core/display_lock/display_lock_document_state.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -16,6 +17,7 @@
 #include "third_party/blink/renderer/core/dom/scroll_marker_group_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/scroll_marker_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/slot_assignment_engine.h"
+#include "third_party/blink/renderer/core/dom/slot_assignment_recalc_forbidden_scope.h"
 #include "third_party/blink/renderer/core/dom/text.h"
 #include "third_party/blink/renderer/core/editing/editing_boundary.h"
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
@@ -31,6 +33,7 @@
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
+#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -369,31 +372,37 @@ DisplayLockUtilities::ActivatableLockedInclusiveAncestors(
 VectorOf<Element> DisplayLockUtilities::InclusiveAncestorsOfRange(
     const Range& range) {
   VectorOf<Element> elements;
+  Node* first_node = range.FirstNode();
+  if (!first_node) {
+    return elements;
+  }
+  Node* past_last_node = range.PastLastNode();
+  HeapHashSet<Member<Element>> seen;
+  auto add_if_new = [&](Node& node) {
+    if (auto* element = DynamicTo<Element>(node);
+        element && seen.insert(element).is_new_entry) {
+      elements.push_back(element);
+    }
+  };
   // Ranges use NodeTraversal::Next to go in between their start and end nodes,
   // and will access the layout information of each of those nodes. In order to
   // ensure that each of these nodes has unlocked layout information, we have to
   // do a scoped unlock for each of those nodes by unlocking all of their flat
   // tree ancestors.
-  for (Node* node = range.FirstNode(); node != range.PastLastNode();
+  for (Node* node = first_node; node && node != past_last_node;
        node = NodeTraversal::Next(*node)) {
     if (node->IsChildOfShadowHost()) {
       // This node may be slotted into another place in the flat tree, so we
       // have to do a flat tree parent traversal for it.
       for (Node& ancestor : AncestorTraversal(node, true)) {
-        if (Element* element = DynamicTo<Element>(ancestor)) {
-          elements.push_back(element);
-        }
+        add_if_new(ancestor);
       }
     } else {
-      if (Element* element = DynamicTo<Element>(node)) {
-        elements.push_back(element);
-      }
+      add_if_new(*node);
     }
   }
-  for (Node& node : AncestorTraversal(range.FirstNode(), true)) {
-    if (Element* element = DynamicTo<Element>(node)) {
-      elements.push_back(element);
-    }
+  for (Node& node : AncestorTraversal(first_node, true)) {
+    add_if_new(node);
   }
   return elements;
 }
@@ -426,8 +435,7 @@ DisplayLockUtilities::ScopedForcedUpdate::Impl::Impl(
 
   for (Element* element : InclusiveAncestorsOfRange(*range)) {
     if (DisplayLockContext* context = element->GetDisplayLockContext()) {
-      forced_context_set_.insert(context);
-      context->NotifyForcedUpdateScopeStarted(phase_, emit_warnings_);
+      ForceDisplayLockIfNeeded(context);
     }
   }
 }
@@ -516,16 +524,15 @@ void DisplayLockUtilities::ScopedForcedUpdate::Impl::Destroy() {
 
 void DisplayLockUtilities::ScopedForcedUpdate::Impl::
     AddForcedUpdateScopeForContext(DisplayLockContext* context) {
-  if (!forced_context_set_.Contains(context)) {
-    ForceDisplayLockIfNeeded(context);
-  }
+  ForceDisplayLockIfNeeded(context);
 }
 
 void DisplayLockUtilities::ScopedForcedUpdate::Impl::ForceDisplayLockIfNeeded(
     DisplayLockContext* context) {
-  if (!only_cv_auto_ ||
-      context->IsActivatable(DisplayLockActivationReason::kViewport)) {
-    forced_context_set_.insert(context);
+  const bool need_to_force =
+      !only_cv_auto_ ||
+      context->IsActivatable(DisplayLockActivationReason::kViewport);
+  if (need_to_force && forced_context_set_.insert(context).is_new_entry) {
     context->NotifyForcedUpdateScopeStarted(phase_, emit_warnings_);
   }
 }
@@ -1157,6 +1164,41 @@ bool DisplayLockUtilities::IsPotentialStyleRecalcRoot(const Node& node) {
   if (!context->ShouldStyleChildren())
     return context->IsElementDirtyForStyleRecalc();
   return false;
+}
+
+void DisplayLockUtilities::NotifyStyleWasSkippedForContainer(const Node& node) {
+  if (!RuntimeEnabledFeatures::
+          DisplayLockPropagateDirtyBitsWhenAllowedEnabled()) {
+    return;
+  }
+  Document& document = node.GetDocument();
+  if (!document.GetDisplayLockDocumentState().HasActivatableLocks() ||
+      !DisplayLockContext::ShouldAllowStyleForAccessibility(document)) {
+    return;
+  }
+  const StyleEngine& style_engine = document.GetStyleEngine();
+  Element* interleaving_root = nullptr;
+  if (style_engine.InInterleavedStyleRecalc()) {
+    interleaving_root = style_engine.GetInterleavingRecalcRoot();
+    // A null interleaving root during interleaved style recalc means the root
+    // is a pseudo-element, whose ancestors are already in layout.
+    if (!interleaving_root) {
+      return;
+    }
+  }
+  SlotAssignmentRecalcForbiddenScope forbid_slot_recalc(document);
+  for (Node& ancestor : FlatTreeTraversal::InclusiveAncestorsOf(node)) {
+    if (&ancestor == interleaving_root) {
+      break;
+    }
+    auto* element = DynamicTo<Element>(ancestor);
+    if (!element) {
+      continue;
+    }
+    if (DisplayLockContext* context = element->GetDisplayLockContext()) {
+      context->NotifyStyleWasSkippedForContainer();
+    }
+  }
 }
 
 }  // namespace blink

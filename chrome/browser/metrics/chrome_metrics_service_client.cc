@@ -1018,7 +1018,8 @@ void ChromeMetricsServiceClient::RegisterUKMProviders() {
 
   PrefService* local_state = g_browser_process->local_state();
   ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::InstallDateProvider>(local_state));
+      std::make_unique<metrics::InstallDateProvider>(
+          local_state, metrics::InstallDateProvider::Granularity::kDay));
 
   ukm_service_->RegisterMetricsProvider(
       std::make_unique<metrics::GPUMetricsProvider>());
@@ -1039,9 +1040,6 @@ void ChromeMetricsServiceClient::RegisterUKMProviders() {
       std::make_unique<metrics::ComponentMetricsProvider>(
           std::make_unique<ChromeComponentMetricsProviderDelegate>(
               g_browser_process->component_updater())));
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::EntropyStateProvider>(local_state));
 
 #if BUILDFLAG(IS_ANDROID)
   ukm_service_->RegisterMetricsProvider(

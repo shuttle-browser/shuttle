@@ -8,11 +8,14 @@
 
 #include <algorithm>
 #include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
+#include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -38,6 +41,7 @@
 #include "services/network/public/cpp/resource_request_body.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
+#include "url/gurl.h"
 
 namespace download {
 namespace {
@@ -93,6 +97,20 @@ bool CanActivateMoreDownloads(Configuration* config,
     return false;
   }
   return true;
+}
+
+// The Download Service only supports HTTP(S) downloads. This is checked both
+// for new requests and for entries loaded from the database, since the
+// database lives on disk and its contents must not be trusted.
+bool IsSupportedUrl(const GURL& url) {
+  return url.is_valid() && url.SchemeIsHTTPOrHTTPS();
+}
+
+// Only GET requests without upload data can safely be resumed or retried by
+// DownloadItemImpl::Resume(), which always issues a GET request.
+bool CanResumeOrRetryEntry(const Entry& entry) {
+  return !entry.has_upload_data &&
+         base::EqualsCaseInsensitiveASCII(entry.request_params.method, "GET");
 }
 
 Model::EntryList GetRunnableEntries(const Model::EntryList& list) {
@@ -195,7 +213,8 @@ void ControllerImpl::StartDownload(DownloadParams params) {
 
   // TODO(dtrainor): Validate all input parameters.
   DCHECK_LE(base::Time::Now(), params.scheduling_params.cancel_time);
-  if (!ValidateRequestHeaders(params.request_params.request_headers)) {
+  if (!IsSupportedUrl(params.request_params.url) ||
+      !ValidateRequestHeaders(params.request_params.request_headers)) {
     HandleStartDownloadResponse(params.client, params.guid,
                                 DownloadParams::StartResult::INTERNAL_ERROR,
                                 std::move(params.callback));
@@ -325,6 +344,11 @@ void ControllerImpl::ChangeDownloadCriteria(const std::string& guid,
   }
 
   UpdateDriverState(entry);
+  // UpdateDriverState() can call into the client, which may remove the entry.
+  entry = model_->Get(guid);
+  if (!entry) {
+    return;
+  }
 
   // Update the scheduling parameters.
   entry->scheduling_params = params;
@@ -499,7 +523,7 @@ void ControllerImpl::OnDownloadFailed(const DriverEntry& download,
   }
 
   if (!download.done && failure_type == FailureType::RECOVERABLE &&
-      !entry->has_upload_data) {
+      CanResumeOrRetryEntry(*entry)) {
     // Because the network offline signal comes later than actual download
     // failure, retry the download after a delay to avoid the retry to fail
     // immediately again.
@@ -797,6 +821,11 @@ void ControllerImpl::CancelOrphanedRequests() {
     if (!clients_->GetClient(entry->client)) {
       guids_to_remove.push_back(entry->guid);
       files_to_remove.insert(entry->target_file_path);
+    } else if (!IsSupportedUrl(entry->request_params.url)) {
+      // Drop entries restored from the database with an unsupported URL. Their
+      // target path comes from the same untrusted database, so leave the file
+      // alone.
+      guids_to_remove.push_back(entry->guid);
     }
   }
 
@@ -887,8 +916,8 @@ void ControllerImpl::ResolveInitialRequestStates() {
           case DriverEntry::State::INTERRUPTED:
             // The DriverEntry isn't done, so we need to set the Entry to the
             // 'active' state.
-            new_state =
-                entry->has_upload_data ? Entry::State::COMPLETE : active;
+            new_state = !CanResumeOrRetryEntry(*entry) ? Entry::State::COMPLETE
+                                                       : active;
             break;
           case DriverEntry::State::COMPLETE:  // Intentional fallthrough.
           // TODO(dtrainor, xingliu) Revisit this CANCELLED state to make sure
@@ -930,14 +959,13 @@ void ControllerImpl::ResolveInitialRequestStates() {
           // We are changing states to COMPLETE.  Handle this like a normal
           // completed download.
 
-          // Treat CANCELLED and INTERRUPTED as failures.  We have to assume the
-          // DriverEntry might not have persisted in time.
+          // Treat any non-COMPLETE driver state as a failure.  We have to
+          // assume the DriverEntry might not have persisted in time.
           CompletionType completion_type =
-              (!driver_entry.has_value() ||
-               driver_entry->state == DriverEntry::State::CANCELLED ||
-               driver_entry->state == DriverEntry::State::INTERRUPTED)
-                  ? CompletionType::UNKNOWN
-                  : CompletionType::SUCCEED;
+              (driver_entry.has_value() &&
+               driver_entry->state == DriverEntry::State::COMPLETE)
+                  ? CompletionType::SUCCEED
+                  : CompletionType::UNKNOWN;
           // TODO(shaktisahu) : May be set a completion type for upload.
           HandleCompleteDownload(completion_type, entry->guid);
         } else {
@@ -955,8 +983,15 @@ void ControllerImpl::ResolveInitialRequestStates() {
 void ControllerImpl::UpdateDriverStates() {
   DCHECK(startup_status_.Complete());
 
-  for (auto* entry : model_->PeekEntries())
-    UpdateDriverState(entry);
+  // UpdateDriverState() can call into clients, which can remove entries from
+  // the model, so iterate over a copy of the GUIDs rather than the entries.
+  std::vector<std::string> guids;
+  for (const Entry* entry : model_->PeekEntries()) {
+    guids.push_back(entry->guid);
+  }
+  for (const std::string& guid : guids) {
+    UpdateDriverStateWithGuid(guid);
+  }
 }
 
 void ControllerImpl::UpdateDriverStateWithGuid(const std::string& guid) {
@@ -967,6 +1002,10 @@ void ControllerImpl::UpdateDriverStateWithGuid(const std::string& guid) {
 
 void ControllerImpl::UpdateDriverState(Entry* entry) {
   DCHECK_EQ(controller_state_, State::READY);
+
+  // Some of the calls below can synchronously run client code that removes
+  // `entry` from the model, so keep a copy of its GUID to look it up again.
+  const std::string guid = entry->guid;
 
   if ((entry->state != Entry::State::ACTIVE &&
        entry->state != Entry::State::PAUSED) ||
@@ -1036,42 +1075,57 @@ void ControllerImpl::UpdateDriverState(Entry* entry) {
     }
 
     download::Client* client = clients_->GetClient(entry->client);
+    const bool can_resume_or_retry = CanResumeOrRetryEntry(*entry);
     bool requires_custom_params =
-        (entry->has_upload_data ||
-         (client && client->RequiresCustomRequestParameters())) &&
+        (client && client->RequiresCustomRequestParameters()) &&
         !guids_with_custom_request_params_.contains(entry->guid);
 
-    if (driver_entry.has_value() && !requires_custom_params) {
+    if (active && !driver_entry->paused) {
+      // Download is already running and unblocked; avoid disrupting or
+      // replaying in-flight non-GET/upload requests.
+    } else if (driver_entry.has_value() && can_resume_or_retry &&
+               !requires_custom_params) {
       driver_->ResumeWithFactory(entry->guid,
                                  entry->request_params.url_loader_factory,
                                  entry->request_params.initiator,
                                  entry->request_params.isolation_info);
     } else {
-      if (driver_entry.has_value() && entry->has_upload_data) {
-        // HTTP POST requests cannot be resumed, they must be restarted.
-        driver_->Remove(entry->guid, /*remove_file=*/false);
+      if (driver_entry.has_value() && !can_resume_or_retry) {
+        // Non-GET or upload requests cannot be resumed, they must be restarted.
+        driver_->Remove(guid, /*remove_file=*/false);
+        entry = model_->Get(guid);
+        if (!entry) {
+          return;
+        }
       }
       stats::LogEntryEvent(stats::DownloadEvent::START);
       PrepareToStartDownload(entry);
+      // The client is asked for upload data synchronously, and may remove the
+      // entry in response, e.g. when Background Fetch aborts the job.
+      if (!model_->Get(guid)) {
+        return;
+      }
     }
   }
 
-  log_sink_->OnServiceDownloadChanged(entry->guid);
+  log_sink_->OnServiceDownloadChanged(guid);
 }
 
 void ControllerImpl::PrepareToStartDownload(Entry* entry) {
-  pending_uploads_.insert(entry->guid);
+  // GetUploadData() below can remove `entry`, so don't use it after that.
+  const std::string guid = entry->guid;
+  pending_uploads_.insert(guid);
 
   auto* client = clients_->GetClient(entry->client);
   DCHECK(client);
 
   auto callback = base::BindOnce(&ControllerImpl::OnDownloadReadyToStart,
-                                 weak_ptr_factory_.GetWeakPtr(), entry->guid);
+                                 weak_ptr_factory_.GetWeakPtr(), guid);
 
   // To ensure no re-entrancy, we post the response again after receiving from
   // the client
-  client->GetUploadData(entry->guid, base::BindOnce(&RunOnDownloadReadyToStart,
-                                                    std::move(callback)));
+  client->GetUploadData(
+      guid, base::BindOnce(&RunOnDownloadReadyToStart, std::move(callback)));
 
   // Reset the timeout timer in case client doesn't respond.
   cancel_uploads_callback_.Reset(base::BindOnce(
@@ -1119,6 +1173,14 @@ void ControllerImpl::OnDownloadReadyToStart(const std::string& guid,
 
   auto driver_entry = driver_->Find(guid);
   if (driver_entry.has_value()) {
+    if (!CanResumeOrRetryEntry(*entry)) {
+      if (driver_entry->state == DriverEntry::State::IN_PROGRESS &&
+          !driver_entry->paused) {
+        return;
+      }
+      HandleCompleteDownload(CompletionType::FAIL, guid);
+      return;
+    }
     DVLOG(1) << "Download already exists. Resuming.";
     driver_->ResumeWithFactory(
         entry->guid, entry->request_params.url_loader_factory,
@@ -1230,6 +1292,15 @@ void ControllerImpl::HandleCompleteDownload(CompletionType type,
            << ", completion type: " << static_cast<int>(type)
            << ", file size:" << file_size;
 
+  if (driver_entry.has_value()) {
+    if (!driver_entry->url_chain.empty()) {
+      entry->url_chain = driver_entry->url_chain;
+    }
+    if (driver_entry->response_headers) {
+      entry->response_headers = driver_entry->response_headers;
+    }
+  }
+
   if (type == CompletionType::SUCCEED) {
     DCHECK(driver_entry.has_value());
     entry->target_file_path = driver_entry->current_file_path;
@@ -1332,10 +1403,20 @@ void ControllerImpl::ScheduleKillDownloadTaskIfNecessary() {
 }
 
 void ControllerImpl::KillTimedOutDownloads() {
+  // HandleCompleteDownload() can start other downloads, which can call into
+  // clients and remove entries, so collect the GUIDs first.
+  std::vector<std::string> guids_to_kill;
+  const base::Time now = base::Time::Now();
   for (const Entry* entry : model_->PeekEntries()) {
     if (entry->state != Entry::State::COMPLETE &&
-        entry->scheduling_params.cancel_time <= base::Time::Now()) {
-      HandleCompleteDownload(CompletionType::TIMEOUT, entry->guid);
+        entry->scheduling_params.cancel_time <= now) {
+      guids_to_kill.push_back(entry->guid);
+    }
+  }
+  for (const std::string& guid : guids_to_kill) {
+    if (const Entry* entry = model_->Get(guid);
+        entry && entry->state != Entry::State::COMPLETE) {
+      HandleCompleteDownload(CompletionType::TIMEOUT, guid);
     }
   }
 

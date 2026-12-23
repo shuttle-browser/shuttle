@@ -45,6 +45,8 @@ component("service") {
     "raster_command_buffer_stub.h",
     "shared_image_stub.cc",
     "shared_image_stub.h",
+    "shared_image_stub_validation.cc",
+    "shared_image_stub_validation.h",
   ]
   defines = [ "GPU_IPC_SERVICE_IMPLEMENTATION" ]
   if (subpixel_font_rendering_disabled) {
@@ -112,6 +114,7 @@ component("service") {
       "image_transport_surface_overlay_mac.mm",
     ]
     deps += [ "//ui/accelerated_widget_mac" ]
+    frameworks = [ "IOSurface.framework" ]
     if (is_mac) {
       sources += [ "image_transport_surface_mac.mm" ]
       deps += [
@@ -119,9 +122,8 @@ component("service") {
         "//ui/display/types",
       ]
       lib_dirs = [ "$mac_sdk_path/usr/lib" ]
-      frameworks = [
+      frameworks += [
         "CoreGraphics.framework",
-        "IOSurface.framework",
         "OpenGL.framework",
         "QuartzCore.framework",
       ]

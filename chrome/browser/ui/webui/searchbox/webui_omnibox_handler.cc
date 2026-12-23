@@ -128,6 +128,7 @@ WebuiOmniboxHandler::WebuiOmniboxHandler(
   // Keep a reference to the OmniboxController instance owned by the
   // `OmniboxView`.
   CHECK(omnibox_controller);
+  CHECK(profile);
   if (auto* browser_window_interface =
           webui::GetBrowserWindowInterface(web_contents)) {
     if (auto* tab_list = TabListInterface::From(browser_window_interface)) {
@@ -156,6 +157,9 @@ void WebuiOmniboxHandler::ActivateKeyword(
     const GURL& url,
     base::TimeTicks match_selection_timestamp,
     searchbox::mojom::KeywordActivationMethod activation_method) {
+  if (!edit_model() || !autocomplete_controller()) {
+    return;
+  }
   const AutocompleteMatch* match = GetMatchWithUrl(line, url);
   if (!match) {
     // This can happen due to asynchronous updates changing the result while
@@ -200,10 +204,13 @@ void WebuiOmniboxHandler::QueryAutocomplete(
     bool is_on_focus,
     const std::string& keyword,
     searchbox::mojom::InputMethod input_method) {
+  if (!edit_model() || !autocomplete_controller()) {
+    return;
+  }
   if (!omnibox::internal::IsWebUIOmniboxFullPopupEnabled()) {
-    DCHECK(!tab_id.has_value())
-        << "QueryAutocomplete with tab_id is only supported when WebUI Omnibox "
-           "full popup is enabled.";
+    if (tab_id.has_value()) {
+      return;
+    }
     SearchboxHandler::QueryAutocomplete(
         query_id, /*tab_id=*/std::nullopt, input, prevent_inline_autocomplete,
         cursor_position, is_on_focus, keyword, input_method);
@@ -218,12 +225,13 @@ void WebuiOmniboxHandler::QueryAutocomplete(
         tab_id.has_value() ? tabs::TabHandle(tab_id.value()).Get() : nullptr;
     auto* const current_window =
         webui::GetBrowserWindowInterface(web_contents_.get());
-    // Ensure `target_tab` exists, belongs to the same window/profile,
-    // and has a valid WebContents before mutating draft text.
+    // Fail closed when `current_window` is null (e.g. while a pooled popup
+    // WebContents is detached between windows) so an unattached popup cannot
+    // bypass window scoping or match a detached tab via `nullptr == nullptr`.
     const bool belongs_to_same_window =
-        target_tab &&
-        (!current_window ||
-         target_tab->GetBrowserWindowInterface() == current_window);
+        target_tab && profile_ && target_tab->GetProfile() == profile_ &&
+        current_window &&
+        target_tab->GetBrowserWindowInterface() == current_window;
     if (belongs_to_same_window && target_tab->GetContents()) {
       OmniboxViewViews::SetUserTextForTab(target_tab->GetContents(), input,
                                           cursor_position);
@@ -351,6 +359,9 @@ void WebuiOmniboxHandler::OverrideIconPaths(
 }
 
 void WebuiOmniboxHandler::OnFocusChanged(bool focused) {
+  if (!edit_model()) {
+    return;
+  }
   if (focused) {
     if (omnibox::internal::IsWebUIOmniboxFullPopupEnabled()) {
       if (omnibox_controller() &&
@@ -406,6 +417,9 @@ void WebuiOmniboxHandler::OnResultChanged(AutocompleteController* controller,
 
 void WebuiOmniboxHandler::SetPopupSelection(
     searchbox::mojom::OmniboxPopupSelectionPtr selection) {
+  if (!edit_model() || !autocomplete_controller()) {
+    return;
+  }
   SearchboxHandler::SetPopupSelection(std::move(selection));
 }
 

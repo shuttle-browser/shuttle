@@ -56,7 +56,6 @@
 #include "chrome/browser/ui/views/app_menu/recent_tabs_dynamic_menu.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/prefs/pref_service.h"
 #include "components/vector_icons/vector_icons.h"
@@ -499,8 +498,6 @@ void ActionAppMenuManager::AddYourChromeActions(actions::ActionItem* root) {
                  kColorAppMenuYourChromeBackground,
                  kColorAppMenuYourChromeForeground)
       .AddSection(DisplayType::kSection, [this](AppMenuBuilder& section) {
-        section.AddHeader(IDS_APP_MENU_YOUR_CHROME_HEADER);
-
         Profile* profile = browser_window_interface_->GetProfile();
 
         if (!profile->IsOffTheRecord()) {
@@ -573,7 +570,7 @@ void ActionAppMenuManager::AddToolsAndActionsActions(
                       .AddAction(kActionFullscreen);
                 },
                 {.display_type = DisplayType::kCustom,
-                 .item_height = AppMenuActionItem::ItemHeight::kExpanded})
+                 .item_height = AppMenuActionItem::ItemHeight::kExtraLarge})
             .AddDivider(ui::MenuSeparatorType::SPACING_SEPARATOR)
             .AddAction(kActionPrint);
 

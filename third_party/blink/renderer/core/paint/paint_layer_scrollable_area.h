@@ -155,6 +155,7 @@ class CORE_EXPORT PaintLayerScrollableArea final
     : public GarbageCollected<PaintLayerScrollableArea>,
       public ScrollableArea {
   friend class Internals;
+  friend class PaintLayerScrollableAreaTest;
 
  private:
   class ScrollbarManager {
@@ -555,6 +556,7 @@ class CORE_EXPORT PaintLayerScrollableArea final
       ScrollbarOrientation orientation) const;
 
   void DidUpdateVisualViewport() override;
+  void UpdateScrollbarProportions() override;
 
   bool HasHorizontalOverflow() const;
   bool HasVerticalOverflow() const;
@@ -716,9 +718,6 @@ class CORE_EXPORT PaintLayerScrollableArea final
   void UpdateScrollbarEnabledState(bool is_horizontal_scrollbar_frozen = false,
                                    bool is_vertical_scrollbar_frozen = false);
 
-  // Update the proportions used for thumb rect dimensions.
-  void UpdateScrollbarProportions();
-
   void UpdateScrollOffset(const ScrollOffset&,
                           mojom::blink::ScrollType,
                           cc::ScrollSourceType) override;
@@ -798,10 +797,10 @@ class CORE_EXPORT PaintLayerScrollableArea final
   bool UsedColorSchemeScrollbarsChanged(const ComputedStyle* old_style) const;
   bool IsGlobalRootNonOverlayScroller() const override;
 
-  // Helper function to map element ids to Node* pointers. Used by both event
+  // Helper function to map element ids to Element* pointers. Used by both event
   // dispatching and container queries.
-  Node* GetSnapTargetAlongAxis(cc::TargetSnapAreaElementIds,
-                               cc::SnapAxis) const;
+  Element* GetSnapTargetAlongAxis(cc::TargetSnapAreaElementIds,
+                                  cc::SnapAxis) const;
 
   // Get the current target for a snap event of |type| (either
   // "scrollsnapchange" or scrollsnapchanging) along axis |axis|.

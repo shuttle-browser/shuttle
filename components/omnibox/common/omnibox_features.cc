@@ -180,11 +180,13 @@ BASE_FEATURE(kOmniboxDisableTabsForCanvas, ENABLED);
 // list.
 BASE_FEATURE(kAIMSuppressVerbatimMatch, ENABLED);
 
-// When enabled, the AIM popup does not create its WebUI content (and so its
-// WebContents and renderer) while the browser window is built. It creates
-// it after the browser window's first presentation, or earlier if the popup is
+// When enabled, the AIM WebUI popup does not create its WebUI content (and so
+// its WebContents and renderer) while the browser window is built. Instead, it
+// prewarms after the browser window's first presentation (and optionally after
+// the active tab's first paint), or creates the content earlier if the popup is
 // shown or another caller needs the AIM WebContents. See
-// `OmniboxPopupAimPresenter` and `kOmniboxAimPopupCreateOnFirstPresentation`.
+// `OmniboxPopupAimPresenter`, `kOmniboxAimPopupCreateOnFirstPresentation`, and
+// `kOmniboxAimPopupDeferUntilFirstTabPaint`.
 // Enabled on ChromeOS, where session restore at login creates every restored
 // window at once.
 BASE_FEATURE(kOmniboxAimPopupDeferCreation, enable_if(IS_CHROMEOS));

@@ -770,6 +770,10 @@ class MODULES_EXPORT WebGLRenderingContextBase
   void DrawWrapper(const char* func_name,
                    CanvasPerformanceMonitor::DrawType draw_type,
                    Func draw_func) {
+    if (!ValidateFramebufferStatus(func_name, framebuffer_binding_)) {
+      return;
+    }
+
     if (!bound_vertex_array_object_->IsAllEnabledAttribBufferBound()) {
       SynthesizeGLError(GL_INVALID_OPERATION, func_name,
                         "no buffer is bound to enabled attribute");
@@ -1171,7 +1175,10 @@ class MODULES_EXPORT WebGLRenderingContextBase
     kJustClear,
     // Combine webgl.clear() API with the backbuffer clear, so webgl.clear()
     // doesn't have to call glClear() again.
-    kCombinedClear
+    kCombinedClear,
+    // A backbuffer clear is needed, but was skipped because the caller's
+    // operation is discarded (e.g., GL_RASTERIZER_DISCARD is enabled).
+    kClearNeededButDiscarded,
   };
   enum ClearCaller {
     // Caller of ClearIfComposited is a user-level draw or clear call.
@@ -1804,6 +1811,11 @@ class MODULES_EXPORT WebGLRenderingContextBase
   bool ValidateDrawElements(const char* function_name,
                             GLenum type,
                             int64_t offset);
+
+  // Helper function to validate that the passed framebuffer, which may be null,
+  // is complete and, if it's an opaque framebuffer, that it's within a valid
+  // XRFrame. Produces a synthetic INVALID_FRAMEBUFFER_OPERATION on failure.
+  bool ValidateFramebufferStatus(const char* function_name, WebGLFramebuffer*);
 
   // Helper function to check if the byte length of {data} fits into an integer
   // of type {T.} If so, the byte length is stored in {data_length}.

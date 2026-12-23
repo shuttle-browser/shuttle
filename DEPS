@@ -324,21 +324,21 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
-  'src_internal_revision': '5e5b94300964926ec9972d1a5f75cd2af80bcf8d',
+  'src_internal_revision': '9218adcdd3dbb0ef508be587c0f78ffe6f48c120',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling Skia
   # and whatever else without interference from each other.
-  'skia_revision': '02ef1ed07282ca4fcc0a0651e867b95efa18e963',
+  'skia_revision': '9c501095496d7c10202e8eeb746f71a80017b85e',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
   # Shuttle: github.com/shuttle-browser/v8 = upstream V8 snapshot + Shuttle's
-  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 16.0.141.21.
-  'v8_revision': '6cb6d6d1de7d3859ca1afe02c3a75b94ffca11e9',
+  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 16.0.141.30.
+  'v8_revision': '5f4fdefb7d9b696a2e9dd421e2066735f640860f',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling ANGLE
   # and whatever else without interference from each other.
-  'angle_revision': '13067911ee6f424c65b31ee781791a28c3916569',
+  'angle_revision': 'afee95e898397e701e37e8755c95e57811238477',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling SwiftShader
   # and whatever else without interference from each other.
@@ -410,7 +410,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling devtools-frontend
   # and whatever else without interference from each other.
-  'devtools_frontend_revision': '270fa6a37f4ee99aa88c18b72065a7fae50073d0',
+  'devtools_frontend_revision': 'bdaddeea1247953d5fea726d2e7a6af5e8c423ea',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling libprotobuf-mutator
   # and whatever else without interference from each other.
@@ -448,7 +448,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.
-  'dawn_revision': 'd195fcfa0b5296b99a633407130ab37472d0fd9e',
+  'dawn_revision': 'cd843746054657d3b9fe615f830b0fa1bd4e4cf4',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling feed
   # and whatever else without interference from each other.
@@ -1640,7 +1640,7 @@ deps = {
     Var('chromium_git') + '/external/github.com/google/flatbuffers.git' + '@' + 'a86afae9399bbe631d1ea0783f8816e780e236cc',
 
   'src/third_party/fontconfig/src': {
-      'url': Var('chromium_git') + '/external/fontconfig.git' + '@' + 'bb21be622280981392c0335fc22202fbba46d247',
+      'url': Var('chromium_git') + '/external/fontconfig.git' + '@' + '2be020f4742399522b8a4cb8e8146dd1d6fe7656',
       'condition': 'checkout_linux',
   },
 
@@ -2386,7 +2386,7 @@ deps = {
 
   'src/chrome/elevation_service/internal': {
     'url': Var('chrome_git') + '/chrome/elevation_service/internal.git' + '@' +
-        '9ac9f6861cfc85fd46748dad79b7aa2d6c0e47f6',
+        '1274a82841f68f3f4621ef45a9091be6102d74c1',
     'condition': 'checkout_src_internal and checkout_win',
   },
 
@@ -2494,7 +2494,7 @@ deps = {
 
   'src/ios_internal':  {
       'url': Var('chrome_git') + '/chrome/ios_internal.git' + '@' +
-        '4db68bc701d8e6b50280274dc9ad334a62387071',
+        '878645f16b0a30f4816bba8871cea12d69d97c78',
       'condition': 'checkout_ios and checkout_src_internal',
   },
 
