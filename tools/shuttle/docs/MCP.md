@@ -207,7 +207,7 @@ NOTICE) supplies the page tools, proxied through `/mcp`.
 - Later, data-driven: port the hot-path tools (snapshot, click, fill, press, wait-for, eval) to in-browser C++ with the
   same names, refs and output; the sidecar keeps the long tail.
 
-## Page-provided tools (WebMCP, forks 89-91, not released yet)
+## Page-provided tools (WebMCP, forks 89-91, since 160.1.0)
 
 - Pages register tools through `document.modelContext` (on by default since fork 89; imperative API only, not `<form>`
   tools). Main frame only.

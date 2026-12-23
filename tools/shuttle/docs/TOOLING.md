@@ -306,7 +306,7 @@ step below runs with `SHUTTLE_GN_EXTRA=config/args-lto.gn`, packaging included (
    packaging, upgrade test ~1 h; go to stable + website in ~2 h. Before publishing, run the signed app against a local
    `latest.json` with a newer version (`--shuttle-update-check-url`): the banner proves the shipped `shuttle-version`.
 5. After a Chromium bump or a tool change, update the root `README.md`: the Chromium badge, the "Status and limits"
-   version line and the tool counts (14 native in `kTools`, 25 page tools in `config/agent-browser-tools.json`;
+   version line and the tool counts (17 native in `kTools`, 25 page tools in `config/agent-browser-tools.json`;
    `docs/MCP.md` lists both). A third-party review on 2026-10-16 quoted the stale numbers back at us.
 
 ## Upstream merges
@@ -707,6 +707,9 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
       main → merge. Everything left over is an upstream change that didn't arrive; read that list instead of whole files.
     - **A clean hunk can call a helper of a removed base class** (`GetTabForProfile`, found by SH-Review): list the names on the
       merge's added lines that occur only once in the tree. What's left after system APIs and generated flags is undefined.
+    - **Release 160.1.0**: both VM release builds of the respin were green on the first run (Mac 10 min, Linux 9 min on 192
+      cores, $1.86); the release builds of the merge commit (same tree) were no-ops ($0.77 with packaging and smoke).
+      Two upgrade-test distros run side by side if each has its own CDP port and test-site port (WSL distros share localhost).
   - **First Mac build of 160 = a cross build on the Linux host** (2026-12-12; the Mac was busy): the Mac dev
     (component, arm64) config built on MAGWIN like the cloud VM's Mac release builds (private cloud-build
     `docs/MAC-CROSS-GCP.md`: the macOS SDK copied into `build/mac_files/xcode_binaries`, `target_os` mac in
