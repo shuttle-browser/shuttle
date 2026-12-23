@@ -1779,7 +1779,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   `--headless` or a pipe too; a background restart stays silent through its explicit `--no-startup-window`. Nothing to
   restore = a New Tab window.
 - Side effect: with "Continue where you left off" an app launch now restores the session. With an agent tab in it 160.0.0
-  crashes there (PR #71, #72), so this must not ship before those.
+  crashes there; PR #71 and #72 fix that and landed first.
 - **State:** macOS dev build (cross-built on MAGWIN) of 92 + fix 1 merged with PR #71 and #72: `test-launch-window.mjs` 9/9, restore
   with an agent tab without a crash on every start route, smoke-all 20/20 headless. Same merge on Linux: smoke-all headless and
   X11 pass; it showed the bug of fix 2. SH-Review: `REVIEW-92-launch-window`, no open P1 / P2 (without fix 2).
@@ -1788,6 +1788,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   process stayed and nothing came back (also in 0.1.3). The delegate now releases it on the app-terminating notification,
   sent when the last window is gone, so a cancelled exit keeps it. The menu's Exit (`AttemptUserExit`) never set
   `IsTryingToQuit()`, so neither this nor 42's `QuitWatcher` ran for it; on Linux it does now. `test-launch-window.mjs`
-  runs on Linux too (chrome://quit and Restart; the menu's Exit needs input). Mac dev build merged with #70-#72:
-  `test-launch-window.mjs` 9/9, smoke-all 20/20. Open: a windowless start with an agent session but no window survives
+  runs on Linux too (chrome://quit and Restart; the menu's Exit needs input). Dev builds merged with #70-#72:
+  Mac `test-launch-window.mjs` 9/9, smoke-all 20/20; Linux 10/10, smoke-all headless and X11 pass, the menu's Exit ends the
+  process (desktop start, start by a program, open agent session). Open: a windowless start with an agent session but no window survives
   `Browser.close` (42's session keep-alive).
