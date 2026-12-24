@@ -10,6 +10,7 @@
 
 #include "base/values.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/shuttle/agent_partition.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -46,6 +47,11 @@ void EncodePinnedTabs(BrowserWindowInterface* browser,
     }
 
     content::WebContents* web_contents = tab->GetContents();
+    // Shuttle: only the URL is saved, so an agent's pinned tab would come back
+    // as an ordinary tab, with the user's cookies.
+    if (shuttle::IsAgentWebContents(web_contents)) {
+      continue;
+    }
     NavigationEntry* entry =
         web_contents->GetController().GetLastCommittedEntry();
     // Shuttle: the home tab (chrome://agents) comes back on its own.

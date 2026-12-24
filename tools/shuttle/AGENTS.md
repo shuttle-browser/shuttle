@@ -159,6 +159,8 @@ never close the browser, local pages only (anything needing the internet skips u
 `scripts/linux-nsw-check.sh` stays a manual Linux helper (`docs/LINUX.md`); `scripts/check-cache-purge.sh <binary>` is
 the manual check for fork 88's cache purge (needs a profile in the real app-data dir; TOOLING).
 `scripts/test-tab-owner.mjs <binary>` checks fork 93 (own launch, headless, about 40 s): whose tab a new tab is.
+`scripts/test-agent-pin.mjs <binary>` checks forks 94 and 95 (own launches, headless, about 15 s): an agent's
+pinned or discarded tab doesn't come back as the user's.
 
 Helpers: `scripts/test-browser.sh [close]` (manual test browser on 9333 with two agents, mktemp profile), `scripts/mcp-call.mjs <port> <tool> '<json>'`,
 `scripts/launch-shuttle.sh` (interactive run on 9222),

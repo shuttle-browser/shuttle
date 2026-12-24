@@ -1808,3 +1808,13 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Decision (Toby): extensions are global and act for the user; `openerTabId` doesn't make a tab the agent's. PR #73
   closed. `EXTENSIONS.md`.
 - **State:** SH-Review: no open findings (static). Not built or run yet. `test-tab-owner.mjs` (cases partly from #73): 9 of 24 checks fail on 160.1.0, as expected.
+
+## Fork commit 94 (2026-12-25, branch `sh/tab-group-owner`): agent pins aren't startup pins
+
+- Bug (SH-Review of PR #72, also in 160.0.0): pinning an agent's tab hands it to the user and closes the agent's tab. If the
+  page asks "Leave page?" and the user cancels, the agent's tab stays open and pinned. On exit `PinnedTabCodec` saved its
+  URL without an owner, and the next start opened it with the user's cookies.
+- `EncodePinnedTabs` skips tabs in agent storage (`IsAgentWebContents`). The user's pins are saved as before.
+- Older saved pins have no owner. They can reopen with the user's cookies on every startup that loads pins, until the user
+  closes or unpins them and the list is saved again.
+- **State:** SH-Review: no open findings (static). Not built or run yet. `test-agent-pin.mjs` (also covers 95): 7 of 19 checks fail on 160.1.0, as expected.

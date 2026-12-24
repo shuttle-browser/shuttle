@@ -488,6 +488,7 @@ if (!is_android) {
       "//chrome/browser/safe_browsing",
       "//chrome/browser/search",
       "//chrome/browser/sessions",
+      "//chrome/browser/shuttle:agent_partition",
       "//chrome/browser/signin",
       "//chrome/browser/site_protection",
       "//chrome/browser/ssl",
