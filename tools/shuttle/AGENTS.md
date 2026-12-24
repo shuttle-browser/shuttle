@@ -24,7 +24,7 @@ exists, read `_docs/AGENTS-TEAM.md` and your handoff there first).
 | `docs/` | `TOOLING.md` (workflow + all gotchas), `REMOVAL-LOG.md` (fork commits and what each removed), `FEATURES.md` (feature ledger: what the fork adds, its upstream touch and probe), `MCP.md`, `LINUX.md`, `BRANDING.md`, `BENCHMARK.md` |
 
 Docs index: `docs/TOOLING.md` (read first: fork strategy, GN args rationale, build, merges, releases, gotchas),
-`docs/MCP.md` (in-browser MCP server, agent model, session CDP, page tools), `docs/REMOVAL-LOG.md` (what each fork
+`docs/MCP.md` (in-browser MCP server, agent model, session CDP, page tools), `docs/EXTENSIONS.md` (extensions are global, whose tab a new tab is), `docs/REMOVAL-LOG.md` (what each fork
 commit removed, what is kept on purpose), `docs/LINUX.md`, `docs/BRANDING.md` (incl. rebrand mechanics),
 `docs/BENCHMARK.md` (RAM benchmark behind the website's numbers, ThinLTO + PGO speed).
 
@@ -158,6 +158,7 @@ never close the browser, local pages only (anything needing the internet skips u
 
 `scripts/linux-nsw-check.sh` stays a manual Linux helper (`docs/LINUX.md`); `scripts/check-cache-purge.sh <binary>` is
 the manual check for fork 88's cache purge (needs a profile in the real app-data dir; TOOLING).
+`scripts/test-tab-owner.mjs <binary>` checks fork 93 (own launch, headless, about 40 s): whose tab a new tab is.
 
 Helpers: `scripts/test-browser.sh [close]` (manual test browser on 9333 with two agents, mktemp profile), `scripts/mcp-call.mjs <port> <tool> '<json>'`,
 `scripts/launch-shuttle.sh` (interactive run on 9222),

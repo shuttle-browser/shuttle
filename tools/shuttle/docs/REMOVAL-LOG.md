@@ -1792,3 +1792,19 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   Mac `test-launch-window.mjs` 9/9, smoke-all 20/20; Linux 10/10, smoke-all headless and X11 pass, the menu's Exit ends the
   process (desktop start, start by a program, open agent session). Open: a windowless start with an agent session but no window survives
   `Browser.close` (42's session keep-alive).
+
+## Fork commit 93 (2026-12-25, branch `sh/tab-group-owner`): whose tab a new tab is
+
+- Bug (found through PR #73, 1Password): with an agent's tab active, a tab opened by an extension popup (`window.open`, a
+  link), by `tabs.create` with an `index` inside the group, or by a page in one of the user's background tabs inherited the
+  agent's group. `AdoptTab` then reopened it in the agent's storage before it had committed a page: `about:blank`, mostly
+  after a first request with the user's cookies.
+- `TabStripModel::AddTab` inherits an agent's group (active tab or position) only for contents in that agent's storage
+  (`ShuttleService::CanInheritGroup`); another tab goes right after the group. An explicit group is respected.
+  `Navigate` applies the same check to a focused group (`tab-groups-focusing`, off by default; not covered by the test).
+- `AdoptTab` takes the pending URL of a tab that hasn't committed yet (a link dropped into the group), so it no longer
+  ends as `about:blank`. The first request can still go out with the user's cookies. A pending POST or `view-source:`
+  page still becomes `about:blank`.
+- Decision (Toby): extensions are global and act for the user; `openerTabId` doesn't make a tab the agent's. PR #73
+  closed. `EXTENSIONS.md`.
+- **State:** SH-Review: no open findings (static). Not built or run yet. `test-tab-owner.mjs` (cases partly from #73): 9 of 24 checks fail on 160.1.0, as expected.

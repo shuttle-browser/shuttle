@@ -2063,6 +2063,15 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
   // closed we'll jump back to the parent tab.
   bool inherit_opener = (add_types & ADD_INHERIT_OPENER) == ADD_INHERIT_OPENER;
 
+  // Shuttle: an agent's tab group is inherited only by tabs in that agent's
+  // storage. Any other tab (opened by an extension, or by a page in another
+  // tab) would be adopted by the agent while it loads. An explicit `group` is
+  // respected.
+  auto can_inherit_group = [&](const tab_groups::TabGroupId& inherited) {
+    auto* agents = shuttle::ShuttleService::Get(profile());
+    return !agents || agents->CanInheritGroup(tab->GetContents(), inherited);
+  };
+
   if (ui::PageTransitionTypeIncludingQualifiersIs(transition,
                                                   ui::PAGE_TRANSITION_LINK) &&
       (add_types & ADD_FORCE_INDEX) == 0) {
@@ -2078,6 +2087,11 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
     // in a group, set the group of the tab to that of its opener.
     if (!group.has_value()) {
       group = GetTabGroupForTab(active_index());
+      // Shuttle: an agent tab being active doesn't make the new tab the
+      // agent's.
+      if (group.has_value() && !can_inherit_group(*group)) {
+        group = std::nullopt;
+      }
     }
   } else {
     // For all other types, respect what was passed to us, normalizing -1s and
@@ -2101,6 +2115,13 @@ void TabStripModel::AddTab(std::unique_ptr<tabs::TabModel> tab,
       }
     } else if (GetTabGroupForTab(index - 1) == GetTabGroupForTab(index)) {
       group = GetTabGroupForTab(index);
+      // Shuttle: neither does its position. The tab goes right after the
+      // agent's group, which stays contiguous.
+      if (group.has_value() && !can_inherit_group(*group)) {
+        index = static_cast<int>(
+            group_model_->GetTabGroup(*group)->ListTabs().end());
+        group = std::nullopt;
+      }
     }
 
     // Pinned tabs cannot be added to a group.
