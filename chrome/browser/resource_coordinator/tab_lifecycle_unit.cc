@@ -30,6 +30,7 @@
 #include "chrome/browser/resource_coordinator/tab_load_tracker.h"
 #include "chrome/browser/resource_coordinator/time.h"
 #include "chrome/browser/resource_coordinator/utils.h"
+#include "chrome/browser/shuttle/agent_partition.h"
 #include "chrome/browser/ui/recently_audible_helper.h"
 #include "chrome/browser/ui/tabs/tab_change_type.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -40,6 +41,10 @@
 #include "components/permissions/permission_manager.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
+#include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/site_instance.h"
+#include "content/public/browser/storage_partition.h"
+#include "content/public/browser/storage_partition_config.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_features.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
@@ -271,6 +276,17 @@ void TabLifecycleUnitSource::TabLifecycleUnit::FinishDiscard(
     uint64_t tab_memory_footprint_estimate) {
   content::WebContents* const old_contents = web_contents();
   content::WebContents::CreateParams create_params(tab_strip_model_->profile());
+  // Shuttle: the empty contents of an agent's tab stay in the agent's storage.
+  // Otherwise the tab counts as the user's until it reloads: saved in that
+  // state, it would come back with the user's cookies.
+  if (shuttle::IsAgentWebContents(old_contents)) {
+    create_params.site_instance =
+        content::SiteInstance::CreateForFixedStoragePartition(
+            tab_strip_model_->profile(), old_contents->GetLastCommittedURL(),
+            old_contents->GetPrimaryMainFrame()
+                ->GetStoragePartition()
+                ->GetConfig());
+  }
   // TODO(fdoray): Consider setting |initially_hidden| to true when the tab is
   // OCCLUDED. Will require checking that the tab reload correctly when it
   // becomes VISIBLE.

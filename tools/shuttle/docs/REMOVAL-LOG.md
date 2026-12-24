@@ -1818,3 +1818,13 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Older saved pins have no owner. They can reopen with the user's cookies on every startup that loads pins, until the user
   closes or unpins them and the list is saved again.
 - **State:** SH-Review: no open findings (static). Not built or run yet. `test-agent-pin.mjs` (also covers 95): 7 of 19 checks fail on 160.1.0, as expected.
+
+## Fork commit 95 (2026-12-25, branch `sh/tab-group-owner`): a discarded agent tab stays the agent's
+
+- Bug (SH-Review of 94, reproduced on 160.1.0): discarding a tab (memory pressure, an extension's `tabs.discard`) replaces
+  its contents with empty ones in the user's storage. Reactivated, the tab still loaded with the agent's cookies, but if
+  the browser exited first, session restore opened the page with the user's cookies. A discarded agent pin also passed
+  the check of 94.
+- `TabLifecycleUnit::FinishDiscard` creates the empty contents in the agent's storage.
+- Open: a discarded tab still loses its session (`list-sessions` no longer shows it), so the agent can't use it anymore.
+- **State:** SH-Review: no open findings (static). Not built or run yet.

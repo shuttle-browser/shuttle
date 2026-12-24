@@ -97,6 +97,7 @@ source_set("impl") {
     "//chrome/browser/notifications",
     "//chrome/browser/performance_manager:impl",
     "//chrome/browser/profiles:profile",
+    "//chrome/browser/shuttle:agent_partition",
     "//chrome/browser/ui:recently_audible_helper",
     "//chrome/common:chrome_features",
     "//components/no_state_prefetch/browser",
