@@ -184,7 +184,8 @@ A lintian pass at the end is advisory. Each run takes about 2 min (xz). `dest` d
     past 2.28.
 - **Recommends:** `libgtk-3-0t64 | libgtk-3-0 | libgtk-4-1`, ca-certificates, fonts-liberation; the rpm gets
   the same as weak deps, plus xdg-utils. The deb only *suggests* xdg-utils (after 160.1.0, issue #78): on a server its own
-  recommends brought in `cpp`, `zutty` and dozens of Perl packages. GTK is dlopened. Headless and agent use runs without it: Debian 12 with `--no-install-recommends`
+  recommends brought in `cpp`, `zutty` and 41 Perl packages (minimal Ubuntu 24.04: 251 new packages, now 168). Without it,
+  mailto links and "show in folder" only log an error (without a D-Bus file manager). GTK is dlopened. Headless and agent use runs without it: Debian 12 with `--no-install-recommends`
   installs 60 packages instead of 233, and smoke-mcp is clean.
 - **Repo source** (build switch, off by default):
   - Enable with `SHUTTLE_PKG_REPO_SOURCE=1 [SHUTTLE_PKG_REPO_URL=…]` (default `https://pkg.shuttlebrowser.com`). The key

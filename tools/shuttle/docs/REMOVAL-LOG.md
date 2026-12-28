@@ -1809,7 +1809,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   closed. `EXTENSIONS.md`.
 - **State:** SH-Review: no open findings. Mac dev build of 93-95 (2026-12-28): `test-tab-owner.mjs` 24/24 (9 fail on 160.1.0), after three
   first runs in which the extension popup didn't open (cause unknown; the 3 popup checks failed), `test-agent-restore.mjs` and smoke-all pass.
-  Linux not built.
+  Linux dev build of 93-96 (2026-12-28): 24/24, `test-agent-restore.mjs` and smoke-all (headless, X11) pass.
 
 ## Fork commit 94 (2026-12-25, branch `sh/tab-group-owner`): agent pins aren't startup pins
 
@@ -1820,7 +1820,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Older saved pins have no owner. They can reopen with the user's cookies on every startup that loads pins, until the user
   closes or unpins them and the list is saved again.
 - **State:** SH-Review: no open findings. Mac dev build: `test-agent-pin.mjs` (also covers 95) 19/19; on 160.1.0 7 of 19 fail.
-  Linux not built.
+  Linux dev build: 19/19.
 
 ## Fork commit 95 (2026-12-25, branch `sh/tab-group-owner`): a discarded agent tab stays the agent's
 
@@ -1837,4 +1837,5 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Issue #78: started on a server over SSH, Shuttle ended with Chromium's "Missing X server or $DISPLAY". The X11 platform's
   message now says that a desktop session is needed, asks whether this is a remote server, and names the way out (Shuttle on
   the user's own computer, https://www.shuttlebrowser.com/docs#remote, or `--headless`). Text only, the exit is unchanged.
-- **State:** not built yet (Linux only). SH-Review: no finding in the code (`REVIEW-96-remote-setup`).
+- **State:** Linux dev build of 93-96: the message appears and the exit code is 1, `--headless` still starts without a display;
+  smoke-all headless and X11 21/21, `test-launch-window.mjs` 10/10. Wayland not run. SH-Review: no finding in the code (`REVIEW-96-remote-setup`).

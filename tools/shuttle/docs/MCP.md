@@ -109,7 +109,7 @@ Shuttle runs on the computer with the screen, the agent for example on a server.
     ssh -S none -o ExitOnForwardFailure=yes -R 127.0.0.1:9222:127.0.0.1:1 user@server "ss -ltn | grep :9222"
     ```
 
-    It must print one line, with `127.0.0.1:9222`. With `0.0.0.0:9222`, `*:9222` or `[::]:9222`, or if you can't check it,
+    (`ss` is in the package `iproute2`.) It must print one line, with `127.0.0.1:9222`. With `0.0.0.0:9222`, `*:9222` or `[::]:9222`, or if you can't check it,
     don't use the tunnel.
 
   Then keep this open on the computer that runs Shuttle:
