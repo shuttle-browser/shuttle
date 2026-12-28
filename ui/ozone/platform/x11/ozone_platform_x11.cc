@@ -250,7 +250,13 @@ class OzonePlatformX11 : public OzonePlatform,
     if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
             switches::kHeadless) &&
         !x11::Connection::Get()->Ready()) {
-      LOG(ERROR) << "Missing X server or $DISPLAY";
+      LOG(ERROR)
+          << "No display found (missing X server or $DISPLAY). Shuttle needs a "
+             "desktop session to open its window. Is this a remote server? "
+             "Install Shuttle on the computer you're sitting at and connect "
+             "the agents on this machine to it: "
+             "https://www.shuttlebrowser.com/docs#remote. To run without a "
+             "window: shuttle --headless";
       return false;
     }
 

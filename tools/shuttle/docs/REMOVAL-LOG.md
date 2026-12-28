@@ -1831,3 +1831,10 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - `TabLifecycleUnit::FinishDiscard` creates the empty contents in the agent's storage.
 - Open: a discarded tab still loses its session (`list-sessions` no longer shows it), so the agent can't use it anymore.
 - **State:** as 94.
+
+## Fork commit 96 (2026-12-28, branch `sh/remote-setup`): a clear message without a display
+
+- Issue #78: started on a server over SSH, Shuttle ended with Chromium's "Missing X server or $DISPLAY". The X11 platform's
+  message now says that a desktop session is needed, asks whether this is a remote server, and names the way out (Shuttle on
+  the user's own computer, https://www.shuttlebrowser.com/docs#remote, or `--headless`). Text only, the exit is unchanged.
+- **State:** not built yet (Linux only).
