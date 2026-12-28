@@ -100,9 +100,17 @@ Shuttle runs on the computer with the screen, the agent for example on a server.
   things first:
   - **Only for a server you trust and don't share.** Requests through the tunnel count as local, so they need no token:
     every user and program on the server can control the browser and use the agents' logins while the tunnel is open.
-  - **Not with `GatewayPorts yes`** in the server's sshd settings (the default is `no`). It opens the port on all interfaces,
-    whatever the command says, so anyone who can reach that port gets the same access. On the server,
-    `sudo sshd -T | grep -i gatewayports` must say `no` or `clientspecified`. If you can't check it, don't use the tunnel.
+  - **Not with `GatewayPorts yes`** in the server's sshd settings (the default is `no`; it can be set for single users). It
+    opens the port on all interfaces, whatever the command says, so anyone who can reach that port gets the same access.
+    Test it with the same user and server as the real tunnel. This forwards to an unused port, not to Shuttle, and closes by
+    itself:
+
+    ```bash
+    ssh -o ExitOnForwardFailure=yes -R 127.0.0.1:9222:127.0.0.1:1 user@server "ss -ltn | grep :9222"
+    ```
+
+    It must print one line, with `127.0.0.1:9222`. With `0.0.0.0:9222`, `*:9222` or `[::]:9222`, or if you can't check it,
+    don't use the tunnel.
 
   Then keep this open on the computer that runs Shuttle:
 
