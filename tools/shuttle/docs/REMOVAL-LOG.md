@@ -1807,7 +1807,9 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   page still becomes `about:blank`.
 - Decision (Toby): extensions are global and act for the user; `openerTabId` doesn't make a tab the agent's. PR #73
   closed. `EXTENSIONS.md`.
-- **State:** SH-Review: no open findings (static). Not built or run yet. `test-tab-owner.mjs` (cases partly from #73): 9 of 24 checks fail on 160.1.0, as expected.
+- **State:** SH-Review: no open findings. Mac dev build of 93-95 (2026-12-28): `test-tab-owner.mjs` 24/24 (9 fail on 160.1.0), after three
+  first runs in which the extension popup didn't open (cause unknown; the 3 popup checks failed), `test-agent-restore.mjs` and smoke-all pass.
+  Linux not built.
 
 ## Fork commit 94 (2026-12-25, branch `sh/tab-group-owner`): agent pins aren't startup pins
 
@@ -1817,7 +1819,8 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - `EncodePinnedTabs` skips tabs in agent storage (`IsAgentWebContents`). The user's pins are saved as before.
 - Older saved pins have no owner. They can reopen with the user's cookies on every startup that loads pins, until the user
   closes or unpins them and the list is saved again.
-- **State:** SH-Review: no open findings (static). Not built or run yet. `test-agent-pin.mjs` (also covers 95): 7 of 19 checks fail on 160.1.0, as expected.
+- **State:** SH-Review: no open findings. Mac dev build: `test-agent-pin.mjs` (also covers 95) 19/19; on 160.1.0 7 of 19 fail.
+  Linux not built.
 
 ## Fork commit 95 (2026-12-25, branch `sh/tab-group-owner`): a discarded agent tab stays the agent's
 
@@ -1827,4 +1830,4 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   the check of 94.
 - `TabLifecycleUnit::FinishDiscard` creates the empty contents in the agent's storage.
 - Open: a discarded tab still loses its session (`list-sessions` no longer shows it), so the agent can't use it anymore.
-- **State:** SH-Review: no open findings (static). Not built or run yet.
+- **State:** as 94.
