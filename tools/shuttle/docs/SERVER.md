@@ -93,6 +93,7 @@ After=shuttle-display.service shuttle-wm.service
 Environment=DISPLAY=:5
 ExecStart=/usr/bin/shuttle --start-maximized
 Restart=always
+KillMode=mixed
 
 [Install]
 WantedBy=shuttle-display.service
@@ -106,8 +107,8 @@ sudo loginctl enable-linger "$USER"
   `systemctl --user stop shuttle-display`.
 - "Exit" in Shuttle's menu only restarts it here. Use `systemctl --user stop shuttle` instead.
 - After an update (`sudo apt upgrade`), restart the service to run the new version.
-- A restart keeps the agents and their logins; open tabs and sessions end. After signing in somewhere, wait a few seconds before you
-  restart: the newest data may not be saved yet.
+- A restart keeps the agents and their logins; open tabs and sessions end.
+- Keep `KillMode=mixed`: it lets Shuttle save the newest logins when it stops. With systemd's default they can be lost.
 
 ## Good to know
 
