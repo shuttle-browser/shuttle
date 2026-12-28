@@ -86,6 +86,9 @@ overrides:
       - libgtk-3-0t64 | libgtk-3-0 | libgtk-4-1
       - ca-certificates
       - fonts-liberation
+    suggests:
+      # Not a recommendation: its own recommends pull cpp, a terminal (zutty) and dozens of Perl packages onto a server
+      # (issue #78). Desktops have it; without it, opening files or mail links in other apps does nothing.
       - xdg-utils
   rpm:
     depends:

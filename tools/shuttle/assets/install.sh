@@ -80,8 +80,16 @@ start_linux() {  # $1 = shuttle binary; detached, so it outlives this script and
   else nohup "$1" --shuttle-open-agents >/dev/null 2>&1 </dev/null & fi
 }
 
+has_display() { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; }
+
 can_start_linux() {  # a display to open windows on, and not root (Chromium's sandbox refuses root)
-  [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ "$(id -u)" != 0 ]
+  has_display && [ "$(id -u)" != 0 ]
+}
+
+start_hint() {  # $1 = command, $2 = more about a start with a display (a start from a terminal opens chrome://agents)
+  if has_display; then echo "    Start it: $1   $2"
+  else echo "    No display here: start it from a desktop session, or without a window: $1 --headless"
+    echo "    (as a regular user, not root)"; fi
 }
 
 install_macos() {
@@ -165,6 +173,7 @@ linux_tarball() {
   case ":$PATH:" in *":$bin:"*) ;; *) echo "    Add $bin to your PATH." ;; esac
   echo "    No updates and no dependency handling with the tarball: see $root/README-LINUX.txt for the"
   echo "    packages Shuttle needs (libnss3, libasound2, ...). The apt/dnf repo is the better path."
+  start_hint "$bin/shuttle" "(opens chrome://agents)"
   if can_start_linux; then offer_launch start_linux "$bin/shuttle"; fi
 }
 
@@ -187,7 +196,7 @@ install_linux() {
     elif have dnf; then linux_repo_dnf "$s" "$suite"
     else die "no apt-get or dnf found (use SHUTTLE_METHOD=tarball)"; fi
     say "Installed $(shuttle --version 2>/dev/null || echo Shuttle)"
-    echo "    Start it: shuttle   (no window until an agent opens a tab; the app menu entry opens chrome://agents)"
+    start_hint shuttle "(or from the app menu; opens chrome://agents)"
     echo "    Updates: through apt/dnf. Connect your agent: https://www.shuttlebrowser.com/download#connect"
     if can_start_linux; then offer_launch start_linux "$(command -v shuttle)"; fi
   else

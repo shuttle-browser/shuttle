@@ -182,8 +182,10 @@ A lintian pass at the end is advisory. Each run takes about 2 min (xz). `dest` d
   - On a mismatch the build fails with `DEPS: … missing`. After a Chromium merge, add the package (deb, plus a t64
     alternative if its name ends in t64) and the soname (rpm). Raise libc6/GLIBC only when the maximum `GLIBC_` goes
     past 2.28.
-- **Recommends:** `libgtk-3-0t64 | libgtk-3-0 | libgtk-4-1`, ca-certificates, fonts-liberation, xdg-utils; the rpm gets
-  the same as weak deps. GTK is dlopened. Headless and agent use runs without it: Debian 12 with `--no-install-recommends`
+- **Recommends:** `libgtk-3-0t64 | libgtk-3-0 | libgtk-4-1`, ca-certificates, fonts-liberation; the rpm gets
+  the same as weak deps, plus xdg-utils. The deb only *suggests* xdg-utils (after 160.1.0, issue #78): on a server its own
+  recommends brought in `cpp`, `zutty` and 41 Perl packages (minimal Ubuntu 24.04: 251 new packages, now 168). Without it,
+  mailto links and "show in folder" only log an error (without a D-Bus file manager). GTK is dlopened. Headless and agent use runs without it: Debian 12 with `--no-install-recommends`
   installs 60 packages instead of 233, and smoke-mcp is clean.
 - **Repo source** (build switch, off by default):
   - Enable with `SHUTTLE_PKG_REPO_SOURCE=1 [SHUTTLE_PKG_REPO_URL=…]` (default `https://pkg.shuttlebrowser.com`). The key
@@ -253,6 +255,8 @@ A lintian pass at the end is advisory. Each run takes about 2 min (xz). `dest` d
     `--shuttle-open-agents` (macOS `open -a … --args`, Linux `setsid -f`, stdin `/dev/null`), so it opens chrome://agents;
     Linux only with `DISPLAY`/`WAYLAND_DISPLAY` and not as root. Test the prompt with `expect`; `script(1)` with piped
     input sends EOF before the answer arrives.
+  - Linux without `DISPLAY`/`WAYLAND_DISPLAY`: the closing hint suggests `shuttle --headless` (fixture `install-display.sh`). No
+    warning about a possibly wrong machine (Toby, 2026-12-29: not ours to solve).
   - Test without touching the real install: `SHUTTLE_APPS_DIR=/tmp/x bash assets/install.sh` (Mac),
     `HOME=/tmp/x SHUTTLE_METHOD=tarball bash install.sh` (Linux); the repo path needs a throwaway distro or VM.
     `curl -fsSL https://get.shuttlebrowser.com | SHUTTLE_CHANNEL=testing bash` installs from `testing`. The variables

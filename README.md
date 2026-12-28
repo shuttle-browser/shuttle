@@ -172,6 +172,17 @@ claude mcp add --transport http shuttle http://shuttle-box:9222/mcp --header "Au
 - Local clients keep working without a token. Web pages are still rejected by the Origin check.
 - Plain HTTP: use it on networks you trust, or over Tailscale/WireGuard/SSH, which encrypt the traffic.
 
+The other way round, an agent on a remote server and Shuttle on your own computer, an SSH tunnel is enough. Only
+do this with a server you trust and don't share: tunneled requests need no token, so everyone on it can control the
+browser and use your agents' logins. With `GatewayPorts yes` in the server's sshd settings (the default is `no`) that is
+everyone who can reach the port, so [check it first](tools/shuttle/docs/MCP.md#agent-on-another-machine). On your computer:
+
+```sh
+ssh -N -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -R 127.0.0.1:9222:127.0.0.1:9222 user@server
+```
+
+The agent then connects to `http://127.0.0.1:9222/mcp` on the server.
+
 ## Status and limits
 
 The latest release is Shuttle 160.1.0, on Chromium 160.0.8195.83. The major version is the Chromium major a release is

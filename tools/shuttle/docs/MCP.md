@@ -92,6 +92,58 @@ Many agents share one Shuttle instance. Smoke tests: `scripts/smoke-mcp.mjs`, `s
   (sessions, groups, leases, capture handles, viewports), `session_cdp_filter`, `page_tools` + `agent_browser_sidecar`,
   `avatar_cache`.
 
+## Agent on another machine
+
+Shuttle runs on the computer with the screen, the agent for example on a server. Two ways:
+
+- **SSH tunnel**, for a server that can't reach the computer (the usual case with a cloud server). Check two
+  things first:
+  - **Only for a server you trust and don't share.** Requests through the tunnel count as local, so they need no token:
+    every user and program on the server can control the browser and use the agents' logins while the tunnel is open.
+  - **Not with `GatewayPorts yes`** in the server's sshd settings (the default is `no`; it can be set for single users). It
+    opens the port on all interfaces, whatever the command says, so anyone who can reach that port gets the same access.
+    Test it with the same user and server as the real tunnel. This forwards to an unused port, not to Shuttle, and closes by
+    itself:
+
+    ```bash
+    ssh -S none -o ExitOnForwardFailure=yes -R 127.0.0.1:9222:127.0.0.1:1 user@server "ss -ltn | grep :9222"
+    ```
+
+    (`ss` is in the package `iproute2`.) It must print one line, with `127.0.0.1:9222`. With `0.0.0.0:9222`, `*:9222` or `[::]:9222`, or if you can't check it,
+    don't use the tunnel.
+
+  Then keep this open on the computer that runs Shuttle:
+
+  ```bash
+  ssh -N -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -R 127.0.0.1:9222:127.0.0.1:9222 user@server
+  ```
+
+  The agent on the server then uses `http://127.0.0.1:9222/mcp`, as if Shuttle ran there. The CDP URLs from the MCP tools
+  work too: they repeat the host and port of the request. Another port on the server is fine
+  (`-R 127.0.0.1:9333:…`): use it in the test above too, also after `grep`.
+  - "remote port forwarding failed for listen port 9222" after a dropped connection: the server still holds the port for
+    the dead one. Wait or end that `sshd` process, then connect again.
+- **Network mode** (`--shuttle-listen`, see above: remote clients need the token, traffic is plain HTTP), when the server can
+  reach the computer: same LAN, Tailscale, WireGuard.
+
+**Without an MCP client** (an agent that is already running loads new MCP servers only at its next start): every tool can
+be called with a plain POST, without `initialize`:
+
+```bash
+mcp() {  # mcp <tool> '<arguments as JSON>'
+  curl -sS http://127.0.0.1:9222/mcp -H 'Content-Type: application/json' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}"
+}
+mcp create-agent '{"id":"scout","name":"Scout"}'
+mcp open-session '{"agent":"scout"}'                                       # returns sessionId
+mcp allocate-tab '{"sessionId":"<sessionId>","url":"https://example.com"}'  # returns targetId
+mcp snapshot '{"targetId":"<targetId>"}'
+mcp close-session '{"sessionId":"<sessionId>"}'
+```
+
+`{"jsonrpc":"2.0","id":1,"method":"tools/list"}` lists all tools with their arguments. A failed tool call is still HTTP 200,
+with `"isError":true` in the result.
+
 ## Agent tabs
 
 - `allocate-tab`: background tab in the profile's normal window (created if none), in the agent's group.
