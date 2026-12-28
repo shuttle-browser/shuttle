@@ -60,6 +60,7 @@
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/devtools_agent_host_client.h"
 #include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/site_instance.h"
@@ -1213,6 +1214,18 @@ void SessionManager::AdoptTab(base::WeakPtr<content::WebContents> contents,
   // Reopen the page in the agent's storage. Browser pages (the New Tab page
   // and other WebUI) don't belong in agent storage: they become about:blank.
   GURL url = contents->GetLastCommittedURL();
+  if (url.is_empty()) {
+    // Still loading its first page (e.g. a link dropped into the group): that
+    // page, as a new navigation. Not a POST (it would become a GET).
+    // The virtual URL keeps a view-source: prefix, so that isn't opened as a
+    // live page.
+    content::NavigationEntry* pending =
+        contents->GetController().GetPendingEntry();
+    if (pending && contents->GetController().IsInitialBlankNavigation() &&
+        !pending->GetHasPostData()) {
+      url = pending->GetVirtualURL();
+    }
+  }
   if (!url.SchemeIsHTTPOrHTTPS()) {
     url = GURL(url::kAboutBlankURL);
   }

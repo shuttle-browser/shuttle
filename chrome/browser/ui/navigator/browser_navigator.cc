@@ -30,6 +30,7 @@
 #include "chrome/browser/ui/browser_ui_controller/browser_ui_controller.h"
 #include "chrome/browser/shuttle/agent_partition.h"
 #include "chrome/browser/shuttle/home_tab.h"
+#include "chrome/browser/shuttle/shuttle_service.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
@@ -922,6 +923,15 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
       if (!(params->tabstrip_add_types & AddTabTypes::ADD_PINNED)) {
         if (!group.has_value()) {
           group = params->browser->GetTabStripModel()->GetFocusedGroup();
+          // Shuttle: a focused agent group takes in only the agent's own tabs
+          // (see TabStripModel::AddTab).
+          auto* agents =
+              shuttle::ShuttleService::Get(params->browser->GetProfile());
+          if (group.has_value() && agents &&
+              !agents->CanInheritGroup(contents_to_navigate_or_insert,
+                                       *group)) {
+            group = std::nullopt;
+          }
         }
       }
       // The navigation should insert a new tab into the target Browser.

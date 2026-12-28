@@ -97,6 +97,11 @@ class ShuttleService : public KeyedService {
       content::WebContents* contents) const;
   // The agent whose tabs form `group`, or "".
   std::string AgentOfGroup(const tab_groups::TabGroupId& group) const;
+  // Whether a new tab showing `contents` may join `group` just because of its
+  // position or the active tab: `group` isn't an agent's, or `contents` is in
+  // that agent's storage.
+  bool CanInheritGroup(content::WebContents* contents,
+                       const tab_groups::TabGroupId& group) const;
   // The avatar of the agent whose tabs form `group` (round, see
   // AvatarCache), or an empty image. A late image repaints the group.
   gfx::ImageSkia AvatarOfGroup(const tab_groups::TabGroupId& group);

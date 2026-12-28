@@ -1792,3 +1792,42 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   Mac `test-launch-window.mjs` 9/9, smoke-all 20/20; Linux 10/10, smoke-all headless and X11 pass, the menu's Exit ends the
   process (desktop start, start by a program, open agent session). Open: a windowless start with an agent session but no window survives
   `Browser.close` (42's session keep-alive).
+
+## Fork commit 93 (2026-12-25, branch `sh/tab-group-owner`): whose tab a new tab is
+
+- Bug (found through PR #73, 1Password): with an agent's tab active, a tab opened by an extension popup (`window.open`, a
+  link), by `tabs.create` with an `index` inside the group, or by a page in one of the user's background tabs inherited the
+  agent's group. `AdoptTab` then reopened it in the agent's storage before it had committed a page: `about:blank`, mostly
+  after a first request with the user's cookies.
+- `TabStripModel::AddTab` inherits an agent's group (active tab or position) only for contents in that agent's storage
+  (`ShuttleService::CanInheritGroup`); another tab goes right after the group. An explicit group is respected.
+  `Navigate` applies the same check to a focused group (`tab-groups-focusing`, off by default; not covered by the test).
+- `AdoptTab` takes the pending URL of a tab that hasn't committed yet (a link dropped into the group), so it no longer
+  ends as `about:blank`. The first request can still go out with the user's cookies. A pending POST or `view-source:`
+  page still becomes `about:blank`.
+- Decision (Toby): extensions are global and act for the user; `openerTabId` doesn't make a tab the agent's. PR #73
+  closed. `EXTENSIONS.md`.
+- **State:** SH-Review: no open findings. Mac dev build of 93-95 (2026-12-28): `test-tab-owner.mjs` 24/24 (9 fail on 160.1.0), after three
+  first runs in which the extension popup didn't open (cause unknown; the 3 popup checks failed), `test-agent-restore.mjs` and smoke-all pass.
+  Linux not built.
+
+## Fork commit 94 (2026-12-25, branch `sh/tab-group-owner`): agent pins aren't startup pins
+
+- Bug (SH-Review of PR #72, also in 160.0.0): pinning an agent's tab hands it to the user and closes the agent's tab. If the
+  page asks "Leave page?" and the user cancels, the agent's tab stays open and pinned. On exit `PinnedTabCodec` saved its
+  URL without an owner, and the next start opened it with the user's cookies.
+- `EncodePinnedTabs` skips tabs in agent storage (`IsAgentWebContents`). The user's pins are saved as before.
+- Older saved pins have no owner. They can reopen with the user's cookies on every startup that loads pins, until the user
+  closes or unpins them and the list is saved again.
+- **State:** SH-Review: no open findings. Mac dev build: `test-agent-pin.mjs` (also covers 95) 19/19; on 160.1.0 7 of 19 fail.
+  Linux not built.
+
+## Fork commit 95 (2026-12-25, branch `sh/tab-group-owner`): a discarded agent tab stays the agent's
+
+- Bug (SH-Review of 94, reproduced on 160.1.0): discarding a tab (memory pressure, an extension's `tabs.discard`) replaces
+  its contents with empty ones in the user's storage. Reactivated, the tab still loaded with the agent's cookies, but if
+  the browser exited first, session restore opened the page with the user's cookies. A discarded agent pin also passed
+  the check of 94.
+- `TabLifecycleUnit::FinishDiscard` creates the empty contents in the agent's storage.
+- Open: a discarded tab still loses its session (`list-sessions` no longer shows it), so the agent can't use it anymore.
+- **State:** as 94.

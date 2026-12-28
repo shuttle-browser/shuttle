@@ -519,6 +519,16 @@ std::string ShuttleService::AgentOfGroup(
   return sessions_->AgentOfGroup(group);
 }
 
+bool ShuttleService::CanInheritGroup(
+    content::WebContents* contents,
+    const tab_groups::TabGroupId& group) const {
+  const std::string agent_id = AgentOfGroup(group);
+  return agent_id.empty() ||
+         ProfileRegistry::IdForConfig(contents->GetPrimaryMainFrame()
+                                          ->GetStoragePartition()
+                                          ->GetConfig()) == agent_id;
+}
+
 gfx::ImageSkia ShuttleService::AvatarOfGroup(
     const tab_groups::TabGroupId& group) {
   std::string agent_id = sessions_->AgentOfGroup(group);
