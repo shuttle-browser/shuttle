@@ -31,6 +31,7 @@
 #include "chrome/browser/resource_coordinator/time.h"
 #include "chrome/browser/resource_coordinator/utils.h"
 #include "chrome/browser/shuttle/agent_partition.h"
+#include "chrome/browser/shuttle/home_tab.h"
 #include "chrome/browser/ui/recently_audible_helper.h"
 #include "chrome/browser/ui/tabs/tab_change_type.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -367,7 +368,9 @@ bool TabLifecycleUnitSource::TabLifecycleUnit::Discard(
   // Shuttle: an agent's tab is never unloaded. Unloading replaces the page's
   // contents, so the agent would lose the tab (its target id and session) and
   // the state of the page it works on. The tabs close with their session.
-  if (shuttle::IsAgentWebContents(web_contents())) {
+  // The home tab isn't either: its marker is bound to the contents.
+  if (shuttle::IsAgentWebContents(web_contents()) ||
+      shuttle::IsHomeTab(web_contents())) {
     return false;
   }
 

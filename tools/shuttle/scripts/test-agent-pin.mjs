@@ -111,14 +111,16 @@ async function start(path, ...switches) {
     return id;
   };
   const activate = id => evaluate(ext, `chrome.tabs.update(${id}, {active: true}).then(() => 1)`);
-  // Asks to unload a background tab: 'discarded', or 'refused'.
-  const discard = id => evaluate(ext,
-      `chrome.tabs.discard(${id}).then(tab => tab?.discarded ? 'discarded' : 'refused', () => 'refused')`);
+  // Asks to unload a background tab: 'discarded', 'refused' or another error.
+  const discard = id => evaluate(ext, `chrome.tabs.discard(${id}).then(tab => tab?.discarded ? 'discarded' : 'no result',
+      error => error.message.startsWith('Cannot discard tab with id') ? 'refused' : error.message)`);
+  const home = () => until(async () => (await tabs()).find(
+      t => t.url === 'chrome://agents/' && t.pinned && t.status === 'complete'), 'home tab');
   const quit = async () => {
     send('Browser.close').catch(() => {});
     await until(() => exited, 'browser exit');
   };
-  return {send, events, target, attach, evaluate, mcp, tabs, loaded, pin, activate, discard, quit};
+  return {send, events, target, attach, evaluate, mcp, tabs, loaded, pin, activate, discard, home, quit};
 }
 
 // A preference the browser saved at exit.
@@ -193,6 +195,7 @@ async function testDiscard() {
   await b.activate((await b.loaded('/user')).id);
   requests = [];
   check("an extension can't unload the agent's tab", await b.discard((await b.loaded('/agent')).id), 'refused');
+  check("an extension can't unload the home tab", await b.discard((await b.home()).id), 'refused');
   check("the user's background tab can still be unloaded", await b.discard(user2), 'discarded');
   const {sessions} = await b.mcp('list-sessions');
   check('the session still has its tab', sessions.find(s => s.sessionId === sessionId)?.tabs.map(t => t.targetId), [targetId]);
@@ -208,8 +211,12 @@ async function testCurrentPages() {
   const {targetId} = await b.send('Target.createTarget', {url: 'chrome://settings/onStartup'});
   const settings = await b.attach(targetId);
   await until(() => b.evaluate(settings, 'document.readyState === "complete" && !!document.querySelector("settings-ui")'), 'settings');
+  // Without all of these open the check below proves nothing.
+  await b.home();
+  check('the agent, the user and the home tab have pages open', (await b.tabs()).map(t => t.url.replace(url(''), '')).sort(),
+      ['/agent', '/user', '/user2', 'chrome://agents/', 'chrome://settings/onStartup']);
   await b.evaluate(settings, `chrome.send('setStartupPagesToCurrentPages'); 1`);
-  await sleep(500);
+  await sleep(1000);
   await b.quit();
   check("only the user's pages are saved", savedPref(prefs => prefs.session?.startup_urls).map(u => u.replace(url(''), '')).sort(),
       ['/user', '/user2']);

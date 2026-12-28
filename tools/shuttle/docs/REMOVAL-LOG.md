@@ -1847,9 +1847,11 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - `TabLifecycleUnit::Discard` refuses tabs in an agent's storage. That covers memory pressure, Memory Saver and an extension's
   `tabs.discard` (which gets an error). Under memory pressure Chromium goes on with the next tab. An agent's page that Chromium itself
   ends to avoid running out of memory shows the crash page and keeps its target id.
+- The pinned home tab (`chrome://agents`) is never unloaded either: with new contents it lost its marker and became an ordinary tab
+  (found by SH-Review; older than this commit).
 - Replaces 95: a tab that isn't discarded needs no empty contents in the agent's storage.
 - Cost: agent tabs keep their memory until their session closes (idle sessions of MCP clients: after 30 min).
-- **State:** not built. `test-agent-pin.mjs` rewritten; on 160.1.0 its new cases fail as expected.
+- **State:** not built. `test-agent-pin.mjs` rewritten; on 160.1.0 its new cases fail as expected. SH-Review: no blocker, two low findings fixed (`REVIEW-97-98-agent-tabs`).
 
 ## Fork commit 98 (2026-12-29, branch `sh/agent-tab-fixes`): "Use current pages" saves the user's pages only
 
