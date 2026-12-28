@@ -99,7 +99,7 @@ and prints PASS/FAIL/SKIP per probe (exit 0 only if all passed).
 
 ## Documentation
 
-`docs/TOOLING.md` (start here), `docs/MCP.md`, `docs/REMOVAL-LOG.md`, `docs/LINUX.md`, `docs/BRANDING.md`,
+`docs/TOOLING.md` (start here), `docs/MCP.md`, `docs/SERVER.md`, `docs/REMOVAL-LOG.md`, `docs/LINUX.md`, `docs/BRANDING.md`,
 `docs/BENCHMARK.md`. Coding agents: see `AGENTS.md`. Contributions: `CONTRIBUTING.md`. Security: `../SECURITY.md`.
 
 ## License

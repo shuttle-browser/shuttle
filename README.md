@@ -183,6 +183,9 @@ ssh -N -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -R 127.0.0.1:9222:1
 
 The agent then connects to `http://127.0.0.1:9222/mcp` on the server.
 
+To run Shuttle itself on a server without a screen, see
+[Shuttle on a server without a screen](tools/shuttle/docs/SERVER.md).
+
 ## Status and limits
 
 The latest release is Shuttle 160.1.0, on Chromium 160.0.8195.83. The major version is the Chromium major a release is

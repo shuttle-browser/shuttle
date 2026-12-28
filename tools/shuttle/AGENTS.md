@@ -24,7 +24,7 @@ exists, read `_docs/AGENTS-TEAM.md` and your handoff there first).
 | `docs/` | `TOOLING.md` (workflow + all gotchas), `REMOVAL-LOG.md` (fork commits and what each removed), `FEATURES.md` (feature ledger: what the fork adds, its upstream touch and probe), `MCP.md`, `LINUX.md`, `BRANDING.md`, `BENCHMARK.md` |
 
 Docs index: `docs/TOOLING.md` (read first: fork strategy, GN args rationale, build, merges, releases, gotchas),
-`docs/MCP.md` (in-browser MCP server, agent model, session CDP, page tools), `docs/EXTENSIONS.md` (extensions are global, whose tab a new tab is), `docs/REMOVAL-LOG.md` (what each fork
+`docs/MCP.md` (in-browser MCP server, agent model, session CDP, page tools), `docs/SERVER.md` (user guide: Shuttle on a server without a screen, as a service), `docs/EXTENSIONS.md` (extensions are global, whose tab a new tab is), `docs/REMOVAL-LOG.md` (what each fork
 commit removed, what is kept on purpose), `docs/LINUX.md`, `docs/BRANDING.md` (incl. rebrand mechanics),
 `docs/BENCHMARK.md` (RAM benchmark behind the website's numbers, ThinLTO + PGO speed).
 
