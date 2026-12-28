@@ -160,6 +160,7 @@ source_set("impl") {
 
   deps = [
     "//chrome/browser/shuttle",
+    "//chrome/browser/shuttle:agent_partition",
     "//chrome/browser/shuttle:impl",
     ":settings",
     "//chrome/app:command_ids",
