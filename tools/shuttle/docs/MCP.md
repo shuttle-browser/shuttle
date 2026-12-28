@@ -119,7 +119,8 @@ Shuttle runs on the computer with the screen, the agent for example on a server.
   ```
 
   The agent on the server then uses `http://127.0.0.1:9222/mcp`, as if Shuttle ran there. The CDP URLs from the MCP tools
-  work too: they repeat the host and port of the request. Another port on the server is fine (`-R 127.0.0.1:9333:…`).
+  work too: they repeat the host and port of the request. Another port on the server is fine
+  (`-R 127.0.0.1:9333:…`): use it in the test above too, also after `grep`.
   - "remote port forwarding failed for listen port 9222" after a dropped connection: the server still holds the port for
     the dead one. Wait or end that `sshd` process, then connect again.
 - **Network mode** (`--shuttle-listen`, see above: remote clients need the token, traffic is plain HTTP), when the server can
