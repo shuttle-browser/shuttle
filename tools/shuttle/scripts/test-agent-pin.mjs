@@ -5,7 +5,8 @@
 // - pinned: pinning hands the tab to the user and closes the agent's tab, but the page can keep that one open ("Leave
 //   page?", cancelled). The browser saves pinned tabs as plain URLs, so a saved agent pin would open with the user's
 //   cookies. The user's own pins must still come back.
-// - discarded (unloaded to free memory): the empty tab must still count as the agent's when the session is saved.
+// - "Use current pages" (settings, On startup) saves plain URLs too: the user's open pages only.
+// And the browser must not unload (discard) an agent's tab to free memory: the agent would lose the tab and its page.
 // Usage: node scripts/test-agent-pin.mjs <Shuttle.app | binary>
 // Headless, own temporary profile and port, loopback pages only. Exit: 0 passed, 1 failed.
 import {spawn} from 'node:child_process';
@@ -110,11 +111,9 @@ async function start(path, ...switches) {
     return id;
   };
   const activate = id => evaluate(ext, `chrome.tabs.update(${id}, {active: true}).then(() => 1)`);
-  // Unloads a background tab. The tab may get a new id.
-  const discard = async id => {
-    await activate((await loaded('/user')).id);
-    return evaluate(ext, `chrome.tabs.discard(${id}).then(tab => tab && {id: tab.id, discarded: tab.discarded, pinned: tab.pinned})`);
-  };
+  // Asks to unload a background tab: 'discarded', or 'refused'.
+  const discard = id => evaluate(ext,
+      `chrome.tabs.discard(${id}).then(tab => tab?.discarded ? 'discarded' : 'refused', () => 'refused')`);
   const quit = async () => {
     send('Browser.close').catch(() => {});
     await until(() => exited, 'browser exit');
@@ -122,14 +121,15 @@ async function start(path, ...switches) {
   return {send, events, target, attach, evaluate, mcp, tabs, loaded, pin, activate, discard, quit};
 }
 
-// The URLs of the pinned tabs the browser saved at exit.
-function savedPins() {
+// A preference the browser saved at exit.
+function savedPref(read) {
   for (const file of ['Preferences', 'Secure Preferences']) {
-    const pins = JSON.parse(readFileSync(join(profile, 'Default', file), 'utf8')).pinned_tabs;
-    if (pins) return pins.map(pin => new URL(pin.url).pathname);
+    const value = read(JSON.parse(readFileSync(join(profile, 'Default', file), 'utf8')));
+    if (value) return value;
   }
   return [];
 }
+const savedPins = () => savedPref(prefs => prefs.pinned_tabs).map(pin => new URL(pin.url).pathname);
 const seen = path => requests.filter(r => r.startsWith(`${path} `));
 
 // Starts with a tab of the user and one of an agent at /agent. The cookie `who` names the storage.
@@ -144,10 +144,10 @@ async function setUp() {
   await b.loaded('/agent');
   const page = await b.attach(targetId);
   await b.evaluate(page, `document.cookie = 'who=agent; path=/; max-age=9999'`);
-  return {b, page};
+  return {b, page, sessionId, targetId};
 }
 
-async function testPin(discarded) {
+async function testPin() {
   let {b, page} = await setUp();
   await b.send('Target.createTarget', {url: url('/user-pin1')});
   await b.pin('/user-pin1');
@@ -170,10 +170,6 @@ async function testPin(discarded) {
   check("the agent's tab stays open", await b.evaluate(page, 'document.cookie'), 'who=agent');
   check('all three are pinned, in this order', (await b.tabs()).filter(t => t.pinned && t.url.startsWith(url('/')))
       .map(t => t.id === id ? 'agent' : new URL(t.url).pathname), ['/user-pin1', 'agent', '/user-pin2']);
-  if (discarded) {
-    const tab = await b.discard(id);
-    check("the agent's tab is discarded and still pinned", [tab?.discarded, tab?.pinned], [true, true]);
-  }
   await b.quit();
   check("only the user's pins are saved", savedPins(), ['/user-pin1', '/user-pin2']);
 
@@ -189,28 +185,40 @@ async function testPin(discarded) {
   await b.quit();
 }
 
-async function testDiscard(restart) {
-  let {b} = await setUp();
-  const tab = await b.discard((await b.loaded('/agent')).id);
-  check("the agent's tab is discarded", tab?.discarded, true);
+async function testDiscard() {
+  const {b, page, sessionId, targetId} = await setUp();
+  await b.evaluate(page, 'globalThis.work = 42');
+  await b.send('Target.createTarget', {url: url('/user2')});
+  const user2 = (await b.loaded('/user2')).id;
+  await b.activate((await b.loaded('/user')).id);
   requests = [];
-  if (restart) {
-    await b.quit();
-    b = await start('/link', '--restore-last-session');
-    await b.loaded('/link');
-  }
-  const again = await until(async () => (await b.tabs()).find(t => t.url === url('/agent')), "the agent's tab");
-  await b.activate(again.id);
-  await b.loaded('/agent');
-  check("the page loads again with the agent's cookies", seen('/agent'), ['/agent agent']);
+  check("an extension can't unload the agent's tab", await b.discard((await b.loaded('/agent')).id), 'refused');
+  check("the user's background tab can still be unloaded", await b.discard(user2), 'discarded');
+  const {sessions} = await b.mcp('list-sessions');
+  check('the session still has its tab', sessions.find(s => s.sessionId === sessionId)?.tabs.map(t => t.targetId), [targetId]);
+  check('the page kept its state', await b.evaluate(page, 'globalThis.work').catch(e => e.message), 42);
+  check("the agent's page wasn't loaded again", seen('/agent'), []);
   await b.quit();
 }
 
+async function testCurrentPages() {
+  let {b} = await setUp();
+  await b.send('Target.createTarget', {url: url('/user2')});
+  await b.loaded('/user2');
+  const {targetId} = await b.send('Target.createTarget', {url: 'chrome://settings/onStartup'});
+  const settings = await b.attach(targetId);
+  await until(() => b.evaluate(settings, 'document.readyState === "complete" && !!document.querySelector("settings-ui")'), 'settings');
+  await b.evaluate(settings, `chrome.send('setStartupPagesToCurrentPages'); 1`);
+  await sleep(500);
+  await b.quit();
+  check("only the user's pages are saved", savedPref(prefs => prefs.session?.startup_urls).map(u => u.replace(url(''), '')).sort(),
+      ['/user', '/user2']);
+}
+
 for (const [name, test] of [
-  ['pinned agent tab', () => testPin(false)],
-  ['pinned and discarded agent tab', () => testPin(true)],
-  ['discarded agent tab, activated', () => testDiscard(false)],
-  ['discarded agent tab, session restored', () => testDiscard(true)],
+  ['pinned agent tab', testPin],
+  ['unloading tabs to free memory', testDiscard],
+  ['"Use current pages"', testCurrentPages],
 ]) {
   console.log(`${name}:`);
   profile = mkdtempSync(join(tmpdir(), 'shuttle-agent-pin-'));
