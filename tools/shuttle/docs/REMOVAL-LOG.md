@@ -1835,7 +1835,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 ## Fork commit 96 (2026-12-28, branch `sh/remote-setup`): a clear message without a display
 
 - Issue #78: started on a server over SSH, Shuttle ended with Chromium's "Missing X server or $DISPLAY". The X11 platform's
-  message now says that a desktop session is needed, asks whether this is a remote server, and names the way out (Shuttle on
-  the user's own computer, https://www.shuttlebrowser.com/docs#remote, or `--headless`). Text only, the exit is unchanged.
-- **State:** Linux dev build of 93-96: the message appears and the exit code is 1, `--headless` still starts without a display;
+  message now says that a desktop session is needed and names `--headless` and the docs for agents on another machine
+  (https://www.shuttlebrowser.com/docs#remote). Text only, the exit is unchanged.
+- **State:** Linux dev build of 93-96, before the text was shortened: the message appears and the exit code is 1, `--headless` still starts without a display;
   smoke-all headless and X11 21/21, `test-launch-window.mjs` 10/10. Wayland not run. SH-Review: no finding in the code (`REVIEW-96-remote-setup`).

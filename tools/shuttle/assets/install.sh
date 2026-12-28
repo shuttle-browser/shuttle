@@ -10,8 +10,7 @@
 # Options (env): SHUTTLE_CHANNEL=stable|testing (Linux repo suite, default stable)
 #                SHUTTLE_METHOD=repo|tarball    (Linux, default: repo when apt/dnf + root/sudo exist)
 #                SHUTTLE_APPS_DIR=<dir>         (macOS, default /Applications)
-#                SHUTTLE_LAUNCH=ask|yes|no      (start Shuttle when done; default ask, no without a terminal;
-#                                                yes/no also skips the question about a missing display on Linux)
+#                SHUTTLE_LAUNCH=ask|yes|no      (start Shuttle when done; default ask, no without a terminal)
 # Source: https://github.com/shuttle-browser/shuttle/blob/main/tools/shuttle/assets/install.sh
 #
 # Everything runs inside main(), called on the last line, so a truncated download runs nothing.
@@ -26,7 +25,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-REMOTE_DOCS=https://www.shuttlebrowser.com/docs#remote
 REPO_URL=https://pkg.shuttlebrowser.com
 RELEASES=https://github.com/shuttle-browser/shuttle/releases/latest/download
 # Release files are fetched through get.shuttlebrowser.com/dl/ (counted, then redirected to $RELEASES); the
@@ -86,24 +84,6 @@ has_display() { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; }
 
 can_start_linux() {  # a display to open windows on, and not root (Chromium's sandbox refuses root)
   has_display && [ "$(id -u)" != 0 ]
-}
-
-# No display usually means an SSH login on a remote server: say so before installing anything. Asks only on a
-# terminal, and not for an update or with SHUTTLE_LAUNCH=yes|no (unattended installs go on).
-check_display() {
-  local answer=
-  if has_display || have shuttle || [ -x "${HOME:-}/.local/bin/shuttle" ]; then return 0; fi
-  warn "No display found. Is this a remote server ($(uname -n))?"
-  {
-    echo "    Install Shuttle on the computer you're sitting at; agents on this machine can connect to it:"
-    echo "    $REMOTE_DOCS"
-    echo "    Here, Shuttle only runs without a window: shuttle --headless (as a regular user, not root)"
-  } >&2
-  [ "${SHUTTLE_LAUNCH:-ask}" = ask ] || return 0
-  { true </dev/tty; } 2>/dev/null || return 0
-  printf '\033[1m==>\033[0m Install it on this machine anyway? [y/N] ' >/dev/tty
-  read -r answer </dev/tty || answer=n
-  case $answer in [Yy]*) ;; *) say "Nothing installed"; exit 0 ;; esac
 }
 
 start_hint() {  # $1 = command, $2 = more about a start with a display (a start from a terminal opens chrome://agents)
@@ -201,7 +181,6 @@ install_linux() {
   [ "$(uname -m)" = x86_64 ] || die "Shuttle for Linux is x86_64 only for now (this machine is $(uname -m))"
   local suite=${SHUTTLE_CHANNEL:-stable} method=${SHUTTLE_METHOD:-} s=
   case $suite in stable|testing) ;; *) die "SHUTTLE_CHANNEL must be stable or testing" ;; esac
-  check_display
 
   if [ "$(id -u)" != 0 ]; then
     if have sudo; then s=sudo; else [ -n "$method" ] || method=tarball; fi

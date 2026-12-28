@@ -252,11 +252,9 @@ class OzonePlatformX11 : public OzonePlatform,
         !x11::Connection::Get()->Ready()) {
       LOG(ERROR)
           << "No display found (missing X server or $DISPLAY). Shuttle needs a "
-             "desktop session to open its window. Is this a remote server? "
-             "Install Shuttle on the computer you're sitting at and connect "
-             "the agents on this machine to it: "
-             "https://www.shuttlebrowser.com/docs#remote. To run without a "
-             "window: shuttle --headless";
+             "desktop session to open its window. To run without a window: "
+             "shuttle --headless. Agents on another machine: "
+             "https://www.shuttlebrowser.com/docs#remote";
       return false;
     }
 
