@@ -92,12 +92,12 @@ can_start_linux() {  # a display to open windows on, and not root (Chromium's sa
 # terminal, and not for an update or with SHUTTLE_LAUNCH=yes|no (unattended installs go on).
 check_display() {
   local answer=
-  if has_display || have shuttle || [ -x "$HOME/.local/bin/shuttle" ]; then return 0; fi
+  if has_display || have shuttle || [ -x "${HOME:-}/.local/bin/shuttle" ]; then return 0; fi
   warn "No display found. Is this a remote server ($(uname -n))?"
   {
     echo "    Install Shuttle on the computer you're sitting at; agents on this machine can connect to it:"
     echo "    $REMOTE_DOCS"
-    echo "    Here, Shuttle only runs without a window: shuttle --headless"
+    echo "    Here, Shuttle only runs without a window: shuttle --headless (as a regular user, not root)"
   } >&2
   [ "${SHUTTLE_LAUNCH:-ask}" = ask ] || return 0
   { true </dev/tty; } 2>/dev/null || return 0
@@ -106,9 +106,10 @@ check_display() {
   case $answer in [Yy]*) ;; *) say "Nothing installed"; exit 0 ;; esac
 }
 
-start_hint() {  # $1 = command, $2 = more about a start with a display
+start_hint() {  # $1 = command, $2 = more about a start with a display (a start from a terminal opens chrome://agents)
   if has_display; then echo "    Start it: $1   $2"
-  else echo "    No display here: start it from a desktop session, or without a window: $1 --headless"; fi
+  else echo "    No display here: start it from a desktop session, or without a window: $1 --headless"
+    echo "    (as a regular user, not root)"; fi
 }
 
 install_macos() {
@@ -192,7 +193,7 @@ linux_tarball() {
   case ":$PATH:" in *":$bin:"*) ;; *) echo "    Add $bin to your PATH." ;; esac
   echo "    No updates and no dependency handling with the tarball: see $root/README-LINUX.txt for the"
   echo "    packages Shuttle needs (libnss3, libasound2, ...). The apt/dnf repo is the better path."
-  start_hint "$bin/shuttle" "(no window until an agent opens a tab)"
+  start_hint "$bin/shuttle" "(opens chrome://agents)"
   if can_start_linux; then offer_launch start_linux "$bin/shuttle"; fi
 }
 
@@ -216,7 +217,7 @@ install_linux() {
     elif have dnf; then linux_repo_dnf "$s" "$suite"
     else die "no apt-get or dnf found (use SHUTTLE_METHOD=tarball)"; fi
     say "Installed $(shuttle --version 2>/dev/null || echo Shuttle)"
-    start_hint shuttle "(no window until an agent opens a tab; the app menu entry opens chrome://agents)"
+    start_hint shuttle "(or from the app menu; opens chrome://agents)"
     echo "    Updates: through apt/dnf. Connect your agent: https://www.shuttlebrowser.com/download#connect"
     if can_start_linux; then offer_launch start_linux "$(command -v shuttle)"; fi
   else

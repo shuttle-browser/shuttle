@@ -1837,4 +1837,4 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - Issue #78: started on a server over SSH, Shuttle ended with Chromium's "Missing X server or $DISPLAY". The X11 platform's
   message now says that a desktop session is needed, asks whether this is a remote server, and names the way out (Shuttle on
   the user's own computer, https://www.shuttlebrowser.com/docs#remote, or `--headless`). Text only, the exit is unchanged.
-- **State:** not built yet (Linux only).
+- **State:** not built yet (Linux only). SH-Review: no finding in the code (`REVIEW-96-remote-setup`).

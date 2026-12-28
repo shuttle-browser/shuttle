@@ -96,8 +96,15 @@ Many agents share one Shuttle instance. Smoke tests: `scripts/smoke-mcp.mjs`, `s
 
 Shuttle runs on the computer with the screen, the agent for example on a server. Two ways:
 
-- **SSH tunnel**, for a server that can't reach the computer (the usual case with a cloud server). On the computer that
-  runs Shuttle, keep this open:
+- **SSH tunnel**, for a server that can't reach the computer (the usual case with a cloud server). Check two
+  things first:
+  - **Only for a server you trust and don't share.** Requests through the tunnel count as local, so they need no token:
+    every user and program on the server can control the browser and use the agents' logins while the tunnel is open.
+  - **Not with `GatewayPorts yes`** in the server's sshd settings (the default is `no`). It opens the port on all interfaces,
+    whatever the command says, so anyone who can reach that port gets the same access. On the server,
+    `sudo sshd -T | grep -i gatewayports` must say `no` or `clientspecified`. If you can't check it, don't use the tunnel.
+
+  Then keep this open on the computer that runs Shuttle:
 
   ```bash
   ssh -N -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -R 127.0.0.1:9222:127.0.0.1:9222 user@server
@@ -105,8 +112,6 @@ Shuttle runs on the computer with the screen, the agent for example on a server.
 
   The agent on the server then uses `http://127.0.0.1:9222/mcp`, as if Shuttle ran there. The CDP URLs from the MCP tools
   work too: they repeat the host and port of the request. Another port on the server is fine (`-R 127.0.0.1:9333:…`).
-  - **Only for a server you trust and don't share.** Requests through the tunnel count as local, so they need no token:
-    every user and program on the server can control the browser and use the agents' logins while the tunnel is open.
   - "remote port forwarding failed for listen port 9222" after a dropped connection: the server still holds the port for
     the dead one. Wait or end that `sshd` process, then connect again.
 - **Network mode** (`--shuttle-listen`, see above: remote clients need the token, traffic is plain HTTP), when the server can

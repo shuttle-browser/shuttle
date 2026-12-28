@@ -8,7 +8,7 @@ stub uname 'case $1 in -s) echo Linux ;; -m) echo x86_64 ;; -n) echo testhost ;;
 stub id 'echo 1000'
 stub sudo 'exec "$@"'
 stub curl 'echo key'
-stub install 'exit 0'; stub tee 'cat >/dev/null'; stub chmod 'exit 0'   # no writes to /etc
+stub install 'exit 0'; stub tee 'cat >/dev/null'; stub chmod 'case "$*" in */etc/*) ;; *) exec /bin/chmod "$@" ;; esac'   # no writes to /etc
 stub apt-get 'echo "apt-get $*" >> "$LOG"'
 if PATH=${PATH#*:} command -v shuttle >/dev/null; then echo "skipped: shuttle is installed here"; exit 0; fi
 
@@ -26,4 +26,9 @@ expect_out "Start it: shuttle"
 stub shuttle 'echo "Shuttle 1"'                                         # already installed: an update, no warning
 SHUTTLE_LAUNCH=no expect 0 bash "$INSTALL"
 [[ $OUT != *"No display found"* ]] || { echo "warning on an update"; failures=$((failures + 1)); }
+expect_out "Installed Shuttle 1"
+
+rm "$FIXTURE_TMP/bin/shuttle"                                           # provisioning without HOME
+SHUTTLE_LAUNCH=no expect 0 env -u HOME bash "$INSTALL"
+expect_out "Installed Shuttle"
 done_fixture
