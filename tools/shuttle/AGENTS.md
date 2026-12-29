@@ -133,7 +133,8 @@ Worked for 154 → 155 (first merge, 2026-10-14; log in TOOLING "Upstream merges
 
 `scripts/smoke-all.sh <binary|Shuttle.app> [--with network,push,automation] [--mode headless|x11|wayland]` owns the
 browser: own temp profile, `--remote-debugging-port=0` (port from `DevToolsActivePort`), runs the probes, closes the
-browser, checks its exit status and the log for fatals, removes the temp dir, prints PASS/FAIL/SKIP. Exit 0 all
+browser, checks its exit status and the log for fatals, removes the temp dir, prints PASS/FAIL/SKIP and the seconds per
+probe. Groups of probes have their own browser; headless, `SHUTTLE_SMOKE_JOBS` (4) run at a time (about 85 s on the Mac). Exit 0 all
 passed, 1 a FAIL, 3 something skipped (open, not green). Mac: `nice -n 19 scripts/smoke-all.sh ../../out/Release/Shuttle.app`.
 Not covered yet (deferred to the respin trial, owner SH-Lead): a sidecar page-tool call (needs a signed build; the
 unsigned `out/Release` sidecar is SIGKILLed), the worker-UAF repro (fork 36) and the badge/speech probe (fork 44).
