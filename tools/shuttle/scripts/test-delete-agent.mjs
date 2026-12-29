@@ -31,9 +31,11 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail && `: ${detail}`}`);
 };
 
-// /slow never finishes loading: its script gets no answer.
+// /slow doesn't finish loading: its script gets no answer until release().
+const held = [];
+const release = () => { for (const res of held.splice(0)) res.end(); };
 const site = http.createServer((req, res) => {
-  if (req.url === '/never.js') return;
+  if (req.url === '/never.js') return held.push(res);
   res.setHeader('content-type', 'text/html');
   res.end(req.url === '/slow' ? '<!doctype html><h1>slow</h1><script src="/never.js"></script>' : '<!doctype html><h1>page</h1>');
 });
@@ -56,21 +58,27 @@ try {
   const ws = new WebSocket(version.webSocketDebuggerUrl), pending = new Map();
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   ws.onmessage = ({data}) => { const message = JSON.parse(data); pending.get(message.id)?.(message); };
+  ws.onclose = () => { for (const answer of pending.values()) answer({error: 'the CDP connection closed'}); };
   let nextId = 0;
   const send = (method, params = {}) => new Promise(resolve => {
     pending.set(++nextId, resolve);
     ws.send(JSON.stringify({id: nextId, method, params}));
   });
   // Chromium records this histogram once, when the startup counts as complete.
-  const startupComplete = async () =>
-      !!(await send('Browser.getHistogram', {name: 'Startup.BrowserStartupCompleteReason'})).result?.histogram;
+  const METRIC = 'Startup.BrowserStartupCompleteReason';
+  const startupComplete = async () => {
+    const message = await Promise.race([send('Browser.getHistograms', {query: METRIC}), sleep(LIMIT_MS)]);
+    const list = message?.result?.histograms;
+    if (!Array.isArray(list)) throw Error(`Browser.getHistograms: ${JSON.stringify(message?.error ?? 'no answer')}`);
+    return list.some(({name}) => name === METRIC);
+  };
   const mcp = async (name, params = {}) => {
     const {result, error} = await (await fetch(`${base}/mcp`, {
       method: 'POST', headers: {'content-type': 'application/json'},
       body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name, arguments: params}}),
     })).json();
     if (error || result.isError) throw Error(`${name}: ${JSON.stringify(error ?? result)}`);
-    return result.structuredContent;
+    return result.structuredContent ?? JSON.parse(result.content[0].text);
   };
   const open = async agent => {
     const {sessionId} = await mcp('open-session', {agent});
@@ -87,15 +95,21 @@ try {
 
   for (const id of ['unused', 'used']) await mcp('create-agent', {id, name: id});
   const targetId = await open('used');
-  await mcp('eval', {targetId, script: `document.cookie = 'who=used; max-age=86400'; localStorage.who = 'used'; 1`});
+  const stored = await mcp('eval', {targetId,
+    script: `document.cookie = 'who=used; max-age=86400'; localStorage.who = 'used'; document.cookie + '|' + localStorage.who`});
+  check('the agent has a cookie and localStorage', stored === 'who=used|used', JSON.stringify(stored));
   check('the startup is not complete (else this test shows nothing)', !await startupComplete());
   await remove('an agent without data is deleted at once', 'unused');
   if (await remove('an agent with an open tab and data is deleted at once', 'used')) {
     await mcp('create-agent', {id: 'used', name: 'used'});
-    const {result} = await mcp('eval', {targetId: await open('used'), script: `document.cookie + '|' + (localStorage.who ?? '')`});
-    check('a new agent with the same id starts empty', result === '|', JSON.stringify(result));
+    const left = await mcp('eval', {targetId: await open('used'), script: `document.cookie + '|' + (localStorage.who ?? '')`});
+    check('a new agent with the same id starts empty', left === '|', JSON.stringify(left));
   }
   check('the startup is still not complete', !await startupComplete());
+  // Control: the page held the startup back, and the metric is the right one.
+  release();
+  const complete = await until(startupComplete, 'the startup completes once the page has loaded').catch(error => error);
+  check('the startup completes once the page has loaded', complete === true, complete === true ? '' : complete.message);
   send('Browser.close');
   await until(() => exited, 'the browser closes');
 } catch (error) {
