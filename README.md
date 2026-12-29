@@ -188,7 +188,7 @@ To run Shuttle itself on a server without a screen, see
 
 ## Status and limits
 
-The latest release is Shuttle 160.1.0, on Chromium 160.0.8195.83. The major version is the Chromium major a release is
+The latest release is Shuttle 160.1.1, on Chromium 160.0.8195.89. The major version is the Chromium major a release is
 built on; each release's notes give the full Chromium version.
 
 - No auto-update: once a day Shuttle asks shuttlebrowser.com for the latest version number (nothing else is sent) and
