@@ -14,6 +14,7 @@
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/shuttle/agent_partition.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -114,6 +115,13 @@ void CustomHomePagesTableModel::SetToCurrentlyOpenPages(
           content::WebContents* const contents =
               tab_model->GetWebContentsAt(tab_index);
           if (contents == ignore_contents) {
+            continue;
+          }
+          // Shuttle: only the URL is saved, so an agent's page would open as
+          // an ordinary tab, with the user's cookies. The home tab
+          // (chrome://agents) comes back on its own.
+          if (shuttle::IsAgentWebContents(contents) ||
+              tab_index == tab_model->GetShuttleHomeTabIndex()) {
             continue;
           }
           const GURL url = contents->GetURL();

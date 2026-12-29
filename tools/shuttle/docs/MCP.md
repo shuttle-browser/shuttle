@@ -149,6 +149,8 @@ with `"isError":true` in the result.
 - `allocate-tab`: background tab in the profile's normal window (created if none), in the agent's group.
 - **Unthrottled while leased:** the lease holds `IncrementCapturerCount(stay_hidden=false, stay_awake=true)`, so
   background agent tabs report `visible`, run rAF at full rate and don't throttle timers.
+- **Never unloaded** (fork 97): the browser doesn't discard agent tabs to free memory, and extensions can't either. They close with their
+  session.
 - **Viewport:** applied as an emulation override owned by the lease (`Emulation.setDeviceMetricsOverride` through an
   internal DevTools client), so it survives activation and works below Chrome's 500 px window minimum.
 - **Opened tabs stay in the partition:** popups, `noopener`/`target=_blank` and Cmd/middle-click tabs from a leased tab

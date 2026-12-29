@@ -1839,3 +1839,27 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   (https://www.shuttlebrowser.com/docs#remote). Text only, the exit is unchanged.
 - **State:** Linux dev build of 93-96, before the text was shortened: the message appears and the exit code is 1, `--headless` still starts without a display;
   smoke-all headless and X11 21/21, `test-launch-window.mjs` 10/10. Wayland not run. SH-Review: no finding in the code (`REVIEW-96-remote-setup`).
+
+## Fork commit 97 (2026-12-29, branch `sh/agent-tab-fixes`): agent tabs are never unloaded
+
+- Bug (open since 95, reproduced on 160.1.0): when the browser unloads (discards) a background tab, the page gets new, empty contents.
+  For an agent's tab the lease, the target id and the page's state were gone, so the agent's session lost the tab in the middle of its work.
+- `TabLifecycleUnit::Discard` refuses tabs in an agent's storage. That covers memory pressure, Memory Saver and an extension's
+  `tabs.discard` (which gets an error). Under memory pressure Chromium goes on with the next tab. An agent's page that Chromium itself
+  ends to avoid running out of memory shows the crash page and keeps its target id.
+- The pinned home tab (`chrome://agents`) is never unloaded either: with new contents it lost its marker and became an ordinary tab
+  (found by SH-Review; older than this commit).
+- Replaces 95: a tab that isn't discarded needs no empty contents in the agent's storage.
+- Cost: agent tabs keep their memory until their session closes (idle sessions of MCP clients: after 30 min).
+- **State:** SH-Review: no blocker, two low findings fixed (`REVIEW-97-98-agent-tabs`). Dev builds of 93-98 (2026-12-29): `test-agent-pin.mjs`
+  (rewritten; its new cases fail on 160.1.0 as expected) and `test-tab-owner.mjs` 24/24 pass on Linux and Mac. Linux: `test-launch-window.mjs`,
+  `test-agent-restore.mjs`, smoke-all headless, X11 and Wayland 21/21. Mac: smoke-all headless 20/20 on a quiet machine; earlier runs failed in changing
+  places (load, a fresh copy, leftover code-sign clones: TOOLING.md; a fixed wait in `smoke-mcp.mjs`, fixed).
+
+## Fork commit 98 (2026-12-29, branch `sh/agent-tab-fixes`): "Use current pages" saves the user's pages only
+
+- Bug (reproduced on 160.1.0): the button in Settings, On startup, also saved the agents' open pages and `chrome://agents`. The list holds
+  URLs only, so an agent's page would open at the next start as an ordinary tab, with the user's cookies.
+- `CustomHomePagesTableModel::SetToCurrentlyOpenPages` skips agent tabs and the home tab, like 94 does for pins.
+- Lists saved earlier keep such pages until the user removes them.
+- **State:** as 97.
