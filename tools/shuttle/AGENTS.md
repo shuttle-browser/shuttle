@@ -161,6 +161,7 @@ the manual check for fork 88's cache purge (needs a profile in the real app-data
 `scripts/test-tab-owner.mjs <binary>` checks fork 93 (own launch, headless, about 40 s): whose tab a new tab is.
 `scripts/test-agent-pin.mjs <binary>` checks forks 94, 97 and 98 (own launches, headless, about 15 s): an agent's pinned or
 open page isn't saved as the user's, and its tab isn't unloaded.
+`scripts/test-delete-agent.mjs <binary>` checks fork 99 (own launch, headless, up to 30 s): `delete-agent` answers while the startup isn't complete.
 
 Helpers: `scripts/test-browser.sh [close]` (manual test browser on 9333 with two agents, mktemp profile), `scripts/mcp-call.mjs <port> <tool> '<json>'`,
 `scripts/launch-shuttle.sh` (interactive run on 9222),

@@ -1863,3 +1863,14 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - `CustomHomePagesTableModel::SetToCurrentlyOpenPages` skips agent tabs and the home tab, like 94 does for pins.
 - Lists saved earlier keep such pages until the user removes them.
 - **State:** as 97.
+
+## Fork commit 99 (2026-12-29, branch `sh/delete-agent-hang`): deleting an agent doesn't wait for the startup
+
+- Bug (older than 97, found through a cleanup timeout in `smoke-home-tab.mjs`): after a start `delete-agent` could take up to 3 minutes. Its reply
+  waits for `BlockingObliteratePath`, a best-effort task, and those are held back until the startup counts as complete. Fork 37's 5 s limit applies
+  only while no tab is visible; with a visible page that doesn't finish loading only the 3 min failsafe is left.
+- Measured on dev builds: 168 s on a freshly copied Mac app (its pages didn't count as loaded, cause unknown), no answer in 40 s with a start page that
+  never finishes loading, 2 ms after a start without a page. Released builds not tested.
+- `StoragePartitionImplMap::AsyncObliterate` runs that task as `USER_VISIBLE`. The other caller, the data deletion of uninstalled extensions, gets the
+  same priority.
+- **State:** not built, no SH-Review yet. `test-delete-agent.mjs` (new) fails on the build without the fix, as intended.
