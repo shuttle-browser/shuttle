@@ -22,6 +22,7 @@
 #include "content/browser/device_posture/device_posture_provider_impl.h"
 #include "content/browser/devtools/devtools_agent_host_impl.h"
 #include "content/browser/devtools/protocol/emulation.h"
+#include "content/browser/devtools/render_frame_devtools_agent_host.h"
 #include "content/browser/generic_sensor/web_contents_sensor_provider_proxy.h"
 #include "content/browser/idle/idle_manager_impl.h"
 #include "content/browser/renderer_host/input/touch_emulator_impl.h"
@@ -1118,6 +1119,29 @@ void EmulationHandler::SetDeviceEmulationParams(
   device_emulation_enabled_ = enabled;
   device_emulation_params_ = params;
   UpdateDeviceEmulationState();
+  DevToolsAgentHostImpl* agent_host =
+      RenderFrameDevToolsAgentHost::GetFor(host_);
+  if (enabled || !agent_host) {
+    return;
+  }
+  // Shuttle: the renderer has one emulation for all sessions, and a screenshot
+  // with a clip just ended it. Put back the one another session holds (an
+  // agent's viewport). With several holders it isn't known here whose was in
+  // effect: leave it.
+  EmulationHandler* holder = nullptr;
+  for (EmulationHandler* handler : ForAgentHost(agent_host)) {
+    if (handler == this || !handler->host_ ||
+        !handler->device_emulation_enabled_) {
+      continue;
+    }
+    if (holder) {
+      return;
+    }
+    holder = handler;
+  }
+  if (holder) {
+    holder->UpdateDeviceEmulationState();
+  }
 }
 
 WebContentsImpl* EmulationHandler::GetWebContents() {

@@ -919,19 +919,19 @@ void SetTabViewport(const ToolContext& context,
           .Set("height", applied.height()))));
 }
 
-void CaptureTab(const ToolContext& context,
-                const base::DictValue& args,
-                ToolCallback callback) {
-  std::string error;
-  content::WebContents* contents = GetLeasedTab(args, &error);
-  if (!contents) {
-    std::move(callback).Run(ToolResult::Error(error));
+constexpr char kCaptureBusy[] =
+    "Busy: a screenshot of this tab is being taken; retry in a moment";
+
+void CaptureView(base::WeakPtr<content::WebContents> contents,
+                 bool png,
+                 ToolCallback callback) {
+  if (!contents || SessionManager::SessionOf(contents.get()).empty()) {
+    std::move(callback).Run(ToolResult::Error("The tab was closed"));
     return;
   }
-  const std::string* format = args.FindString("format");
-  bool png = format && *format == "png";
-  if (format && !png && *format != "jpeg") {
-    std::move(callback).Run(ToolResult::Error("format must be jpeg or png"));
+  // One may have started while this capture waited for the page.
+  if (SessionManager::IsCapturing(contents.get())) {
+    std::move(callback).Run(ToolResult::Error(kCaptureBusy));
     return;
   }
   content::RenderWidgetHostView* view = contents->GetRenderWidgetHostView();
@@ -944,7 +944,7 @@ void CaptureTab(const ToolContext& context,
   // active tab.
   gfx::Rect source(view->GetViewBounds().size());
   if (std::optional<gfx::Size> viewport =
-          SessionManager::ViewportOf(contents)) {
+          SessionManager::ViewportOf(contents.get())) {
     source.Intersect(gfx::Rect(*viewport));
   }
   view->CopyFromSurface(
@@ -971,6 +971,30 @@ void CaptureTab(const ToolContext& context,
                                   png ? "image/png" : "image/jpeg"));
           },
           png, std::move(callback)));
+}
+
+void CaptureTab(const ToolContext& context,
+                const base::DictValue& args,
+                ToolCallback callback) {
+  std::string error;
+  content::WebContents* contents = GetLeasedTab(args, &error);
+  if (!contents) {
+    std::move(callback).Run(ToolResult::Error(error));
+    return;
+  }
+  const std::string* format = args.FindString("format");
+  bool png = format && *format == "png";
+  if (format && !png && *format != "jpeg") {
+    std::move(callback).Run(ToolResult::Error("format must be jpeg or png"));
+    return;
+  }
+  if (SessionManager::IsCapturing(contents)) {
+    std::move(callback).Run(ToolResult::Error(kCaptureBusy));
+    return;
+  }
+  SessionManager::PrepareCapture(
+      contents, base::BindOnce(&CaptureView, contents->GetWeakPtr(), png,
+                               std::move(callback)));
 }
 
 // Tools the page registered itself (WebMCP) ----------------------------------
