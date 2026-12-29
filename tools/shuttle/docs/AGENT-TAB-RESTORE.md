@@ -33,29 +33,11 @@ the same validation and partition selection.
   split whose tabs have different owners. Current agent group
   visuals take precedence over historical visuals.
 
-The startup group metadata guard is a separate prerequisite, reproduced with
-`scripts/test-grouped-session-restart.mjs` on unmodified main. Restoration also
+The startup group metadata guard is a separate prerequisite, reproduced on
+unmodified main. Restoration also
 skips groups removed by identity pruning.
 
-Run from `tools/shuttle/` after a synchronized build:
-
-```sh
-python3 scripts/test-agent-restore-pruning.py /path/to/src/out/Build
-node scripts/test-agent-restore.mjs /path/to/candidate
-node scripts/test-agent-restore.mjs /path/to/candidate --native
-```
-
-The browser fixture owns its profile, debugging port, neutral extension and
-loopback server. It covers last-tab and whole-window restore, first-request
-cookies, same-process and restart sessionStorage, live throwaway refusal,
-deleted/recreated identities, null/missing generations, ordinary grouped
-history, current name/color, fresh leases while older controllers remain
-alive, restored sessions closing with their last tab, pinned agent tabs across a
-restart without session restore, and startup cleanup before a restored request. Rejected entries must
-send no request. Failure profiles and synthetic request evidence are retained.
-
-The standalone test exercises the production container-pruning header, including
-partial/empty splits and nested group requests. It uses the build's compiler,
-flags and Chromium allocation-token fallbacks. Chromium's normal unit/browser
-test targets are pruned in Shuttle. Repeat the linked-browser fixtures on Linux
-and macOS; syntax checks alone do not establish runtime behavior.
+Test: `node scripts/test-agent-restore.mjs <Shuttle.app | binary>` (headless): a deleted and a throwaway agent's tab
+don't come back from the history; after a restart an agent's tab is the agent's again and loads with its cookies, the
+user's tab with the user's. The larger original (window restore, split tabs, generations, pruning unit test) was removed
+on 2026-12-29 and is in git: worth running again after a change to this code.

@@ -2,8 +2,8 @@
 
 Shuttle's MCP server runs **inside the browser** (C++, `chrome/browser/shuttle/`, so upstream merges rarely touch it).
 MCP manages agents, sessions and tabs and offers page tools; CDP stays the transport underneath and an escape hatch.
-Many agents share one Shuttle instance. Smoke tests: `scripts/smoke-mcp.mjs`, `smoke-session-cdp.mjs`,
-`smoke-agents-page.mjs`, `smoke-network.mjs`.
+Many agents share one Shuttle instance. Smoke tests: `scripts/smoke-agents.mjs`, `smoke-guards.mjs`,
+`smoke-browser.mjs`, `smoke-webmcp.mjs`, `smoke-network.mjs`.
 
 ## Model
 
@@ -158,7 +158,7 @@ with `"isError":true` in the result.
   `browser_navigator.cc`). They join the same session and group. CDP-triggered popups need `userGesture: true`.
 - **Blank tabs stay in the partition:** a tab allocated without `url`, and `about:blank` along the way, stay in the
   agent's storage (upstream gives a site-less SiteInstance the default partition; patched in `SiteInstanceImpl`,
-  fork commit 50). Probe: `scripts/smoke-isolation.mjs`.
+  fork commit 50). Probe: `scripts/smoke-agents.mjs`.
 - **No external apps:** links to external apps (`mailto:`, `atomicbi://`, ...) in agent tabs are dropped silently:
   no "Open app?" prompt (it blocked the tab's clicks), no error page (fork commit 52). Normal tabs keep Chrome's prompt.
 - **Session cookies persist:** an agent's session cookies (no Expires/Max-Age) survive a browser restart, like
@@ -223,7 +223,7 @@ connection filtered to the session (content hook `DevToolsManagerDelegate::Creat
   session), and a reconnect to the old endpoint is refused.
 - **`open-session` warns** (`warning`, `openSessions`) when the agent already has open sessions; the new one still
   opens. `list-sessions` shows `lastActivityAt` and `idleTimeoutMinutes`.
-- Probe: `scripts/smoke-tab-guards.mjs` (own launch in `smoke-all.sh`, idle timeout 8 s).
+- Probe: `scripts/smoke-guards.mjs` (own launch in `smoke-all.sh`, idle timeout 3 s).
 
 ## Page tools (agent-browser sidecar)
 
@@ -247,8 +247,12 @@ NOTICE) supplies the page tools, proxied through `/mcp`.
   file; 48 MiB cap for a rescale, 10 MiB returned as is), then deletes it (best effort: a capture written after a timeout, or one skipped at
   shutdown, stays in the shots dir until a retired-session sweep exists): agent-browser leaves images over 10 MiB out
   of its reply but still reports success, so the reply's image is never used, and a success always carries an image.
+  The tab in front (fork 101): the window's layout gives its view the window's size, and captures copy the view. Before
+  `screenshot` and `capture-tab`, `SessionManager::PrepareCapture` applies the agent's viewport again and waits for the
+  page's reply (at most 2 s); for `screenshot` as part of the sidecar's job, after the calls queued before it. While a
+  `screenshot` of a tab runs, `capture-tab` of the same tab answers "Busy ... retry". The viewport isn't applied on every layout: that would fight the user's window resizing.
   At most 4 screenshots run at once across sessions (else "Busy ... retry"); captures are read and rescaled on one
-  sequence (one decode at a time). Probe: `smoke-page-tools.mjs` (own 2x launch in smoke-all).
+  sequence (one decode at a time).
 - `PageToolManager` keeps one `Sidecar` per session (`agent-browser mcp --tools all`, env `AGENT_BROWSER_CDP=<session
   endpoint>`, `AGENT_BROWSER_SESSION`, short `AGENT_BROWSER_SOCKET_DIR`: Mac socket paths max ~100 chars). Calls are
   serialized per sidecar; a `tab_switch {tab:<targetId>}` precedes calls for a different tab. Never set

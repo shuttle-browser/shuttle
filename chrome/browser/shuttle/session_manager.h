@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "base/functional/callback.h"
+#include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
@@ -212,6 +213,18 @@ class SessionManager : public TabStripModelObserver {
 
   // The viewport an agent set for a leased tab, if any.
   static std::optional<gfx::Size> ViewportOf(content::WebContents* contents);
+
+  // Runs `done` once the tab can be captured with the agent's viewport: the
+  // window's layout resets the view of the tab in front, which is what
+  // captures copy. The tab may be gone by then.
+  static void PrepareCapture(content::WebContents* contents,
+                             base::OnceClosure done);
+
+  // Marks a tab as being captured by a page tool until the result is
+  // destroyed: such a capture may size the view itself.
+  static base::ScopedClosureRunner MarkCapturing(
+      content::WebContents* contents);
+  static bool IsCapturing(content::WebContents* contents);
 
   // Returns the session a tab is leased to, or "".
   static std::string SessionOf(content::WebContents* contents);

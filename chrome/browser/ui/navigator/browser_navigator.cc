@@ -667,7 +667,16 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
         const int home = strip->GetShuttleHomeTabIndex();
         WebContents* const home_contents = strip->GetWebContentsAt(home);
         base::WeakPtr<content::NavigationHandle> handle;
-        if (home_contents->GetLastCommittedURL() != params->url) {
+        // Not while it is loading that page already (right after a start): a
+        // second navigation would replace the page again, and DevTools can't
+        // attach reliably while the two are committing. A cancelled first load
+        // leaves its pending entry on the blank tab: that one loads again.
+        content::NavigationEntry* const pending =
+            home_contents->HasUncommittedNavigationInPrimaryMainFrame()
+                ? home_contents->GetController().GetPendingEntry()
+                : nullptr;
+        if ((pending ? pending->GetURL()
+                     : home_contents->GetLastCommittedURL()) != params->url) {
           handle = home_contents->GetController().LoadURLWithParams(
               LoadURLParamsFromNavigateParams(home_contents, params));
         }

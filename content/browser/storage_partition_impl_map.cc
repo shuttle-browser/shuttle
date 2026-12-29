@@ -411,8 +411,11 @@ void StoragePartitionImplMap::AsyncObliterate(
   base::FilePath domain_root = browser_context_->GetPath().Append(
       GetStoragePartitionDomainPath(partition_domain));
 
+  // Shuttle: USER_VISIBLE, not BEST_EFFORT. The delete-agent reply waits for
+  // this, and best-effort tasks are held back until startup is complete: up to
+  // 3 min while a visible page doesn't finish loading.
   base::ThreadPool::PostTaskAndReply(
-      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
       base::BindOnce(&BlockingObliteratePath, browser_context_->GetPath(),
                      domain_root, paths_to_keep,
                      base::SingleThreadTaskRunner::GetCurrentDefault(),

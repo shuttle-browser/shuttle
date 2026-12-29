@@ -11,6 +11,7 @@
 
 #include "base/files/file_path.h"
 #include "base/functional/callback.h"
+#include "base/functional/callback_helpers.h"
 #include "base/memory/weak_ptr.h"
 #include "base/threading/sequence_bound.h"
 #include "base/time/time.h"
@@ -85,6 +86,8 @@ class Sidecar {
     base::DictValue arguments;
     base::TimeDelta timeout;
     ResultCallback callback;
+    // screenshot: marks the tab as being captured until the job is gone.
+    base::ScopedClosureRunner capture;
   };
   using ResponseCallback = base::OnceCallback<void(base::DictValue)>;
 
@@ -94,6 +97,8 @@ class Sidecar {
   void PumpJobs();
   void OnTabSwitched(base::DictValue response);
   void SendToolCall();
+  void OnCaptureReady(int job_id);
+  void SendJob();
   void OnToolResponse(base::DictValue response);
   void FinishJob(base::expected<base::DictValue, std::string> result);
   void FailAll(const std::string& message);
@@ -118,6 +123,8 @@ class Sidecar {
   std::map<int, ResponseCallback> pending_;
   std::deque<Job> jobs_;
   bool busy_ = false;
+  // Counts the jobs run, so a late answer can't continue a later one.
+  int job_id_ = 0;
   // The tab agent-browser is bound to, "" if unknown.
   std::string bound_target_;
   base::OneShotTimer job_timer_;

@@ -81,21 +81,17 @@ Then rerun the manifests for areas that came back (`scripts/prune.py --apply pru
 
 ## Smoke tests
 
-`scripts/smoke-all.sh <binary|Shuttle.app> [--with network,push,automation] [--mode headless|x11|wayland]` launches
+`scripts/smoke-all.sh <binary|Shuttle.app> [--with network] [--mode headless|x11|wayland]` launches
 the browser headless with its own temp profile, runs the probes, closes the browser, checks its exit status and log,
 and prints PASS/FAIL/SKIP per probe (exit 0 only if all passed).
 
 | Probe | What it checks |
 | --- | --- |
-| `scripts/smoke-cdp.mjs` | WebUI pages load without unexpected JS exceptions; browser context |
-| `scripts/smoke-mcp.mjs --phase1\|--phase2` | MCP server: agents, identity, isolation, popups, viewport; persistence across a restart |
-| `scripts/smoke-session-cdp.mjs` | per-session CDP endpoint (Playwright, agent-browser) |
-| `scripts/smoke-agents-page.mjs` | `chrome://agents` UI |
-| `scripts/smoke-focus.mjs` | agents can't steal focus (bringToFront / activateTarget) |
-| `scripts/smoke-sandbox.mjs` | `chrome://sandbox/` status (Linux) |
-| `scripts/check-automation.mjs` | opt-in: no approval prompt, no automation infobar, `navigator.webdriver` false |
-| `scripts/smoke-push.mjs` | opt-in: Web Push subscription (needs `SHUTTLE_SMOKE_NET=1`) |
-| `scripts/smoke-network.mjs` | opt-in: network mode (`--shuttle-listen`, access token) |
+| `scripts/smoke-agents.mjs [--after-restart]` | agents, sessions, page tools; storage separate from the user's and other agents', also in blank tabs, `newPage()` tabs and popups; login kept after a restart |
+| `scripts/smoke-guards.mjs <udd>` | a session can't reach another's tabs or the browser, foreign websites can't reach MCP; what closes with a connection, a session, the idle timeout, a throwaway agent |
+| `scripts/smoke-browser.mjs [windowed]` | main pages load, one home tab, `chrome://agents` UI, `navigator.webdriver` false; `windowed`: agents can't steal focus; Linux: sandbox |
+| `scripts/smoke-webmcp.mjs` | WebMCP: a page's tools listed for the client that enabled them, called, refused once outdated |
+| `scripts/smoke-network.mjs <udd> [lanIp]` | opt-in `network`: the LAN address needs the access token |
 
 ## Documentation
 

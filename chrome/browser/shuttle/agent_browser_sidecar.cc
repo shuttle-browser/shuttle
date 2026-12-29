@@ -25,6 +25,8 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/version_info/version_info.h"
+#include "chrome/browser/shuttle/session_manager.h"
+#include "content/public/browser/web_contents.h"
 
 namespace shuttle {
 
@@ -301,6 +303,7 @@ void Sidecar::PumpJobs() {
     return;  // OnInitialized pumps again.
   }
   busy_ = true;
+  ++job_id_;
   job_timer_.Start(FROM_HERE, jobs_.front().timeout,
                    base::BindOnce(&Sidecar::OnJobTimeout,
                                   weak_factory_.GetWeakPtr()));
@@ -338,6 +341,30 @@ void Sidecar::OnTabSwitched(base::DictValue response) {
 }
 
 void Sidecar::SendToolCall() {
+  Job& job = jobs_.front();
+  // Here and not before the call is queued: an earlier job may still capture
+  // the tab, or the tab may come to the front while this one waits.
+  content::WebContents* contents = job.tool == "screenshot"
+                                       ? SessionManager::FindTab(job.target_id)
+                                       : nullptr;
+  if (contents) {
+    job.capture = SessionManager::MarkCapturing(contents);
+    SessionManager::PrepareCapture(
+        contents, base::BindOnce(&Sidecar::OnCaptureReady,
+                                 weak_factory_.GetWeakPtr(), job_id_));
+    return;
+  }
+  SendJob();
+}
+
+void Sidecar::OnCaptureReady(int job_id) {
+  // Timed out, failed or closed while waiting.
+  if (busy_ && !jobs_.empty() && job_id == job_id_) {
+    SendJob();
+  }
+}
+
+void Sidecar::SendJob() {
   Job& job = jobs_.front();
   SendRequest("tools/call",
               base::DictValue()

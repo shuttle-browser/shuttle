@@ -1863,3 +1863,47 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - `CustomHomePagesTableModel::SetToCurrentlyOpenPages` skips agent tabs and the home tab, like 94 does for pins.
 - Lists saved earlier keep such pages until the user removes them.
 - **State:** as 97.
+
+## Fork commit 99 (2026-12-29, branch `sh/delete-agent-hang`): deleting an agent doesn't wait for the startup
+
+- Bug (older than 97, found through a cleanup timeout in `smoke-home-tab.mjs`): after a start `delete-agent` could take up to 3 minutes. Its reply
+  waits for `BlockingObliteratePath`, a best-effort task, and those are held back until the startup counts as complete. Fork 37's 5 s limit applies
+  only while no tab is visible; with a visible page that doesn't finish loading only the 3 min failsafe is left.
+- Measured on dev builds: 168 s on a freshly copied Mac app (its pages didn't count as loaded, cause unknown), no answer in 40 s with a start page that
+  never finishes loading, 2 ms after a start without a page. Released builds not tested.
+- `StoragePartitionImplMap::AsyncObliterate` runs that task as `USER_VISIBLE`. The other caller, the data deletion of uninstalled extensions, gets the
+  same priority.
+- **State:** Linux and Mac dev builds green (2 steps each). `test-delete-agent.mjs` (new): without the fix no answer in 10 s for both deletes; with it
+  2 and 43 ms on Linux, 5 to 326 ms on the Mac. Linux: smoke-all headless, X11 and Wayland, `test-agent-pin`, `test-tab-owner` pass. Mac:
+  `test-delete-agent` and `test-agent-pin` pass, smoke-all headless passes twice (it failed while macOS Game Mode was on, also without the fix; TOOLING).
+- SH-Review of a8f47aca01: no P1 or P2; two P3 in the test, both fixed (it reads back the agent's data before deleting, and ends with a control:
+  the startup completes once the held page has loaded).
+
+## Fork commit 100 (2026-12-29, branch `sh/home-tab-double-load`): the home tab isn't loaded twice
+
+- Bug (dev builds, older than 99): attaching over CDP to `chrome://agents` right after a start crashed its page in some launches:
+  `DCHECK(!associated_receiver_.is_bound())` in `DevToolsAgent::BindReceiver`; `Runtime.enable` got no answer.
+- Cause (startup traces of 5 crashed launches): a request for `chrome://agents` switches to the home tab and loaded the page again unless it was
+  already *committed*, so a start had two navigations at once. The DevTools host of the tab is created after the second one started and doesn't track
+  it (`GetOrCreateFor`), so it switched to the second page's frame, back to the first one's when that committed, and to the second again: two
+  binds of the same frame within milliseconds. The weak spot in the DevTools host is upstream's; the double navigation was ours.
+- `NavigateImpl` compares with the URL of the navigation that is still running, if there is one, and doesn't load again. A cancelled first load doesn't
+  count: it leaves its pending entry on the blank tab (SH-Review P2, `REVIEW-100-home-tab-double-load`).
+- Release builds (no DCHECKs): 160.1.0 answered in 36 of 36 launches with the same script.
+- `smoke-all.sh` runs `agents-page` first again, on the fresh browser.
+- **State (2026-12-29):** Linux and Mac dev builds green (2 steps each). Mac: 0 of 28 fresh launches crashed with the fix, 2 of 10 without it (side by side); smoke-all headless
+  passes. Its first two runs on the fresh copy failed: two browsers started from leftover code-sign clones (TOOLING), and screenshots got no answer (`capture-tab` also failed once
+  on the build without the fix). Linux: smoke-all headless, X11 and Wayland pass. SH-Review: one P2, fixed, nothing open.
+
+## Fork commit 101 (2026-12-29, branch `sh/front-tab-screenshot`): screenshots in front have the agent's viewport
+
+- **Bug (also in 160.1.0):** page 800x600, `screenshot` and `capture-tab` 756x469 (the window's area) once the agent's tab is in front. The next layout of the window resets the view that
+  `SetDeviceEmulationSize` had sized, and captures copy the view. Also: a `selector` or `fullPage` screenshot (own DevTools session, with a clip) ended the page's emulation in the renderer,
+  so the page itself fell to the window's size.
+- **Fix:** `SessionManager::PrepareCapture` applies the viewport again to a tab in front whose view has another size and captures after the reply (2 s limit: a busy page or a dialog).
+  `EmulationHandler::SetDeviceEmulationParams` (used by DevTools screenshots only) puts back the emulation another
+  session holds when it ends its own (only with one such session: with several it isn't known whose was in effect).
+- **Test:** the screenshot check of `smoke-agents.mjs` takes them in the background and in front, and looks at the page after a `selector` screenshot.
+- **State (2026-12-29):** Linux and Mac dev builds green (14 steps each). smoke-all passes headless, on X11 and on Wayland on Linux and headless on the Mac; the check fails on the 93-100 build. By hand on the
+  Mac, tab in front: `selector` and `fullPage` screenshots, four captures at once, a click after them. SH-Review: 3 P2 and 2 P3, fixed but for one rare case: a `capture-tab` still copying
+  when a `selector` or `fullPage` screenshot of the same tab starts can have the wrong size.

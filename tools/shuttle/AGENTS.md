@@ -37,7 +37,7 @@ commit removed, what is kept on purpose), `docs/LINUX.md`, `docs/BRANDING.md` (i
 - Internal code ids, prefs, storage and the Linux binary are named `shuttle`; the MCP server is `shuttle`
   (`.mcp.json` points an MCP client at `http://127.0.0.1:9222/mcp`).
 - DevTools is always on (9222 or a free port, see `DevToolsActivePort`), with no approval dialog, no automation
-  infobar and `navigator.webdriver` false. `scripts/check-automation.mjs` verifies it (`smoke-all.sh --with automation`).
+  infobar and `navigator.webdriver` false. `scripts/smoke-browser.mjs` checks it.
 - `depot_tools` is expected at `~/depot_tools` but not necessarily on `PATH`:
   `export PATH="$PATH:$HOME/depot_tools"`.
 
@@ -131,36 +131,30 @@ Worked for 154 → 155 (first merge, 2026-10-14; log in TOOLING "Upstream merges
 
 ## Smoke tests
 
-`scripts/smoke-all.sh <binary|Shuttle.app> [--with network,push,automation] [--mode headless|x11|wayland]` owns the
+`scripts/smoke-all.sh <binary|Shuttle.app> [--with network] [--mode headless|x11|wayland]` owns the
 browser: own temp profile, `--remote-debugging-port=0` (port from `DevToolsActivePort`), runs the probes, closes the
-browser, checks its exit status and the log for fatals, removes the temp dir, prints PASS/FAIL/SKIP. Exit 0 all
+browser, checks its exit status and the log for fatals, removes the temp dir, prints PASS/FAIL/SKIP and the seconds per
+probe. Groups of probes have their own browser; headless, `SHUTTLE_SMOKE_JOBS` (4) run at a time (about 16 s on the Mac). Exit 0 all
 passed, 1 a FAIL, 3 something skipped (open, not green). Mac: `nice -n 19 scripts/smoke-all.sh ../../out/Release/Shuttle.app`.
-Not covered yet (deferred to the respin trial, owner SH-Lead): a sidecar page-tool call (needs a signed build; the
-unsigned `out/Release` sidecar is SIGKILLed), the worker-UAF repro (fork 36) and the badge/speech probe (fork 44).
+**Few tests on purpose** (2026-12-29: cut from about 390 checks to 43): a check stays only if its failure would really hurt (data in the wrong storage, lost
+work, a security hole, an unusable browser) and nothing else shows it. No rejected-input variants, limits or looks. Extend a check before adding one.
 Probes (`node <probe> <port>`, `scripts/lib/smoke.mjs`): exit 0/1/2 usage/3 skipped, clean up their agents and tabs,
-never close the browser, local pages only (anything needing the internet skips unless `SHUTTLE_SMOKE_NET=1`).
+never close the browser, local pages only.
 
 | Probe | Checks |
 | --- | --- |
-| `smoke-cdp.mjs` | WebUI pages load, no JS exceptions/errors outside its `EXPECTED` list, browser context, credentials stub |
-| `smoke-mcp.mjs --phase1\|--phase2` | MCP server: agents/identity, isolation, popups, viewport; phase 2 after a restart: persistence |
-| `smoke-webmcp.mjs` | WebMCP: `document.modelContext` on by default, `webmcp-tools` / `webmcp-call` (results, errors, timeout, outdated ids, navigation, iframes) |
-| `smoke-session-cdp.mjs` | per-session CDP endpoint (optional Playwright / agent-browser via `PLAYWRIGHT_CORE`, `AGENT_BROWSER`) |
-| `smoke-tab-guards.mjs` | session lifetime: createTarget tabs close with their connection, idle timeout, `update-session`, `open-session` warning (own launch in smoke-all, `--shuttle-session-idle-timeout=8s`) |
-| `smoke-throwaway.mjs <udd>` | throwaway agents: generated id, refusals, in-memory storage (GPU caches only on disk), save-text files and partition dir deleted with the agent, expiry, the cap (own launch in smoke-all, `--shuttle-throwaway-idle-timeout=6s --shuttle-max-throwaway-agents=4`) |
-| `smoke-agents-page.mjs [shotDir]` | `chrome://agents` UI |
-| `smoke-home-tab.mjs [--after-restart]` | fork 53: one pinned `chrome://agents` home tab per window, CDP can't close it, agent windows close with their last tab; runs first in `smoke-all` |
-| `smoke-focus.mjs [windowed]` | fork 45: bringToFront/activateTarget work; `windowed` (manual run, macOS `lsappinfo`): Shuttle not frontmost |
-| `smoke-sandbox.mjs` | `chrome://sandbox/` adequately sandboxed (Linux; not built on macOS) |
-| `smoke-network.mjs <udd> [lanIp]` | opt-in `network`: network mode (`--shuttle-listen`, access token) |
-| `smoke-push.mjs` | opt-in `push`: Web Push subscribe (needs `SHUTTLE_SMOKE_NET=1`, 30-90 s) |
-| `check-automation.mjs [udd]` | opt-in `automation` (own launch, `--enable-automation`): no prompt, no infobar, `navigator.webdriver` false |
+| `smoke-agents.mjs [--after-restart]` | agents, sessions, page tools; storage separate from the user's and other agents', also in blank tabs, `newPage()` tabs and popups; login kept after a restart |
+| `smoke-guards.mjs <udd>` | a session can't reach another's tabs or the browser, foreign websites can't reach MCP; what closes with a connection, a session, the idle timeout, a throwaway agent |
+| `smoke-browser.mjs [windowed]` | main pages load, one home tab, `chrome://agents` UI, `navigator.webdriver` false; `windowed`: agents can't steal focus; Linux: sandbox |
+| `smoke-webmcp.mjs` | WebMCP: a page's tools listed for the client that enabled them, called, refused once outdated |
+| `smoke-network.mjs <udd> [lanIp]` | opt-in `network`: the LAN address needs the access token |
 
 `scripts/linux-nsw-check.sh` stays a manual Linux helper (`docs/LINUX.md`); `scripts/check-cache-purge.sh <binary>` is
 the manual check for fork 88's cache purge (needs a profile in the real app-data dir; TOOLING).
-`scripts/test-tab-owner.mjs <binary>` checks fork 93 (own launch, headless, about 40 s): whose tab a new tab is.
-`scripts/test-agent-pin.mjs <binary>` checks forks 94, 97 and 98 (own launches, headless, about 15 s): an agent's pinned or
-open page isn't saved as the user's, and its tab isn't unloaded.
+Separate tests for changes in their area (own launches through `scripts/lib/launch.mjs`, headless, some seconds each; `node scripts/<test> <Shuttle.app | binary>`):
+`test-tab-owner.mjs` (fork 93: whose tab a new tab is), `test-agent-pin.mjs` (94, 97, 98: agents' pages aren't saved as the user's, their tabs
+aren't unloaded), `test-agent-restore.mjs` (agents' tabs after a restart and from the history). `test-launch-window.mjs` (92: startup window, restart)
+opens visible windows.
 
 Helpers: `scripts/test-browser.sh [close]` (manual test browser on 9333 with two agents, mktemp profile), `scripts/mcp-call.mjs <port> <tool> '<json>'`,
 `scripts/launch-shuttle.sh` (interactive run on 9222),

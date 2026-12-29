@@ -186,7 +186,7 @@ A lintian pass at the end is advisory. Each run takes about 2 min (xz). `dest` d
   the same as weak deps, plus xdg-utils. The deb only *suggests* xdg-utils (after 160.1.0, issue #78): on a server its own
   recommends brought in `cpp`, `zutty` and 41 Perl packages (minimal Ubuntu 24.04: 251 new packages, now 168). Without it,
   mailto links and "show in folder" only log an error (without a D-Bus file manager). GTK is dlopened. Headless and agent use runs without it: Debian 12 with `--no-install-recommends`
-  installs 60 packages instead of 233, and smoke-mcp is clean.
+  installs 60 packages instead of 233, and the MCP smoke is clean.
 - **Repo source** (build switch, off by default):
   - Enable with `SHUTTLE_PKG_REPO_SOURCE=1 [SHUTTLE_PKG_REPO_URL=…]` (default `https://pkg.shuttlebrowser.com`). The key
     comes from `assets/linux/repo/shuttle.asc` (gpg on the build host dearmors it for the deb).
@@ -201,7 +201,7 @@ A lintian pass at the end is advisory. Each run takes about 2 min (xz). `dest` d
 - **Test, with no Docker:**
   - Use throwaway WSL distros from minimal Docker Hub images, fetched through the registry API; `wsl --import` each one.
   - Install as root, then run Shuttle as a normal user.
-  - Run headless smokes (smoke-mcp, smoke-session-cdp) from the build distro on a non-9222 port. WSL distros share one
+  - Run headless smokes from the build distro on a non-9222 port. WSL distros share one
     network.
   - Exercise the setuid path with `--disable-namespace-sandbox`. Negative control: with mode 0755 Shuttle aborts with the
     FATAL "SUID sandbox helper … not configured correctly".
@@ -394,7 +394,7 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   from `content::LocalResourceURLLoaderFactory`): a string the merge dropped from a localized-strings list no longer
   leaves a visible placeholder, it crashes the page's renderer (156: chrome://settings, `saveGuestChoiceText`). Sweep
   after a merge: every `$i18n{...}` key in `chrome/browser/resources/*` + `cr_components`/`cr_elements` must appear
-  as a quoted name in the fork's C++. smoke-cdp stops at the first crashing page, so the sweep also covers the rest.
+  as a quoted name in the fork's C++. The smoke test only opens the main pages, so the sweep is what covers the rest.
 - **Symbolizing a release renderer crash**: start with `--renderer-startup-dialog`, attach `lldb -p <pid> -b -o
   continue -k "bt 40" -k "image list -o -f"` to every new renderer (then `kill -USR1`), subtract the framework slide
   from each pc and run `llvm-symbolizer --obj="out/<dir>/<Name> Framework.unstripped"` on the build machine.
@@ -723,12 +723,18 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     build: the framework's rpath is the out dir), add the sidecar (`fetch-agent-browser.sh
     out/MacDev/Shuttle.app/Contents/Helpers darwin-arm64`). The first smoke-all after the copy fails every launch
     ("browser not ready after 30 s": macOS checks 476 fresh ad-hoc-signed dylibs on first launch); rerun. 23/23.
+    **macOS Game Mode slows these builds about 5 times** (2026-12-29): with a full-screen game in front, a page load of the component build took
+    3.3 to 4 s instead of 0.65 s (each new renderer binds about 480 dylibs first), at any `nice` level and a low load average. The probes' limits
+    of 1 to 6 s failed then, with any build; most now wait for the page (not rerun with Game Mode on). Check `xcrun gamepolicyctl game-mode status` before a Mac run.
     In a fresh copy the extension popup also hangs in the first launches (`openPopup` never answers, the 3 popup checks of
-    `test-tab-owner.mjs` fail), with any build; it works after some launches. A launch that
+    `test-tab-owner.mjs` fail), with any build; it works after some launches. Screenshots can hang then too (`capture-tab`: no answer). A launch that
     ends with "Library not loaded: @rpath/libchrome_dll.dylib" and names a path in `…/X/dev.silkweave.shuttle.code_sign_clone/`
     comes from a leftover clone: the browser hard-links its app there, the clone can outlive the browser (killed, or a quick
     restart), and macOS then sometimes starts the app under the clone's path, without the dylibs. Delete the clones whose
     `Contents/MacOS/Shuttle` has the inode of the test copy's (`stat -f %i`), no others: a running Shuttle uses its own.
+    The tests start the browser with `--disable-features=MacAppCodeSignClone`, so they leave none; do the same in own scripts.
+  - A fresh copy of a dev app draws nothing for up to about 5 minutes (screenshots time out, `requestAnimationFrame` never runs, the rest works): macOS scans every dylib on first load and the GPU
+    process waits for it. Wait until `XprotectService` in `ps` is idle, then run the tests; compare with a fresh copy of the old build before blaming a change (2026-12-29, fork 101).
 
 ## Gotchas
 
@@ -742,7 +748,7 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   fixed list of methods; new upstream commands pass unchecked. 160's `Target.loadTarget` (any tab by id, browser-wide)
   slipped through until 87 fix 3. After every merge, diff `third_party/blink/public/devtools_protocol/` between the
   old and new snapshot and judge each new command that takes a `targetId` or acts browser-wide; commands wrapped in
-  `Target.sendMessageToTarget` need the same check (`WrappedCommandError`). Probe in `smoke-isolation.mjs`.
+  `Target.sendMessageToTarget` need the same check (`WrappedCommandError`). `smoke-guards.mjs` checks one.
 - **Small fixes on MAGWIN** (2026-12-13): an incremental `MacDev` cross build of a few `chrome/browser/shuttle` files
   takes about 25 s; only `libchrome_dll.dylib` relinks. Copy just that dylib to the Mac's `out/MacDev` (checksum), then
   `smoke-all`. Switching MAGWIN's branch changes the build for the Linux `out/Dev` too.
@@ -857,8 +863,6 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   work (2026-11-28, mac-lto RC: looked like a network regression). Probes and hand checks on unsigned release apps
   need `--use-mock-keychain`; dev builds aren't affected. After a burst of such launches the prompts loop until
   SecurityAgent is restarted.
-- **smoke-all never loads a real web page**: its probes use `data:`/WebUI pages, so a build that can't load http(s)
-  pages passes. `check-popup-cookies.mjs` (local http server) catches it; a network-page step in smoke-all is still TODO.
 - **New `generated_resources.grd` strings go outside the title-case blocks.** Messages between
   `<if expr="not use_titlecase">` and its `use_titlecase` twin exist only on one side (Mac uses title case): a string
   added next to `IDS_NEW_TAB_IN_ANOTHER_AGENT` compiled on Linux and failed on Mac with an undeclared `IDS_`. Any grd
@@ -868,8 +872,8 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   `gn check out/<dir> '//chrome/browser/shuttle/*' '<touched targets>/*'` shows it. The `shuttle_service.h` →
   `profile_registry.h` error (`:shuttle` vs `:impl`) predates 159 and is known.
 - **Test extensions with a manifest `key`** (to pin the extension ID): the key is a public key, but gitleaks flags it
-  as `generic-api-key`. It is allowlisted per file in `.claude/gatekeeper.json` and `.gitleaksignore` (popup-extension,
-  forks 67/68); a new fixture needs its own entries.
+  as `generic-api-key`. It is allowlisted per file in `.claude/gatekeeper.json` and `.gitleaksignore`; none left in the
+  tree, a new one needs its own entries.
 - **WebUI icons: the fork's `cr:` iconset is pruned** (`ui/webui/resources/cr_elements/icons.html.ts`): no
   `cr:help-outline`, `cr:expand-more/less`; an unknown icon renders as nothing, no error. List the ids with
   `grep -o 'id="[a-z0-9-]*"' ui/webui/resources/cr_elements/icons.html.ts`. For Settings-style rows use the CSS icon
@@ -935,7 +939,7 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 - **Don't edit a shell script while it runs**: bash reads scripts as it goes; editing `xbuild-run.sh` mid-run ended
   it with "unexpected EOF" (after the fetch, so nothing was lost that time).
 - **Linux headless screenshot latency** (fork 61): captures on background agent tabs can take ~3 s (fallback after an
-  unacknowledged ForceRedraw); `scripts/repro-screenshot-hang.mjs` measures it per capture. Not a regression if a
+  unacknowledged ForceRedraw); not a regression if a
   probe's screenshot takes ~3 s on Linux headless.
 
 - **Starting the build VM by hand** (2026-11-10): `gcloud compute instances <verb> <name> --project=… --zone=…`
@@ -972,7 +976,7 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   `shuttle-version`) need their own extracted copy per case, not an edit between launches.
 - **In-memory storage partitions still write GPU shader caches to disk** (2026-11-07, fork 59): an in-memory
   `StoragePartition` (throwaway agents) gets `Storage/ext/<domain>/def/{GPUCache,DawnGraphiteCache,DawnWebGPUCache}`
-  (~1.5 MB); no cookies or site data. Delete them with the partition; `smoke-throwaway` allowlists exactly these.
+  (~1.5 MB); no cookies or site data. Delete them with the partition.
 - **clang-format reflows whole fork files** (2026-11-07): many fork files predate clang-format (include order from
   rebranding, long lines), so `clang-format -i` on a touched file adds 100+ lines of unrelated noise. Format only the
   changed lines: `python3 third_party/clang-format/script/git-clang-format --binary "$(command -v clang-format)" --diff
@@ -1156,11 +1160,10 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 - **Don't steal focus:** smoke tests run `--headless` (`"…/Shuttle.app/Contents/MacOS/Shuttle" --headless … &`):
   since commit 22 the first agent tab creates a window, which macOS orders in front even with
   `open -g` (2026-10-08). Windowed: `open -g -n -a …/Chromium.app --args …`;
-  `smoke-cdp.mjs` opens targets with `background: true`. `open --stdout` appends to the log.
+  The probes open targets with `background: true`. `open --stdout` appends to the log.
 - **Per-session CDP (2026-10-08, `ac/session-cdp`):** `open-session` returns
   `ws://<host>/devtools/session/<id>`; `chrome/browser/shuttle/session_cdp_filter.cc` filters it (and page
-  connections to leased tabs). `scripts/smoke-session-cdp.mjs [port]` (env `PLAYWRIGHT_CORE`, `AGENT_BROWSER` for
-  the optional checks). Gotchas: commands a filter sends from inside an agent-host event must be **posted**
+  connections to leased tabs). `scripts/smoke-guards.mjs` tests it. Gotchas: commands a filter sends from inside an agent-host event must be **posted**
   (re-entrant `Target.detachFromTarget` during auto-attach crashed `TargetHandler::AutoAttach`); a
   `DevToolsAgentHostClient::GetTypeForMetrics()` must be DevTools/Extension/RemoteDebugger/Other (DCHECK in
   `chrome_devtools_session_base.cc`); a client that auto-attached with `waitForDebuggerOnStart` holds new
@@ -1175,7 +1178,7 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   `Contents/Helpers/agent-browser`, or `SHUTTLE_AGENT_BROWSER=<binary>` for dev runs. Relinking `chrome` keeps
   the Helpers copy. The page tool list lives in `config/agent-browser-tools.json`; after edits run
   `node scripts/gen-page-tools.mjs` and commit the regenerated fork file `chrome/browser/shuttle/page_tools_data.inc`.
-  smoke-mcp checks a
+  `smoke-agents.mjs` checks a
   list of required tool names (not a count). Gotchas: `AGENT_BROWSER_PIN_TAB=1` makes a fresh daemon open a stray tab; the daemon
   outlives the MCP process (send `close`, idle timeout as fallback).
   Version bump check (0.41.2, 2026-11-10): diff the `tools/list` of old and new binary for every `ab` tool in the
@@ -1183,14 +1186,6 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   (64 per page, `nextCursor` "64", "128"; 156 tools): follow the cursor, or tools look missing.
 - **zsh in the Bash tool:** `$VAR` holding several words does **not** split (`scripts/x.sh $FILES` passes one
   argument). Pass arguments literally or use `${=VAR}`.
-- **Popup cookie regression:** `node scripts/check-popup-cookies.mjs <binary> <evidence-dir>` launches its own
-  temporary profile and debugging port. It loads `test-data/popup-extension` and serves only neutral loopback pages.
-  It checks extension-created app popups, child popups, session ownership and explicit ungrouping in a normal window.
-  It runs headless by default. For native window checks use a dedicated X11 display, with both `DISPLAY` and
-  `SHUTTLE_POPUP_TEST_DISPLAY` set to that display. Never point it at an existing profile or browser.
-- **Probes share a profile:** each uses its own agent id prefix (`smoke-`, `smoke-sc-`, `smoke-agents-`,
-  `smoke-focus-`, `smoke-net`) and deletes its agents/sessions/tabs at exit, even on failure; only smoke-mcp
-  `--phase1` leaves `smoke-persist` for `--phase2`.
 - **Moving the checkout loses siso's state unless you rewrite it first** (2026-10-13, `~/chromium` →
   `~/projects/shuttle-browser/shuttle`): `.siso_fs_state` (zstd, so `strings`/`grep` show nothing) is keyed by
   absolute path; the first siso run at the new path, even `-n`, drops every old entry → "command line not found in
@@ -1221,12 +1216,11 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   `out/Dev` build on **9222** (persistent `~/.shuttle/profile`) and refuses if another browser
   holds the port (Shuttle owns 9222 by design; don't run Google Chrome with remote debugging).
   The repo's `.mcp.json` points Claude Code at `http://127.0.0.1:9222/mcp` (approve it once at session
-  start). `scripts/smoke-mcp.mjs <port>` tests the server; popups triggered over CDP need
+  start). `scripts/smoke-agents.mjs <port>` tests the server; popups triggered over CDP need
   `Runtime.evaluate` with `userGesture: true` (popup blocker). Official SDK check:
   `npx @modelcontextprotocol/inspector --cli http://127.0.0.1:9222/mcp --transport http --method tools/list`
   (run from an empty temp dir).
-  `scripts/smoke-agents-page.mjs [port] [shotDir]` drives `chrome://agents` (fresh profile; create, edit +
-  avatar, open tab, show tab, end session, delete, live refresh, search; screenshots optional). CDP gotchas
+  `scripts/smoke-browser.mjs` drives `chrome://agents`. CDP gotchas
   for WebUI tests: pages opened with `background: true` are hidden, so a `cr-dialog` 'close' event can
   arrive late (after a reopen); type into `crInput.inputElement` + dispatch `input` to fire `value-changed`.
   Live-test findings (2026-10-08): the Claude Code MCP client caches tool schemas, so after
@@ -1335,8 +1329,6 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
   (`Get-NetFirewallHyperVRule`, `SH-Sccache-LAN`): after the Mac got a new DHCP address the build hung at
   `sccache --dist-status` (ssh still worked). Fix: `Set-NetFirewallHyperVRule -Name SH-Sccache-LAN -RemoteAddresses
   <mac ip>` (admin PowerShell) or a DHCP reservation for the Mac.
-- **`smoke-mcp.mjs` timing flake (2026-10-11):** on a fresh profile the first one or two runs can fail "cookies
-  isolated" / "opened tabs join the session" (fixed 1.5-2 s sleeps); reruns pass. Poll instead of sleeping.
 - **en-US-only UI (B3, 2026-10-11):** `scripts/prune-locales.py` keeps `lang="en-US"` and `lang="en"` grit elements
   (`lang="en"` marks untranslated data packs and the English omnibox pedal synonyms xtb: dropping them breaks the
   build), deletes every other `<output>`/`<file lang=...>`, per-language `<if expr="'xx' == lang">` includes (Google ToS)
@@ -1368,15 +1360,6 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
 - **Window footage on macOS without input:** get the window id via `CGWindowListCopyWindowInfo` (owner "Shuttle", layer 0),
   then `screencapture -x -o -l<id> shot.png` or `screencapture -v -V <seconds> -l<id> clip.mov`; drive the page with MCP
   page tools / CDP (never keystrokes).
-
-### Popup identity probe
-
-On Linux, `DISPLAY=<dedicated-display> SHUTTLE_POPUP_TEST_DISPLAY=<dedicated-display>` with
-`node scripts/check-popup-agent-label.mjs <binary> patched <evidence-dir>` checks native popup titles and captures
-browser chrome through `scripts/lib/popup-window.py` (Python 3 and libX11). It launches its own browser and profile,
-uses `test-data/popup-extension`, and serves only neutral loopback pages. Checks cover ordinary and agent popups,
-app popups, redirects, nested popups, narrow windows, live name/color edits and page titles. The `baseline` mode
-records the appearance before the label change; cookie-preservation assertions still fail before the cookie fix.
 
 ### Agent cache purge check
 

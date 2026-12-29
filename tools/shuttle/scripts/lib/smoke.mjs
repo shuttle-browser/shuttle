@@ -1,4 +1,4 @@
-// Shared by the smoke probes (scripts/smoke-*.mjs, check-automation.mjs; run by scripts/smoke-all.sh).
+// Shared by the smoke probes (scripts/smoke-*.mjs; run by scripts/smoke-all.sh).
 // Probe contract: `node <probe>.mjs <port> [args]`; exit 0 pass, 1 fail, 2 usage, 3 skipped. Probes register their
 // agents/sessions with cleanup(); cleanups and open CDP sockets are closed on finish, skip, throw and deadline.
 // Deadlines: SHUTTLE_SMOKE_DEADLINE_MS for the whole probe (default 120 s), CALL_MS per CDP/MCP call.
