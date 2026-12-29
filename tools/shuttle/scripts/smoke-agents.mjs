@@ -99,7 +99,8 @@ else {
   const { body } = await client.rpc('tools/call', { name: 'screenshot', arguments: { targetId: ta.targetId, format: 'png' } });
   const png = Buffer.from(body?.result?.content?.find((p) => p.type === 'image')?.data ?? '', 'base64');
   const size = png.length > 24 ? `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}` : 'no image';
-  check('screenshot has the size of the page in CSS px (2x display)', size === '800x600', size);
+  const want = await evaluate(a, undefined, '`${innerWidth}x${innerHeight} at ${devicePixelRatio}x`');
+  check('screenshot has the size of the page in CSS px (2x display)', `${size} at 2x` === want, `${size}, page ${want}`);
 }
 
 await mcp('close-session', { sessionId: sb.sessionId });
