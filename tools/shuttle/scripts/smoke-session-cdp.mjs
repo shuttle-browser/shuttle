@@ -7,7 +7,7 @@
 // scoped too, viewport on the active tab, CSS-px capture, top-chrome UI is "other",
 // Browser.close ends only the session.
 import { execFileSync } from 'node:child_process';
-import { cdp, rpc, check as chk, cleanup, finish, json, mcp, port, sleep, gone } from './lib/smoke.mjs';
+import { cdp, rpc, check as chk, cleanup, finish, json, mcp, port, sleep, gone, waitFor } from './lib/smoke.mjs';
 
 const check = (ok, label, detail) => chk(label, ok, detail);
 const opened = [];
@@ -79,7 +79,9 @@ check(seen.includes(ta.targetId), 'auto-attach/discover: own tab announced');
 check(!seen.includes(tb.targetId) && !seen.includes(tb2.targetId), 'auto-attach/discover: foreign tabs hidden');
 const b = await cdp(sb.cdpEndpoint);
 const bAttach = await b.send('Target.attachToTarget', { targetId: tb2.targetId, flatten: true });
-const b2Title = await evalIn(b, bAttach.result?.sessionId, 'document.title');
+// A stalled tab never gets its title; a slow machine only needs longer.
+let b2Title;
+await waitFor(async () => (b2Title = await evalIn(b, bAttach.result?.sessionId, 'document.title')) === 'B2', 15000);
 check(b2Title === 'B2', 'foreign tab created during auto-attach is not stalled', `title=${b2Title}`);
 aa.close();
 await sleep(300);

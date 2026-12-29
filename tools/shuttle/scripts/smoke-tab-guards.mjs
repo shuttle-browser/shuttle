@@ -10,7 +10,7 @@
 //   8. beforeunload can't keep a tab: neither the connection cleanup nor close-session leaves one behind.
 //   9. Headless (--headless arg): an activated session tab doesn't count as a person looking; it still idles out.
 // Tab existence is checked on the browser's own target list, not list-sessions (a tab can outlive its session).
-import { args, base, browserWs, cdp, check, cleanup, evaluate, finish, gone, json, mcp, skipCheck, sleep } from './lib/smoke.mjs';
+import { args, base, browserWs, cdp, check, cleanup, evaluate, finish, gone, json, mcp, skipCheck, sleep, waitFor } from './lib/smoke.mjs';
 
 const AGENT = 'smoke-tg';
 const IDLE_MS = 8000;      // the launch's --shuttle-session-idle-timeout
@@ -33,6 +33,8 @@ const BEFOREUNLOAD = 'data:text/html,<title>bu</title><script>onbeforeunload=(e)
 const clickIn = async (client, targetId) => {
   const sid = (await client.send('Target.attachToTarget', { targetId, flatten: true })).result?.sessionId;
   if (!sid) return false;
+  // Before the page is there, a click and beforeunload don't count.
+  await waitFor(async () => (await evaluate(client, sid, 'document.readyState + document.title').catch(() => '')) === 'completebu', 15000);
   for (const type of ['mousePressed', 'mouseReleased']) {
     const r = await client.send('Input.dispatchMouseEvent', { type, x: 20, y: 20, button: 'left', clickCount: 1 }, sid);
     if (r.error) return false;

@@ -63,11 +63,6 @@ try { fs.lstatSync(path.join(ext, 'shuttle-tmp-0000000000bb')); linkGone = false
 check('linked partition dir removed as a link', linkGone);
 check('link targets kept', fs.existsSync(path.join(udd, 'outside', 'keep.txt')) &&
   fs.existsSync(path.join(udd, 'outside2', 'keep.txt')));
-const ls = await mcp('open-session', { agent: LEGACY, idleTimeoutMinutes: 0 });
-const ltab = await mcp('allocate-tab', { sessionId: ls.sessionId, url: 'data:text/html,legacy' });
-check('legacy agent tab is an agent tab (state-save not refused as throwaway)',
-  !/throwaway/.test(await errorOf('state-save', { targetId: ltab.targetId, name: 'l1' })));
-await mcp('close-session', { sessionId: ls.sessionId });
 check('generated tmp- id', /^tmp-[0-9a-f]{12}$/.test(a.id), a.id);
 check('marked throwaway', a.throwaway === true, JSON.stringify(a.throwaway));
 check('idleMinutes defaults to 15', a.idleMinutes === 15, JSON.stringify(a.idleMinutes));
@@ -125,6 +120,13 @@ check('delete-agent removes it', !(await listed(a.id)));
 check('its tab closes', await waitUntil(async () => !(await tabExists(tab.targetId)), 5000));
 check('its secrets directory is gone', await waitUntil(() => !fs.existsSync(secretsDir), 5000), secretsDir);
 check('its partition directory is gone', await waitUntil(() => !fs.existsSync(partitionDir), 5000), partitionDir);
+
+// The legacy agent's tab, here because the first throwaway agent expires while a slow page loads.
+const ls = await mcp('open-session', { agent: LEGACY, idleTimeoutMinutes: 0 });
+const ltab = await mcp('allocate-tab', { sessionId: ls.sessionId, url: 'data:text/html,legacy' });
+check('legacy agent tab is an agent tab (state-save not refused as throwaway)',
+  !/throwaway/.test(await errorOf('state-save', { targetId: ltab.targetId, name: 'l1' })));
+await mcp('close-session', { sessionId: ls.sessionId });
 
 // 5. Expiry.
 const b = await throwaway();
