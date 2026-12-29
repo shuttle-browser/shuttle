@@ -105,9 +105,9 @@ g_cdp() {
 }
 g_sessions() {
   if launch "$tmp/sessions" --remote-debugging-port=0 ${extra[@]+"${extra[@]}"}; then
-    probe session-cdp 120 smoke-session-cdp.mjs
-    # Not on a fresh browser: attaching to chrome://agents right after the start can crash its page (dev builds, open).
+    # First, on a fresh browser: attaching to chrome://agents while it loads crashed its page in dev builds (fork 100).
     probe agents-page 120 smoke-agents-page.mjs
+    probe session-cdp 120 smoke-session-cdp.mjs
     probe isolation 60 smoke-isolation.mjs
     probe focus 60 smoke-focus.mjs ${focus[@]+"${focus[@]}"}
     [[ $(uname) == Linux ]] && probe sandbox 60 smoke-sandbox.mjs
