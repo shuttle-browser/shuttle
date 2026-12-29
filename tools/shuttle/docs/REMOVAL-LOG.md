@@ -1913,6 +1913,8 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - **Bug (also in 160.1.0):** right after `allocate-tab` without a URL, `navigate-tab` could answer `{"url":"about:blank","committed":true}`: it took the first navigation that finished, and the
   new tab's own `about:blank` was still committing. The requested page loaded all the same.
 - **Fix:** `NavigationWaiter` (mcp_tools.cc) starts the navigation itself and waits for that navigation's ID. A same-document navigation (`#fragment`) has one too, so it answers at once
-  instead of after the 30 s limit. Without an ID (`javascript:` URLs) the next new document is the answer, as before.
-- **Test:** the `navigate-tab` check of `smoke-agents.mjs` compares the URL in the answer.
-- **State (2026-12-29):** from code reading, not built yet.
+  instead of after the 30 s limit. One that is dropped before it starts (a page's "Leave site?" prompt, replaced by another navigation) answers `committed: false`, `ERR_ABORTED`; a URL the
+  browser refuses is an error. After a `javascript:` URL the next new document is the answer, as before.
+- **Test:** the `navigate-tab` check of `smoke-agents.mjs` compares the URL in the answer, navigates before anything else touches the new tab, and adds a `#fragment`.
+- **State (2026-12-29):** from code reading, not built yet. SH-Review: 3 P2 and 1 P3, fixed. To check by hand with the build: "Leave site?" answered with Stay, a second `navigate-tab`
+  during the first.
