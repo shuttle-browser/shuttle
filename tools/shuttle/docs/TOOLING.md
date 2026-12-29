@@ -723,6 +723,12 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     build: the framework's rpath is the out dir), add the sidecar (`fetch-agent-browser.sh
     out/MacDev/Shuttle.app/Contents/Helpers darwin-arm64`). The first smoke-all after the copy fails every launch
     ("browser not ready after 30 s": macOS checks 476 fresh ad-hoc-signed dylibs on first launch); rerun. 23/23.
+    In a fresh copy the extension popup also hangs in the first launches (`openPopup` never answers, the 3 popup checks of
+    `test-tab-owner.mjs` fail), with any build; it works after some launches. A launch that
+    ends with "Library not loaded: @rpath/libchrome_dll.dylib" and names a path in `…/X/dev.silkweave.shuttle.code_sign_clone/`
+    comes from a leftover clone: the browser hard-links its app there, the clone can outlive the browser (killed, or a quick
+    restart), and macOS then sometimes starts the app under the clone's path, without the dylibs. Delete the clones whose
+    `Contents/MacOS/Shuttle` has the inode of the test copy's (`stat -f %i`), no others: a running Shuttle uses its own.
 
 ## Gotchas
 

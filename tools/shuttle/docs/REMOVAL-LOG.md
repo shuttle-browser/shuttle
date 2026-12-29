@@ -1851,7 +1851,10 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   (found by SH-Review; older than this commit).
 - Replaces 95: a tab that isn't discarded needs no empty contents in the agent's storage.
 - Cost: agent tabs keep their memory until their session closes (idle sessions of MCP clients: after 30 min).
-- **State:** not built. `test-agent-pin.mjs` rewritten; on 160.1.0 its new cases fail as expected. SH-Review: no blocker, two low findings fixed (`REVIEW-97-98-agent-tabs`).
+- **State:** SH-Review: no blocker, two low findings fixed (`REVIEW-97-98-agent-tabs`). Dev builds of 93-98 (2026-12-29): `test-agent-pin.mjs`
+  (rewritten; its new cases fail on 160.1.0 as expected) and `test-tab-owner.mjs` 24/24 pass on Linux and Mac. Linux: `test-launch-window.mjs`,
+  `test-agent-restore.mjs`, smoke-all headless, X11 and Wayland 21/21. Mac: smoke-all headless 20/20 on a quiet machine; earlier runs failed in changing
+  places (load, a fresh copy, leftover code-sign clones: TOOLING.md; a fixed wait in `smoke-mcp.mjs`, fixed).
 
 ## Fork commit 98 (2026-12-29, branch `sh/agent-tab-fixes`): "Use current pages" saves the user's pages only
 

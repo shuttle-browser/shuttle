@@ -15,8 +15,10 @@ const check = (ok, label, detail) => chk(label, ok, detail);
 
 // Local site: /set?v=X sets cookie v=X (1 day), &s=Y adds session cookie s=Y (no Expires/Max-Age); /show shows
 // document.cookie.
+let shown = [];  // the Cookie headers of the requests for /show
 const site = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/show') shown.push(req.headers.cookie ?? 'no cookies');
   if (url.pathname === '/set') {
     const set = [`v=${url.searchParams.get('v')}; Path=/; Max-Age=86400`];
     if (url.searchParams.has('s')) set.push(`s=${url.searchParams.get('s')}; Path=/`);
@@ -51,12 +53,19 @@ async function evalIn(cdpUrl, expression) {
     return (await c.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true })).result?.result?.value;
   } finally { c.close(); }
 }
-// document.cookie of the agent's tab on /show, as {name: value}.
+// document.cookie of the agent's tab on /show, as {name: value}. Waits for the page: right after a start it can take
+// longer than a fixed delay, and a read before it has loaded looks like lost cookies.
 async function cookiesOf(agent) {
   const s = await openSession(agent);
   if (s.error) return { error: s.error };
   const t = await tool('allocate-tab', { sessionId: s.sessionId, url: siteUrl('/show') });
-  await sleep(1500);
+  const start = Date.now();
+  let state;
+  for (; Date.now() - start < 15000 && state !== '/show complete'; await sleep(100)) {
+    state = await evalIn(t.cdpUrl, 'location.pathname + " " + document.readyState');
+  }
+  console.log(`  ${agent}: ${state} after ${Date.now() - start} ms, the server got ${JSON.stringify(shown)}`);
+  shown = [];
   const raw = await evalIn(t.cdpUrl, 'document.cookie');
   await tool('close-session', { sessionId: s.sessionId });
   return Object.fromEntries((raw || '').split('; ').filter(Boolean).map((kv) => kv.split('=')));
