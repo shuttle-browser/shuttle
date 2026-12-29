@@ -1904,3 +1904,6 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   `EmulationHandler::SetDeviceEmulationParams` (used by DevTools screenshots only) puts back the emulation another
   session holds when it ends its own (only with one such session: with several it isn't known whose was in effect).
 - **Test:** the screenshot check of `smoke-agents.mjs` takes them in the background and in front, and looks at the page after a `selector` screenshot.
+- **State (2026-12-29):** Linux and Mac dev builds green (14 steps each). smoke-all passes headless, on X11 and on Wayland on Linux and headless on the Mac; the check fails on the 93-100 build. By hand on the
+  Mac, tab in front: `selector` and `fullPage` screenshots, four captures at once, a click after them. SH-Review: 3 P2 and 2 P3, fixed but for one rare case: a `capture-tab` still copying
+  when a `selector` or `fullPage` screenshot of the same tab starts can have the wrong size.

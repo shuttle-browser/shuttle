@@ -733,6 +733,8 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     restart), and macOS then sometimes starts the app under the clone's path, without the dylibs. Delete the clones whose
     `Contents/MacOS/Shuttle` has the inode of the test copy's (`stat -f %i`), no others: a running Shuttle uses its own.
     The tests start the browser with `--disable-features=MacAppCodeSignClone`, so they leave none; do the same in own scripts.
+  - A fresh copy of a dev app draws nothing for up to about 5 minutes (screenshots time out, `requestAnimationFrame` never runs, the rest works): macOS scans every dylib on first load and the GPU
+    process waits for it. Wait until `XprotectService` in `ps` is idle, then run the tests; compare with a fresh copy of the old build before blaming a change (2026-12-29, fork 101).
 
 ## Gotchas
 
