@@ -96,11 +96,31 @@ else {
   await tool('fill', { selector: '#i', text: 'there' });
   const click = await tool('click', { selector: `@${ref}` });
   check('snapshot, fill and click work', !!ref && !click.isError && (await evaluate(a, undefined, 'document.title')) === 'hi there', `${ref} ${click.text.slice(0, 120)}`);
-  const { body } = await client.rpc('tools/call', { name: 'screenshot', arguments: { targetId: ta.targetId, format: 'png' } });
-  const png = Buffer.from(body?.result?.content?.find((p) => p.type === 'image')?.data ?? '', 'base64');
-  const size = png.length > 24 ? `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}` : 'no image';
-  const want = await evaluate(a, undefined, '`${innerWidth}x${innerHeight} at ${devicePixelRatio}x`');
-  check('screenshot has the size of the page in CSS px (2x display)', `${size} at 2x` === want, `${size}, page ${want}`);
+  const shot = async (name, more) => {
+    const { body } = await client.rpc('tools/call', { name, arguments: { targetId: ta.targetId, format: 'png', ...more } });
+    const png = Buffer.from(body?.result?.content?.find((p) => p.type === 'image')?.data ?? '', 'base64');
+    return png.length > 24 ? `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}` : 'no image';
+  };
+  const pageSize = () => evaluate(a, undefined, '`${innerWidth}x${innerHeight} at ${devicePixelRatio}x`');
+  // In front: the window's layout gives the view the window's size, the page keeps the agent's.
+  const front = async () => {
+    for (const [targetId, state] of [[ut, 'visible'], [ta.targetId, 'hidden']]) {
+      await browser.send('Target.activateTarget', { targetId });
+      if (!await waitFor(async () => (await evaluate(browser, us, 'document.visibilityState')) === state, 5000)) sizes.push(`user tab not ${state}`);
+      await new Promise((r) => setTimeout(r, 300));  // the window's layout
+    }
+  };
+  const sizes = [await shot('screenshot')];
+  await front();
+  sizes.push(await shot('screenshot'));
+  await front();
+  sizes.push(await shot('capture-tab'));
+  const clip = parseInt(await shot('screenshot', { selector: '#b' }), 10);
+  if (!(clip > 0 && clip < 200)) sizes.push(`selector: ${clip} px wide`);
+  await front();
+  const got = `${sizes.join(', ')}, page ${await pageSize()}`;
+  check("screenshots have the agent's viewport in CSS px, in the background and in front (2x display)",
+    got === '800x600, 800x600, 800x600, page 800x600 at 2x', got);
 }
 
 await mcp('close-session', { sessionId: sb.sessionId });

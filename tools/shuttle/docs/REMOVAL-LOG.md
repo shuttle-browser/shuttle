@@ -1894,3 +1894,13 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - **State (2026-12-29):** Linux and Mac dev builds green (2 steps each). Mac: 0 of 28 fresh launches crashed with the fix, 2 of 10 without it (side by side); smoke-all headless
   passes. Its first two runs on the fresh copy failed: two browsers started from leftover code-sign clones (TOOLING), and screenshots got no answer (`capture-tab` also failed once
   on the build without the fix). Linux: smoke-all headless, X11 and Wayland pass. SH-Review: one P2, fixed, nothing open.
+
+## Fork commit 101 (2026-12-29, branch `sh/front-tab-screenshot`): screenshots in front have the agent's viewport
+
+- **Bug (also in 160.1.0):** page 800x600, `screenshot` and `capture-tab` 756x469 (the window's area) once the agent's tab is in front. The next layout of the window resets the view that
+  `SetDeviceEmulationSize` had sized, and captures copy the view. Also: a `selector` or `fullPage` screenshot (own DevTools session, with a clip) ended the page's emulation in the renderer,
+  so the page itself fell to the window's size.
+- **Fix:** `SessionManager::PrepareCapture` applies the viewport again to a tab in front whose view has another size and captures after the reply (2 s limit: a busy page or a dialog).
+  `EmulationHandler::SetDeviceEmulationParams` (used by DevTools screenshots only) puts back the emulation another
+  session holds when it ends its own (only with one such session: with several it isn't known whose was in effect).
+- **Test:** the screenshot check of `smoke-agents.mjs` takes them in the background and in front, and looks at the page after a `selector` screenshot.

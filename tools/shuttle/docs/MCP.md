@@ -247,6 +247,10 @@ NOTICE) supplies the page tools, proxied through `/mcp`.
   file; 48 MiB cap for a rescale, 10 MiB returned as is), then deletes it (best effort: a capture written after a timeout, or one skipped at
   shutdown, stays in the shots dir until a retired-session sweep exists): agent-browser leaves images over 10 MiB out
   of its reply but still reports success, so the reply's image is never used, and a success always carries an image.
+  The tab in front (fork 101): the window's layout gives its view the window's size, and captures copy the view. Before
+  `screenshot` and `capture-tab`, `SessionManager::PrepareCapture` applies the agent's viewport again and waits for the
+  page's reply (at most 2 s); for `screenshot` as part of the sidecar's job, after the calls queued before it. While a
+  `screenshot` of a tab runs, `capture-tab` of the same tab answers "Busy ... retry". The viewport isn't applied on every layout: that would fight the user's window resizing.
   At most 4 screenshots run at once across sessions (else "Busy ... retry"); captures are read and rescaled on one
   sequence (one decode at a time).
 - `PageToolManager` keeps one `Sidecar` per session (`agent-browser mcp --tools all`, env `AGENT_BROWSER_CDP=<session
