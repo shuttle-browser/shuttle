@@ -100,22 +100,17 @@ WSLg/Linux desktops.
 
 ## Linux smoke tests
 
-`scripts/smoke-all.sh <binary> [--mode headless|x11|wayland] [--with network,push,automation]` (one mode per run,
+`scripts/smoke-all.sh <binary> [--mode headless|x11|wayland] [--with network]` (one mode per run,
 default headless), e.g. `scripts/smoke-all.sh "$PWD/../../out/Dev/shuttle" --mode x11`. It owns the browser: own
 `mktemp -d` profile, `--remote-debugging-port=0` (port from `DevToolsActivePort`, never a fixed 9222), records the PID
-it started, runs the probes (default: cdp, session-cdp, agents-page, focus, sandbox, mcp phase 1, restart on the same
-profile, mcp phase 2), sends `Browser.close` itself, waits 30 s and only then kills its own PID, and removes the temp
+it started, runs the probes (agents, again after a restart, guards, browser, webmcp), sends `Browser.close` itself, waits 30 s and only then kills its own PID, and removes the temp
 dir. WSLg: X11 via `DISPLAY=:0`, Wayland via `XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir WAYLAND_DISPLAY=wayland-0` (when
 not already set).
 - The summary has one row per probe plus `close-*` rows (**the browser's exit status**: 0 = clean, 133 = SIGTRAP,
   `killed` = shutdown hang) and `log-fatals` (log hits for
   `FATAL|Check failed|DUMP_WILL_BE|unregistered pref|KeyedService Factory|DanglingRawPtrDetected`). Shutdown crashes
   only show there, never in the probe output. Exit 0 = all PASS; 1 = a FAIL; 3 = something SKIPped (open, not green).
-- Expected smoke-cdp errors (`createBrowserContext` fails since OTR is gone, `Autofill.enable` not found) live in its
-  `EXPECTED` list; an expected error that stops occurring fails too.
-- `smoke-sandbox.mjs` asserts `chrome://sandbox` says "You are adequately sandboxed."
-- Push: `--with push` with `SHUTTLE_SMOKE_NET=1` runs `scripts/smoke-push.mjs` (Web Push subscribe, 90 s timeout;
-  expect an FCM endpoint after about 30 s; GCM vmodule logging is on for that run). Without the variable it is SKIP.
+- `smoke-browser.mjs` asserts that `chrome://sandbox` says "You are adequately sandboxed."
 - No startup window: `scripts/linux-nsw-check.sh [x11|wayland|headless]` (manual helper, fixed port 9222, mktemp
   profiles) checks a windowless start, the allocate-tab window, keep-alive after close-session, second-launch
   forwarding, launch with a URL argument, and a clean `Browser.close` (log `/tmp/sh-nsw-<mode>.log`); exits 1 when a
@@ -161,8 +156,8 @@ The fork originally pruned Linux along with the other platforms; Linux was resto
   on 159: `164 62 64 66 66 3421 HANG 52` ms). Upstream
   Chrome shows it too, less often. Since fork 61 such a capture copies the newest surface after 3 s, so captures on an
   agent tab can take ~3 s (every second one, in some states each one), and a renderer that takes over 3 s to paint can
-  get the previous frame. Root cause upstream not fixed; `scripts/repro-screenshot-hang.mjs` reproduces it (`plain`
-  mode: an ordinary background tab, no agent). The Mac is not affected.
+  get the previous frame. Root cause upstream not fixed; the repro was `repro-screenshot-hang.mjs`
+  (removed 2026-12-29, in git). The Mac is not affected.
 
 ## Later
 
