@@ -714,6 +714,10 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     - **Release 160.1.0**: both VM release builds of the respin were green on the first run (Mac 10 min, Linux 9 min on 192
       cores, $1.86); the release builds of the merge commit (same tree) were no-ops ($0.77 with packaging and smoke).
       Two upgrade-test distros run side by side if each has its own CDP port and test-site port (WSL distros share localhost).
+  - **Respin .83 → .89 (2026-12-29)**: 206 upstream files, 77 in kept code; 120 modify/delete, 8 added tests dropped, 6 content conflicts; V8 16.0.141.32, Skia, ANGLE, libvpx rolls.
+    - **"Is there a newer 160?" means the tags, not chromiumdash**: `git ls-remote --tags origin 'refs/tags/160.0.8195.*'`. The release channels still ended at .45 while the tags were at .89.
+    - **A tag Chrome hasn't released has no CVE list**: read the commit titles of `+log/<our tag>..<newest tag>` and of the V8, Skia, ANGLE and libvpx rolls.
+    - `git rm --cached` on modify/delete conflicts leaves upstream's files on disk: delete the untracked ones that are in the snapshot diff.
   - **First Mac build of 160 = a cross build on the Linux host** (2026-12-12; the Mac was busy): the Mac dev
     (component, arm64) config built on MAGWIN like the cloud VM's Mac release builds (private cloud-build
     `docs/MAC-CROSS-GCP.md`: the macOS SDK copied into `build/mac_files/xcode_binaries`, `target_os` mac in
