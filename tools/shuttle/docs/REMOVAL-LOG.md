@@ -1907,3 +1907,12 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
 - **State (2026-12-29):** Linux and Mac dev builds green (14 steps each). smoke-all passes headless, on X11 and on Wayland on Linux and headless on the Mac; the check fails on the 93-100 build. By hand on the
   Mac, tab in front: `selector` and `fullPage` screenshots, four captures at once, a click after them. SH-Review: 3 P2 and 2 P3, fixed but for one rare case: a `capture-tab` still copying
   when a `selector` or `fullPage` screenshot of the same tab starts can have the wrong size.
+
+## Fork commit 102 (2026-12-29, branch `sh/navigate-tab-answer`): navigate-tab answers for its own navigation
+
+- **Bug (also in 160.1.0):** right after `allocate-tab` without a URL, `navigate-tab` could answer `{"url":"about:blank","committed":true}`: it took the first navigation that finished, and the
+  new tab's own `about:blank` was still committing. The requested page loaded all the same.
+- **Fix:** `NavigationWaiter` (mcp_tools.cc) starts the navigation itself and waits for that navigation's ID. A same-document navigation (`#fragment`) has one too, so it answers at once
+  instead of after the 30 s limit. Without an ID (`javascript:` URLs) the next new document is the answer, as before.
+- **Test:** the `navigate-tab` check of `smoke-agents.mjs` compares the URL in the answer.
+- **State (2026-12-29):** from code reading, not built yet.

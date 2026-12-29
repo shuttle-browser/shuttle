@@ -62,7 +62,7 @@ await write(a, 'A');
 const tb = await mcp('allocate-tab', { sessionId: sb.sessionId });  // blank start
 const b = await page(tb);
 const nav = await mcp('navigate-tab', { targetId: tb.targetId, url: url('/b') });
-check('navigate-tab answers once the page is there', nav.committed === true && (await evaluate(b, undefined, 'location.pathname')) === '/b', JSON.stringify(nav));
+check('navigate-tab answers once the page is there', nav.committed === true && nav.url === url('/b') && (await evaluate(b, undefined, 'location.pathname')) === '/b', JSON.stringify(nav));
 await at(b, '/b');
 const [bCookie, bStore] = (await evaluate(b, undefined, STORE)).split('|');
 check("cookies: another agent (blank tab) doesn't see them", bCookie === '' && requests.includes('/b -'), bCookie);

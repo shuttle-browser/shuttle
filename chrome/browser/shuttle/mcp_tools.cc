@@ -824,12 +824,15 @@ void ReleaseTab(const ToolContext& context,
       base::DictValue().Set("targetId", target_id).Set("closed", true))));
 }
 
-// Waits for the next primary main frame navigation to finish.
+// Starts a navigation and waits until it finishes. One that was already under
+// way (a new tab's about:blank) may finish in between and isn't the answer.
 class NavigationWaiter : public content::WebContentsObserver {
  public:
-  static void Start(content::WebContents* contents, ToolCallback callback) {
+  static void Start(content::WebContents* contents,
+                    const content::NavigationController::LoadURLParams& params,
+                    ToolCallback callback) {
     // Owns itself until it replies.
-    new NavigationWaiter(contents, std::move(callback));
+    (new NavigationWaiter(contents, std::move(callback)))->Load(params);
   }
 
  private:
@@ -841,8 +844,42 @@ class NavigationWaiter : public content::WebContentsObserver {
   }
   ~NavigationWaiter() override = default;
 
+  void Load(const content::NavigationController::LoadURLParams& params) {
+    base::WeakPtr<NavigationWaiter> self = weak_factory_.GetWeakPtr();
+    base::WeakPtr<content::NavigationHandle> handle =
+        web_contents()->GetController().LoadURLWithParams(params);
+    if (!self) {
+      return;  // Finished and replied during the call.
+    }
+    starting_ = false;
+    if (handle) {
+      navigation_id_ = handle->GetNavigationId();
+    }
+  }
+
+  void DidStartNavigation(content::NavigationHandle* handle) override {
+    if (starting_ && handle->IsInPrimaryMainFrame()) {
+      navigation_id_ = handle->GetNavigationId();
+    }
+  }
+
   void DidFinishNavigation(content::NavigationHandle* handle) override {
-    if (!handle->IsInPrimaryMainFrame() || handle->IsSameDocument()) {
+    if (!handle->IsInPrimaryMainFrame()) {
+      return;
+    }
+    if (navigation_id_) {
+      if (handle->GetNavigationId() != *navigation_id_) {
+        return;
+      }
+      if (handle->IsSameDocument() && !handle->HasCommitted()) {
+        // The renderer has another document by now: this starts again as a
+        // cross-document navigation with a new ID.
+        navigation_id_.reset();
+        return;
+      }
+    } else if (starting_ || handle->IsSameDocument()) {
+      // Without an ID (a javascript: URL has no navigation of its own) the
+      // next new document is the answer.
       return;
     }
     base::DictValue result;
@@ -872,6 +909,10 @@ class NavigationWaiter : public content::WebContentsObserver {
 
   ToolCallback callback_;
   base::OneShotTimer timer_;
+  // During LoadURLWithParams().
+  bool starting_ = true;
+  std::optional<int64_t> navigation_id_;
+  base::WeakPtrFactory<NavigationWaiter> weak_factory_{this};
 };
 
 void NavigateTab(const ToolContext& context,
@@ -890,10 +931,9 @@ void NavigateTab(const ToolContext& context,
     std::move(callback).Run(ToolResult::Error("Invalid URL: " + *url_string));
     return;
   }
-  NavigationWaiter::Start(contents, std::move(callback));
   content::NavigationController::LoadURLParams params(url);
   params.transition_type = ui::PAGE_TRANSITION_TYPED;
-  contents->GetController().LoadURLWithParams(params);
+  NavigationWaiter::Start(contents, params, std::move(callback));
 }
 
 void SetTabViewport(const ToolContext& context,
