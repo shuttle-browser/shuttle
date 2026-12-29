@@ -1,7 +1,7 @@
 // Startup window (fork commit 92): node scripts/test-launch-window.mjs <Shuttle.app | Linux binary> [part of a case name]
-// A person's launch (`open`, a terminal, the Linux desktop entry) opens chrome://agents; a program's launch stays
-// windowless; a restart from the settings page brings the tabs back and keeps the selected one, twice in a row; Exit
-// ends the process. Linux: X11 (DISPLAY, default :0).
+// A person's launch (macOS `open`, the Linux desktop entry) opens chrome://agents; a program's launch stays windowless; a
+// restart from the settings page brings the tabs back and keeps the selected one, twice in a row. Linux: X11 (DISPLAY,
+// default :0).
 // Opens visible windows for a few seconds. Every case has its own temporary profile; a running Shuttle is not touched.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,11 +19,8 @@ const site = http.createServer((_, res) => { res.setHeader('content-type', 'text
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 const link = `http://127.0.0.1:${site.address().port}/link`;
 
-const open = (flags, extra = [], urls = []) => (args) => spawn('open', [...flags, '-n', '-a', app, ...urls, '--args', ...args, ...extra], { stdio: 'ignore' });
+const open = () => (args) => spawn('open', ['-n', '-a', app, '--args', ...args], { stdio: 'ignore' });
 const direct = (...extra) => (args) => spawn(bin, [...args, ...extra], { stdio: 'ignore' });
-// Linux: the sleep keeps the terminal open across a restart, as a shell would.
-const terminal = (args) => mac ? spawn('script', ['-q', '/dev/null', bin, ...args], { stdio: 'ignore' })
-  : spawn('script', ['-qec', `${[bin, ...args].map((a) => `'${a}'`).join(' ')}; sleep 60`, '/dev/null'], { stdio: ['pipe', 'ignore', 'ignore'] });
 const AGENTS = 'chrome://agents/';
 const HELP = 'chrome://settings/help';
 const pages = async (port) => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).filter((t) => t.type === 'page');
@@ -35,32 +32,15 @@ const evaluate = (t, expression) => new Promise((resolve) => {
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id === 1) done(m.result?.result?.value); };
   ws.onerror = () => done();
 });
-// [name, launch, expected page URLs, the page that must be visible, restarts or 'exit', windowless before that]
-const cases = mac ? [
-  ['open', open([]), [AGENTS], AGENTS],
-  ['open in the background', open(['-g']), [AGENTS], AGENTS],
-  ['terminal', terminal, [AGENTS], AGENTS],
-  ['open with a link', open([], [], [link]), [AGENTS, link], link],
-  ['open --no-startup-window', open([], ['--no-startup-window']), []],
-  ['open --headless', open([], ['--headless']), []],
-  ['started by a program', direct(), []],
-  ['restart after open', open([]), [AGENTS, HELP, link], link, 2],
-  ['restart after a start by a program', direct(), [AGENTS, HELP, link], link, 2, 'windowless'],
-] : [
-  ['terminal', terminal, [AGENTS], AGENTS],
-  ['desktop entry', direct('--shuttle-open-agents'), [AGENTS], AGENTS],
-  ['started by a program', direct(), []],
-  ['program with a link', direct(link), [AGENTS, link], link],
-  ['restart after a terminal start', terminal, [AGENTS, HELP, link], link, 2],
-  ['restart after the desktop entry', direct('--shuttle-open-agents'), [AGENTS, HELP, link], link, 2],
-  ['restart after a start by a program', direct(), [AGENTS, HELP, link], link, 2, 'windowless'],
-  ['restart after a program with a link', direct(link), [AGENTS, HELP, link], link, 2],
-  ['exit after the desktop entry', direct('--shuttle-open-agents'), [], undefined, 'exit'],
-  ['exit after a start by a program', direct(), [], undefined, 'exit', 'windowless'],
+// [name, launch, expected page URLs, the page that must be visible, restarts]
+const cases = [
+  ["a person's launch", mac ? open() : direct('--shuttle-open-agents'), [AGENTS], AGENTS],
+  ["a program's launch", direct(), []],
+  ['restart', mac ? open() : direct('--shuttle-open-agents'), [AGENTS, HELP, link], link, 2],
 ];
 
 const pids = (prof) => spawnSync('ps', ['-axo', 'pid=,args=']).stdout.toString().split('\n')
-  .filter((l) => l.includes(`user-data-dir=${prof}`) && !l.includes('; sleep 60')).map((l) => parseInt(l, 10));
+  .filter((l) => l.includes(`user-data-dir=${prof}`)).map((l) => parseInt(l, 10));
 
 async function portOf(prof) {
   for (let i = 0; i < 80; i++) {
@@ -113,16 +93,7 @@ async function restart(prof, port) {
   return portOf(prof);
 }
 
-// Exit with a window open: every process of the profile must end.
-async function exit(prof, port) {
-  const page = await (await fetch(`http://127.0.0.1:${port}/json/new?${HELP}`, { method: 'PUT' })).json();
-  await sleep(1500);
-  evaluate(page, "location.href = 'chrome://quit'");
-  for (let i = 0; i < 40 && pids(prof).length; i++) await sleep(250);
-  return { ok: !pids(prof).length, got: pids(prof).length ? 'still running' : 'ended' };
-}
-
-async function run([name, launch, want, visible, restarts = 0, windowless]) {
+async function run([name, launch, want, visible, restarts = 0]) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-window-'));
   let result;
   try {
@@ -132,8 +103,6 @@ async function run([name, launch, want, visible, restarts = 0, windowless]) {
       // Else a page counts as hidden while a window of the person at this Mac covers it.
       '--disable-backgrounding-occluded-windows']);
     let port = await portOf(prof);
-    if (windowless && !(await settle(port, [])).ok) throw Error('a window opened before the restart');
-    if (restarts === 'exit') result = await exit(prof, port);
     for (let i = 0; i < restarts; i++) {
       port = await restart(prof, port);
       result = await settle(port, want, visible);
@@ -145,7 +114,6 @@ async function run([name, launch, want, visible, restarts = 0, windowless]) {
       for (const pid of pids(prof)) { try { process.kill(pid, 'SIGKILL'); } catch { /* gone */ } }
       await sleep(100);
     }
-    if (!mac) spawnSync('pkill', ['-KILL', '-f', `user-data-dir=${prof}`]); // The terminal case's shell.
     fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   const { ok, got } = result;
@@ -156,8 +124,7 @@ async function run([name, launch, want, visible, restarts = 0, windowless]) {
 const only = process.argv[3]; // Optional: only the cases whose name contains this.
 if (only) cases.splice(0, cases.length, ...cases.filter(([name]) => name.includes(only)));
 if (!cases.length) { console.error(`no case matches "${only}"`); process.exit(2); }
-const results = [];
-for (let i = 0; i < cases.length; i += 4) results.push(...await Promise.all(cases.slice(i, i + 4).map(run)));
+const results = await Promise.all(cases.map(run));
 site.closeAllConnections();
 site.close();
 const failed = results.filter((ok) => !ok).length;

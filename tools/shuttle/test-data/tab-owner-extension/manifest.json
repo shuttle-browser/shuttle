@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Shuttle tab owner probe",
   "version": "1.0",
-  "permissions": ["tabs", "tabGroups"],
+  "permissions": ["tabs", "tabGroups", "sessions"],
   "background": {"service_worker": "worker.js"},
   "action": {"default_popup": "popup.html"}
 }

@@ -2,18 +2,18 @@
 # smoke-all.sh: the owned smoke run. Launches <binary> with its own temp profile (--remote-debugging-port=0, port read
 # from DevToolsActivePort), runs the probes, closes the browser itself (Browser.close, bounded wait, kill -9 only of
 # the PID it started), checks the exit status and the log for fatals, removes its temp dir, prints PASS/FAIL/SKIP.
-# Usage: scripts/smoke-all.sh <binary|Shuttle.app> [--with network,push,automation] [--mode headless|x11|wayland]
-#   Groups of probes, each with its own browser and profile; headless runs SHUTTLE_SMOKE_JOBS (4) of them at a time.
-#   Default: cdp, session-cdp, agents-page, isolation (agent storage across blank tabs), focus, sandbox (Linux only: the page is not built on macOS), mcp phase 1,
-#   restart on the same profile, mcp phase 2, tab-guards, webmcp (own launch, ends with Browser.close), page-tools (2x), throwaway. Opt-in: network (own launch with --shuttle-listen=0.0.0.0, LAN),
-#   push (needs SHUTTLE_SMOKE_NET=1, else SKIP), automation (own launch: --enable-automation, no debug port; binds
-#   9222 when free, else a free port). x11/wayland use the WSLg defaults (DISPLAY=:0, /mnt/wslg/runtime-dir) unless
-#   set. Run it under nice -n 19 on a shared machine. Env: SHUTTLE_SMOKE_READY_S (startup deadline, default 30).
+# Usage: scripts/smoke-all.sh <binary|Shuttle.app> [--with network] [--mode headless|x11|wayland]
+#   Groups of probes, each with its own browser and profile; headless runs SHUTTLE_SMOKE_JOBS (4) of them at a time:
+#   agents (storage, sessions, page tools; again after a restart), guards (what a session can't reach, what ends with
+#   it), browser (pages, home tab, chrome://agents, focus, Linux sandbox), webmcp. Opt-in: network (LAN, access token).
+#   x11/wayland use the WSLg defaults (DISPLAY=:0, /mnt/wslg/runtime-dir) unless set. Run it under nice -n 19 on a
+#   shared machine. Env: SHUTTLE_SMOKE_READY_S (startup deadline, default 30).
+#   A new check has to earn its place: only for a failure that would really hurt and that nothing else shows.
 # Exit: 0 all passed, 1 a FAIL, 2 usage, 3 no FAIL but something skipped (open, not green).
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd -P)"
 G='FATAL|Check failed|DUMP_WILL_BE|Trying to access an unregistered pref|Trying to register KeyedService Factory|DanglingRawPtrDetected'
-usage() { echo "usage: smoke-all.sh <binary|Shuttle.app> [--with network,push,automation] [--mode headless|x11|wayland]" >&2; exit 2; }
+usage() { echo "usage: smoke-all.sh <binary|Shuttle.app> [--with network] [--mode headless|x11|wayland]" >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 bin=${1%/}; shift; mode=headless; with=,
 while [[ $# -gt 0 ]]; do
@@ -22,7 +22,7 @@ while [[ $# -gt 0 ]]; do
   shift 2
 done
 [[ $mode =~ ^(headless|x11|wayland)$ ]] || usage
-for w in ${with//,/ }; do [[ $w =~ ^(network|push|automation)$ ]] || usage; done
+for w in ${with//,/ }; do [[ $w =~ ^(network)$ ]] || usage; done
 # Windows of parallel runs would disturb the focus and window checks: only headless runs side by side.
 jobs=${SHUTTLE_SMOKE_JOBS:-4}; [[ $mode == headless ]] || jobs=1
 exe=$bin; [[ $bin == *.app ]] && exe="$bin/Contents/MacOS/$(basename "$bin" .app)"
@@ -38,7 +38,8 @@ launch() {  # launch <profile> [args...]: start the browser in the background, w
   local prof=$1 a; shift
   rm -f "$prof/DevToolsActivePort"  # left over from the previous launch on the same profile
   a=(--user-data-dir="$prof" --no-first-run --no-default-browser-check --enable-logging=stderr "$@")
-  [[ $(uname) == Darwin ]] && a+=(--use-mock-keychain)
+  # Without the code-sign clone: macOS can start a dev build under another run's clone, which lacks its dylibs.
+  [[ $(uname) == Darwin ]] && a+=(--use-mock-keychain --disable-features=MacAppCodeSignClone)
   case $mode in
     headless) a=(--headless "${a[@]}") ;;
     x11) a=(--ozone-platform=x11 "${a[@]}"); export DISPLAY=${DISPLAY:-:0} ;;
@@ -83,71 +84,38 @@ probe() {  # probe <name> <seconds> <script> [args...]: probe deadline + hard ti
   return "$rc"
 }
 
-extra=(); [[ $with == *,push,* ]] && extra=(--vmodule="checkin_request=1,registration_request=1,gcm_*=1,mcs_client=1,push_messaging*=1")
 # windowed focus check: macOS windowed and X11 only (Wayland has no foreign-window query; xprop sees XWayland only)
 focus=(); [[ $mode == x11 || ($mode != headless && $(uname) == Darwin) ]] && focus=(windowed)
 
 # Groups: each has its own launch and profile, so they can run side by side.
-g_mcp() {  # first probe: needs a browser without windows (agent-opened window closes)
-  if launch "$tmp/mcp" --remote-debugging-port=0; then
-    probe home-tab 90 smoke-home-tab.mjs
-    probe mcp-phase1 120 smoke-mcp.mjs --phase1; p1=$?
-    closed run1
-    if [[ $p1 != 0 ]]; then note mcp-phase2 "SKIP (phase 1 failed)"
-    elif launch "$tmp/mcp" --remote-debugging-port=0; then
-      probe mcp-phase2 60 smoke-mcp.mjs --phase2; probe home-tab-restart 30 smoke-home-tab.mjs --after-restart; closed run2
+g_agents() {  # 2x display: screenshots must come in CSS px; then a restart on the same profile
+  if launch "$tmp/agents" --remote-debugging-port=0 --force-device-scale-factor=2; then
+    probe agents 90 smoke-agents.mjs; closed agents
+    if launch "$tmp/agents" --remote-debugging-port=0; then probe agents-restart 40 smoke-agents.mjs --after-restart; closed agents-restart
     else note relaunch FAIL; stop; fi
-  else note launch-mcp FAIL; stop; fi
-}
-g_cdp() {
-  if launch "$tmp/cdp" --remote-debugging-port=0; then probe cdp 300 smoke-cdp.mjs; closed cdp
-  else note launch-cdp FAIL; stop; fi
-}
-g_sessions() {
-  if launch "$tmp/sessions" --remote-debugging-port=0 ${extra[@]+"${extra[@]}"}; then
-    # First, on a fresh browser: attaching to chrome://agents while it loads crashed its page in dev builds (fork 100).
-    probe agents-page 120 smoke-agents-page.mjs
-    probe session-cdp 120 smoke-session-cdp.mjs
-    probe isolation 60 smoke-isolation.mjs
-    probe focus 60 smoke-focus.mjs ${focus[@]+"${focus[@]}"}
-    [[ $(uname) == Linux ]] && probe sandbox 60 smoke-sandbox.mjs
-    [[ $with == *,push,* ]] && probe push 150 smoke-push.mjs
-    closed sessions
-  else note launch-sessions FAIL; stop; fi
+  else note launch-agents FAIL; stop; fi
 }
 g_guards() {  # a short idle timeout (it would close the other probes' sessions)
-  if launch "$tmp/guards" --remote-debugging-port=0 --shuttle-session-idle-timeout=8s; then
-    probe tab-guards 180 smoke-tab-guards.mjs "--$mode"; closed guards
+  if launch "$tmp/guards" --remote-debugging-port=0 --shuttle-session-idle-timeout=3s; then
+    probe guards 90 smoke-guards.mjs "$tmp/guards"; closed guards
   else note launch-guards FAIL; stop; fi
 }
-g_webmcp() {  # ends with Browser.close while event streams are open (closed checks exit 0) and churns 300 MCP clients
-  if launch "$tmp/webmcp" --remote-debugging-port=0; then probe webmcp 120 smoke-webmcp.mjs --close; closed webmcp
+g_browser() {
+  if launch "$tmp/browser" --remote-debugging-port=0 --enable-automation; then
+    probe browser 90 smoke-browser.mjs ${focus[@]+"${focus[@]}"}; closed browser
+  else note launch-browser FAIL; stop; fi
+}
+g_webmcp() {
+  if launch "$tmp/webmcp" --remote-debugging-port=0; then probe webmcp 60 smoke-webmcp.mjs; closed webmcp
   else note launch-webmcp FAIL; stop; fi
-}
-g_page_tools() {  # screenshots on an emulated 2x display (CSS vs device px, large captures, admission limit)
-  if launch "$tmp/pagetools" --remote-debugging-port=0 --force-device-scale-factor=2; then
-    probe page-tools 180 smoke-page-tools.mjs "--$mode"; closed page-tools
-  else note launch-page-tools FAIL; stop; fi
-}
-g_throwaway() {  # short idle timeout, small cap, seeded profile (legacy persistent tmp- agent, a crashed run's files, links)
-  node "$here/smoke-throwaway-seed.mjs" "$tmp/throwaway"
-  if launch "$tmp/throwaway" --remote-debugging-port=0 --shuttle-throwaway-idle-timeout=6s \
-      --shuttle-max-throwaway-agents=4; then
-    probe throwaway 120 smoke-throwaway.mjs "$tmp/throwaway"; closed throwaway
-  else note launch-throwaway FAIL; stop; fi
 }
 g_network() {
   if launch "$tmp/net" --remote-debugging-port=0 --shuttle-listen=0.0.0.0; then
-    probe network 60 smoke-network.mjs "$tmp/net"; closed network
+    probe network 40 smoke-network.mjs "$tmp/net"; closed network
   else note launch-network FAIL; stop; fi
 }
-g_automation() {
-  if launch "$tmp/auto" --enable-automation; then probe automation 60 check-automation.mjs "$tmp/auto" "--$mode"; closed automation
-  else note launch-auto FAIL; stop; fi
-}
-groups=(mcp guards webmcp cdp sessions page_tools throwaway)
+groups=(agents guards browser webmcp)
 [[ $with == *,network,* ]] && groups+=(network)
-[[ $with == *,automation,* ]] && groups+=(automation)
 for g in "${groups[@]}"; do
   while (( $(jobs -rp | wc -l) >= jobs )); do sleep 0.2; done
   # Own log, results and browser per group; TERM ends the browser too.
