@@ -324,21 +324,21 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
-  'src_internal_revision': '9218adcdd3dbb0ef508be587c0f78ffe6f48c120',
+  'src_internal_revision': '7afd5aaa203e73d6bbdc3841230e9c98acaeebbb',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling Skia
   # and whatever else without interference from each other.
-  'skia_revision': '9c501095496d7c10202e8eeb746f71a80017b85e',
+  'skia_revision': '6a0ecb79bd4a09d2c4e115e50e3bcd182fd06d0b',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling V8
   # and whatever else without interference from each other.
   # Shuttle: github.com/shuttle-browser/v8 = upstream V8 snapshot + Shuttle's
-  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 16.0.141.30.
-  'v8_revision': '5f4fdefb7d9b696a2e9dd421e2066735f640860f',
+  # v8.h patch (no v8-version.h fanout into Blink). Upstream V8 16.0.141.32.
+  'v8_revision': '66f9776ffc905cb354fa6e6e88b81b4fb0943aea',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling ANGLE
   # and whatever else without interference from each other.
-  'angle_revision': 'afee95e898397e701e37e8755c95e57811238477',
+  'angle_revision': '96a7628607265aa1bd7d5035bd256e3cfbddfcec',
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling SwiftShader
   # and whatever else without interference from each other.
@@ -1809,7 +1809,7 @@ deps = {
 
 
   'src/third_party/libvpx/source/libvpx':
-    Var('chromium_git') + '/webm/libvpx.git' + '@' +  '4996f2c6ba04209d282da47460e244053d55679e',
+    Var('chromium_git') + '/webm/libvpx.git' + '@' +  '662ef75b33573bc460e327a45b5aab80563685b2',
 
   'src/third_party/libwebm/source':
     Var('chromium_git') + '/webm/libwebm.git' + '@' + '1f795141409295f5bc16769d0230e269efd169f9',
