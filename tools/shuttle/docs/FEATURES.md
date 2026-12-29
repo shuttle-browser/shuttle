@@ -55,3 +55,4 @@ Own code lives in `chrome/browser/shuttle/` (MCP server, sessions, agents, page 
 | 97 | An agent's tab and the home tab are never unloaded (discarded) to free memory or by an extension, so the agent keeps the tab and its page | 27418f6fbc, fix 6ff59da467 | 1: tab_lifecycle_unit.cc | test-agent-pin | MCP.md, REMOVAL-LOG |
 | 98 | Settings, "Use current pages": saves only the user's open pages, not the agents' and not `chrome://agents` | 415d274fa4 | 1: custom_home_pages_table_model.cc | test-agent-pin | REMOVAL-LOG |
 | 99 | `delete-agent` answers at once after a start, also while a visible page keeps loading (was up to 3 min) | a8f47aca01 | 1: storage_partition_impl_map.cc (content) | test-delete-agent | REMOVAL-LOG |
+| 100 | Opening `chrome://agents` while the home tab is still loading it doesn't load it again (attaching DevTools crashed the page in dev builds) | c183d09cef | 1: browser_navigator.cc | smoke-agents-page | REMOVAL-LOG |

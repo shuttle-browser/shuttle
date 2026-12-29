@@ -1878,3 +1878,19 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   `test-delete-agent` and `test-agent-pin` pass, smoke-all headless passes twice (it failed while macOS Game Mode was on, also without the fix; TOOLING).
 - SH-Review of a8f47aca01: no P1 or P2; two P3 in the test, both fixed (it reads back the agent's data before deleting, and ends with a control:
   the startup completes once the held page has loaded).
+
+## Fork commit 100 (2026-12-29, branch `sh/home-tab-double-load`): the home tab isn't loaded twice
+
+- Bug (dev builds, older than 99): attaching over CDP to `chrome://agents` right after a start crashed its page in some launches:
+  `DCHECK(!associated_receiver_.is_bound())` in `DevToolsAgent::BindReceiver`; `Runtime.enable` got no answer.
+- Cause (startup traces of 5 crashed launches): a request for `chrome://agents` switches to the home tab and loaded the page again unless it was
+  already *committed*, so a start had two navigations at once. The DevTools host of the tab is created after the second one started and doesn't track
+  it (`GetOrCreateFor`), so it switched to the second page's frame, back to the first one's when that committed, and to the second again: two
+  binds of the same frame within milliseconds. The weak spot in the DevTools host is upstream's; the double navigation was ours.
+- `NavigateImpl` compares with the URL of the navigation that is still running, if there is one, and doesn't load again. A cancelled first load doesn't
+  count: it leaves its pending entry on the blank tab (SH-Review P2, `REVIEW-100-home-tab-double-load`).
+- Release builds (no DCHECKs): 160.1.0 answered in 36 of 36 launches with the same script.
+- `smoke-all.sh` runs `agents-page` first again, on the fresh browser.
+- **State (2026-12-29):** Linux and Mac dev builds green (2 steps each). Mac: 0 of 28 fresh launches crashed with the fix, 2 of 10 without it (side by side); smoke-all headless
+  passes. Its first two runs on the fresh copy failed: two browsers started from leftover code-sign clones (TOOLING), and screenshots got no answer (`capture-tab` also failed once
+  on the build without the fix). Linux: smoke-all headless, X11 and Wayland pass. SH-Review: one P2, fixed, nothing open.
