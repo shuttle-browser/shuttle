@@ -3,6 +3,7 @@
 # from DevToolsActivePort), runs the probes, closes the browser itself (Browser.close, bounded wait, kill -9 only of
 # the PID it started), checks the exit status and the log for fatals, removes its temp dir, prints PASS/FAIL/SKIP.
 # Usage: scripts/smoke-all.sh <binary|Shuttle.app> [--with network,push,automation] [--mode headless|x11|wayland]
+#   Groups of probes, each with its own browser and profile; headless runs SHUTTLE_SMOKE_JOBS (4) of them at a time.
 #   Default: cdp, session-cdp, agents-page, isolation (agent storage across blank tabs), focus, sandbox (Linux only: the page is not built on macOS), mcp phase 1,
 #   restart on the same profile, mcp phase 2, tab-guards, webmcp (own launch, ends with Browser.close), page-tools (2x), throwaway. Opt-in: network (own launch with --shuttle-listen=0.0.0.0, LAN),
 #   push (needs SHUTTLE_SMOKE_NET=1, else SKIP), automation (own launch: --enable-automation, no debug port; binds
@@ -22,12 +23,14 @@ while [[ $# -gt 0 ]]; do
 done
 [[ $mode =~ ^(headless|x11|wayland)$ ]] || usage
 for w in ${with//,/ }; do [[ $w =~ ^(network|push|automation)$ ]] || usage; done
+# Windows of parallel runs would disturb the focus and window checks: only headless runs side by side.
+jobs=${SHUTTLE_SMOKE_JOBS:-4}; [[ $mode == headless ]] || jobs=1
 exe=$bin; [[ $bin == *.app ]] && exe="$bin/Contents/MacOS/$(basename "$bin" .app)"
 [[ -f $exe && -x $exe ]] || { echo "not an executable: $exe" >&2; exit 2; }
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/shuttle-smoke.XXXXXX") || exit 2
 log="$tmp/browser.log"; pid=; port=; ready=; ec=; fail=0; open=0; results=()
-trap 'stop; rm -rf "$tmp"' EXIT; trap 'exit 130' INT TERM
+trap 'kill $(jobs -rp) 2>/dev/null; wait; rm -rf "$tmp"' EXIT; trap 'exit 130' INT TERM
 note() { results+=("$(printf '%-17s %s' "$1" "$2")"); case $2 in FAIL*) fail=1 ;; SKIP*) open=1 ;; esac; }
 to() { if command -v timeout >/dev/null; then timeout "$@"; else perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$@"; fi; }
 
@@ -71,63 +74,96 @@ stop() {  # close our own browser (only $pid, never by port), wait at most 30 s,
 }
 closed() { stop; if [[ $ec == 0 ]]; then note "close-$1" PASS; else note "close-$1" "FAIL (exit $ec; 133 = SIGTRAP)"; fi; }
 probe() {  # probe <name> <seconds> <script> [args...]: probe deadline + hard timeout as backstop
-  local name=$1 s=$2 rc; shift 2
+  local name=$1 s=$2 rc t=$SECONDS; shift 2
   echo "== $name"
   SHUTTLE_SMOKE_DEADLINE_MS=$((s * 1000)) to $((s + 15)) node "$here/$1" "$port" "${@:2}" 2>&1 | sed 's/^/   /'
   rc=${PIPESTATUS[0]}
-  case $rc in 0) note "$name" PASS ;; 3) note "$name" SKIP ;; *) note "$name" "FAIL (rc $rc)" ;; esac
+  t="$((SECONDS - t)) s"
+  case $rc in 0) note "$name" "PASS $t" ;; 3) note "$name" "SKIP $t" ;; *) note "$name" "FAIL (rc $rc) $t" ;; esac
   return "$rc"
 }
 
 extra=(); [[ $with == *,push,* ]] && extra=(--vmodule="checkin_request=1,registration_request=1,gcm_*=1,mcs_client=1,push_messaging*=1")
 # windowed focus check: macOS windowed and X11 only (Wayland has no foreign-window query; xprop sees XWayland only)
 focus=(); [[ $mode == x11 || ($mode != headless && $(uname) == Darwin) ]] && focus=(windowed)
-if launch "$tmp/profile" --remote-debugging-port=0 ${extra[@]+"${extra[@]}"}; then
-  probe home-tab 60 smoke-home-tab.mjs  # first: needs a browser without windows (agent-opened window closes)
-  probe cdp 300 smoke-cdp.mjs
-  probe session-cdp 120 smoke-session-cdp.mjs
-  probe agents-page 120 smoke-agents-page.mjs
-  probe isolation 60 smoke-isolation.mjs
-  probe focus 60 smoke-focus.mjs ${focus[@]+"${focus[@]}"}
-  [[ $(uname) == Linux ]] && probe sandbox 60 smoke-sandbox.mjs
-  [[ $with == *,push,* ]] && probe push 150 smoke-push.mjs
-  probe mcp-phase1 120 smoke-mcp.mjs --phase1; p1=$?
-  closed run1
-  if [[ $p1 != 0 ]]; then note mcp-phase2 "SKIP (phase 1 failed)"
-  elif launch "$tmp/profile" --remote-debugging-port=0; then
-    probe mcp-phase2 60 smoke-mcp.mjs --phase2; probe home-tab-restart 30 smoke-home-tab.mjs --after-restart; closed run2
-  else note relaunch FAIL; stop; fi
-else note launch FAIL; stop; fi
-# Tab/session guards: own launch with a short idle timeout (it would close the other probes' sessions).
-if launch "$tmp/guards" --remote-debugging-port=0 --shuttle-session-idle-timeout=8s; then
-  probe tab-guards 180 smoke-tab-guards.mjs "--$mode"; closed guards
-else note launch-guards FAIL; stop; fi
-# WebMCP: own launch; the probe ends with Browser.close while event streams are open (closed checks exit 0) and
-# churns 300 MCP clients (the 256-client cap would evict other probes' sessions).
-if launch "$tmp/webmcp" --remote-debugging-port=0; then
-  probe webmcp 90 smoke-webmcp.mjs --close; closed webmcp
-else note launch-webmcp FAIL; stop; fi
-# Page tool screenshots: own launch emulating a 2x display (CSS vs device px, large captures, admission limit).
-if launch "$tmp/pagetools" --remote-debugging-port=0 --force-device-scale-factor=2; then
-  probe page-tools 180 smoke-page-tools.mjs "--$mode"; closed page-tools
-else note launch-page-tools FAIL; stop; fi
-# Throwaway agents: own launch with a short throwaway idle timeout and a small cap, on a seeded profile (legacy
-# persistent tmp- agent, a crashed run's files, links).
-node "$here/smoke-throwaway-seed.mjs" "$tmp/throwaway"
-if launch "$tmp/throwaway" --remote-debugging-port=0 --shuttle-throwaway-idle-timeout=6s \
-    --shuttle-max-throwaway-agents=4; then
-  probe throwaway 120 smoke-throwaway.mjs "$tmp/throwaway"; closed throwaway
-else note launch-throwaway FAIL; stop; fi
-if [[ $with == *,network,* ]]; then
+
+# Groups: each has its own launch and profile, so they can run side by side.
+g_mcp() {  # first probe: needs a browser without windows (agent-opened window closes)
+  if launch "$tmp/mcp" --remote-debugging-port=0; then
+    probe home-tab 90 smoke-home-tab.mjs
+    probe mcp-phase1 120 smoke-mcp.mjs --phase1; p1=$?
+    closed run1
+    if [[ $p1 != 0 ]]; then note mcp-phase2 "SKIP (phase 1 failed)"
+    elif launch "$tmp/mcp" --remote-debugging-port=0; then
+      probe mcp-phase2 60 smoke-mcp.mjs --phase2; probe home-tab-restart 30 smoke-home-tab.mjs --after-restart; closed run2
+    else note relaunch FAIL; stop; fi
+  else note launch-mcp FAIL; stop; fi
+}
+g_cdp() {
+  if launch "$tmp/cdp" --remote-debugging-port=0; then probe cdp 300 smoke-cdp.mjs; closed cdp
+  else note launch-cdp FAIL; stop; fi
+}
+g_sessions() {
+  if launch "$tmp/sessions" --remote-debugging-port=0 ${extra[@]+"${extra[@]}"}; then
+    probe session-cdp 120 smoke-session-cdp.mjs
+    # Not on a fresh browser: attaching to chrome://agents right after the start can crash its page (dev builds, open).
+    probe agents-page 120 smoke-agents-page.mjs
+    probe isolation 60 smoke-isolation.mjs
+    probe focus 60 smoke-focus.mjs ${focus[@]+"${focus[@]}"}
+    [[ $(uname) == Linux ]] && probe sandbox 60 smoke-sandbox.mjs
+    [[ $with == *,push,* ]] && probe push 150 smoke-push.mjs
+    closed sessions
+  else note launch-sessions FAIL; stop; fi
+}
+g_guards() {  # a short idle timeout (it would close the other probes' sessions)
+  if launch "$tmp/guards" --remote-debugging-port=0 --shuttle-session-idle-timeout=8s; then
+    probe tab-guards 180 smoke-tab-guards.mjs "--$mode"; closed guards
+  else note launch-guards FAIL; stop; fi
+}
+g_webmcp() {  # ends with Browser.close while event streams are open (closed checks exit 0) and churns 300 MCP clients
+  if launch "$tmp/webmcp" --remote-debugging-port=0; then probe webmcp 120 smoke-webmcp.mjs --close; closed webmcp
+  else note launch-webmcp FAIL; stop; fi
+}
+g_page_tools() {  # screenshots on an emulated 2x display (CSS vs device px, large captures, admission limit)
+  if launch "$tmp/pagetools" --remote-debugging-port=0 --force-device-scale-factor=2; then
+    probe page-tools 180 smoke-page-tools.mjs "--$mode"; closed page-tools
+  else note launch-page-tools FAIL; stop; fi
+}
+g_throwaway() {  # short idle timeout, small cap, seeded profile (legacy persistent tmp- agent, a crashed run's files, links)
+  node "$here/smoke-throwaway-seed.mjs" "$tmp/throwaway"
+  if launch "$tmp/throwaway" --remote-debugging-port=0 --shuttle-throwaway-idle-timeout=6s \
+      --shuttle-max-throwaway-agents=4; then
+    probe throwaway 120 smoke-throwaway.mjs "$tmp/throwaway"; closed throwaway
+  else note launch-throwaway FAIL; stop; fi
+}
+g_network() {
   if launch "$tmp/net" --remote-debugging-port=0 --shuttle-listen=0.0.0.0; then
     probe network 60 smoke-network.mjs "$tmp/net"; closed network
   else note launch-network FAIL; stop; fi
-fi
-if [[ $with == *,automation,* ]]; then
+}
+g_automation() {
   if launch "$tmp/auto" --enable-automation; then probe automation 60 check-automation.mjs "$tmp/auto" "--$mode"; closed automation
   else note launch-auto FAIL; stop; fi
-fi
+}
+groups=(mcp guards webmcp cdp sessions page_tools throwaway)
+[[ $with == *,network,* ]] && groups+=(network)
+[[ $with == *,automation,* ]] && groups+=(automation)
+for g in "${groups[@]}"; do
+  while (( $(jobs -rp | wc -l) >= jobs )); do sleep 0.2; done
+  # Own log, results and browser per group; TERM ends the browser too.
+  ( pid=; log="$tmp/$g.browser.log"; trap 'stop' EXIT; trap 'exit 130' INT TERM
+    "g_$g"; printf '%s\n' ${results[@]+"${results[@]}"} > "$tmp/$g.results" ) > "$tmp/$g.out" 2>&1 &
+done
+wait
+for g in "${groups[@]}"; do
+  echo "=== group $g"; cat "$tmp/$g.out"
+  [[ -s $tmp/$g.results ]] || { note "group-$g" "FAIL (ended early)"; continue; }
+  while IFS= read -r line; do
+    results+=("$line"); case $line in *" FAIL"*) fail=1 ;; *" SKIP"*) open=1 ;; esac
+  done < "$tmp/$g.results"
+done
+cat "$tmp"/*.browser.log > "$log" 2>/dev/null
 n=$(grep -acE "$G" "$log"); if [[ $n == 0 ]]; then note log-fatals PASS; else note log-fatals "FAIL ($n lines)"; fi
 grep -aE "$G" "$log" | head -5 | cut -c1-250
-echo "== summary ($mode, $exe)"; printf '  %s\n' "${results[@]}"
+echo "== summary ($mode, $exe, $SECONDS s, $jobs at a time)"; printf '  %s\n' "${results[@]}"
 (( fail )) && exit 1; (( open )) && exit 3; exit 0

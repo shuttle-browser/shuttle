@@ -25,7 +25,7 @@ async function homesByWindow() {
   }
   return map;
 }
-async function waitFor(fn, ms = 5000) {
+async function waitFor(fn, ms = 20000) {
   const until = Date.now() + ms;
   for (;;) { const v = await fn(); if (v || Date.now() > until) return v; await sleep(250); }
 }
@@ -73,7 +73,7 @@ await sleep(1000);
 const HOME_CLOSE_ERROR = 'The home tab closes only with its window';
 check('Target.closeTarget on the home tab replies the home-tab error', closeReply.error?.message === HOME_CLOSE_ERROR,
   JSON.stringify(closeReply.error ?? closeReply.result));
-check('home tab alive after Target.closeTarget', await alive(home.targetId));
+check('home tab alive after Target.closeTarget', await waitFor(() => alive(home.targetId)));
 const att = await browser.send('Target.attachToTarget', { targetId: home.targetId, flatten: true });
 check('attach to the home tab', !!att.result?.sessionId, JSON.stringify(att.error));
 const pageClose = await browser.send('Page.close', {}, att.result?.sessionId);
@@ -103,7 +103,7 @@ check('new window has exactly one home tab', userHomes?.length === 1);
 await browser.send('Target.closeTarget', { targetId: blank });
 await sleep(1500);
 check('window keeps its home tab after its last other tab closes',
-  !!userHomes?.[0] && await waitFor(() => alive(userHomes[0].targetId), 5000));
+  !!userHomes?.[0] && await waitFor(() => alive(userHomes[0].targetId)));
 
 // 5. Fork 54: opening chrome://agents switches to the home tab instead of adding a copy.
 const userHome = userHomes?.[0];
@@ -131,7 +131,7 @@ if (userHome) {
   // 6. Fork 54: a navigation that bypasses Navigate() (CDP Page.navigate) is sent back to chrome://agents.
   const a2 = await browser.send('Target.attachToTarget', { targetId: userHome.targetId, flatten: true });
   await browser.send('Page.navigate', { url: 'about:blank#away' }, a2.result?.sessionId);
-  const back = await waitFor(async () => (await targets()).find((t) => t.targetId === userHome.targetId && isAgents(t)), 5000);
+  const back = await waitFor(async () => (await targets()).find((t) => t.targetId === userHome.targetId && isAgents(t)));
   check('home tab returns to chrome://agents after Page.navigate', !!back);
 }
 

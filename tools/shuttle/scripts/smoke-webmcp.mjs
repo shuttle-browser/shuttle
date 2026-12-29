@@ -127,7 +127,7 @@ async function enable(c, s, targetId) {
 }
 const fx = (page, expr) => evaluate(page, undefined, `webmcpFixture.${expr}`);
 // Waits until the page in `page` registered its tools (a new document if `notDoc` is given); fails with Blink's reason.
-async function ready(page, label, notDoc, ms = 10_000) {
+async function ready(page, label, notDoc, ms = 20_000) {
   const st = await waitFor(async () => {
     const s = await fx(page, 'state()').catch(() => undefined);
     return s?.ready && s.doc !== notDoc ? s : undefined;

@@ -2,7 +2,7 @@
 // Usage: node scripts/smoke-cdp.mjs <port>   (run by scripts/smoke-all.sh; local pages only, no internet)
 // Every exception/error must match EXPECTED; an EXPECTED entry that does not occur fails too (behavior changed).
 import http from 'node:http';
-import { browserWs, cdp, check, cleanup, evaluate, finish, sleep } from './lib/smoke.mjs';
+import { browserWs, cdp, check, cleanup, evaluate, finish, sleep, waitFor } from './lib/smoke.mjs';
 
 const EXPECTED = [
   // OTR profiles are gone since B2d: an error until the MCP service provides partitions; success = OTR path is back.
@@ -38,8 +38,11 @@ async function visit(url, { browserContextId, waitMs = 2500, evalExpr } = {}) {
   const start = b.events.length;
   const nav = await b.send('Page.navigate', { url }, sid);
   await sleep(waitMs);
+  // A page still loading would pass without having shown its errors.
+  const loaded = await waitFor(async () => await evaluate(b, sid, 'document.readyState').catch(() => '') === 'complete', 15000);
   const ev = b.events.slice(start).filter((e) => e.sessionId === sid);
   const issues = [
+    ...(loaded ? [] : ['not loaded after 15 s']),
     ...(nav.error || nav.result?.errorText ? [`navigate: ${nav.error?.message ?? nav.result.errorText}`] : []),
     ...ev.filter((e) => e.method === 'Runtime.exceptionThrown')
       .map((e) => e.params.exceptionDetails.exception?.description?.split('\n')[0] || e.params.exceptionDetails.text),
@@ -55,7 +58,7 @@ async function visit(url, { browserContextId, waitMs = 2500, evalExpr } = {}) {
 
 // Pages removed by fork commits (sync/signin/profile picker, password manager/autofill, bookmarks, side panel /
 // Read Anything) are not listed: an error page fails the visit.
-for (const u of ['chrome://newtab/', local, 'chrome://settings/',
+const pages = ['chrome://newtab/', local, 'chrome://settings/',
   'chrome://settings/people', 'chrome://settings/appearance', 'chrome://settings/privacy',
   'chrome://settings/clearBrowserData', 'chrome://history/', 'chrome://history/syncedTabs',
   'chrome://extensions/', 'chrome://downloads/', 'chrome://flags/', 'chrome://version/',
@@ -68,9 +71,9 @@ for (const u of ['chrome://newtab/', local, 'chrome://settings/',
   'chrome://settings/languages', 'chrome://settings/accessibility', 'chrome://settings/system',
   'chrome://settings/performance', 'chrome://settings/reset', 'chrome://settings/help',
   'chrome://settings/privacySandbox', 'chrome://history/grouped',
-  'chrome://policy/', 'chrome://management/', 'chrome://components/']) {
-  judge(u, (await visit(u)).issues);
-}
+  'chrome://policy/', 'chrome://management/', 'chrome://components/'];
+const next = pages.values();
+await Promise.all(Array.from({ length: 6 }, async () => { for (const u of next) judge(u, (await visit(u)).issues); }));
 
 const ctx = await b.send('Target.createBrowserContext');
 judge('Target.createBrowserContext', ctx.error ? [ctx.error.message] : []);
