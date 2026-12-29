@@ -56,3 +56,4 @@ Own code lives in `chrome/browser/shuttle/` (MCP server, sessions, agents, page 
 | 98 | Settings, "Use current pages": saves only the user's open pages, not the agents' and not `chrome://agents` | 415d274fa4 | 1: custom_home_pages_table_model.cc | test-agent-pin | REMOVAL-LOG |
 | 99 | `delete-agent` answers at once after a start, also while a visible page keeps loading (was up to 3 min) | a8f47aca01 | 1: storage_partition_impl_map.cc (content) | by hand | REMOVAL-LOG |
 | 100 | Opening `chrome://agents` while the home tab is still loading it doesn't load it again (attaching DevTools crashed the page in dev builds) | c183d09cef | 1: browser_navigator.cc | smoke-browser | REMOVAL-LOG |
+| 101 | Screenshots of an agent's tab in front have the agent's viewport, not the window's area; a selector or full-page screenshot no longer ends it | 88e0a4c590 | 1: emulation_handler.cc (content) | smoke-agents | MCP.md, REMOVAL-LOG |

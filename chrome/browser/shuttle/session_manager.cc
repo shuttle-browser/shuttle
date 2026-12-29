@@ -7,19 +7,25 @@
 #include <algorithm>
 #include <array>
 #include <utility>
+#include <vector>
 
 #include "base/auto_reset.h"
 #include "base/command_line.h"
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
+#include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/logging.h"
 #include "base/rand_util.h"
 #include "base/scoped_observation.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_view_util.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/time/time.h"
+#include "base/timer/timer.h"
 #include "base/types/expected_macros.h"
 #include "base/values.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
@@ -63,6 +69,7 @@
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/site_instance.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
@@ -84,6 +91,9 @@ namespace {
 constexpr int kMinViewport = 100;
 constexpr int kMaxViewport = 8192;
 
+// How long a capture waits for the page to get the agent's viewport.
+constexpr base::TimeDelta kViewportTimeout = base::Seconds(2);
+
 // Applies an agent's viewport size with device emulation (an internal
 // DevTools session): unlike WebContents::Resize, it also holds for the active
 // tab, whose view otherwise follows the window.
@@ -96,13 +106,23 @@ class ViewportEmulator : public content::DevToolsAgentHostClient {
     if (host_) {
       host_->DetachClient(this);
     }
+    RunCallbacks();
   }
 
-  void Apply(content::WebContents* contents, const gfx::Size& size) {
+  // `done` runs (always asynchronously) once the page has the size, or when
+  // that can't be known: no host, or no answer in time (the page is busy or
+  // shows a dialog).
+  void Apply(content::WebContents* contents,
+             const gfx::Size& size,
+             base::OnceClosure done = base::OnceClosure()) {
+    if (done) {
+      callbacks_.push_back(std::move(done));
+    }
     if (!host_) {
       host_ = content::DevToolsAgentHost::GetOrCreateFor(contents);
-      if (!host_->AttachClient(this)) {
+      if (!host_ || !host_->AttachClient(this)) {
         host_ = nullptr;
+        RunCallbacks();
         return;
       }
     }
@@ -115,20 +135,46 @@ class ViewportEmulator : public content::DevToolsAgentHostClient {
                               .Set("deviceScaleFactor", 0)
                               .Set("mobile", false));
     std::string json = base::WriteJson(message).value_or("{}");
+    if (!callbacks_.empty() && !timeout_.IsRunning()) {
+      timeout_.Start(FROM_HERE, kViewportTimeout,
+                     base::BindOnce(&ViewportEmulator::RunCallbacks,
+                                    base::Unretained(this)));
+    }
     host_->DispatchProtocolMessage(this, base::as_byte_span(json));
   }
 
   // content::DevToolsAgentHostClient:
   void DispatchProtocolMessage(content::DevToolsAgentHost* host,
-                               base::span<const uint8_t> message) override {}
+                               base::span<const uint8_t> message) override {
+    if (callbacks_.empty()) {
+      return;
+    }
+    std::optional<base::DictValue> reply = base::JSONReader::ReadDict(
+        base::as_string_view(message), base::JSON_PARSE_RFC);
+    if (reply && reply->FindInt("id") == last_id_) {
+      RunCallbacks();
+    }
+  }
   void AgentHostClosed(content::DevToolsAgentHost* host) override {
     host_ = nullptr;
+    RunCallbacks();
   }
   std::string GetTypeForMetrics() override { return "Other"; }
 
  private:
+  // Posted: the callers are inside the host's dispatch or a destructor.
+  void RunCallbacks() {
+    timeout_.Stop();
+    for (base::OnceClosure& callback : std::exchange(callbacks_, {})) {
+      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+          FROM_HERE, std::move(callback));
+    }
+  }
+
   scoped_refptr<content::DevToolsAgentHost> host_;
   int last_id_ = 0;
+  std::vector<base::OnceClosure> callbacks_;
+  base::OneShotTimer timeout_;
 };
 
 // Lease of a tab to a session: keeps the tab rendering like a foreground tab
@@ -148,6 +194,11 @@ class AgentTabLease : public content::WebContentsUserData<AgentTabLease>,
     viewport_ = size;
     emulator_.Apply(web_contents(), size);
   }
+  void RestoreViewport(base::OnceClosure done) {
+    emulator_.Apply(web_contents(), *viewport_, std::move(done));
+  }
+  void count_capture(int delta) { captures_ += delta; }
+  bool capturing() const { return captures_ > 0; }
 
   // content::WebContentsObserver:
   void DidFinishNavigation(content::NavigationHandle* navigation) override {
@@ -211,6 +262,8 @@ class AgentTabLease : public content::WebContentsUserData<AgentTabLease>,
   base::ScopedClosureRunner capture_;
   std::optional<gfx::Size> viewport_;
   ViewportEmulator emulator_;
+  // Page tool screenshots in flight.
+  int captures_ = 0;
 
   WEB_CONTENTS_USER_DATA_KEY_DECL();
 };
@@ -896,6 +949,50 @@ std::optional<gfx::Size> SessionManager::ViewportOf(
     content::WebContents* contents) {
   AgentTabLease* lease = AgentTabLease::FromWebContents(contents);
   return lease ? lease->viewport() : std::nullopt;
+}
+
+// static
+void SessionManager::PrepareCapture(content::WebContents* contents,
+                                    base::OnceClosure done) {
+  AgentTabLease* lease = AgentTabLease::FromWebContents(contents);
+  content::RenderWidgetHostView* view = contents->GetRenderWidgetHostView();
+  if (lease && lease->viewport() && view &&
+      view->GetViewBounds().size() != *lease->viewport()) {
+    // Only the tab in front: nothing else resizes a background tab's view but
+    // a capture that is still running.
+    TabLocation location = FindInTabStrips(contents);
+    if (location.tab_strip &&
+        location.tab_strip->active_index() == location.index) {
+      lease->RestoreViewport(std::move(done));
+      return;
+    }
+  }
+  std::move(done).Run();
+}
+
+// static
+base::ScopedClosureRunner SessionManager::MarkCapturing(
+    content::WebContents* contents) {
+  AgentTabLease* lease = AgentTabLease::FromWebContents(contents);
+  if (!lease) {
+    return base::ScopedClosureRunner();
+  }
+  lease->count_capture(1);
+  return base::ScopedClosureRunner(base::BindOnce(
+      [](base::WeakPtr<content::WebContents> tab) {
+        AgentTabLease* tab_lease =
+            tab ? AgentTabLease::FromWebContents(tab.get()) : nullptr;
+        if (tab_lease) {
+          tab_lease->count_capture(-1);
+        }
+      },
+      contents->GetWeakPtr()));
+}
+
+// static
+bool SessionManager::IsCapturing(content::WebContents* contents) {
+  AgentTabLease* lease = AgentTabLease::FromWebContents(contents);
+  return lease && lease->capturing();
 }
 
 // static
