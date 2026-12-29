@@ -711,7 +711,7 @@
 <translation id="3148052723910099040">一般分頁方格</translation>
 <translation id="3148237711805373460">立即前往</translation>
 <translation id="3157387275655328056">加入閱讀清單</translation>
-<translation id="315778507796115851">記錄</translation>
+<translation id="315778507796115851">歷史記錄</translation>
 <translation id="31652791196570636">關閉</translation>
 <translation id="3167868116600277716">「探索」動態消息</translation>
 <translation id="3169472444629675720">探索</translation>
@@ -1589,7 +1589,7 @@
 <translation id="5948605885471592910">查看及管理所有開啟的項目</translation>
 <translation id="5952641243319721872">確定要捨棄所選項目嗎？</translation>
 <translation id="5956112131836209882">分頁群組分頁。第 <ph name="TAB_INDEX_IN_GROUP" /> 個，共 <ph name="NUMBER_OF_TABS_IN_GROUP" /> 個。</translation>
-<translation id="595662449352471176">啟動工作</translation>
+<translation id="595662449352471176">啟動任務</translation>
 <translation id="595769230373966252">使用「<ph name="SEARCH_PROVIDER" />」搜尋</translation>
 <translation id="5963694076845073027">下次直接在這裡開啟連結</translation>
 <translation id="5963939892571022323">無法建立醒目顯示文字的連結。</translation>
