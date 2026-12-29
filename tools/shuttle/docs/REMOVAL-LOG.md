@@ -1875,7 +1875,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   same priority.
 - **State:** Linux and Mac dev builds green (2 steps each). `test-delete-agent.mjs` (new): without the fix no answer in 10 s for both deletes; with it
   2 and 43 ms on Linux, 5 to 326 ms on the Mac. Linux: smoke-all headless, X11 and Wayland, `test-agent-pin`, `test-tab-owner` pass. Mac:
-  `test-delete-agent` and `test-agent-pin` pass; smoke-all has no clean run yet: `home-tab` and other probes fail on the busy machine, `home-tab` also
-  with the build without the fix.
+  `test-delete-agent` and `test-agent-pin` pass; smoke-all has no clean run yet: `home-tab` and other probes fail while macOS Game Mode is on (TOOLING),
+  also with the build without the fix.
 - SH-Review of a8f47aca01: no P1 or P2; two P3 in the test, both fixed (it reads back the agent's data before deleting, and ends with a control:
   the startup completes once the held page has loaded).
