@@ -1891,3 +1891,6 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   count: it leaves its pending entry on the blank tab (SH-Review P2, `REVIEW-100-home-tab-double-load`).
 - Release builds (no DCHECKs): 160.1.0 answered in 36 of 36 launches with the same script.
 - `smoke-all.sh` runs `agents-page` first again, on the fresh browser.
+- **State (2026-12-29):** Linux and Mac dev builds green (2 steps each). Mac: 0 of 28 fresh launches crashed with the fix, 2 of 10 without it (side by side); smoke-all headless
+  passes. Its first two runs on the fresh copy failed: two browsers started from leftover code-sign clones (TOOLING), and screenshots got no answer (`capture-tab` also failed once
+  on the build without the fix). Linux: smoke-all headless, X11 and Wayland pass. SH-Review: one P2, fixed, nothing open.
