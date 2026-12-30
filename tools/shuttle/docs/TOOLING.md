@@ -720,6 +720,8 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     - `git rm --cached` on modify/delete conflicts leaves upstream's files on disk: delete the untracked ones that are in the snapshot diff.
     - **Release 160.1.1**: both VM release builds green on the first run from the merge commit (Mac 7 min, Linux 7 min on 192 cores plus packaging and smoke, $1.18 in total).
       All Mac and Linux tests pass, apt and dnf upgrades from 160.1.0 included. Minimal Fedora has no `hostname`: the `network` probe needs that package.
+    - **Release 160.1.2** (fork 102 only, same Chromium): $0.74, both VM builds 2 to 3 min. The website's download links follow GitHub's latest release and carry the version in the file name: create the
+      release with `--latest=false`, and mark it latest right before the website is deployed.
   - **First Mac build of 160 = a cross build on the Linux host** (2026-12-12; the Mac was busy): the Mac dev
     (component, arm64) config built on MAGWIN like the cloud VM's Mac release builds (private cloud-build
     `docs/MAC-CROSS-GCP.md`: the macOS SDK copied into `build/mac_files/xcode_binaries`, `target_os` mac in
