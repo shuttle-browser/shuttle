@@ -718,6 +718,8 @@ First merge 154.0.8037.129 → 155.0.8059.80 (2026-10-14): 26,748 upstream files
     - **"Is there a newer 160?" means the tags, not chromiumdash**: `git ls-remote --tags origin 'refs/tags/160.0.8195.*'`. The release channels still ended at .45 while the tags were at .89.
     - **A tag Chrome hasn't released has no CVE list**: read the commit titles of `+log/<our tag>..<newest tag>` and of the V8, Skia, ANGLE and libvpx rolls.
     - `git rm --cached` on modify/delete conflicts leaves upstream's files on disk: delete the untracked ones that are in the snapshot diff.
+    - **Release 160.1.1**: both VM release builds green on the first run from the merge commit (Mac 7 min, Linux 7 min on 192 cores plus packaging and smoke, $1.18 in total).
+      All Mac and Linux tests pass, apt and dnf upgrades from 160.1.0 included. Minimal Fedora has no `hostname`: the `network` probe needs that package.
   - **First Mac build of 160 = a cross build on the Linux host** (2026-12-12; the Mac was busy): the Mac dev
     (component, arm64) config built on MAGWIN like the cloud VM's Mac release builds (private cloud-build
     `docs/MAC-CROSS-GCP.md`: the macOS SDK copied into `build/mac_files/xcode_binaries`, `target_os` mac in
