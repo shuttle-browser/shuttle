@@ -57,4 +57,4 @@ Own code lives in `chrome/browser/shuttle/` (MCP server, sessions, agents, page 
 | 99 | `delete-agent` answers at once after a start, also while a visible page keeps loading (was up to 3 min) | a8f47aca01 | 1: storage_partition_impl_map.cc (content) | by hand | REMOVAL-LOG |
 | 100 | Opening `chrome://agents` while the home tab is still loading it doesn't load it again (attaching DevTools crashed the page in dev builds) | c183d09cef | 1: browser_navigator.cc | smoke-browser | REMOVAL-LOG |
 | 101 | Screenshots of an agent's tab in front have the agent's viewport, not the window's area; a selector or full-page screenshot no longer ends it | 68e46ef17c | 1: emulation_handler.cc (content) | smoke-agents | MCP.md, REMOVAL-LOG |
-| 102 | `navigate-tab` answers for its own navigation, no longer for a new tab's `about:blank` that was still loading; a `#fragment` navigation answers at once | (this commit) | - | smoke-agents | REMOVAL-LOG |
+| 102 | `navigate-tab` answers for its own navigation, no longer for a new tab's `about:blank` that was still loading; a `#fragment` navigation answers at once | 39f5511f91, fix 6826a3b6e2 | - | smoke-agents | REMOVAL-LOG |

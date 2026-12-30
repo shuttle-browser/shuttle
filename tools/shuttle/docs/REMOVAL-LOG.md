@@ -1916,5 +1916,7 @@ ts_library fails gen). The removed checkouts' directories stay on disk until the
   instead of after the 30 s limit. One that is dropped before it starts (a page's "Leave site?" prompt, replaced by another navigation) answers `committed: false`, `ERR_ABORTED`; a URL the
   browser refuses is an error. After a `javascript:` URL the next new document is the answer, as before.
 - **Test:** the `navigate-tab` check of `smoke-agents.mjs` compares the URL in the answer, navigates before anything else touches the new tab, and adds a `#fragment`.
-- **State (2026-12-29):** from code reading, not built yet. SH-Review: 3 P2 and 1 P3, fixed. To check by hand with the build: "Leave site?" answered with Stay, a second `navigate-tab`
-  during the first.
+- **Measured on 160.1.1 (Linux):** 20 of 20 fresh tabs answered `about:blank`; a second `navigate-tab` during the first got the first one's answer; "Leave site?" with Stay and a `#fragment` answered
+  only after 30 s with `loading: true`.
+- **State (2026-12-30):** SH-Review: 3 P2 and 1 P3, fixed. Linux and Mac dev builds green on Chromium .89. On Linux all of the cases above answer right and within 0.2 s, smoke-all passes headless, on X11 and
+  on Wayland, and so do agent-pin, agent-restore, tab-owner and launch-window. On the Mac the same cases, smoke-all, agent-pin, agent-restore and tab-owner pass.
