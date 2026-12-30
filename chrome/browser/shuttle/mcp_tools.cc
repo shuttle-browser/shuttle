@@ -18,6 +18,7 @@
 #include "base/base64.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
+#include "base/functional/callback_helpers.h"
 #include "base/i18n/time_formatting.h"
 #include "base/json/json_writer.h"
 #include "base/memory/weak_ptr.h"
@@ -26,6 +27,8 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/supports_user_data.h"
+#include "base/task/bind_post_task.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "chrome/browser/shuttle/agent_usage.h"
@@ -824,25 +827,92 @@ void ReleaseTab(const ToolContext& context,
       base::DictValue().Set("targetId", target_id).Set("closed", true))));
 }
 
-// Waits for the next primary main frame navigation to finish.
+// Starts a navigation and waits until it finishes. One that was already under
+// way (a new tab's about:blank) may finish in between and isn't the answer.
 class NavigationWaiter : public content::WebContentsObserver {
  public:
-  static void Start(content::WebContents* contents, ToolCallback callback) {
+  static void Start(content::WebContents* contents,
+                    const content::NavigationController::LoadURLParams& params,
+                    ToolCallback callback) {
     // Owns itself until it replies.
-    new NavigationWaiter(contents, std::move(callback));
+    (new NavigationWaiter(contents, std::move(callback)))->Load(params);
   }
 
  private:
+  // Lives as long as the navigation it is attached to.
+  class GoneNotifier : public base::SupportsUserData::Data {
+   public:
+    // Posted: the navigation is being destroyed when this runs.
+    explicit GoneNotifier(base::OnceClosure callback)
+        : runner_(base::BindPostTaskToCurrentDefault(std::move(callback))) {}
+
+   private:
+    base::ScopedClosureRunner runner_;
+  };
+  static constexpr char kGoneKey = 0;
+
   NavigationWaiter(content::WebContents* contents, ToolCallback callback)
       : content::WebContentsObserver(contents), callback_(std::move(callback)) {
-    timer_.Start(FROM_HERE, kNavigationTimeout,
-                 base::BindOnce(&NavigationWaiter::OnTimeout,
-                                base::Unretained(this)));
+    timer_.Start(
+        FROM_HERE, kNavigationTimeout,
+        base::BindOnce(&NavigationWaiter::OnTimeout, base::Unretained(this)));
   }
   ~NavigationWaiter() override = default;
 
+  void Load(const content::NavigationController::LoadURLParams& params) {
+    url_ = params.url;
+    base::WeakPtr<NavigationWaiter> self = weak_factory_.GetWeakPtr();
+    auto handle =
+        web_contents()->GetController().LoadURLWithParamsForResult(params);
+    if (!self) {
+      return;  // Finished and replied during the call.
+    }
+    starting_ = false;
+    if (handle.has_value()) {
+      navigation_id_ = (*handle)->GetNavigationId();
+      // A navigation cancelled before it starts (beforeunload, replaced by
+      // another one) never reaches DidFinishNavigation().
+      (*handle)->SetUserData(
+          &kGoneKey, std::make_unique<GoneNotifier>(
+                         base::BindOnce(&NavigationWaiter::OnGone, self)));
+      return;
+    }
+    switch (handle.error()) {
+      case content::NavigationNotStartedReason::kRendererDebugUrlHandled:
+      case content::NavigationNotStartedReason::kDuplicateNavigationIgnored:
+        // A javascript: URL may navigate, the same URL is already on its way:
+        // the next new document is the answer.
+        navigation_id_.reset();
+        return;
+      case content::NavigationNotStartedReason::kCancelledDuringStart:
+        OnGone();
+        return;
+      default:
+        Reply(ToolResult::Error("The browser can't open " + url_.spec()));
+        return;
+    }
+  }
+
+  void DidStartNavigation(content::NavigationHandle* handle) override {
+    if (starting_ && handle->IsInPrimaryMainFrame()) {
+      navigation_id_ = handle->GetNavigationId();
+    }
+  }
+
   void DidFinishNavigation(content::NavigationHandle* handle) override {
-    if (!handle->IsInPrimaryMainFrame() || handle->IsSameDocument()) {
+    if (!handle->IsInPrimaryMainFrame()) {
+      return;
+    }
+    if (navigation_id_) {
+      if (handle->GetNavigationId() != *navigation_id_) {
+        return;
+      }
+      if (handle->IsSameDocument() && !handle->HasCommitted()) {
+        // Either it starts again as a cross-document navigation (same ID), or
+        // it is dropped and OnGone() follows.
+        return;
+      }
+    } else if (starting_ || handle->IsSameDocument()) {
       return;
     }
     base::DictValue result;
@@ -858,11 +928,19 @@ class NavigationWaiter : public content::WebContentsObserver {
     Reply(ToolResult::Error("The tab was closed"));
   }
 
-  void OnTimeout() {
+  void OnGone() {
     Reply(ToolResult::Json(base::Value(
         base::DictValue()
-            .Set("url", web_contents()->GetVisibleURL().spec())
-            .Set("loading", true))));
+            .Set("url", url_.spec())
+            .Set("committed", false)
+            .Set("error", net::ErrorToShortString(net::ERR_ABORTED)))));
+  }
+
+  void OnTimeout() {
+    Reply(ToolResult::Json(
+        base::Value(base::DictValue()
+                        .Set("url", web_contents()->GetVisibleURL().spec())
+                        .Set("loading", true))));
   }
 
   void Reply(ToolResult result) {
@@ -872,6 +950,11 @@ class NavigationWaiter : public content::WebContentsObserver {
 
   ToolCallback callback_;
   base::OneShotTimer timer_;
+  GURL url_;
+  // During the call that starts the navigation.
+  bool starting_ = true;
+  std::optional<int64_t> navigation_id_;
+  base::WeakPtrFactory<NavigationWaiter> weak_factory_{this};
 };
 
 void NavigateTab(const ToolContext& context,
@@ -890,10 +973,9 @@ void NavigateTab(const ToolContext& context,
     std::move(callback).Run(ToolResult::Error("Invalid URL: " + *url_string));
     return;
   }
-  NavigationWaiter::Start(contents, std::move(callback));
   content::NavigationController::LoadURLParams params(url);
   params.transition_type = ui::PAGE_TRANSITION_TYPED;
-  contents->GetController().LoadURLWithParams(params);
+  NavigationWaiter::Start(contents, params, std::move(callback));
 }
 
 void SetTabViewport(const ToolContext& context,
